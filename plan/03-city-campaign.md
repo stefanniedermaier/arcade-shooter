@@ -42,7 +42,7 @@ Every enemy has ember eye slits (plan 01 §3). HP is in "rain-spread hits" of th
 | ------------- | ---- | -- | --------------------------------- | ----------------------------- | ----- |
 | Smog puff     | S1   | 2  | rises slowly, gentle drift        | none (contact only)           | teaches dodging; fills the screen as a wall in later sections |
 | Soot flake    | S1   | 1  | fast V or wave formations, sine path | none (contact only)        | swarm; satisfying to clear with spread shots |
-| Exhaust drone | S2   | 4  | rises, then hovers briefly        | one aimed ember every 2 s     | first real shooter |
+| Exhaust drone | S1   | 2  | rises, then hovers briefly        | aimed fan of 3 embers every 1.6 s (raised after playtest 2; first version: one every 2 s) | first real shooter |
 | Plastic bag   | S2   | 3  | erratic flutter, changes direction | none                         | hard to hit, easy to avoid; 3 variants (carrier bag, knotted bag, torn film) |
 | Plastic bottle | S3  | 5  | straight rise, tilts                | fan of 3 slow caps            | "shoots its cap"; 3 variants (water bottle, soda bottle, jug) change fan width |
 | Smokestack    | S3   | 12 | ground object in the control zone | spits a smog puff upwards every 4 s | stationary; the only enemy near the thumb; destroying it stops the spawns |

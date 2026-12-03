@@ -123,7 +123,7 @@ export function applyCard(w: World, id: CardId): void {
 
 function makeEnemy(kind: EnemyKind, x: number, y: number): Enemy {
   const def = ENEMY_DEFS[kind];
-  return { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: def.fireInterval, spawnCd: def.spawnInterval };
+  return { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: Math.min(def.fireInterval, 0.5), spawnCd: def.spawnInterval };
 }
 
 function fireVolley(w: World, e: Enemy, p: ShotPattern): void {

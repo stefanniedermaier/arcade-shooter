@@ -31,6 +31,15 @@ describe('section scripts', () => {
     expect(kinds(1).has('plasticBag')).toBe(false);
   });
 
+  it('sections 1 and 2 are dense: many enemies and many shooters (playtest 2)', () => {
+    const count = (n: number, kind?: string) => buildSection(n).filter((x) => !kind || x.kind === kind).length;
+    expect(count(1)).toBeGreaterThanOrEqual(90);
+    expect(count(1, 'exhaustDrone')).toBeGreaterThanOrEqual(15);
+    expect(count(2)).toBeGreaterThanOrEqual(110);
+    expect(count(2, 'exhaustDrone')).toBeGreaterThanOrEqual(20);
+    expect(count(2, 'oilDrop')).toBe(2);
+  });
+
   it('place two oil drops in section 4', () => {
     expect(buildSection(4).filter((s) => s.kind === 'oilDrop')).toHaveLength(2);
   });
@@ -131,12 +140,12 @@ describe('step', () => {
     expect(w.status).toBe('dead');
   });
 
-  it('makes an exhaust drone fire an aimed shot at the cloud', () => {
+  it('makes an exhaust drone fire an aimed fan of three at the cloud', () => {
     const w = quietWorld();
     w.enemies.push({ kind: 'exhaustDrone', x: w.player.x, y: 400, baseX: w.player.x, hp: 2, r: 12, age: 0, phase: 0, fireCd: 0 });
     step(w, 0.001, idle);
-    expect(w.enemyShots).toHaveLength(1);
-    expect(w.enemyShots[0].vy).toBeLessThan(0);
+    expect(w.enemyShots).toHaveLength(3);
+    expect(w.enemyShots.every((sh) => sh.vy < 0)).toBe(true);
   });
 
   it('plastic bottles fire a fan of three caps at the cloud', () => {

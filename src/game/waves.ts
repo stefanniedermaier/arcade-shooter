@@ -34,26 +34,42 @@ function stream(kind: EnemyKind, from: number, to: number, every: number, lanes 
 const at = (t: number, kind: EnemyKind, x: number): Spawn => ({ t, kind, x });
 const sorted = (spawns: Spawn[]) => spawns.sort((a, b) => a.t - b.t);
 
-/** Section 1: rooftops at dusk – puffs, flakes, a first taste of drones. */
+/** Section 1: rooftops at dusk – puffs, flakes and a steady stream of drones (raised after playtest 2). */
 function section1(): Spawn[] {
   const s: Spawn[] = [];
-  for (let i = 0; i < 17; i++) {
-    const t = 1.5 + i * 2.5;
-    s.push(...(t < 22 ? [at(t, 'smogPuff', lane(wrap(i * 2, 5), 5))] : [at(t, 'smogPuff', lane(i % 4, 5)), at(t, 'smogPuff', lane(4 - (i % 3), 5))]));
+  // Puffs every 1.6 s on rotating lanes, pairs from the second half.
+  for (let i = 0; i < 26; i++) {
+    const t = 1 + i * 1.6;
+    s.push(at(t, 'smogPuff', lane(wrap(i * 2, 5), 5)));
+    if (t > 20) s.push(at(t, 'smogPuff', lane(wrap(4 - i, 5), 5)));
   }
-  for (let i = 0; i < 6; i++) s.push(...vFormation(5 + i * 6.5, 70 + ((i * 97) % 220), i < 3 ? 3 : 5));
-  for (const [t, x] of [[10, 90], [16, 270], [22, 180], [27, 70], [27, 290], [33, 130], [33, 230], [39, 90], [39, 270]] as const) s.push(at(t, 'exhaustDrone', x));
+  // Soot flake V formations every 4 s, wider as the section goes on.
+  for (let i = 0; i < 10; i++) s.push(...vFormation(4 + i * 4, 60 + ((i * 97) % 240), i < 3 ? 3 : i < 6 ? 5 : 7, 0.2, 24));
+  // Drones: a pair or single every 4 s from 6 s on.
+  for (let i = 0; i < 15; i++) {
+    const t = 3 + i * 2.8;
+    const x = lane(wrap(i * 3, 5), 5);
+    s.push(at(t, 'exhaustDrone', x));
+    if (i >= 1) s.push(at(t, 'exhaustDrone', FIELD_W - x));
+    if (i >= 7) s.push(at(t + 1.2, 'exhaustDrone', 180));
+  }
   return sorted(s);
 }
 
-/** Section 2: main road – plastic bags, more drones and the first elite oil drop. */
+/** Section 2: main road – plastic bags, many drones and two elite oil drops (raised after playtest 2). */
 function section2(): Spawn[] {
   const s: Spawn[] = [];
-  s.push(...stream('smogPuff', 1.5, 46, 3.5, 5, 3));
-  s.push(...stream('plasticBag', 3, 46, 3.2, 6, 5));
-  for (let i = 0; i < 6; i++) s.push(...vFormation(6 + i * 7, 60 + ((i * 131) % 240), 5));
-  for (const [t, x] of [[9, 100], [14, 260], [24, 180], [30, 80], [30, 280], [36, 140], [40, 230], [44, 90]] as const) s.push(at(t, 'exhaustDrone', x));
-  s.push(at(18, 'oilDrop', 180));
+  s.push(...stream('smogPuff', 1, 48, 2, 5, 3));
+  s.push(...stream('plasticBag', 2, 48, 2, 6, 5));
+  for (let i = 0; i < 9; i++) s.push(...vFormation(4 + i * 5, 60 + ((i * 131) % 240), i < 3 ? 5 : 7, 0.2, 24));
+  for (let i = 0; i < 15; i++) {
+    const t = 3 + i * 3;
+    const x = lane(wrap(i * 2, 5), 5);
+    s.push(at(t, 'exhaustDrone', x));
+    s.push(at(t, 'exhaustDrone', FIELD_W - x));
+    if (i >= 6) s.push(at(t + 1.2, 'exhaustDrone', 180));
+  }
+  s.push(at(16, 'oilDrop', 180), at(38, 'oilDrop', 100));
   return sorted(s);
 }
 
