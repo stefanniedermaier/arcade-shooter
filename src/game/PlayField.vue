@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js'
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
-import { offerCards, takeCard, type CardDef, type CardId } from './cards';
+import { cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
 import { unlock } from './save';
 import { applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
@@ -257,6 +257,7 @@ onMounted(async () => {
 
     cloudSprite.position.set(world.player.x, world.player.y);
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
+    cloudSprite.scale.set(cloudScale(world.player.r));
     const boss = world.boss;
     bossLayer.visible = !!boss;
     const hp = boss ? bossHealth(boss) : null;

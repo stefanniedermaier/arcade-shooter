@@ -60,6 +60,11 @@ export function computeStats(levels: Levels): Stats {
   };
 }
 
+/** The cloud is drawn in proportion to its hitbox: Compact shrinks it, Storm Front enlarges it. */
+export function cloudScale(hitbox: number): number {
+  return hitbox / BASE_HITBOX;
+}
+
 const WEIGHTS: Record<Rarity, number> = { common: 70, rare: 25, epic: 5 };
 
 const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };

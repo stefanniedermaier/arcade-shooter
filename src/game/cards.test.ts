@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, computeStats, offerCards, takeCard, type Levels } from './cards';
+import { BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
 import de from '../i18n/de';
 import en from '../i18n/en';
 import { createWorld, step } from './sim';
@@ -29,6 +29,14 @@ describe('computeStats', () => {
     const s = computeStats({ stormFront: 1 });
     expect(s.damage).toBeCloseTo(1.5);
     expect(s.hitbox).toBeCloseTo(BASE_HITBOX * 1.25);
+  });
+});
+
+describe('cloudScale', () => {
+  it('draws the cloud in proportion to its hitbox', () => {
+    expect(cloudScale(computeStats({}).hitbox)).toBe(1);
+    expect(cloudScale(computeStats({ compact: 2 }).hitbox)).toBeCloseTo(0.7225);
+    expect(cloudScale(computeStats({ stormFront: 1 }).hitbox)).toBeCloseTo(1.25);
   });
 });
 
