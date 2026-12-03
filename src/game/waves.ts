@@ -29,13 +29,19 @@ function puffs(t: number, xs: number[]): Spawn[] {
   return xs.map((x) => ({ t, kind: 'smogPuff' as const, x }));
 }
 
-/** Section 1 script: very easy on purpose (first playtest feedback), a few of each enemy. */
+/** Section 1 script: still easy, but with a steady stream of enemies and aimed shots. */
 export function buildSection1(): Spawn[] {
   const spawns: Spawn[] = [];
-  // Single puffs on rotating lanes, every 5 s.
-  for (let i = 0; i < 5; i++) spawns.push(...puffs(2 + i * 5, [lane((i * 2) % 5, 5)]));
-  spawns.push(...vFormation(10, 90, 3), ...vFormation(22, 270, 3), ...vFormation(34, 180, 5));
-  // A first taste of shooting enemies: dodge their aimed shots.
-  spawns.push({ t: 28, kind: 'exhaustDrone', x: 110 }, { t: 38, kind: 'exhaustDrone', x: 250 });
+  // Single puffs on rotating lanes every 2.5 s, pairs in the second half.
+  for (let i = 0; i < 17; i++) {
+    const t = 1.5 + i * 2.5;
+    spawns.push(...puffs(t, t < 22 ? [lane((i * 2) % 5, 5)] : [lane(i % 4, 5), lane(4 - (i % 3), 5)]));
+  }
+  // Soot flake V formations every 6 s, getting wider.
+  for (let i = 0; i < 6; i++) spawns.push(...vFormation(5 + i * 6.5, 70 + ((i * 97) % 220), i < 3 ? 3 : 5));
+  // Exhaust drones: one at a time first, two at once from the middle of the section.
+  for (const [t, x] of [[10, 90], [16, 270], [22, 180], [27, 70], [27, 290], [33, 130], [33, 230], [39, 90], [39, 270]] as const) {
+    spawns.push({ t, kind: 'exhaustDrone', x });
+  }
   return spawns.sort((a, b) => a.t - b.t);
 }

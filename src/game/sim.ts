@@ -114,11 +114,11 @@ export function step(w: World, dt: number, input: Input): void {
     es.y += es.vy * dt;
   }
 
-  // Shots against enemies.
+  // Shots against enemies; enemies can only be hit once they are (partly) inside the field.
   for (const sh of w.shots) {
     if (sh.r <= 0) continue;
     for (const e of w.enemies) {
-      if (e.hp <= 0) continue;
+      if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
         e.hp -= 1;

@@ -68,6 +68,19 @@ describe('step', () => {
     expect(w.kills).toBe(1);
   });
 
+  it('cannot hit enemies that are still below the visible field', () => {
+    const w = quietWorld();
+    w.enemies.push({ kind: 'smogPuff', x: 180, y: FIELD_H + 25, baseX: 180, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
+    w.shots.push({ x: 180, y: FIELD_H + 5, vx: 0, vy: 0, r: 3 });
+    step(w, 0.001, idle);
+    expect(w.enemies[0].hp).toBe(2);
+    // Once a part of the enemy is inside the field it can be hit.
+    w.enemies[0].y = FIELD_H + 10;
+    w.shots[0].y = FIELD_H - 2;
+    step(w, 0.001, idle);
+    expect(w.enemies[0].hp).toBe(1);
+  });
+
   it('ends the run on the first touch of an enemy', () => {
     const w = quietWorld();
     w.enemies.push({ kind: 'smogPuff', x: w.player.x, y: w.player.y, baseX: w.player.x, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
