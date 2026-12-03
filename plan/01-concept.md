@@ -1,0 +1,103 @@
+# Plan 01 – Concept
+
+Status: draft – the decisions below were taken in a question round with the project owner on
+2026-12-03. Items marked *proposal* are suggestions that still need a decision (see
+[§9 Open items](#9-open-items)).
+
+## 1. Pitch
+
+A small cloud fights smog and pollution with weather: rain, lightning, hail and rainbows.
+The cloud drifts along the **top** of the screen, smog, smokestacks and drones rise from
+below. Each campaign is one roguelike run; defeating its boss unlocks a new cloud with its
+own weapon and special.
+
+Why this setting: it stays clear of the military jet / spaceship look of the genre
+(Sky Force, AirAttack), weather weapons give unusual upgrades, and the sky visibly gets
+cleaner as the player progresses.
+
+## 2. Setting and campaigns
+
+| # | Campaign | Boss              | Unlocks (proposal)  |
+| - | -------- | ----------------- | ------------------- |
+| 1 | City     | Factory Stack     | Thundercell         |
+| 2 | Harbour  | Oil Kraken        | Snow cloud          |
+| 3 | Ocean    | Garbage Maelstrom | Rainbow cloud       |
+| 4 | Mountains| Smoke Dragon      | –                   |
+
+Rejected alternatives (decision template, 10 settings): deep sea, insects, microcosm, dragons,
+witch, origami, dandelion, dream guardian and a rhythm-based "sound world". The sound world
+was dropped after checking music options: Spotify cannot be used (encrypted stream, audio
+analysis endpoints deprecated since Nov 2024, login and network required).
+
+## 3. Art style
+
+- **Glossy cartoon**: soft shapes, a light spot top left, darker rim, dark outline. The dark
+  outline solves the main readability risk of the setting (a white cloud on a light sky).
+- Polluted, grey-brown sky at the start of a section that turns blue as the cloud cleans it.
+- **Assets, mixed**: player clouds, enemies, bosses and backgrounds as SVG files, rasterised
+  into texture atlases at load time (sharp on high-DPI screens). Projectiles, particles, glow
+  and hit effects are drawn in code so upgrades can change colour, size and count.
+
+## 4. Screen and controls
+
+- **Portrait only.** Tablets and desktop show decorated side margins.
+- **Inverted vertical layout:** the cloud moves in the upper part of the field and fires
+  downwards; enemies enter from below.
+- **Control zone at the bottom**, overlaid semi-transparently on the lowest part of the field.
+  Only ground objects (smokestacks, buildings) live there; airborne enemies spawn above it, so
+  the thumb never hides an incoming threat.
+- Input in the control zone, selectable in the settings:
+  - **Touchpad** (default): relative dragging – the cloud moves by the finger's delta.
+  - **Virtual joystick.**
+- **Fire:** automatic while a finger is down; a **special button** on the right of the control
+  zone triggers the charged weather special.
+- Keyboard (desktop): arrow keys / WASD, Space for the special – *proposal*.
+
+## 5. Runs and progression
+
+- **Run-based campaigns:** one campaign = one run of 5 sections + boss. Dying restarts the run.
+- **One hit ends the run** (small hitbox, bullet-hell style). No checkpoints, no shield
+  cushioning by design – balancing happens in playtests.
+- **Roguelike upgrades:** after every section and after elite enemies, pick **one of three
+  cards**. Cards combine into synergies (e.g. rain + lightning = conductive drops).
+- **Permanent progression: avatars only.** Each avatar has its own **base weapon and special**:
+
+  | Avatar (proposal) | Base weapon              | Special (proposal) |
+  | ----------------- | ------------------------ | ------------------ |
+  | Rain cloud        | spread of drops          | downpour           |
+  | Thundercell       | lightning chains to next target | thunderstorm |
+  | Snow cloud        | hail pierces             | blizzard (slows)   |
+  | Rainbow cloud     | continuous beam          | prism burst        |
+
+## 6. Sound
+
+None in the first release – no music, no sound effects. May be added in a later release.
+
+## 7. First release
+
+One campaign (City, Factory Stack boss) and two avatars: the starting cloud and one unlock.
+
+## 8. Tech stack
+
+Same tooling as Riddles, separate repository:
+
+| Area      | Choice                                                                 |
+| --------- | ---------------------------------------------------------------------- |
+| Rendering | **PixiJS (WebGL)** for the play field; verified first with a stress test |
+| UI        | **Vue 3** for menus, avatar choice, card choice, settings, overlays     |
+| Build     | TypeScript, Vite, vite-plugin-pwa (offline via Workbox precache)        |
+| Quality   | Vitest, Playwright (+ axe), ESLint, knip, SonarQube Cloud              |
+| Delivery  | CI and GitHub Pages deploy on release tags, like Riddles                |
+| Languages | German and English (device language by default, switchable)           |
+| Data      | `localStorage` only (avatars, settings, statistics); export/import as JSON – *proposal* |
+| Licence   | MIT; docs and code comments in English                                 |
+
+## 9. Open items
+
+1. Final name and domain (before the first release).
+2. Which avatar starts, and the mapping boss → avatar (4 bosses, 4 named clouds).
+3. Exact weapons, specials and the first card set with synergies.
+4. Enemy roster of the City campaign and the Factory Stack boss phases.
+5. Section length and difficulty curve.
+6. Glossy design sketches of cloud, enemies, boss and the play field (next step).
+7. PixiJS stress test on the owner's phones (500+ projectiles, particles, 60 fps target).
