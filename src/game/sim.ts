@@ -115,20 +115,6 @@ export function step(w: World, dt: number, input: Input): void {
     es.y += es.vy * dt;
   }
 
-  // Drops destroy enemy shots they touch (both disappear).
-  for (const sh of w.shots) {
-    if (sh.r <= 0) continue;
-    for (const es of w.enemyShots) {
-      if (es.r <= 0) continue;
-      const rr = sh.r + es.r;
-      if ((sh.x - es.x) ** 2 + (sh.y - es.y) ** 2 <= rr * rr) {
-        sh.r = -1;
-        es.r = -1;
-        break;
-      }
-    }
-  }
-
   // Shots against enemies.
   for (const sh of w.shots) {
     if (sh.r <= 0) continue;

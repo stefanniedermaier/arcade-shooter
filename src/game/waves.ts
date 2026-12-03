@@ -35,7 +35,7 @@ export function buildSection1(): Spawn[] {
   // Single puffs on rotating lanes, every 5 s.
   for (let i = 0; i < 5; i++) spawns.push(...puffs(2 + i * 5, [lane((i * 2) % 5, 5)]));
   spawns.push(...vFormation(10, 90, 3), ...vFormation(22, 270, 3), ...vFormation(34, 180, 5));
-  // A first taste of shooting enemies: their shots can be shot down.
+  // A first taste of shooting enemies: dodge their aimed shots.
   spawns.push({ t: 28, kind: 'exhaustDrone', x: 110 }, { t: 38, kind: 'exhaustDrone', x: 250 });
   return spawns.sort((a, b) => a.t - b.t);
 }

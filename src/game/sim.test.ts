@@ -79,14 +79,13 @@ describe('step', () => {
     expect(w.status).toBe('cleared');
   });
 
-  it('lets drops destroy enemy shots, both disappear', () => {
+  it('lets drops fly through enemy shots without destroying them', () => {
     const w = createWorld([]);
     w.enemyShots.push({ x: 200, y: 200, vx: 0, vy: 0, r: 5 });
     w.shots.push({ x: 200, y: 200, vx: 0, vy: 0, r: 3 });
     step(w, 0.001, idle);
-    expect(w.enemyShots).toHaveLength(0);
-    expect(w.shots).toHaveLength(0);
-    expect(w.status).toBe('playing');
+    expect(w.enemyShots).toHaveLength(1);
+    expect(w.shots).toHaveLength(1);
   });
 
   it('ends the run when an enemy shot reaches the cloud', () => {
