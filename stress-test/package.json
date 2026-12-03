@@ -1,0 +1,19 @@
+{
+  "name": "cumulo-stress-test",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "PixiJS stress test for Cumulo: 500+ projectiles and particles at 60 fps",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "pixi.js": "^8.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0"
+  }
+}
