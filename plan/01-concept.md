@@ -103,7 +103,7 @@ Same tooling as Riddles, separate repository:
 
 | Area      | Choice                                                                 |
 | --------- | ---------------------------------------------------------------------- |
-| Rendering | **PixiJS (WebGL)** for the play field; verified first with a stress test |
+| Rendering | **PixiJS (WebGL)** for the play field; verified with a stress test (§11) |
 | UI        | **Vue 3** for menus, avatar choice, card choice, settings, overlays     |
 | Build     | TypeScript, Vite, vite-plugin-pwa (offline via Workbox precache)        |
 | Quality   | Vitest, Playwright (+ axe), ESLint, knip, SonarQube Cloud              |
@@ -123,7 +123,7 @@ Same tooling as Riddles, separate repository:
    boss phases.
 5. Section length and difficulty curve.
 6. Glossy design sketches of cloud, enemies, boss and the play field (next step).
-7. PixiJS stress test on the owner's phones (500+ projectiles, particles, 60 fps target).
+7. ~~PixiJS stress test on the owner's phones~~ – done for one phone, see [§11](#11-stress-test-result).
 
 ## 10. Name and domain
 
@@ -133,3 +133,19 @@ Same tooling as Riddles, separate repository:
   `stefanniedermaier.github.io`, *Enforce HTTPS* and domain verification once DNS has
   propagated. The site is deployed via GitHub Actions, so the build needs **no `CNAME` file**.
 - The repository keeps its name `arcade-shooter`.
+
+## 11. Stress test result
+
+Tool: [`stress-test/`](../stress-test/README.md), deployed via GitHub Pages. Target was 500+
+projectiles plus particles at 60 fps.
+
+| Device (2026-12-03) | Render settings | Result |
+| ------------------- | --------------- | ------ |
+| Samsung Galaxy S21 FE | ParticleContainer, paper grain, native resolution | all stages passed, top stage **4000 projectiles + 8000 particles: 60 fps, p95 16.8 ms, worst 16.9 ms** |
+
+- That is 8× the target; PixiJS (WebGL) stays the renderer.
+- Limits of the result: one fairly strong phone; the test's top stage was reached, so the real
+  ceiling is unknown; game logic (collisions, lightning arcs, Vue overlay, SVG atlas rasterising)
+  is not included.
+- Still open: a weaker or older phone (and an iPhone), plus runs with the blur filter and plain
+  sprites to see how much headroom per-object effects leave.
