@@ -10,7 +10,7 @@ const de: typeof en = {
   runEnded: 'Run vorbei',
   sectionCleared: 'Abschnitt geschafft',
   retry: 'Nochmal',
-  controlsHint: 'Irgendwo ziehen, um die Wolke zu bewegen – sie feuert, solange der Finger unten ist.',
+  controlsHint: 'Irgendwo ziehen, um die Wolke zu bewegen – sie feuert dauerhaft von selbst.',
 };
 
 export default de;

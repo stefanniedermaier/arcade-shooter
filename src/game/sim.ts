@@ -41,7 +41,6 @@ export interface Input {
   /** Movement this frame in field units (touchpad delta, or keys times speed times dt). */
   dx: number;
   dy: number;
-  firing: boolean;
 }
 
 /** The cloud lives in the upper part of the field and fires downwards (plan 01 §4). */
@@ -77,9 +76,9 @@ export function step(w: World, dt: number, input: Input): void {
   w.player.x = clamp(w.player.x + input.dx, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
   w.player.y = clamp(w.player.y + input.dy, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
 
-  // Automatic fire while the finger is down.
+  // The cloud fires continuously, no button or finger needed.
   w.fireCooldown -= dt;
-  if (input.firing && w.fireCooldown <= 0) {
+  if (w.fireCooldown <= 0) {
     w.fireCooldown = FIRE_INTERVAL;
     for (const off of DROP_OFFSETS) w.shots.push({ x: w.player.x + off, y: w.player.y + 14, vx: 0, vy: SHOT_SPEED, r: 3 });
   }

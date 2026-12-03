@@ -18,7 +18,7 @@ let destroyed = false;
 let world = createWorld();
 let scale = 1;
 
-// ---- input: relative touchpad drag, auto-fire while the finger is down; arrows / WASD on desktop
+// ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
 let pointerId: number | null = null;
 let lastX = 0;
 let lastY = 0;
@@ -72,7 +72,7 @@ function readInput(dt: number): Input {
     dx += MOVE_KEYS[k][0] * KEY_SPEED * dt;
     dy += MOVE_KEYS[k][1] * KEY_SPEED * dt;
   }
-  return { dx, dy, firing: pointerId !== null || keys.size > 0 };
+  return { dx, dy };
 }
 
 function restart() {
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
 
 window.addEventListener('keydown', onKeyDown);
 window.addEventListener('keyup', onKeyUp);
-// Keys released while the window is not focused would otherwise stay "held" and keep firing.
+// Keys released while the window is not focused would otherwise stay "held" and keep moving the cloud.
 window.addEventListener('blur', onBlur);
 </script>
 

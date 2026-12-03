@@ -8,5 +8,5 @@ export default {
   runEnded: 'Run over',
   sectionCleared: 'Section cleared',
   retry: 'Again',
-  controlsHint: 'Drag anywhere to move the cloud – it fires while your finger is down.',
+  controlsHint: 'Drag anywhere to move the cloud – it fires continuously on its own.',
 };

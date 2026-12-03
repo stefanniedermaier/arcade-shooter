@@ -67,7 +67,8 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 - Input in the control zone, selectable in the settings:
   - **Touchpad** (default): relative dragging – the cloud moves by the finger's delta.
   - **Virtual joystick.**
-- **Fire:** automatic while a finger is down; a **special button** on the right of the control
+- **Fire:** continuous and automatic, no button and no finger needed (decided after the first
+  playtest, 2026-12-03); a **special button** on the right of the control
   zone triggers the charged weather special.
 - Keyboard (desktop): arrow keys / WASD, Space for the special – *proposal*.
 
