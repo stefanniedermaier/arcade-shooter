@@ -20,7 +20,7 @@ cleaner as the player progresses.
 | # | Campaign | Boss              | Unlocks (proposal)  |
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
-| 2 | Harbour  | Oil Kraken        | Snow cloud          |
+| 2 | Harbour  | Oil Kraken        | Hail cloud          |
 | 3 | Ocean    | Garbage Maelstrom | Rainbow cloud       |
 | 4 | Mountains| Smoke Dragon      | –                   |
 
@@ -31,10 +31,16 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 
 ## 3. Art style
 
-- **Glossy cartoon, not cute or childish**: soft shapes, a light spot top left, darker rim, dark
-  outline; determined, narrow eyes instead of big round ones, no blush, no nose. The dark
-  outline solves the main readability risk of the setting (a white cloud on a light sky).
-- Polluted, grey-brown sky at the start of a section that turns blue as the cloud cleans it.
+- **Hatched coloured pencil on dark paper, with light outlines.** Darker and more serious
+  than a cartoon look: dense diagonal pencil hatching, a crossed darker hatching on the shadow
+  side, paper grain, thin slightly uneven outlines in a lighter tone of the object's colour.
+- Mood: dusk indigo above a brown smog layer; the indigo hatching replaces the smog as the
+  cloud cleans a section.
+- No faces on the player clouds; enemies have at most glowing ember eye slits.
+- Readability: hatching has less contrast than flat fills, so every projectile gets a soft
+  halo (cold blue for the player, ember orange for enemies). UI controls stay clean, not hatched.
+- *Proposal:* two or three hatching variants per sprite, swapped about every 150 ms
+  ("boiling" lines like hand-drawn animation).
 - **Assets, mixed**: player clouds, enemies, bosses and backgrounds as SVG files, rasterised
   into texture atlases at load time (sharp on high-DPI screens). Projectiles, particles, glow
   and hit effects are drawn in code so upgrades can change colour, size and count.
@@ -67,7 +73,7 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   | ----------------- | ------------------------ | ------------------ |
   | Rain cloud        | spread of drops          | downpour           |
   | Thundercell       | lightning chains to next target | thunderstorm |
-  | Snow cloud        | snowflakes pierce        | blizzard (slows)   |
+  | Hail cloud        | hailstones pierce        | blizzard (slows)   |
   | Rainbow cloud     | continuous beam          | prism burst        |
 
 ## 6. Sound
