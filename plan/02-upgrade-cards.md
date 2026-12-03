@@ -26,8 +26,9 @@ German card names are the in-game names; English names are for the code and the 
 ## 2. Avatars and projectile types
 
 Every avatar keeps its **own look, base weapon and special**; these never change. Cards can
-add **further projectile types** on top, so one cloud can fire several kinds of shots at once,
-each with its own rhythm.
+add **further projectile types** on top, so one cloud can fire several kinds of shots at once.
+Each extra projectile type **fires automatically on its own rhythm**, independent of the base
+weapon.
 
 | Avatar        | Base weapon (own)             | Special (own) | Cannot take as extra |
 | ------------- | ----------------------------- | ------------- | -------------------- |
@@ -38,7 +39,7 @@ each with its own rhythm.
 
 - An extra projectile type looks the same on every avatar (small bolts are always small
   bolts), so the player learns one visual language.
-- **Slots (proposal):** at most **2 extra projectile types** per run, so base weapon + 2. Once
+- **Slots:** at most **2 extra projectile types** per run (a third only with *Großwetterlage*), so base weapon + 2. Once
   both slots are full, no further projectile cards are offered, only their level-ups. This
   keeps the screen readable.
 - *Weapon* cards (§4) apply to **all** projectile types the cloud fires, unless the card says
@@ -162,10 +163,9 @@ Synergies can now also come from **projectile types**, base weapon or extra:
 - No re-roll for now · the clean sky is visual only · the offer before the boss contains an
   epic · no unlockable cards.
 - Avatars can fire several projectile types; look, base weapon and special stay unique.
+- At most 2 extra projectile types, a third only with *Großwetterlage*; extra projectile types
+  fire on their own rhythm.
 
 ## 8. Open questions
 
-1. Slots for extra projectile types: 2 (with *Großwetterlage* as the way to a third), or no
-   limit?
-2. Do extra projectile types fire automatically on their own rhythm (proposal), or only
-   together with the base weapon?
+None at the moment; numbers are settled in playtests.
