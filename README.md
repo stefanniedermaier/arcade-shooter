@@ -14,7 +14,18 @@ npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 `stress-test/` is the separate PixiJS performance test (see its README); it has its own
-`package.json` and is currently what GitHub Pages serves.
+`package.json`.
+
+## Deployment
+
+GitHub Pages on the custom domain, built by `.github/workflows/deploy.yml` when a release tag
+`v*` is pushed (or by hand from the Actions tab): the app at the site root, the stress test at
+`/stress-test/`. One-time repository settings: *Pages → Source: GitHub Actions*, and in
+*Settings → Environments → github-pages* allow deployments from `v*` tags.
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
 
 Status: project skeleton only – a title screen with language switch and an empty portrait play
 field that scales to the screen. The game itself is not built yet.
