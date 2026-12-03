@@ -1,6 +1,6 @@
 # Plan 03 – City campaign (draft 1)
 
-Status: draft for review. Covers open items 4 and 5 of [plan 01](01-concept.md#9-open-items):
+Status: draft; decisions of 2026-12-03 applied (see §6). Covers open items 4 and 5 of [plan 01](01-concept.md#9-open-items):
 the enemy roster of the City campaign, the Factory Stack boss and section length / difficulty.
 All numbers are starting values for playtests. Everything marked *proposal* needs a decision.
 
@@ -23,14 +23,14 @@ One run = **5 sections + boss**, one hit ends the run (plan 01 §5).
 
 | Section | Length | Theme                 | New in this section                 | Pick after |
 | ------- | ------ | --------------------- | ----------------------------------- | ---------- |
-| 1       | ~60 s  | Rooftops at dusk      | smog puff, soot flake               | cards      |
-| 2       | ~70 s  | Main road             | exhaust drone, plastic bag; oil drop (elite, once) | cards, plus one after the elite |
-| 3       | ~75 s  | Bottling plant        | plastic bottle, smokestack          | cards      |
-| 4       | ~80 s  | Industrial district   | everything mixed, oil drop twice    | cards, plus one per elite |
-| 5       | ~80 s  | Factory yard          | denser mixes, no new enemy; hazard variants | cards, at least one epic (plan 02 §1) |
+| 1       | ~45 s  | Rooftops at dusk      | smog puff, soot flake               | cards      |
+| 2       | ~50 s  | Main road             | exhaust drone, plastic bag; oil drop (elite, once) | cards, plus one after the elite |
+| 3       | ~55 s  | Bottling plant        | plastic bottle, smokestack          | cards      |
+| 4       | ~60 s  | Industrial district   | everything mixed, oil drop twice    | cards, plus one per elite |
+| 5       | ~60 s  | Factory yard          | denser mixes, no new enemy; hazard variants | cards, at least one epic (plan 02 §1) |
 | Boss    | 90–120 s | Factory Stack       | –                                   | unlock       |
 
-A run is about **7–8 minutes** without deaths, plus card picks. *Proposal:* sections are
+Sections are **45–60 s** (decided). A run is about **5–6 minutes** without deaths, plus card picks and the boss. *Proposal:* sections are
 authored as a timeline of waves (spawn time, enemy, formation) and the difficulty curve is
 adjusted by wave density, not by enemy hit points.
 
@@ -54,7 +54,7 @@ a fixed distance.
 
 ## 4. Boss – Factory Stack
 
-A factory with **three chimneys** that are separate targets; the base is invulnerable until all
+A factory with **three chimneys** that are separate targets (decided for the first evaluation and tests); the base is invulnerable until all
 chimneys are down. HP is split, about 40 / 40 / 40 hits of the base weapon (*proposal*).
 
 | Phase | Trigger               | Behaviour |
@@ -76,12 +76,16 @@ without needing special cards.
 - A "clean-up" meter (visual only) rises during a section and drives the sky colour
   (plan 01 §3); it never affects gameplay.
 
-## 6. Open items
+## 6. Decisions and open items
+
+Decided on 2026-12-03:
+
+- Start evaluation and tests with **3 chimneys**.
+- Sections are **45–60 s** long.
+- A destroyed smokestack drops **nothing**; stopping its spawns is reward enough.
+
+Open:
 
 1. Are the three chimney HP values right, or should the boss have one health bar?
-2. Length of a run: 7–8 minutes is a first guess; shorter sections would suit phone play better.
+2. Is the one-thumb touchpad control fine with three targets? Fallback: a boss with two chimneys.
 3. Which enemies appear in the Harbour campaign – out of scope for release 1.
-4. Does the smokestack drop anything when destroyed (e.g. a clean-up bonus), or is stopping the
-   spawns reward enough?
-5. Are 3 chimneys too many targets for the one-thumb touchpad control? A reduced boss with two
-   chimneys is the fallback.
