@@ -17,8 +17,10 @@ German card names are the in-game names; English names are for the code and the 
 - **Levels:** many cards can be taken several times ("max N"). A card at its maximum level no
   longer appears.
 - **No extra lives, no shields.** One hit ends the run. *Control* cards help the player avoid
-  hits, they never absorb one, and no projectile type destroys or blocks enemy shots except
-  where a card says so explicitly (*Löschwasser*).
+  hits, they never absorb one, and the cloud's **base drops destroy enemy shots they touch** (decided
+  after the first playtest, 2026-12-03). Other projectile types do not block enemy shots unless a
+  card says so. *Löschwasser* / *Löschzug* (#19 and its synergy) are redundant for drops now and
+  need a rework.
 - **Synergies:** certain combinations unlock a named bonus as soon as both parts are owned
   (§5). The offer marks a card that would complete a synergy.
 - The sky getting cleaner is **visual only**; no card depends on it.

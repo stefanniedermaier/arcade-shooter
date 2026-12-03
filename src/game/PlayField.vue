@@ -59,6 +59,11 @@ function onKeyUp(e: KeyboardEvent) {
   keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
 }
 
+function onBlur() {
+  keys.clear();
+  pointerId = null;
+}
+
 function readInput(dt: number): Input {
   let dx = pendingDx;
   let dy = pendingDy;
@@ -95,7 +100,13 @@ function makeTextures(a: Application) {
 
   const flake = new Graphics().poly([9, 0, 18, 9, 9, 18, 0, 9]).fill('#3a3a4a').circle(9, 9, 2.5).fill('#ff7a2a');
 
-  return { cloud: tex(cloud), drop: tex(drop), puff: tex(puff), flake: tex(flake) };
+  const drone = new Graphics().roundRect(0, 6, 30, 14, 5).fill('#3d3a46').rect(6, 0, 4, 8).rect(20, 0, 4, 8).fill('#2b2933');
+  drone.rect(7, 11, 5, 2).rect(18, 11, 5, 2).fill('#ff7a2a');
+
+  const ember = new Graphics().poly([6, 0, 12, 6, 6, 12, 0, 6]).fill('#ffb25a');
+  ember.circle(6, 6, 7).fill({ color: '#ff7828', alpha: 0.35 });
+
+  return { cloud: tex(cloud), drop: tex(drop), puff: tex(puff), flake: tex(flake), drone: tex(drone), ember: tex(ember) };
 }
 
 class Pool {
@@ -148,6 +159,8 @@ onMounted(async () => {
 
   const puffs = new Pool(enemyLayer, textures.puff);
   const flakes = new Pool(enemyLayer, textures.flake);
+  const drones = new Pool(enemyLayer, textures.drone);
+  const embers = new Pool(shotLayer, textures.ember);
   const drops = new Pool(shotLayer, textures.drop);
 
   const layout = () => {
@@ -169,6 +182,8 @@ onMounted(async () => {
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
     puffs.sync(world.enemies.filter((e) => e.kind === 'smogPuff'), (s, e) => s.position.set(e.x, e.y));
     flakes.sync(world.enemies.filter((e) => e.kind === 'sootFlake'), (s, e) => s.position.set(e.x, e.y));
+    drones.sync(world.enemies.filter((e) => e.kind === 'exhaustDrone'), (s, e) => s.position.set(e.x, e.y));
+    embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
       s.rotation = Math.atan2(-sh.vx, sh.vy);
@@ -180,12 +195,15 @@ onBeforeUnmount(() => {
   destroyed = true;
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
+  window.removeEventListener('blur', onBlur);
   app?.destroy(true, { children: true });
   app = undefined;
 });
 
 window.addEventListener('keydown', onKeyDown);
 window.addEventListener('keyup', onKeyUp);
+// Keys released while the window is not focused would otherwise stay "held" and keep firing.
+window.addEventListener('blur', onBlur);
 </script>
 
 <template>

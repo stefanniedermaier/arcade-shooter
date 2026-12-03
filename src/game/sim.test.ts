@@ -14,7 +14,7 @@ describe('section 1 script', () => {
   });
 
   it('introduces both enemy kinds', () => {
-    expect(new Set(script.map((s) => s.kind))).toEqual(new Set(['smogPuff', 'sootFlake']));
+    expect(new Set(script.map((s) => s.kind))).toEqual(new Set(['smogPuff', 'sootFlake', 'exhaustDrone']));
   });
 });
 
@@ -26,12 +26,13 @@ describe('step', () => {
     expect(w.player.y).toBe(PLAYER_ZONE.maxY);
   });
 
-  it('fires a three-shot spread only while firing, on its own rhythm', () => {
+  it('fires three parallel drops only while firing, on its own rhythm', () => {
     const w = createWorld([]);
     step(w, 0.016, idle);
     expect(w.shots).toHaveLength(0);
     step(w, 0.016, { ...idle, firing: true });
     expect(w.shots).toHaveLength(3);
+    expect(w.shots.every((s) => s.vx === 0)).toBe(true);
     step(w, 0.016, { ...idle, firing: true });
     expect(w.shots).toHaveLength(3);
     step(w, FIRE_INTERVAL, { ...idle, firing: true });
@@ -49,13 +50,13 @@ describe('step', () => {
 
   it('kills a soot flake with one hit and a smog puff with two', () => {
     const w = createWorld([]);
-    w.enemies.push({ kind: 'sootFlake', x: 180, y: 120, baseX: 180, hp: 1, r: 9, age: 0, phase: 0 });
+    w.enemies.push({ kind: 'sootFlake', x: 180, y: 120, baseX: 180, hp: 1, r: 9, age: 0, phase: 0, fireCd: 0 });
     w.shots.push({ x: 180, y: 120, vx: 0, vy: 0, r: 3 });
     step(w, 0.001, idle);
     expect(w.enemies).toHaveLength(0);
     expect(w.kills).toBe(1);
 
-    w.enemies.push({ kind: 'smogPuff', x: 180, y: 120, baseX: 180, hp: 2, r: 17, age: 0, phase: 0 });
+    w.enemies.push({ kind: 'smogPuff', x: 180, y: 120, baseX: 180, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
     w.shots.push({ x: 180, y: 120, vx: 0, vy: 0, r: 3 });
     step(w, 0.001, idle);
     expect(w.enemies).toHaveLength(1);
@@ -64,7 +65,7 @@ describe('step', () => {
 
   it('ends the run on the first touch of an enemy', () => {
     const w = createWorld([]);
-    w.enemies.push({ kind: 'smogPuff', x: w.player.x, y: w.player.y, baseX: w.player.x, hp: 2, r: 17, age: 0, phase: 0 });
+    w.enemies.push({ kind: 'smogPuff', x: w.player.x, y: w.player.y, baseX: w.player.x, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
     step(w, 0.001, idle);
     expect(w.status).toBe('dead');
     const t = w.time;
@@ -76,5 +77,30 @@ describe('step', () => {
     const w = createWorld([]);
     step(w, SECTION_1_LENGTH + 1, idle);
     expect(w.status).toBe('cleared');
+  });
+
+  it('lets drops destroy enemy shots, both disappear', () => {
+    const w = createWorld([]);
+    w.enemyShots.push({ x: 200, y: 200, vx: 0, vy: 0, r: 5 });
+    w.shots.push({ x: 200, y: 200, vx: 0, vy: 0, r: 3 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(0);
+    expect(w.shots).toHaveLength(0);
+    expect(w.status).toBe('playing');
+  });
+
+  it('ends the run when an enemy shot reaches the cloud', () => {
+    const w = createWorld([]);
+    w.enemyShots.push({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 5 });
+    step(w, 0.001, idle);
+    expect(w.status).toBe('dead');
+  });
+
+  it('makes an exhaust drone fire an aimed shot at the cloud', () => {
+    const w = createWorld([]);
+    w.enemies.push({ kind: 'exhaustDrone', x: w.player.x, y: 400, baseX: w.player.x, hp: 2, r: 12, age: 0, phase: 0, fireCd: 0 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(1);
+    expect(w.enemyShots[0].vy).toBeLessThan(0);
   });
 });
