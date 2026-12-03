@@ -1,0 +1,84 @@
+/** Upgrade cards implemented so far (subset of plan 02 §4 that needs no status effects or specials). */
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront';
+export type Rarity = 'common' | 'rare' | 'epic';
+export type Category = 'weapon' | 'control' | 'risk';
+
+export interface CardDef {
+  id: CardId;
+  category: Category;
+  rarity: Rarity;
+  max: number;
+}
+
+export const CARDS: CardDef[] = [
+  { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
+  { id: 'fatDrops', category: 'weapon', rarity: 'common', max: 3 },
+  { id: 'downdraft', category: 'weapon', rarity: 'common', max: 2 },
+  { id: 'broadFront', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'soakedThrough', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'compact', category: 'control', rarity: 'common', max: 2 },
+  { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
+  { id: 'spray', category: 'weapon', rarity: 'common', max: 2 },
+  { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
+];
+
+export type Levels = Partial<Record<CardId, number>>;
+
+export const BASE_FIRE_INTERVAL = 0.15;
+export const BASE_HITBOX = 3;
+export const BASE_DROP_RADIUS = 3;
+export const BASE_DROP_SPEED = 520;
+export const DROP_SPACING = 12;
+
+export interface Stats {
+  fireInterval: number;
+  /** Damage per drop in hit points of an enemy. */
+  damage: number;
+  dropRadius: number;
+  dropSpeed: number;
+  /** Number of enemies a drop passes through besides the first. */
+  pierce: number;
+  hitbox: number;
+  /** Multiplier on touch / key movement. */
+  move: number;
+  /** Drops per volley, side by side. */
+  drops: number;
+}
+
+/** Derive all numbers from the owned cards; the formulas follow plan 02. */
+export function computeStats(levels: Levels): Stats {
+  const L = (id: CardId) => levels[id] ?? 0;
+  return {
+    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')),
+    damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray'),
+    dropRadius: BASE_DROP_RADIUS * (1 + 0.15 * L('fatDrops')),
+    dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
+    pierce: L('soakedThrough'),
+    hitbox: BASE_HITBOX * 0.85 ** L('compact') * 1.25 ** L('stormFront'),
+    move: 1 + 0.15 * L('updraft'),
+    drops: 3 + L('broadFront') + 2 * L('spray'),
+  };
+}
+
+const WEIGHTS: Record<Rarity, number> = { common: 70, rare: 25, epic: 5 };
+
+/**
+ * Offer `count` different cards, weighted by rarity (70 / 25 / 5), never cards at their maximum.
+ * `random` returns a number in [0, 1).
+ */
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3): CardDef[] {
+  const pool = CARDS.filter((c) => (levels[c.id] ?? 0) < c.max);
+  const picked: CardDef[] = [];
+  while (picked.length < count && pool.length > 0) {
+    const total = pool.reduce((sum, c) => sum + WEIGHTS[c.rarity], 0);
+    let roll = random() * total;
+    let idx = pool.findIndex((c) => (roll -= WEIGHTS[c.rarity]) < 0);
+    if (idx < 0) idx = pool.length - 1;
+    picked.push(pool.splice(idx, 1)[0]);
+  }
+  return picked;
+}
+
+export function takeCard(levels: Levels, id: CardId): Levels {
+  return { ...levels, [id]: (levels[id] ?? 0) + 1 };
+}

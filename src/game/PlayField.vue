@@ -3,7 +3,9 @@ import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js'
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
+import { offerCards, takeCard, type CardDef, type CardId } from './cards';
 import { createWorld, step, type Input, type Status } from './sim';
+import { buildSection1 } from './waves';
 
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
@@ -11,6 +13,8 @@ const { t } = useI18n();
 const host = ref<HTMLDivElement>();
 const status = ref<Status>('playing');
 const kills = ref(0);
+const section = ref(1);
+const offer = ref<CardDef[]>([]);
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
@@ -79,6 +83,16 @@ function restart() {
   world = createWorld();
   status.value = 'playing';
   kills.value = 0;
+  section.value = 1;
+  offer.value = [];
+}
+
+/** Sections 2 to 5 are not built yet: the next section replays section 1 with the picked card. */
+function pickCard(id: CardId) {
+  world = createWorld(buildSection1(), takeCard(world.levels, id), world.kills, world.section + 1);
+  section.value = world.section;
+  offer.value = [];
+  status.value = 'playing';
 }
 
 // ---- rendering: simple placeholder textures, one sprite pool per entity kind
@@ -175,7 +189,10 @@ onMounted(async () => {
   app.ticker.add((ticker) => {
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
     step(world, dt, readInput(dt));
-    if (world.status !== status.value) status.value = world.status;
+    if (world.status !== status.value) {
+      status.value = world.status;
+      if (world.status === 'cleared') offer.value = offerCards(world.levels);
+    }
     if (world.kills !== kills.value) kills.value = world.kills;
 
     cloudSprite.position.set(world.player.x, world.player.y);
@@ -186,6 +203,7 @@ onMounted(async () => {
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
+      s.scale.set(sh.r / 3);
       s.rotation = Math.atan2(-sh.vx, sh.vy);
     });
   });
@@ -216,14 +234,14 @@ window.addEventListener('blur', onBlur);
     @pointercancel="onPointerEnd"
   >
     <div class="hud">
-      {{ t('kills', { n: kills }) }}
+      {{ t('section', { n: section }) }} · {{ t('kills', { n: kills }) }}
     </div>
     <div
-      v-if="status !== 'playing'"
+      v-if="status === 'dead'"
       class="overlay"
       @pointerdown.stop
     >
-      <h2>{{ status === 'dead' ? t('runEnded') : t('sectionCleared') }}</h2>
+      <h2>{{ t('runEnded') }}</h2>
       <p>{{ t('kills', { n: kills }) }}</p>
       <button
         class="primary"
@@ -239,6 +257,26 @@ window.addEventListener('blur', onBlur);
         {{ t('back') }}
       </button>
     </div>
+    <div
+      v-else-if="status === 'cleared'"
+      class="overlay"
+      @pointerdown.stop
+    >
+      <h2>{{ t('sectionCleared') }}</h2>
+      <p>{{ t('pickCard') }}</p>
+      <button
+        v-for="card in offer"
+        :key="card.id"
+        class="card"
+        :class="[card.category, card.rarity]"
+        type="button"
+        @click="pickCard(card.id)"
+      >
+        <strong>{{ t(`cards.${card.id}.name`) }}</strong>
+        <span>{{ t(`cards.${card.id}.desc`) }}</span>
+        <small>{{ t(`rarity.${card.rarity}`) }} · {{ t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max }) }}</small>
+      </button>
+    </div>
   </div>
 </template>
 
@@ -249,4 +287,13 @@ window.addEventListener('blur', onBlur);
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
 .overlay h2, .overlay p { margin: 0; }
+.card { display: flex; flex-direction: column; gap: 4px; width: min(300px, 86vw); text-align: left; background: #1d2447;
+  border-width: 2px; }
+.card span { opacity: .9; }
+.card small { opacity: .65; }
+.card.weapon { border-color: #4a8be0; }
+.card.control { border-color: #58b98a; }
+.card.risk { border-color: #e0584a; }
+.card.rare { background: #2a2a58; }
+.card.epic { background: #4a2a58; }
 </style>

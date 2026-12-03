@@ -1,3 +1,4 @@
+import { DROP_SPACING, computeStats, type Levels, type Stats } from './cards';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, ENEMY_SHOT_SPEED, type EnemyKind } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { SECTION_1_LENGTH, buildSection1, type Spawn } from './waves';
@@ -8,6 +9,10 @@ export interface Shot {
   vx: number;
   vy: number;
   r: number;
+  /** Player drops only: damage, remaining pass-throughs and the enemies already hit. */
+  dmg?: number;
+  pierce?: number;
+  hit?: Set<Enemy>;
 }
 
 export interface Enemy {
@@ -35,6 +40,9 @@ export interface World {
   script: Spawn[];
   nextSpawn: number;
   kills: number;
+  levels: Levels;
+  stats: Stats;
+  section: number;
 }
 
 export interface Input {
@@ -45,25 +53,24 @@ export interface Input {
 
 /** The cloud lives in the upper part of the field and fires downwards (plan 01 §4). */
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H * 0.5 };
-/** Small hitbox, bullet-hell style (plan 01 §5). */
-export const PLAYER_HITBOX = 3;
-export const FIRE_INTERVAL = 0.15;
-export const SHOT_SPEED = 520;
-/** Three drops fall straight down side by side. */
-const DROP_OFFSETS = [-12, 0, 12];
+export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
-export function createWorld(script: Spawn[] = buildSection1()): World {
+export function createWorld(script: Spawn[] = buildSection1(), levels: Levels = {}, kills = 0, section = 1): World {
+  const stats = computeStats(levels);
   return {
     time: 0,
     status: 'playing',
-    player: { x: FIELD_W / 2, y: 80, r: PLAYER_HITBOX },
+    player: { x: FIELD_W / 2, y: 80, r: stats.hitbox },
     shots: [],
     enemyShots: [],
     enemies: [],
     fireCooldown: 0,
     script,
     nextSpawn: 0,
-    kills: 0,
+    kills,
+    levels,
+    stats,
+    section,
   };
 }
 
@@ -73,14 +80,18 @@ export function step(w: World, dt: number, input: Input): void {
   if (w.status !== 'playing') return;
   w.time += dt;
 
-  w.player.x = clamp(w.player.x + input.dx, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
-  w.player.y = clamp(w.player.y + input.dy, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
+  w.player.x = clamp(w.player.x + input.dx * w.stats.move, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
+  w.player.y = clamp(w.player.y + input.dy * w.stats.move, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
 
   // The cloud fires continuously, no button or finger needed.
   w.fireCooldown -= dt;
   if (w.fireCooldown <= 0) {
-    w.fireCooldown = FIRE_INTERVAL;
-    for (const off of DROP_OFFSETS) w.shots.push({ x: w.player.x + off, y: w.player.y + 14, vx: 0, vy: SHOT_SPEED, r: 3 });
+    const st = w.stats;
+    w.fireCooldown = st.fireInterval;
+    for (let i = 0; i < st.drops; i++) {
+      const off = (i - (st.drops - 1) / 2) * DROP_SPACING;
+      w.shots.push({ x: w.player.x + off, y: w.player.y + 14, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set() });
+    }
   }
 
   while (w.nextSpawn < w.script.length && w.script[w.nextSpawn].t <= w.time) {
@@ -118,12 +129,17 @@ export function step(w: World, dt: number, input: Input): void {
   for (const sh of w.shots) {
     if (sh.r <= 0) continue;
     for (const e of w.enemies) {
-      if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
+      if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e)) continue;
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
-        e.hp -= 1;
-        sh.r = -1; // consumed
+        e.hp -= sh.dmg ?? 1;
         if (e.hp <= 0) w.kills++;
+        if ((sh.pierce ?? 0) > 0) {
+          sh.pierce!--;
+          sh.hit?.add(e);
+          continue;
+        }
+        sh.r = -1; // consumed
         break;
       }
     }
