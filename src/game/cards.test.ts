@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
+import { BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, CLOUD_WIDTH, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
 import de from '../i18n/de';
 import en from '../i18n/en';
 import { createWorld, step } from './sim';
@@ -11,7 +11,7 @@ describe('computeStats', () => {
     const s = computeStats({});
     expect(s.fireInterval).toBe(BASE_FIRE_INTERVAL);
     expect(s.hitbox).toBe(BASE_HITBOX);
-    expect(s.drops).toBe(3);
+    expect(s.drops).toBe(1);
     expect(s.damage).toBe(1);
     expect(s.pierce).toBe(0);
   });
@@ -19,7 +19,7 @@ describe('computeStats', () => {
   it('applies the card formulas', () => {
     const s = computeStats({ heavyRain: 1, broadFront: 1, spray: 1, compact: 1, soakedThrough: 2 });
     expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 1.2);
-    expect(s.drops).toBe(6);
+    expect(s.drops).toBe(4);
     expect(s.damage).toBeCloseTo(0.85);
     expect(s.hitbox).toBeCloseTo(BASE_HITBOX * 0.85);
     expect(s.pierce).toBe(2);
@@ -29,6 +29,27 @@ describe('computeStats', () => {
     const s = computeStats({ stormFront: 1 });
     expect(s.damage).toBeCloseTo(1.5);
     expect(s.hitbox).toBeCloseTo(BASE_HITBOX * 1.25);
+  });
+});
+
+describe('drop front', () => {
+  it('is never wider than the cloud, whatever cards are owned', () => {
+    for (const broadFront of [0, 1, 2]) {
+      for (const spray of [0, 1]) {
+        for (const compact of [0, 1, 2]) {
+          for (const fatDrops of [0, 3]) {
+            const s = computeStats({ broadFront, spray, compact, fatDrops });
+            const width = (s.drops - 1) * s.dropSpacing + 2 * s.dropRadius;
+            expect(width).toBeLessThanOrEqual(CLOUD_WIDTH * cloudScale(s.hitbox) + 1e-9);
+          }
+        }
+      }
+    }
+  });
+
+  it('starts at one drop and caps at five', () => {
+    expect(computeStats({}).drops).toBe(1);
+    expect(computeStats({ broadFront: 2, spray: 1 }).drops).toBe(5);
   });
 });
 

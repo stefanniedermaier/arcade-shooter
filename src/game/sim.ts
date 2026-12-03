@@ -1,4 +1,4 @@
-import { DROP_SPACING, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import { computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
 import { createBoss, stepBoss } from './boss';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
@@ -149,7 +149,7 @@ export function step(w: World, dt: number, input: Input): void {
     const st = w.stats;
     w.fireCooldown = st.fireInterval;
     for (let i = 0; i < st.drops; i++) {
-      const off = (i - (st.drops - 1) / 2) * DROP_SPACING;
+      const off = (i - (st.drops - 1) / 2) * st.dropSpacing;
       w.shots.push({ x: w.player.x + off, y: w.player.y + 14, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set() });
     }
   }

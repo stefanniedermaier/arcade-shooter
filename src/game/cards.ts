@@ -18,7 +18,7 @@ export const CARDS: CardDef[] = [
   { id: 'soakedThrough', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
-  { id: 'spray', category: 'weapon', rarity: 'common', max: 2 },
+  { id: 'spray', category: 'weapon', rarity: 'common', max: 1 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
 ];
 
@@ -28,7 +28,10 @@ export const BASE_FIRE_INTERVAL = 0.15;
 export const BASE_HITBOX = 3;
 export const BASE_DROP_RADIUS = 3;
 export const BASE_DROP_SPEED = 520;
+/** Widest gap between neighbouring drops of a volley. */
 export const DROP_SPACING = 12;
+/** Width of the cloud drawing in field units; the drop front never gets wider than this. */
+export const CLOUD_WIDTH = 80;
 
 export interface Stats {
   fireInterval: number;
@@ -43,20 +46,27 @@ export interface Stats {
   move: number;
   /** Drops per volley, side by side. */
   drops: number;
+  /** Gap between neighbouring drops; shrinks so the whole front stays within the cloud's width. */
+  dropSpacing: number;
 }
 
 /** Derive all numbers from the owned cards; the formulas follow plan 02. */
 export function computeStats(levels: Levels): Stats {
   const L = (id: CardId) => levels[id] ?? 0;
+  const hitbox = BASE_HITBOX * 0.85 ** L('compact') * 1.25 ** L('stormFront');
+  const dropRadius = BASE_DROP_RADIUS * (1 + 0.15 * L('fatDrops'));
+  const drops = 1 + L('broadFront') + 2 * L('spray');
+  const fit = (CLOUD_WIDTH * cloudScale(hitbox) - 2 * dropRadius) / Math.max(1, drops - 1);
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')),
     damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray'),
-    dropRadius: BASE_DROP_RADIUS * (1 + 0.15 * L('fatDrops')),
+    dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
     pierce: L('soakedThrough'),
-    hitbox: BASE_HITBOX * 0.85 ** L('compact') * 1.25 ** L('stormFront'),
+    hitbox,
     move: 1 + 0.15 * L('updraft'),
-    drops: 3 + L('broadFront') + 2 * L('spray'),
+    drops,
+    dropSpacing: drops > 1 ? Math.max(0, Math.min(DROP_SPACING, fit)) : 0,
   };
 }
 

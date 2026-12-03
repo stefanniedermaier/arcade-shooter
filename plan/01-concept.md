@@ -85,7 +85,7 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 
   | Avatar (proposal) | Base weapon              | Special (proposal) |
   | ----------------- | ------------------------ | ------------------ |
-  | Rain cloud        | spread of drops          | downpour           |
+  | Rain cloud        | single drop stream (cards widen it) | downpour           |
   | Thundercell       | lightning chains to next target | thunderstorm |
   | Hail cloud        | hailstones pierce        | blizzard (slows)   |
   | Rainbow cloud     | continuous beam          | prism burst        |

@@ -68,15 +68,15 @@ describe('step', () => {
     expect(w.player.y).toBe(PLAYER_ZONE.maxY);
   });
 
-  it('fires three parallel drops continuously, on its own rhythm, without any input', () => {
+  it('starts with a single drop, fired continuously, on its own rhythm, without any input', () => {
     const w = createWorld([]);
     step(w, 0.016, idle);
-    expect(w.shots).toHaveLength(3);
+    expect(w.shots).toHaveLength(1);
     expect(w.shots.every((s) => s.vx === 0)).toBe(true);
     step(w, 0.016, idle);
-    expect(w.shots).toHaveLength(3);
+    expect(w.shots).toHaveLength(1);
     step(w, FIRE_INTERVAL, idle);
-    expect(w.shots.length).toBeGreaterThanOrEqual(6);
+    expect(w.shots.length).toBeGreaterThanOrEqual(2);
   });
 
   it('spawns enemies just below the field edge at their scheduled time', () => {

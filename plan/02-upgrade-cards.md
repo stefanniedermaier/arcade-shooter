@@ -33,7 +33,7 @@ weapon.
 
 | Avatar        | Base weapon (own)             | Special (own) | Cannot take as extra |
 | ------------- | ----------------------------- | ------------- | -------------------- |
-| Regenwolke    | drop spread                   | Wolkenbruch   | Nieselregen          |
+| Regenwolke    | single drop stream, widened by cards (§4) | Wolkenbruch   | Nieselregen          |
 | Gewitterzelle | chain lightning               | Unwetter      | Wetterleuchten       |
 | Hagelwolke    | hailstones, pierce            | Blizzard      | Hagelschauer         |
 | Regenbogenwolke | continuous beam             | Prisma        | Sonne im Rücken      |
@@ -43,6 +43,9 @@ weapon.
 - **Slots:** at most **2 extra projectile types** per run (a third only with *Großwetterlage*), so base weapon + 2. Once
   both slots are full, no further projectile cards are offered, only their level-ups. This
   keeps the screen readable.
+- **Drop front:** the rain cloud starts with **one drop** per volley; *Breite Front* (+1, max 2)
+  and *Sprühregen* (+2, max 1) widen it to at most five. The front is never wider than the cloud
+  itself (decided after playtest 4); drops move closer together if the cloud is shrunk.
 - *Weapon* cards (§4) apply to **all** projectile types the cloud fires, unless the card says
   "base weapon".
 
@@ -123,7 +126,7 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
-| 29 | Sprühregen / Spray          | C | +2 drops in the spread, −15 % damage per drop             | 2   |
+| 29 | Sprühregen / Spray          | C | +2 drops per volley, −15 % damage per drop                | 1   |
 | 30 | Platzregen / Downpour       | R | *Wolkenbruch* lasts 50 % longer                           | 1   |
 | 31 | Pfützen / Puddles           | R | *Wolkenbruch* makes every enemy it hits *Nass*            | 1   |
 
