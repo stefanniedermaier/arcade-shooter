@@ -31,7 +31,8 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 
 ## 3. Art style
 
-- **Glossy cartoon**: soft shapes, a light spot top left, darker rim, dark outline. The dark
+- **Glossy cartoon, not cute or childish**: soft shapes, a light spot top left, darker rim, dark
+  outline; determined, narrow eyes instead of big round ones, no blush, no nose. The dark
   outline solves the main readability risk of the setting (a white cloud on a light sky).
 - Polluted, grey-brown sky at the start of a section that turns blue as the cloud cleans it.
 - **Assets, mixed**: player clouds, enemies, bosses and backgrounds as SVG files, rasterised
@@ -66,7 +67,7 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   | ----------------- | ------------------------ | ------------------ |
   | Rain cloud        | spread of drops          | downpour           |
   | Thundercell       | lightning chains to next target | thunderstorm |
-  | Snow cloud        | hail pierces             | blizzard (slows)   |
+  | Snow cloud        | snowflakes pierce        | blizzard (slows)   |
   | Rainbow cloud     | continuous beam          | prism burst        |
 
 ## 6. Sound
@@ -97,7 +98,9 @@ Same tooling as Riddles, separate repository:
 1. Final name and domain (before the first release).
 2. Which avatar starts, and the mapping boss → avatar (4 bosses, 4 named clouds).
 3. Exact weapons, specials and the first card set with synergies.
-4. Enemy roster of the City campaign and the Factory Stack boss phases.
+4. Enemy roster of the City campaign (sketched: smog puff, soot flake, exhaust drone, plastic bag,
+   plastic bottle that shoots its caps, oil drop rising tail-down as elite) and the Factory Stack
+   boss phases.
 5. Section length and difficulty curve.
 6. Glossy design sketches of cloud, enemies, boss and the play field (next step).
 7. PixiJS stress test on the owner's phones (500+ projectiles, particles, 60 fps target).
