@@ -1,0 +1,171 @@
+# Plan 02 – Upgrade cards (draft 2)
+
+Status: draft for review. All numbers are starting values for playtests, not final balancing.
+German card names are the in-game names; English names are for the code and the English UI.
+
+## 1. Rules
+
+- **When:** after each of the 5 sections of a run, and after every elite enemy (e.g. the oil
+  drop), the run pauses and offers **3 cards; the player takes 1**. That is about 8–12 picks
+  per run.
+- **Rarity:** common / rare / epic, weighted about 70 / 25 / 5. After an elite enemy at least
+  one card is rare or better; the weights shift slightly towards rare in later sections.
+- **Before the boss:** the offer after the last section always contains **at least one epic**.
+- **No re-roll** of an offer (for now).
+- **No unlockable cards:** the whole pool is available from the first run; only avatars are
+  unlocked permanently (plan 01).
+- **Levels:** many cards can be taken several times ("max N"). A card at its maximum level no
+  longer appears.
+- **No extra lives, no shields.** One hit ends the run. *Control* cards help the player avoid
+  hits, they never absorb one, and no projectile type destroys or blocks enemy shots except
+  where a card says so explicitly (*Löschwasser*).
+- **Synergies:** certain combinations unlock a named bonus as soon as both parts are owned
+  (§5). The offer marks a card that would complete a synergy.
+- The sky getting cleaner is **visual only**; no card depends on it.
+
+## 2. Avatars and projectile types
+
+Every avatar keeps its **own look, base weapon and special**; these never change. Cards can
+add **further projectile types** on top, so one cloud can fire several kinds of shots at once.
+Each extra projectile type **fires automatically on its own rhythm**, independent of the base
+weapon.
+
+| Avatar        | Base weapon (own)             | Special (own) | Cannot take as extra |
+| ------------- | ----------------------------- | ------------- | -------------------- |
+| Regenwolke    | drop spread                   | Wolkenbruch   | Nieselregen          |
+| Gewitterzelle | chain lightning               | Unwetter      | Wetterleuchten       |
+| Hagelwolke    | hailstones, pierce            | Blizzard      | Hagelschauer         |
+| Regenbogenwolke | continuous beam             | Prisma        | Sonne im Rücken      |
+
+- An extra projectile type looks the same on every avatar (small bolts are always small
+  bolts), so the player learns one visual language.
+- **Slots:** at most **2 extra projectile types** per run (a third only with *Großwetterlage*), so base weapon + 2. Once
+  both slots are full, no further projectile cards are offered, only their level-ups. This
+  keeps the screen readable.
+- *Weapon* cards (§4) apply to **all** projectile types the cloud fires, unless the card says
+  "base weapon".
+
+## 3. Status effects
+
+| Status      | Effect on the enemy                                   | Caused by (examples)             |
+| ----------- | ----------------------------------------------------- | -------------------------------- |
+| Nass        | takes +25 % lightning damage                          | Schneegestöber, Nässe, Pfützen   |
+| Unterkühlt  | it and its projectiles move 20 % slower               | Unterkühlt, Hagel with Eisregen  |
+| Verweht     | pushed back, its aim is thrown off for 1 s            | Windhose, Böen                   |
+
+Statuses show on the enemy as a coloured hatching overlay (blue, ice white, grey).
+
+## 4. Card pool (release 1: rain cloud and thundercell; the rest is ready for later avatars)
+
+Category colour = card frame colour: **Projectile** cyan · **Weapon** blue · **Element**
+violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C common, R rare, E epic.
+
+### Projectile – adds a further projectile type (level 1 adds it, higher levels improve it)
+
+| #  | Name (DE / EN)                  | R | Projectile                                                      | Not for          | Max |
+| -- | ------------------------------- | - | --------------------------------------------------------------- | ---------------- | --- |
+| 1  | Wetterleuchten / Heat Lightning | R | every 1.2 s a small bolt at the nearest enemy, jumps once. L2: every 0.9 s · L3: jumps twice | Gewitterzelle | 3 |
+| 2  | Schneegestöber / Snow Flurry    | R | snowflakes drift down in a wide, slow cone and make enemies *Nass*. L2: more flakes · L3: flakes last longer | – | 3 |
+| 3  | Sonne im Rücken / Sun Behind    | R | a small sun appears behind the cloud and adds a short rainbow beam that sweeps left and right. L2: longer beam · L3: wider sweep | Regenbogenwolke | 3 |
+| 4  | Hagelschauer / Hail Shower      | R | every 2 s a burst of 3 hailstones that pierce. L2: 4 stones · L3: every 1.5 s | Hagelwolke | 3 |
+| 5  | Windhose / Whirlwind            | R | a small whirlwind circles the cloud, damages enemies it touches and makes them *Verweht*; it does not stop shots. L2: faster · L3: second whirlwind | – | 3 |
+| 6  | Nieselregen / Drizzle Veil      | C | a fine, short-range drizzle straight down, very high rate, low damage. L2: longer range · L3: makes enemies *Nass* | Regenwolke | 3 |
+
+### Weapon – improves all projectile types
+
+| #  | Name (DE / EN)              | R | Effect                                                    | Max |
+| -- | --------------------------- | - | --------------------------------------------------------- | --- |
+| 7  | Starkregen / Heavy Rain     | C | +20 % fire rate                                           | 3   |
+| 8  | Dicke Tropfen / Fat Drops   | C | +25 % damage, projectiles 15 % larger                     | 3   |
+| 9  | Fallwind / Downdraft        | C | projectiles 30 % faster, +10 % damage                     | 2   |
+| 10 | Breite Front / Broad Front  | R | base weapon: +1 projectile in the spread, +1 jump or +1 hailstone | 2 |
+| 11 | Durchnässt / Soaked Through | R | projectiles pierce 1 more enemy                           | 2   |
+| 12 | Nachregen / Aftershower     | R | every 5th base weapon shot splits into 3 droplets on hit  | 1   |
+
+### Element – adds a status to the shots
+
+| #  | Name (DE / EN)              | R | Effect                                                    | Max |
+| -- | --------------------------- | - | --------------------------------------------------------- | --- |
+| 13 | Nässe / Wetness             | R | base weapon hits make enemies *Nass* for 3 s              | 1   |
+| 14 | Elektrisiert / Charged      | R | 15 % chance per hit (any projectile): a spark jumps to 1 nearby enemy | 2 |
+| 15 | Unterkühlt / Chilled        | R | hits make enemies *Unterkühlt* for 2 s                    | 1   |
+| 16 | Böen / Gusts                | R | hits make small enemies *Verweht*                         | 1   |
+
+### Control – helps avoid hits
+
+| #  | Name (DE / EN)              | R | Effect                                                    | Max |
+| -- | --------------------------- | - | --------------------------------------------------------- | --- |
+| 17 | Kompakt / Compact           | C | hitbox 15 % smaller                                       | 2   |
+| 18 | Aufwind / Updraft           | C | the cloud follows the input 15 % more directly            | 2   |
+| 19 | Löschwasser / Quench        | R | drops (base or extra) put out soot balls they touch       | 1   |
+| 20 | Dunst / Haze                | R | enemy projectiles within 60 px of the cloud are 25 % slower | 1 |
+
+### Special – the avatar's own special ability
+
+| #  | Name (DE / EN)              | R | Effect                                                    | Max |
+| -- | --------------------------- | - | --------------------------------------------------------- | --- |
+| 21 | Feuchte Luft / Humid Air    | C | special charges 25 % faster                               | 3   |
+| 22 | Aufladung / Static Build-up | C | each kill adds 3 % special charge                         | 2   |
+| 23 | Nachhall / Afterglow        | R | for 3 s after the special: +50 % fire rate                | 1   |
+| 24 | Zweite Zelle / Second Cell  | E | the special stores 2 charges                              | 1   |
+
+### Risk – strong, with a drawback (epic)
+
+| #  | Name (DE / EN)              | R | Effect                                                    | Max |
+| -- | --------------------------- | - | --------------------------------------------------------- | --- |
+| 25 | Sturmfront / Storm Front    | E | +50 % damage, but the hitbox is 25 % larger               | 1   |
+| 26 | Dauerregen / Endless Rain   | E | fire rate ×2, but no special any more                     | 1   |
+| 27 | Hitzegewitter / Heat Storm  | E | enemies explode on death (area damage), but enemy projectiles are 15 % faster | 1 |
+| 28 | Großwetterlage / Weather Front | E | a third slot for an extra projectile type, but −20 % damage for all projectiles | 1 |
+
+### Avatar: Regenwolke (rain cloud, start avatar)
+
+| #  | Name (DE / EN)              | R | Effect                                                    | Max |
+| -- | --------------------------- | - | --------------------------------------------------------- | --- |
+| 29 | Sprühregen / Spray          | C | +2 drops in the spread, −15 % damage per drop             | 2   |
+| 30 | Platzregen / Downpour       | R | *Wolkenbruch* lasts 50 % longer                           | 1   |
+| 31 | Pfützen / Puddles           | R | *Wolkenbruch* makes every enemy it hits *Nass*            | 1   |
+
+### Avatar: Gewitterzelle (thundercell, unlocked by the Factory Stack)
+
+| #  | Name (DE / EN)              | R | Effect                                                    | Max |
+| -- | --------------------------- | - | --------------------------------------------------------- | --- |
+| 32 | Kettenreaktion / Chain Reaction | C | the chain lightning jumps +1 time                     | 3   |
+| 33 | Überschlag / Flashover      | R | jumps keep full damage (default −20 % per jump)           | 1   |
+| 34 | Donnerschlag / Thunderclap  | R | *Unwetter* stuns all enemies on screen for 1 s            | 1   |
+
+Hagelwolke and Regenbogenwolke get three avatar cards each with their campaigns.
+
+## 5. Synergies
+
+Synergies can now also come from **projectile types**, base weapon or extra:
+
+| Synergy (DE / EN)             | Needs                                       | Bonus                                                     |
+| ----------------------------- | ------------------------------------------- | --------------------------------------------------------- |
+| Gewitterregen / Thundershower | drops (Regenwolke or Nieselregen) + bolts (Gewitterzelle or Wetterleuchten) | bolts deal +50 % to *Nass* enemies and jump only between them, up to 3 times |
+| Sonnenregen / Sunshower       | drops + Sonne im Rücken                     | drops that cross the rainbow beam split into 3 coloured droplets |
+| Hagelgewitter / Hailstorm     | hailstones (Hagelwolke or Hagelschauer) + bolts | hailstones are charged and discharge a spark on hit     |
+| Eisregen / Freezing Rain      | Schneegestöber + Unterkühlt                 | *Nass* enemies that get *Unterkühlt* freeze for 1 s       |
+| Schneesturm / Snowstorm       | Schneegestöber + Windhose                   | the whirlwind carries snowflakes along and spreads *Nass* |
+| Wirbelregen / Rain Swirl      | drops + Windhose                            | drops passing the whirlwind are flung sideways and pierce |
+| Löschzug / Fire Brigade       | Löschwasser + Durchnässt                    | every quenched soot ball becomes an own drop              |
+| Hochspannung / High Voltage   | Elektrisiert + Kettenreaktion               | sparks count as chain lightning and can jump on           |
+
+## 6. Card look
+
+- Portrait card, hatched in the category colour, light outline, a small hatched symbol
+  (drop, bolt, snowflake, sun …), name, one line of effect text, level pips (●●○).
+- Rarity: common plain frame, rare with a second inner line, epic with a glowing frame.
+- Projectile cards show the projectile itself in its halo, as on the play field.
+
+## 7. Decided (2026-12-03)
+
+- No re-roll for now · the clean sky is visual only · the offer before the boss contains an
+  epic · no unlockable cards.
+- Avatars can fire several projectile types; look, base weapon and special stay unique.
+- At most 2 extra projectile types, a third only with *Großwetterlage*; extra projectile types
+  fire on their own rhythm.
+
+## 8. Open questions
+
+None at the moment; numbers are settled in playtests.

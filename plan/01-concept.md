@@ -17,11 +17,11 @@ cleaner as the player progresses.
 
 ## 2. Setting and campaigns
 
-| # | Campaign | Boss              | Unlocks (proposal)  |
+| # | Campaign | Boss              | Unlocks             |
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
-| 2 | Harbour  | Oil Kraken        | Snow cloud          |
-| 3 | Ocean    | Garbage Maelstrom | Rainbow cloud       |
+| 2 | Harbour  | Oil Kraken        | Hail cloud (proposal) |
+| 3 | Ocean    | Garbage Maelstrom | Rainbow cloud (proposal) |
 | 4 | Mountains| Smoke Dragon      | –                   |
 
 Rejected alternatives (decision template, 10 settings): deep sea, insects, microcosm, dragons,
@@ -31,10 +31,27 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 
 ## 3. Art style
 
-- **Glossy cartoon, not cute or childish**: soft shapes, a light spot top left, darker rim, dark
-  outline; determined, narrow eyes instead of big round ones, no blush, no nose. The dark
-  outline solves the main readability risk of the setting (a white cloud on a light sky).
-- Polluted, grey-brown sky at the start of a section that turns blue as the cloud cleans it.
+- **Hatched coloured pencil on dark paper, with light outlines.** Darker and more serious
+  than a cartoon look: dense diagonal pencil hatching, a crossed darker hatching on the shadow
+  side, paper grain, thin slightly uneven outlines in a lighter tone of the object's colour.
+- Mood: dusk indigo above a brown smog layer; the indigo hatching replaces the smog as the
+  cloud cleans a section.
+- Hatching may slightly overshoot an object's outline in places, like real pencil work.
+- No faces on the player clouds; every enemy has evil, glowing ember eye slits.
+- A projectile's halo has the projectile's own shape (a blurred, enlarged copy), not a circle.
+- Clouds have an opaque base under their hatching: nothing behind them shows through (e.g. the
+  sun of *Sonne im Rücken* only peeks out at the edge).
+- **Lightning** is always one continuous jagged arc from the cloud to its target (and on to the
+  next target for chain lightning), with small side branches; without a target it ends in a
+  spark at its end point. Inside the thundercell, lightning flickers at irregular intervals.
+- **Hail and snow look clearly different:** hailstones are heavy, dense grey-blue lumps with a
+  dark shadow side, a white glint and fall streaks; snowflakes are light, white line crystals.
+- Plastic bags and plastic bottles come in several variants (bags: carrier bag, knotted bag,
+  torn film; bottles: water bottle, ribbed soda bottle, handled jug).
+- Readability: hatching has less contrast than flat fills, so every projectile gets a soft
+  halo (cold blue for the player, ember orange for enemies). UI controls stay clean, not hatched.
+- *Proposal:* two or three hatching variants per sprite, swapped about every 150 ms
+  ("boiling" lines like hand-drawn animation).
 - **Assets, mixed**: player clouds, enemies, bosses and backgrounds as SVG files, rasterised
   into texture atlases at load time (sharp on high-DPI screens). Projectiles, particles, glow
   and hit effects are drawn in code so upgrades can change colour, size and count.
@@ -63,11 +80,13 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   cards**. Cards combine into synergies (e.g. rain + lightning = conductive drops).
 - **Permanent progression: avatars only.** Each avatar has its own **base weapon and special**:
 
+  The **rain cloud** is the starting avatar; the Factory Stack (City) unlocks the **thundercell**.
+
   | Avatar (proposal) | Base weapon              | Special (proposal) |
   | ----------------- | ------------------------ | ------------------ |
   | Rain cloud        | spread of drops          | downpour           |
   | Thundercell       | lightning chains to next target | thunderstorm |
-  | Snow cloud        | snowflakes pierce        | blizzard (slows)   |
+  | Hail cloud        | hailstones pierce        | blizzard (slows)   |
   | Rainbow cloud     | continuous beam          | prism burst        |
 
 ## 6. Sound
@@ -95,12 +114,22 @@ Same tooling as Riddles, separate repository:
 
 ## 9. Open items
 
-1. Final name and domain (before the first release).
-2. Which avatar starts, and the mapping boss → avatar (4 bosses, 4 named clouds).
-3. Exact weapons, specials and the first card set with synergies.
+1. Subtitle of the game (name and domain are decided, see §10).
+2. Which bosses unlock the hail and the rainbow cloud (rain cloud starts, Factory Stack →
+   thundercell are decided).
+3. Exact weapons and specials; first card set drafted in [plan 02](02-upgrade-cards.md).
 4. Enemy roster of the City campaign (sketched: smog puff, soot flake, exhaust drone, plastic bag,
-   plastic bottle that shoots its caps, oil drop rising tail-down as elite) and the Factory Stack
+   plastic bottles that shoot their caps, oil drop rising tail-down as elite) and the Factory Stack
    boss phases.
 5. Section length and difficulty curve.
 6. Glossy design sketches of cloud, enemies, boss and the play field (next step).
 7. PixiJS stress test on the owner's phones (500+ projectiles, particles, 60 fps target).
+
+## 10. Name and domain
+
+- Name: **Cumulo**, with a subtitle still to be chosen (same in German and English).
+- Domain: **cumulo.niedermaier.bayern** (set up by the owner on 2026-12-03), the *custom
+  domain* of GitHub Pages like Riddles: DNS `CNAME` record `cumulo` →
+  `stefanniedermaier.github.io`, *Enforce HTTPS* and domain verification once DNS has
+  propagated. The site is deployed via GitHub Actions, so the build needs **no `CNAME` file**.
+- The repository keeps its name `arcade-shooter`.
