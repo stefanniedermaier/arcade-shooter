@@ -1,6 +1,6 @@
 # Cumulo – PixiJS stress test
 
-Throw-away page that answers plan 01 open item 7: can PixiJS (WebGL) draw **500+ projectiles
+Throw-away page (published at `/stress-test/` next to the app) that answers plan 01 open item 7: can PixiJS (WebGL) draw **500+ projectiles
 plus particles at 60 fps** on the owner's phones? It uses the final look's ingredients: portrait
 field with the cloud at the top, enemies rising from below, projectile sprites with baked
 shape-halos, additive particles, a scrolling paper-grain layer.

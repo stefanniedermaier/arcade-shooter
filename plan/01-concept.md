@@ -118,10 +118,10 @@ Same tooling as Riddles, separate repository:
 2. Which bosses unlock the hail and the rainbow cloud (rain cloud starts, Factory Stack →
    thundercell are decided).
 3. Exact weapons and specials; first card set drafted in [plan 02](02-upgrade-cards.md).
-4. Enemy roster of the City campaign (sketched: smog puff, soot flake, exhaust drone, plastic bag,
+4. Enemy roster of the City campaign – drafted in [plan 03](03-city-campaign.md) (sketched: smog puff, soot flake, exhaust drone, plastic bag,
    plastic bottles that shoot their caps, oil drop rising tail-down as elite) and the Factory Stack
    boss phases.
-5. Section length and difficulty curve.
+5. Section length and difficulty curve – drafted in [plan 03](03-city-campaign.md).
 6. Glossy design sketches of cloud, enemies, boss and the play field (next step).
 7. ~~PixiJS stress test on the owner's phones~~ – done for one phone, see [§11](#11-stress-test-result).
 
@@ -137,15 +137,26 @@ Same tooling as Riddles, separate repository:
 ## 11. Stress test result
 
 Tool: [`stress-test/`](../stress-test/README.md), deployed via GitHub Pages. Target was 500+
-projectiles plus particles at 60 fps.
+projectiles plus particles at 60 fps. Every stage uses 2× as many particles as projectiles.
 
-| Device (2026-12-03) | Render settings | Result |
-| ------------------- | --------------- | ------ |
-| Samsung Galaxy S21 FE | ParticleContainer, paper grain, native resolution | all stages passed, top stage **4000 projectiles + 8000 particles: 60 fps, p95 16.8 ms, worst 16.9 ms** |
+Samsung Galaxy S21 FE, 2026-12-03, native resolution (3×), WebGL. Highest passing stage is
+60 fps with p95 ≈ 16.8 ms in all runs; every run fails at the next stage, 12000 projectiles
+(+24000 particles).
 
-- That is 8× the target; PixiJS (WebGL) stays the renderer.
-- Limits of the result: one fairly strong phone; the test's top stage was reached, so the real
-  ceiling is unknown; game logic (collisions, lightning arcs, Vue overlay, SVG atlas rasterising)
-  is not included.
-- Still open: a weaker or older phone (and an iPhone), plus runs with the blur filter and plain
-  sprites to see how much headroom per-object effects leave.
+| ParticleContainer | Paper grain | Blur on glow | Passed up to | At 12000 |
+| ----------------- | ----------- | ------------ | ------------ | -------- |
+| on                | on          | on           | 8000         | 56 fps, p95 33.3 ms |
+| on                | on          | off          | 8000         | 50 fps, p95 33.4 ms |
+| on                | off         | off          | 8000         | 50 fps, p95 33.4 ms |
+| off (sprites)     | off         | off          | 8000         | 41 fps, p95 33.4 ms |
+
+- The ceiling lies between 8000 and 12000 projectiles, at least 16× the target, and none of the
+  toggles moves it. PixiJS (WebGL) stays the renderer.
+- Paper grain and a blur filter on the glow layer cost nothing measurable; plain sprites are only
+  somewhat slower than a ParticleContainer. The limit is probably fill rate at 3× resolution
+  (not tested yet: runs at 1× and 2×).
+- One earlier blur run reported a failure at 6000; it is not reproduced by the runs above and
+  is treated as an outlier.
+- Limits of the result: one fairly strong phone; game logic (collisions, lightning arcs, Vue
+  overlay, SVG atlas rasterising) is not included.
+- Still open: a weaker or older phone (and an iPhone), plus a run at lower render resolution.
