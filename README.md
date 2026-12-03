@@ -32,6 +32,8 @@ Status: playable prototype with a complete first campaign. Five sections (45–6
 bottle, smokestack and the oil drop elite – plus nine upgrade cards (one pick after every section
 and after every elite), then the Factory Stack boss (three chimneys, three phases) whose defeat
 unlocks the thundercell (remembered in `localStorage`). The rain cloud's special *Wolkenbruch* / Cloudburst (charges over time and by kills, button or Space,
-faster and wider fire for 4 s) and three special cards exist. Avatar choice, settings and
+faster and wider fire for 4 s) and three special cards exist. The start screen offers avatar choice: the thundercell (unlocked by the boss) fires chain lightning
+(nearest target, then two jumps, −20 % per jump) with the special *Unwetter*, and has its own cards
+(Chain Reaction, Flashover, Thunderclap). Settings and
 the pencil-style art are not built yet; graphics are placeholders. `?section=N` (1 to 6, 6 = boss)
 starts there for testing.

@@ -233,3 +233,41 @@ describe('Wolkenbruch (special)', () => {
     expect(createWorld([], {}, 0, 2, 0.5).special.charge).toBe(0.5);
   });
 });
+
+describe('thundercell', () => {
+  const flakes = (n: number) => Array.from({ length: n }, (_, i) => ({ t: 0, kind: 'smogPuff' as const, x: 150 + i * 30 }));
+  const world = (levels = {}, n = 4) => {
+    const w = createWorld(flakes(n), levels, 0, 1, 0, 'thundercell');
+    step(w, 0.001, idle);
+    for (const e of w.enemies) e.y = 300; // inside the field
+    return w;
+  };
+
+  it('fires no drops; one bolt hits the target and jumps on twice', () => {
+    const w = world();
+    w.fireCooldown = 0;
+    step(w, 0.001, idle);
+    expect(w.shots.length).toBe(0);
+    // 4 targets, 3 are struck (the first and two jumps): all three smog puffs (2 hp) die from 2, 1.6 and 1.28 damage or are hurt
+    expect(w.enemies.filter((e) => e.hp === 2).length).toBe(1);
+    expect(w.arcs.length).toBe(1);
+  });
+
+  it('Chain Reaction adds jumps, Flashover keeps full damage', () => {
+    const w = world({ chainReaction: 1, flashover: 1 }, 6);
+    w.fireCooldown = 0;
+    step(w, 0.001, idle);
+    // 3 jumps + the first target = 4 struck at full damage 2: all dead, 2 untouched
+    expect(w.kills).toBe(4);
+    expect(w.enemies.length).toBe(2);
+  });
+
+  it('Thunderclap stuns enemies on screen when the special starts', () => {
+    const w = world({ thunderclap: 1 });
+    w.special.charge = 1;
+    const y = w.enemies[0].y;
+    activateSpecial(w);
+    step(w, 0.2, idle);
+    expect(w.enemies[0].y).toBe(y);
+  });
+});

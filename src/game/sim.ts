@@ -1,4 +1,5 @@
-import { SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, CLOUD_WIDTH, DROP_SPACING, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import type { AvatarId } from './save';
+import { BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, CLOUD_WIDTH, DROP_SPACING, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
 import { createBoss, stepBoss } from './boss';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
@@ -28,6 +29,8 @@ export interface Enemy {
   fireCd: number;
   /** Countdown to the next spawned puff (smokestack). */
   spawnCd?: number;
+  /** Seconds left of Thunderclap's stun: no movement, no shots. */
+  stun?: number;
 }
 
 /** `pick`: an elite was defeated, the run waits for a card pick. */
@@ -74,6 +77,9 @@ export interface World {
   boss: Boss | null;
   /** Wolkenbruch: charge 0 to 1, and the seconds it still runs (0 = not active). */
   special: { charge: number; active: number };
+  avatar: AvatarId;
+  /** Lightning drawn this frame and a little after: polyline of points and the seconds left. */
+  arcs: { pts: [number, number][]; life: number }[];
 }
 
 export interface Input {
@@ -86,7 +92,7 @@ export interface Input {
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H * 0.5 };
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
-export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0): World {
+export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud'): World {
   const stats = computeStats(levels);
   return {
     time: 0,
@@ -105,12 +111,14 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     length: SECTION_LENGTHS[Math.min(section, SECTION_LENGTHS.length) - 1],
     boss: null,
     special: { charge, active: 0 },
+    avatar,
+    arcs: [],
   };
 }
 
 /** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
-export function createBossWorld(levels: Levels, kills: number, charge = 0): World {
-  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge);
+export function createBossWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud'): World {
+  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge, avatar);
   w.length = Infinity;
   w.boss = createBoss();
   return w;
@@ -129,7 +137,45 @@ export function activateSpecial(w: World): boolean {
   if (w.status !== 'playing' || w.special.active > 0 || w.special.charge < 1) return false;
   w.special.charge = 0;
   w.special.active = w.stats.specialDuration;
+  if (w.stats.stun > 0) for (const e of w.enemies) if (e.y - e.r < FIELD_H) e.stun = w.stats.stun;
   return true;
+}
+
+interface Target { x: number; y: number; r: number; hp: number; e?: Enemy }
+
+/** Chain lightning (thundercell): hits the nearest visible target, then jumps on to the nearest unhit one. */
+function fireBolt(w: World, extraJumps: number): void {
+  const st = w.stats;
+  const pool: Target[] = w.enemies.filter((e) => e.hp > 0 && e.y - e.r < FIELD_H).map((e) => ({ x: e.x, y: e.y, r: e.r, hp: e.hp, e }));
+  if (w.boss) for (const c of w.boss.chimneys) if (c.hp > 0) pool.push({ x: c.x, y: c.y, r: c.r, hp: c.hp });
+  const pts: [number, number][] = [[w.player.x, w.player.y + 10]];
+  let from = { x: w.player.x, y: w.player.y };
+  let dmg = BOLT_DAMAGE * st.damage;
+  const hits: [Target, number][] = [];
+  for (let jump = 0; jump <= st.chainJumps + extraJumps && pool.length > 0; jump++) {
+    let best = 0;
+    let bestD = Infinity;
+    pool.forEach((t, i) => {
+      const d = (t.x - from.x) ** 2 + (t.y - from.y) ** 2;
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    const t = pool.splice(best, 1)[0];
+    hits.push([t, dmg]);
+    pts.push([t.x, t.y]);
+    from = t;
+    dmg *= st.jumpKeep;
+  }
+  if (hits.length === 0) return;
+  w.arcs.push({ pts, life: 0.12 });
+  for (const [t, d] of hits) {
+    if (t.e) {
+      t.e.hp -= d;
+      if (t.e.hp <= 0) addKill(w, t.e);
+    } else {
+      const c = w.boss!.chimneys.find((ch) => ch.x === t.x && ch.y === t.y);
+      if (c) c.hp -= d;
+    }
+  }
 }
 
 function addKill(w: World, e: Enemy): void {
@@ -170,7 +216,9 @@ export function step(w: World, dt: number, input: Input): void {
   if (w.fireCooldown <= 0) {
     const st = w.stats;
     const storm = sp.active > 0;
-    w.fireCooldown = storm ? st.fireInterval / SPECIAL_FIRE_FACTOR : st.fireInterval;
+    w.fireCooldown = (storm ? st.fireInterval / SPECIAL_FIRE_FACTOR : st.fireInterval) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : 1);
+    if (w.avatar === 'thundercell') fireBolt(w, storm ? SPECIAL_EXTRA_DROPS : 0);
+    else {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
     // The wider front still has to fit the cloud's width.
     const spacing = storm ? Math.min(DROP_SPACING, (CLOUD_WIDTH * cloudScale(st.hitbox) - 2 * st.dropRadius) / (drops - 1)) : st.dropSpacing;
@@ -178,7 +226,10 @@ export function step(w: World, dt: number, input: Input): void {
       const off = (i - (drops - 1) / 2) * spacing;
       w.shots.push({ x: w.player.x + off, y: w.player.y + 14, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set() });
     }
+    }
   }
+  for (const a of w.arcs) a.life -= dt;
+  w.arcs = w.arcs.filter((a) => a.life > 0);
 
   while (w.nextSpawn < w.script.length && w.script[w.nextSpawn].t <= w.time) {
     const s = w.script[w.nextSpawn++];
@@ -193,6 +244,10 @@ export function step(w: World, dt: number, input: Input): void {
   const born: Enemy[] = [];
   for (const e of w.enemies) {
     const def = ENEMY_DEFS[e.kind];
+    if (e.stun && e.stun > 0) {
+      e.stun -= dt;
+      continue;
+    }
     e.age += dt;
     if (!def.ground) e.y -= def.speed * dt;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;

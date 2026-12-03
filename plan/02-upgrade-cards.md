@@ -175,3 +175,4 @@ Synergies can now also come from **projectile types**, base weapon or extra:
 None at the moment; numbers are settled in playtests.
 
 Implemented (first version of *Wolkenbruch*): full charge after 25 s or by kills, lasts 4 s, fire rate ×2.5 and +2 drops (front still within the cloud's width); cards 21, 22 and 30 are in the game.
+Implemented (thundercell): bolt every 0.3 s (damage 2) hits the nearest visible target and jumps 2 times (−20 % per jump); *Unwetter* works like Wolkenbruch with 2 extra jumps; cards 32 to 34 are in the game. Drop-front cards (Broad Front, Spray, Soaked Through) and Downpour are offered to the rain cloud only.

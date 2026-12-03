@@ -1,5 +1,6 @@
 /** Upgrade cards implemented so far (subset of plan 02 §4 that needs no status effects or specials). */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront' | 'humidAir' | 'staticBuildup' | 'downpour';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront' | 'humidAir' | 'staticBuildup' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap';
+import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
 export type Category = 'weapon' | 'control' | 'special' | 'risk';
 
@@ -8,20 +9,25 @@ export interface CardDef {
   category: Category;
   rarity: Rarity;
   max: number;
+  /** Only offered to this avatar (default: all). */
+  avatar?: 'rainCloud' | 'thundercell';
 }
 
 export const CARDS: CardDef[] = [
   { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'fatDrops', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'downdraft', category: 'weapon', rarity: 'common', max: 2 },
-  { id: 'broadFront', category: 'weapon', rarity: 'rare', max: 2 },
-  { id: 'soakedThrough', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'broadFront', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'soakedThrough', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
-  { id: 'spray', category: 'weapon', rarity: 'common', max: 1 },
+  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'common', max: 1 },
   { id: 'humidAir', category: 'special', rarity: 'common', max: 3 },
   { id: 'staticBuildup', category: 'special', rarity: 'common', max: 2 },
-  { id: 'downpour', category: 'special', rarity: 'rare', max: 1 },
+  { id: 'downpour', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud' },
+  { id: 'chainReaction', category: 'weapon', rarity: 'common', max: 3, avatar: 'thundercell' },
+  { id: 'flashover', category: 'weapon', rarity: 'rare', max: 1, avatar: 'thundercell' },
+  { id: 'thunderclap', category: 'special', rarity: 'rare', max: 1, avatar: 'thundercell' },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
 ];
 
@@ -57,10 +63,19 @@ export interface Stats {
   killCharge: number;
   /** How long Wolkenbruch lasts in seconds (Downpour). */
   specialDuration: number;
+  /** Thundercell: jumps of the chain lightning after the first target, and damage kept per jump. */
+  chainJumps: number;
+  jumpKeep: number;
+  /** Thundercell: seconds all enemies on screen are stunned when Unwetter starts. */
+  stun: number;
 }
 
 /** Wolkenbruch (the rain cloud's special, plan 01 §5): a full charge takes this long on its own. */
 export const SPECIAL_CHARGE_TIME = 25;
+/** Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. */
+export const BOLT_INTERVAL_FACTOR = 2;
+export const BOLT_DAMAGE = 2;
+export const BASE_CHAIN_JUMPS = 2;
 export const SPECIAL_BASE_DURATION = 4;
 /** During Wolkenbruch the cloud fires this much faster and with this many extra drops. */
 export const SPECIAL_FIRE_FACTOR = 2.5;
@@ -85,6 +100,9 @@ export function computeStats(levels: Levels): Stats {
     dropSpacing: drops > 1 ? Math.max(0, Math.min(DROP_SPACING, fit)) : 0,
     chargeRate: 1 + 0.25 * L('humidAir'),
     killCharge: 0.03 * L('staticBuildup'),
+    chainJumps: BASE_CHAIN_JUMPS + L('chainReaction'),
+    jumpKeep: L('flashover') > 0 ? 1 : 0.8,
+    stun: L('thunderclap'),
     specialDuration: SPECIAL_BASE_DURATION * (1 + 0.5 * L('downpour')),
   };
 }
@@ -103,8 +121,8 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
  * `guarantee`: at least one offered card has this rarity or better (rare after an elite, epic
  * before the boss), as far as the pool has one. `random` returns a number in [0, 1).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity): CardDef[] {
-  const pool = CARDS.filter((c) => (levels[c.id] ?? 0) < c.max);
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud'): CardDef[] {
+  const pool = CARDS.filter((c) => (levels[c.id] ?? 0) < c.max && (!c.avatar || c.avatar === avatar));
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {
     const total = pool.reduce((sum, c) => sum + WEIGHTS[c.rarity], 0);

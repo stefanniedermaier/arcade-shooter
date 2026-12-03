@@ -5,11 +5,12 @@ import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
 import { cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
-import { unlock } from './save';
+import { unlock, type AvatarId } from './save';
 import { activateSpecial, applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
 import { ENEMY_DEFS, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
+const props = defineProps<{ avatar: AvatarId }>();
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
 
@@ -30,7 +31,7 @@ const stormActive = ref(false);
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = startSection > SECTION_COUNT ? createBossWorld({}, 0) : createWorld(buildSection(startSection), {}, 0, startSection);
+let world = startSection > SECTION_COUNT ? createBossWorld({}, 0, 0, props.avatar) : createWorld(buildSection(startSection), {}, 0, startSection, 0, props.avatar);
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -94,7 +95,7 @@ function readInput(dt: number): Input {
 }
 
 function restart() {
-  world = createWorld();
+  world = createWorld(buildSection(1), {}, 0, 1, 0, props.avatar);
   status.value = 'playing';
   kills.value = 0;
   section.value = 1;
@@ -110,10 +111,10 @@ function pickCard(id: CardId) {
     applyCard(world, id);
   } else if (world.section >= SECTION_COUNT) {
     // after section 5: the epic pick, then the boss
-    world = createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge);
+    world = createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge, world.avatar);
     section.value = world.section;
   } else {
-    world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge);
+    world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge, world.avatar);
     section.value = world.section;
   }
   offer.value = [];
@@ -217,11 +218,12 @@ onMounted(async () => {
   const bossLayer = new Container();
   const enemyLayer = new Container();
   const shotLayer = new Container();
+  const arcLayer = new Graphics();
   const cloudSprite = new Sprite(textures.cloud);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, bossLayer, enemyLayer, shotLayer, cloudSprite);
+  world3.addChild(clip, sky, smog, bossLayer, enemyLayer, shotLayer, arcLayer, cloudSprite);
   app.stage.addChild(world3);
 
   const bossBase = new Sprite(textures.base);
@@ -254,9 +256,9 @@ onMounted(async () => {
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
-      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare');
+      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare', world.avatar);
       if (world.status === 'cleared') {
-        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined);
+        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar);
       }
       if (world.status === 'won') newUnlock.value = unlock('thundercell');
     }
@@ -266,6 +268,20 @@ onMounted(async () => {
     const on = world.special.active > 0;
     if (on !== stormActive.value) stormActive.value = on;
 
+    arcLayer.clear();
+    for (const arc of world.arcs) {
+      // jagged bolt: every segment is broken into a few offset points
+      arcLayer.moveTo(arc.pts[0][0], arc.pts[0][1]);
+      for (let i = 1; i < arc.pts.length; i++) {
+        const [x0, y0] = arc.pts[i - 1];
+        const [x1, y1] = arc.pts[i];
+        const n = 5;
+        for (let k = 1; k < n; k++) arcLayer.lineTo(x0 + ((x1 - x0) * k) / n + (Math.random() - 0.5) * 14, y0 + ((y1 - y0) * k) / n + (Math.random() - 0.5) * 14);
+        arcLayer.lineTo(x1, y1);
+      }
+    }
+    arcLayer.stroke({ color: '#bfe4ff', width: 2.5 });
+    cloudSprite.tint = world.avatar === 'thundercell' ? 0xb8a8e8 : 0xffffff;
     cloudSprite.position.set(world.player.x, world.player.y);
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
@@ -330,7 +346,7 @@ window.addEventListener('blur', onBlur);
       @pointerdown.stop
       @click="activateSpecial(world)"
     >
-      {{ t('special') }}
+      {{ t(`specials.${props.avatar}`) }}
     </button>
     <div
       v-if="bossHp !== null"
