@@ -1,0 +1,242 @@
+<title>Wetterwolke Design-Skizzen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: game art sheet, darker mood
+   IDEA a sketchbook of coloured pencil studies on dark paper
+   PICTURE the two phone play field mock-ups, then cast studies
+   COLOUR charcoal paper, indigo dusk, smog brown, ember orange accent
+   TYPE Barlow Condensed + Barlow
+   LAYOUT phones + notes first; cards in rows; stack on phone */
+:root{color-scheme:dark;--bg:#16151a;--card:#1f1e25;--ink:#ecebf0;--mute:#a7a5b3;--line:#2f2d38;--acc:#ff9a4a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:.005em}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:6px}
+h3{font-size:22px;font-weight:600}
+p{margin:6px 0 10px;max-width:70ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start;margin-top:18px}
+.phone{background:#0b0a0d;border-radius:34px;padding:10px;border:1px solid #2a2830}
+.phone svg{display:block;width:100%;aspect-ratio:300/620;border-radius:26px}
+.cap{text-align:center;font-weight:600;margin-top:8px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.notes ul{padding-left:18px;margin:6px 0 0}
+.notes li{margin-bottom:7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px;margin-top:16px}
+#enemies{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:760px){#enemies{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#shots{grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px}
+.card svg{display:block;width:100%;aspect-ratio:1;border-radius:8px}
+.card.wide{grid-column:span 2}
+.card.wide svg{aspect-ratio:2}
+@media(max-width:420px){#enemies{grid-template-columns:1fr}.card.wide{grid-column:auto}}
+.card h3{margin-top:10px}
+.card p{font-size:15px;margin:4px 0 0}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:var(--acc)}
+.boss{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-top:16px;align-items:center}
+.boss svg{display:block;width:100%;aspect-ratio:4/3;border-radius:12px}
+.phases{list-style:none;padding:0;margin:0}
+.phases li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.phases b{font-family:'Barlow Condensed',sans-serif;font-size:19px}
+@media(max-width:900px){.top{grid-template-columns:1fr 1fr}.notes{grid-column:1/-1}.boss{grid-template-columns:1fr}}
+@media(max-width:520px){.top{grid-template-columns:1fr}.phone{max-width:340px;margin:0 auto}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -0.45" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>
+<filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="halo" x="-60%" y="-60%" width="220%" height="220%" primitiveUnits="objectBoundingBox"><feGaussianBlur stdDeviation=".08"/></filter>
+<filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+<linearGradient id="fadeIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".4" stop-color="#fff"/></linearGradient>
+<linearGradient id="fadeOut" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fadeBoth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+</defs></svg>
+
+<section class="band"><div class="wrap">
+<h1>Wetterwolke: Skizzen, zweite Fassung</h1>
+<p class="mute">Schraffierte Buntstift-Optik auf dunklem Papier mit leichten Konturen. Die Stimmung ist düsterer und nicht mehr comichaft. Alle Figuren und Namen sind Entwürfe zur Diskussion.</p>
+<div class="top">
+ <div><div class="phone" id="ph1"></div><div class="cap">Steuerung: Touchpad</div></div>
+ <div><div class="phone" id="ph2"></div><div class="cap">Steuerung: Joystick</div></div>
+ <div class="notes">
+  <h3>Spielfeld</h3>
+  <ul>
+   <li><b>Himmel als Fortschritt:</b> Oben dämmert ein tiefes Indigo, darunter hängt eine braune Smogschicht. Je mehr die Wolke reinigt, desto mehr Indigo-Schraffur ersetzt den Smog.</li>
+   <li><b>Steuerzone</b> im unteren Fünftel, dunkel abgesetzt über der Skyline. Fliegende Gegner tauchen erst oberhalb davon auf.</li>
+   <li><b>Spezial-Button</b> rechts, mit Ladering. Die Bedienelemente sind bewusst klar und nicht schraffiert, damit sie sich vom Spielgeschehen abheben.</li>
+   <li><b>Lesbarkeit:</b> Schraffur hat weniger Kontrast als Flächen. Darum haben alle Geschosse einen weichen Lichthof: kaltes Blau für eigene Schüsse, Glut-Orange für gegnerische.</li>
+   <li><b>Hitbox:</b> Nur ein kleiner, unsichtbarer Kern in der Mitte der Wolke zählt. Bei Bedarf lässt er sich als dezenter Ring einblenden.</li>
+   <li><b>Gesichter:</b> Die Wolken haben keine Gesichter mehr. Gegner haben höchstens glühende Augenschlitze.</li>
+   <li><b>Idee für Bewegung:</b> Jede Figur gibt es in zwei bis drei leicht unterschiedlich schraffierten Varianten, die im Spiel etwa alle 150 ms wechseln. Dadurch wirken die Striche lebendig wie in einem gezeichneten Trickfilm.</li>
+  </ul>
+ </div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Avatare</h2>
+<p>Jede Wolke unterscheidet sich durch Silhouette, Farbe, Grundwaffe und Spezialfähigkeit. Start-Avatar ist die Regenwolke, der Fabrikschlot schaltet die Gewitterzelle frei. Welche Bosse Hagel- und Regenbogenwolke freischalten, ist noch offen.</p>
+<div class="grid" id="avatars"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Gegner der Stadt-Kampagne</h2>
+<p>Alle Gegner kommen von unten oder vom Boden. Hier sind sie vor der Smogschicht gezeigt, also vor dem schwierigsten Hintergrund.</p>
+<div class="grid" id="enemies"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Boss: Fabrikschlot</h2>
+<div class="boss">
+ <div id="boss"></div>
+ <ol class="phases">
+  <li><b>Phase 1: Qualm.</b> Aus dem Schlot steigen Rußkugeln in Fächern auf, die Seitenrohre schießen gezielt nach oben. Schwachstelle ist die glühende Schlotöffnung.</li>
+  <li><b>Phase 2: Überdruck.</b> Die Seitenrohre lösen sich und werden zu eigenständigen Drohnen. Der Schlot bläst Smogwände mit Lücken nach oben.</li>
+  <li><b>Phase 3: Kernschmelze.</b> Die Glut breitet sich über den ganzen Schlot aus, und Spiralen aus Rußkugeln steigen auf. Mit jeder Runde wird das Muster schneller.</li>
+  <li class="mute">Wenn der Boss besiegt ist, wird der ganze Stadthimmel indigoblau, und die Gewitterzelle ist freigeschaltet.</li>
+ </ol>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Geschosse</h2>
+<div class="grid" id="shots"></div>
+</div></section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const probe=document.createElementNS(NS,'svg');probe.setAttribute('width','1');probe.setAttribute('height','1');probe.style.cssText='position:absolute;left:-9999px';document.body.appendChild(probe);
+function bbox(shape){probe.innerHTML='<g>'+shape+'</g>';const b=probe.firstChild.getBBox();return {x:b.x,y:b.y,w:b.width,h:b.height}}
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+let uid=0;const f=v=>v.toFixed(1);
+function lines(b,ang,gap,col,w,op){const a=ang*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;const cx=b.x+b.w/2,cy=b.y+b.h/2,R=Math.hypot(b.w,b.h)/2+6;let s='';
+ for(let t=-R;t<=R;t+=gap*(.7+rnd()*.6)){const px=cx+nx*t,py=cy+ny*t,j1=(rnd()-.5)*2.4,j2=(rnd()-.5)*2.4;
+  s+=`<path d="M${f(px-dx*R+nx*j1)} ${f(py-dy*R+ny*j1)}L${f(px+dx*R+nx*j2)} ${f(py+dy*R+ny*j2)}" stroke-opacity="${(op[0]+rnd()*(op[1]-op[0])).toFixed(2)}" stroke-width="${f(w*(.7+rnd()*.6))}"/>`}
+ return `<g stroke="${col}" stroke-linecap="round" fill="none">${s}</g>`}
+const dash=()=>Array.from({length:6},()=>f(3+rnd()*16)).join(' ');
+const BIG='x="-3000" y="-3000" width="7000" height="7000"';
+/* one coloured-pencil object: base hatching, crossed shadow hatching, light outline */
+function pencil(shape,o){const {c,d,ol,ang=-32,gap=1.9,w=1.5,sh=[6,6],base=[.6,1],over=3.4,bg}=o;const id='p'+(uid++);const b=bbox(shape);
+ let defs=`<mask id="${id}c" maskUnits="userSpaceOnUse" ${BIG}><g fill="#fff">${shape}</g>${over?`<g fill="none" stroke="#fff" stroke-width="${over}" stroke-dasharray="${dash()}" filter="url(#rough)">${shape}</g>`:''}</mask><mask id="${id}m" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000" transform="translate(${-sh[0]} ${-sh[1]})">${shape}</g></mask>`;
+ if(ol) defs+=`<mask id="${id}o" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000">${shape}</g></mask>`;
+ const body=lines(b,ang,gap,c,w,base)+lines(b,ang+9,gap*2,c,w*.8,[.25,.55])+(d?`<g mask="url(#${id}m)">${lines(b,ang+62,gap*.95,d,w,[.45,.9])}</g>`:'');
+ const out=ol?`<g mask="url(#${id}o)" fill="none" stroke="${ol}" stroke-width="2.4" stroke-opacity=".85" filter="url(#rough)">${shape}</g>`:'';
+ return `<defs>${defs}</defs>${bg?`<g fill="${bg}">${shape}</g>`:''}<g mask="url(#${id}c)" filter="url(#grain)">${body}</g>${out}`}
+const circ=(cs)=>cs.map(([x,y,r])=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`).join('');
+const glow=(x,y,r,c,op=.4)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}" opacity="${op}" filter="url(#blur)"/>`;
+const ember=(x,y,s,c='#ff9a3a')=>`${glow(x,y,10*s,'#ff6a1a',.5)}<path d="M${f(x-12*s)} ${f(y-3*s)}l${f(9*s)} ${f(3.2*s)}l${f(-8*s)} ${f(2*s)}zM${f(x+12*s)} ${f(y-3*s)}l${f(-9*s)} ${f(3.2*s)}l${f(8*s)} ${f(2*s)}z" fill="${c}" stroke="#ffd9a0" stroke-width="${f(.6*s)}" stroke-linejoin="round"/>`;
+function sky(w,h,bands){return `<rect width="${w}" height="${h}" fill="#1c1b21"/>`+bands.map(([y,hh,c,d],i)=>{const m='sk'+(uid++);const band=pencil(`<rect x="0" y="${y}" width="${w}" height="${hh}"/>`,{c,d,ang:-26,gap:2.6,base:[.35,.8],sh:[0,hh*.35],over:0});return `<defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect x="0" y="${y}" width="${w}" height="${hh}" fill="url(#${i?(i===bands.length-1?'fadeIn':'fadeBoth'):'fadeOut'})"/></mask></defs><g mask="url(#${m})">${band}</g>`}).join('')}
+const SKY_CITY=(w,h)=>[[0,h*.6,'#4a5a92','#2b3563'],[h*.25,h*.55,'#665e74','#433c50'],[h*.5,h*.5,'#76593f','#4a3626']];
+const SKY_DUSK=(w,h)=>[[0,h*.75,'#46578e','#29325c'],[h*.35,h*.65,'#5d5670','#3a3448']];
+const SKY_SMOG=(w,h)=>[[0,h*.7,'#5f5868','#3c3644'],[h*.3,h*.7,'#7a5d43','#4a3828']];
+/* projectiles */
+const halo=(shape,x,y,c,op,k)=>`<g opacity="${op}" filter="url(#halo)"><g fill="${c}" transform="translate(${f(x)} ${f(y)}) scale(${k}) translate(${f(-x)} ${f(-y)})">${shape}</g></g>`;
+const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-10*s)}q${f(6*s)} ${f(9*s)} ${f(5.5*s)} ${f(14*s)}a${f(5.5*s)} ${f(5.5*s)} 0 0 1 ${f(-11*s)} 0q${f(-.5*s)} ${f(-5*s)} ${f(5.5*s)} ${f(-14*s)}z"/>`;
+const drop=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#6fc0ff',.75,1.5)+pencil(dropS(x,y,s),{c:'#a9dcff',d:'#4b86ba',ol:'#e2f4ff',gap:1.8*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s]});
+const boltS=(x,y,s)=>`<path d="M${f(x+2*s)} ${f(y-14*s)}l${f(-9*s)} ${f(15*s)}h${f(7*s)}l${f(-4*s)} ${f(13*s)}l${f(12*s)} ${f(-17*s)}h${f(-7*s)}l${f(4*s)} ${f(-11*s)}z"/>`;
+const bolt=(x,y,s=1)=>halo(boltS(x,y,s),x,y,'#ffd84a',.7,1.35)+pencil(boltS(x,y,s),{c:'#ffd84a',d:'#c08a1a',ol:'#fff2b0',gap:1.8*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s]});
+function hailS(x,y,s){let p='';for(let i=0;i<9;i++){const a=i/9*Math.PI*2,r=(8+((i*37)%5)*.5)*s;p+=(i?'L':'M')+f(x+Math.cos(a)*r)+' '+f(y+Math.sin(a)*r)}return `<path d="${p}z" stroke-linejoin="round"/>`}
+const hail=(x,y,s=1)=>halo(hailS(x,y,s),x,y,'#bfe6ff',.65,1.5)+pencil(hailS(x,y,s),{c:'#e3f3ff',d:'#7fa6c2',ol:'#ffffff',gap:1.8*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2.5*s,2.5*s]})+`<path d="M${f(x-3*s)} ${f(y-4*s)}q${f(2*s)} ${f(-2*s)} ${f(4*s)} ${f(-1*s)}" stroke="#fff" stroke-width="${f(1.2*s)}" fill="none" opacity=".8"/>`;
+const soot=(x,y,s=1)=>halo(circ([[x,y,7*s]]),x,y,'#ff6a1a',.75,1.6)+pencil(circ([[x,y,7*s]]),{c:'#3a302c',d:'#120e0d',ol:'#8a6a5a',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s]})+pencil(circ([[x,y,3.6*s]]),{c:'#ff9a3a',gap:1.2*Math.max(1,s/2),w:1*Math.max(1,s/2.5),base:[.7,1]});
+const capS=(x,y,s)=>`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(6.5*s)}" ry="${f(4*s)}"/>`;
+const cap=(x,y,s=1)=>halo(capS(x,y,s),x,y,'#ff5a3a',.7,1.55)+pencil(capS(x,y,s),{c:'#d2483a',d:'#7a2418',ol:'#f4a090',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s]});
+/* clouds */
+const CLOUD=[[-26,6,18],[-8,-8,22],[14,-4,20],[30,8,15],[0,10,22]];
+const cloudS=(x,y,s)=>circ(CLOUD.map(([a,b,r])=>[x+a*s,y+b*s,r*s]));
+const cloud=(x,y,s,c='#cfd7e3',d='#6f7c96',ol='#eef2f8')=>glow(x,y,40*s,'#9fb4d8',.18)+pencil(cloudS(x,y,s),{c,d,ol,gap:1.6,sh:[7*s,7*s],base:[.55,1]});
+/* enemies */
+const E={
+ smog:(x,y,s)=>pencil(circ([[x-14*s,y+4*s,13*s],[x,y-6*s,16*s],[x+14*s,y+4*s,13*s],[x,y+8*s,14*s]]),{c:'#857a6c',d:'#4b4239',ol:'#b4a894',sh:[5*s,5*s]})+ember(x,y+2*s,s*.8),
+ soot:(x,y,s)=>{let p='';for(let i=0;i<20;i++){const a=i*Math.PI/10,r=(i%2?14:23)*s;p+=(i?'L':'M')+f(x+Math.cos(a)*r)+' '+f(y+Math.sin(a)*r)}return pencil(`<path d="${p}z"/>`,{c:'#3a3230',d:'#141010',ol:'#8a7a72',sh:[5*s,5*s]})+ember(x,y,s*.75)},
+ drone:(x,y,s)=>`<g opacity=".7">${pencil(circ([[x,y+28*s,5*s],[x-3*s,y+38*s,6.5*s]]),{c:'#8a8276',gap:2.4,base:[.3,.6]})}</g>`+pencil(`<rect x="${f(x-26*s)}" y="${f(y-14*s)}" width="${f(52*s)}" height="${f(3*s)}"/><ellipse cx="${f(x-24*s)}" cy="${f(y-16*s)}" rx="${f(12*s)}" ry="${f(3*s)}"/><ellipse cx="${f(x+24*s)}" cy="${f(y-16*s)}" rx="${f(12*s)}" ry="${f(3*s)}"/>`,{c:'#9aa2ac',d:'#555b63',ol:'#cdd3da',sh:[2*s,2*s]})+pencil(`<rect x="${f(x-17*s)}" y="${f(y-10*s)}" width="${f(34*s)}" height="${f(22*s)}" rx="${f(8*s)}"/><rect x="${f(x-5*s)}" y="${f(y+10*s)}" width="${f(10*s)}" height="${f(9*s)}"/>`,{c:'#94503a',d:'#552a1c',ol:'#d08a6a',sh:[5*s,5*s]})+glow(x+3*s,y+1*s,9*s,'#ff3a2a',.55)+pencil(circ([[x+3*s,y+1*s,5*s]]),{c:'#ff5a3a',ol:'#ffb0a0',gap:1.4,base:[.7,1]}),
+ bag:(x,y,s,v=0)=>{const P=[`<path d="M${f(x-17*s)} ${f(y-14*s)}h${f(34*s)}q${f(4*s)} ${f(20*s)} 0 ${f(32*s)}l${f(-6*s)} ${f(-5*s)}l${f(-6*s)} ${f(6*s)}l${f(-5*s)} ${f(-6*s)}l${f(-6*s)} ${f(6*s)}l${f(-5*s)} ${f(-6*s)}l${f(-6*s)} ${f(5*s)}q${f(-4*s)} ${f(-12*s)} 0 ${f(-32*s)}z"/><path d="M${f(x-16*s)} ${f(y-14*s)}q${f(-3*s)} ${f(-12*s)} ${f(7*s)} ${f(-13*s)}l${f(1*s)} ${f(13*s)}zM${f(x+16*s)} ${f(y-14*s)}q${f(3*s)} ${f(-12*s)} ${f(-7*s)} ${f(-13*s)}l${f(-1*s)} ${f(13*s)}z"/>`,
+  `<path d="M${f(x-18*s)} ${f(y+2*s)}q0 ${f(-16*s)} ${f(12*s)} ${f(-18*s)}l${f(-6*s)} ${f(-10*s)}q${f(8*s)} ${f(1*s)} ${f(12*s)} ${f(7*s)}q${f(4*s)} ${f(-6*s)} ${f(12*s)} ${f(-7*s)}l${f(-6*s)} ${f(10*s)}q${f(12*s)} ${f(2*s)} ${f(12*s)} ${f(18*s)}q0 ${f(18*s)} ${f(-18*s)} ${f(20*s)}q${f(-18*s)} ${f(-2*s)} ${f(-18*s)} ${f(-20*s)}z"/>`,
+  `<path d="M${f(x-20*s)} ${f(y-12*s)}l${f(14*s)} ${f(-6*s)}l${f(10*s)} ${f(4*s)}l${f(16*s)} ${f(-4*s)}l${f(2*s)} ${f(14*s)}l${f(-4*s)} ${f(10*s)}l${f(4*s)} ${f(10*s)}l${f(-8*s)} ${f(2*s)}l${f(-4*s)} ${f(8*s)}l${f(-6*s)} ${f(-6*s)}l${f(-8*s)} ${f(7*s)}l${f(-4*s)} ${f(-9*s)}l${f(-9*s)} ${f(2*s)}l${f(3*s)} ${f(-12*s)}l${f(-5*s)} ${f(-8*s)}z"/>`];
+  const C=[['#c9cdd2','#6c7278','#eceff2'],['#93abbf','#4a5f70','#d2e0ea'],['#d6c8a8','#7a6c50','#f0e6cc']][v];
+  return pencil(P[v],{c:C[0],d:C[1],ol:C[2],base:[.25,.6],sh:[5*s,5*s]})+ember(x,y+(v===1?4:-1)*s,s*.7)},
+ bottle:(x,y,s,v=0)=>{const cy=[-30,-24,-26][v];
+  const body=[`<path d="M${f(x-12*s)} ${f(y+28*s)}v${f(-30*s)}q0 ${f(-8*s)} ${f(7*s)} ${f(-12*s)}v${f(-8*s)}h${f(10*s)}v${f(8*s)}q${f(7*s)} ${f(4*s)} ${f(7*s)} ${f(12*s)}v${f(30*s)}q0 ${f(4*s)} ${f(-4*s)} ${f(4*s)}h${f(-16*s)}q${f(-4*s)} 0 ${f(-4*s)} ${f(-4*s)}z"/>`,
+   `<path d="M${f(x-13*s)} ${f(y+24*s)}v${f(-20*s)}q0 ${f(-10*s)} ${f(8*s)} ${f(-14*s)}v${f(-6*s)}h${f(10*s)}v${f(6*s)}q${f(8*s)} ${f(4*s)} ${f(8*s)} ${f(14*s)}v${f(20*s)}q0 ${f(5*s)} ${f(-5*s)} ${f(5*s)}h${f(-16*s)}q${f(-5*s)} 0 ${f(-5*s)} ${f(-5*s)}z"/>`,
+   `<path d="M${f(x-16*s)} ${f(y+28*s)}v${f(-30*s)}q0 ${f(-8*s)} ${f(8*s)} ${f(-10*s)}h${f(3*s)}v${f(-6*s)}h${f(11*s)}v${f(6*s)}h${f(3*s)}q${f(6*s)} ${f(2*s)} ${f(6*s)} ${f(10*s)}v${f(30*s)}q0 ${f(4*s)} ${f(-4*s)} ${f(4*s)}h${f(-24*s)}q${f(-4*s)} 0 ${f(-4*s)} ${f(-4*s)}z"/><rect x="${f(x+14*s)}" y="${f(y-4*s)}" width="${f(8*s)}" height="${f(4*s)}"/><rect x="${f(x+19*s)}" y="${f(y-4*s)}" width="${f(4*s)}" height="${f(22*s)}"/><rect x="${f(x+14*s)}" y="${f(y+14*s)}" width="${f(8*s)}" height="${f(4*s)}"/>`][v];
+  const C=[['#5ea78c','#2a5e4b','#c2ead9'],['#7fb0d0','#3a6684','#d4ecf8'],['#d4d7da','#7c8288','#f4f6f8']][v];
+  const capX=v===2?x+.5*s:x;
+  const label=v===0?pencil(`<rect x="${f(x-12*s)}" y="${f(y+6*s)}" width="${f(24*s)}" height="${f(11*s)}"/>`,{c:'#3e62a8',d:'#22386a',gap:2,over:0}):v===1?`<path d="M${f(x-12*s)} ${f(y+8*s)}h${f(24*s)}M${f(x-12*s)} ${f(y+14*s)}h${f(24*s)}M${f(x-12*s)} ${f(y+20*s)}h${f(24*s)}" stroke="${C[2]}" stroke-width="${f(1*s)}" opacity=".6"/>`:'';
+  return cap(capX,y+(cy-14)*s,s)+cap(capX+3*s,y+(cy-30)*s,s)+pencil(body,{c:C[0],d:C[1],ol:C[2],base:[.35,.75],sh:[5*s,5*s]})+label+pencil(`<rect x="${f(capX-7*s)}" y="${f(y+cy*s)}" width="${f(14*s)}" height="${f(9*s)}" rx="${f(2*s)}"/>`,{c:'#c8402f',d:'#7a2418',ol:'#f08a7a',gap:2})+ember(x,y+(v===1?0:-5)*s,s*.6)},
+ oil:(x,y,s)=>`<g opacity=".55">${[[-6,30,8],[6,28,6],[0,36,8]].map(([a,b,l])=>`<path d="M${f(x+a*s)} ${f(y+b*s)}v${f(l*s)}" stroke="#8a7ab0" stroke-width="${f(1.6*s)}" stroke-linecap="round"/>`).join('')}</g>`+pencil(`<path d="M${f(x)} ${f(y+26*s)}q${f(18*s)} ${f(-20*s)} ${f(17*s)} ${f(-33*s)}a${f(17*s)} ${f(17*s)} 0 0 0 ${f(-34*s)} 0q${f(-1*s)} ${f(13*s)} ${f(17*s)} ${f(33*s)}z"/>`,{c:'#3b3052',d:'#140f1c',ol:'#8f80b8',sh:[5*s,5*s]})+`<path d="M${f(x-11*s)} ${f(y+2*s)}q${f(11*s)} ${f(6*s)} ${f(22*s)} 0" stroke="#7fe0ff" stroke-width="${f(1.4*s)}" fill="none" opacity=".6"/><path d="M${f(x-8*s)} ${f(y+7*s)}q${f(8*s)} ${f(4*s)} ${f(16*s)} 0" stroke="#ff7fd0" stroke-width="${f(1.4*s)}" fill="none" opacity=".5"/>`+ember(x,y-9*s,s*.65,'#c9a0ff')
+};
+function stack(x,y,s){return pencil(`<rect x="${f(x-10*s)}" y="${f(y-60*s)}" width="${f(20*s)}" height="${f(60*s)}"/><rect x="${f(x-13*s)}" y="${f(y-66*s)}" width="${f(26*s)}" height="${f(8*s)}"/>`,{c:'#9a5038',d:'#5a2a1c',ol:'#c98a6e',sh:[5,5]})+glow(x,y-66*s,10*s,'#ff7a2a',.4)}
+function phone(mode){seed=11;
+ let s=sky(300,620,SKY_CITY(300,620));
+ s+=`<g opacity=".8">`+pencil(circ([[40,300,60],[140,320,70],[250,290,60],[90,380,70],[220,400,70],[150,460,80]]),{c:'#857868',d:'#56493c',gap:3.2,base:[.2,.55],sh:[0,30]})+`</g>`;
+ s+=pencil(`<path d="M0 560V500h30v-20h26v30h20v-46h30v40h18v-26h40v52h22v-34h28v18h30v-40h24v62h32V560z"/>`,{c:'#3a3546',d:'#211d29',ol:'#6c667c',gap:2.6,sh:[0,-20]});
+ s+=stack(60,560,.9)+stack(232,560,1.1);
+ s+=`<g opacity=".7">`+pencil(circ([[232,482,12],[240,466,16],[60,490,10],[66,474,13]]),{c:'#8a8072',gap:2.6,base:[.3,.6]})+`</g>`;
+ s+=`<rect y="540" width="300" height="80" fill="#121116"/>`;
+ // HUD
+ s+=`<rect x="16" y="22" width="150" height="8" rx="4" fill="none" stroke="#ffffff88" stroke-width="1.5"/><rect x="16" y="22" width="92" height="8" rx="4" fill="#e9e4d8"/><text x="16" y="48" font-family="Barlow" font-weight="600" font-size="12" fill="#e9e4d8">Abschnitt 3 / 5</text>`;
+ s+=[0,1,2].map(i=>`<rect x="${226+i*22}" y="18" width="18" height="24" rx="3" fill="none" stroke="#e9e4d8" stroke-width="1.5" opacity=".8"/>`).join('');
+ // shots and bullets
+ s+=[[136,170],[150,190],[164,170],[143,232],[157,232],[150,270],[129,262],[171,262]].map(([x,y])=>drop(x,y,.9)).join('');
+ s+=[[96,280],[110,250],[200,330],[188,300],[178,270],[240,250]].map(([x,y])=>soot(x,y,.85)).join('')+cap(186,402,.8)+cap(180,376,.8);
+ // enemies
+ s+=E.smog(70,330,.9)+E.drone(214,390,.9)+E.smog(236,300,.75)+E.soot(118,430,.75)+E.bag(52,450,.8,2)+E.bottle(186,458,.65);
+ s+=cloud(150,120,1.05);
+ // control zone, clean UI on purpose
+ s+=`<rect y="500" width="300" height="120" fill="#0a090c" opacity=".55"/><path d="M0 500h300" stroke="#ffffff55" stroke-width="1.5" stroke-dasharray="6 6"/>`;
+ if(mode==='pad') s+=`<rect x="18" y="516" width="186" height="86" rx="14" fill="#ffffff10" stroke="#ffffff88" stroke-width="1.5"/><circle cx="104" cy="560" r="13" fill="#ffffff30" stroke="#fff" stroke-width="1.5"/><path d="M70 560h-20m88 0h20M104 534v-10m0 62v10" stroke="#fff" stroke-width="1.5" opacity=".6" stroke-linecap="round"/><text x="111" y="597" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="11" fill="#fff" opacity=".8">wischen</text>`;
+ else s+=`<circle cx="90" cy="560" r="40" fill="#ffffff10" stroke="#ffffff88" stroke-width="1.5"/><circle cx="104" cy="552" r="17" fill="#ffffff40" stroke="#fff" stroke-width="1.5"/>`;
+ s+=`<circle cx="250" cy="560" r="30" fill="#1c1b22" stroke="#ffffff40" stroke-width="1.5"/><path d="M250 530a30 30 0 1 1 -28.5 39" stroke="#ffd84a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="250" cy="560" r="22" fill="#2b2f4a" stroke="#ffffff55" stroke-width="1.5"/>`+bolt(250,560,.8);
+ return `<svg viewBox="0 0 300 620" role="img" aria-label="Spielfeld-Mockup">${s}</svg>`}
+document.getElementById('ph1').innerHTML=phone('pad');
+document.getElementById('ph2').innerHTML=phone('stick');
+
+const AV=[
+ {n:'Regenwolke',t:'Grundwaffe: Tropfen-Fächer · Spezial: Wolkenbruch',d:'Der Allrounder. Mit Upgrades wird der Fächer breiter.',draw:()=>drop(82,158,1.1)+drop(100,166,1.1)+drop(118,156,1.1)+cloud(100,92,1.25)},
+ {n:'Gewitterzelle',t:'Grundwaffe: Kettenblitz · Spezial: Unwetter',d:'Schwerer, dunkler Amboss mit innerem Wetterleuchten. Der Blitz springt auf den nächsten Gegner über.',draw:()=>bolt(88,160)+bolt(116,156,.85)+glow(100,90,34,'#ffd84a',.22)+pencil(`<ellipse cx="100" cy="50" rx="46" ry="11"/>`+circ([[100,64,22],[78,76,18],[122,76,18],[100,94,26],[74,102,18],[126,102,18]]),{c:'#6b6788',d:'#2f2b44',ol:'#a9a4c8',sh:[8,8]})+`<path d="M96 70l-6 14h7l-4 12" stroke="#ffe27a" stroke-width="2" fill="none" opacity=".75"/>`},
+ {n:'Hagelwolke',t:'Grundwaffe: Hagel durchschlägt · Spezial: Blizzard',d:'Kalt und schwer. Hagelkörner fliegen durch Gegner hindurch, der Blizzard bremst alle Geschosse auf dem Bildschirm.',draw:()=>hail(80,156,1.1)+hail(104,168,1)+hail(124,152,.9)+cloud(100,92,1.25,'#dfe9f0','#7f98ab','#ffffff')},
+ {n:'Regenbogenwolke',t:'Grundwaffe: Dauerstrahl · Spezial: Prisma',d:'Ein Strahl, der langsam schwenkt, aber dauerhaft trifft. Das Prisma fächert ihn in sieben Strahlen auf.',draw:()=>{const id='rb'+(uid++);return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect x="0" y="80" width="200" height="110" fill="url(#fade)"/></mask></defs><g mask="url(#${id})">`+['#e0524a','#e8963a','#e8cf48','#5fb46a','#4a8fd8','#7a62d0'].map((c,i)=>{const xa=82+i*6,xb=xa+6,yt=q=>104.5+Math.sqrt(756.25-(q-100)**2);return pencil(`<path d="M${xa} ${f(yt(xa))}V190H${xb}V${f(yt(xb))}A27.5 27.5 0 0 1 ${xa} ${f(yt(xa))}Z"/>`,{c,gap:1.7,base:[.6,1],ang:-60,over:0})}).join('')+`</g>`+cloud(100,92,1.25,'#e6dfe8','#857a90','#f6f0f8')}}
+];
+document.getElementById('avatars').innerHTML=AV.map(a=>{seed=23;return `<div class="card"><svg viewBox="0 0 200 200">${sky(200,200,SKY_DUSK(200,200))}${a.draw()}</svg><h3>${a.n}</h3><span class="tag">${a.t}</span><p>${a.d}</p></div>`}).join('');
+
+const EN=[
+ {k:'smog',n:'Smogwölkchen',d:'Der Grundgegner. Steigt in Gruppen auf und zerfällt bei einem Treffer in zwei kleinere.'},
+ {k:'soot',n:'Rußflocke',d:'Stachelig und schnell. Taucht in Wellen aus den Schloten auf und feuert gezielte Rußkugeln.'},
+ {k:'drone',n:'Abgasdrohne',d:'Hält Abstand zur Wolke und zieht eine Abgasspur hinter sich her, die den Weg versperrt.'},
+ {k:'oil',n:'Öltropfen',d:'Elite-Gegner, steigt mit nachgezogener Spitze auf. Zerplatzt zu einer Lache, die in alle Richtungen schießt. Wer ihn besiegt, darf eine Karte wählen.'},
+ {k:'bag',v:1,n:'Plastiktüten',d:'Drei Varianten: Tragetasche, Knotenbeutel, zerrissene Folie. Treiben mit dem Wind im Zickzack, sind schwer zu treffen und halten mehrere Treffer aus.'},
+ {k:'bottle',v:1,n:'Plastikflaschen',d:'Drei Varianten: Wasserflasche, gerippte Limoflasche, Henkelkanister. Steigen aufrecht auf und schießen ihre Deckel gezielt nach oben.'},
+];
+document.getElementById('enemies').innerHTML=EN.map(e=>{seed=31;return `<div class="card${e.v?' wide':''}"><svg viewBox="0 0 ${e.v?400:200} 200">${sky(e.v?400:200,200,SKY_SMOG(e.v?400:200,200))}${e.v?[0,1,2].map(i=>E[e.k](80+i*120,e.k==='bottle'?122:100,1.9,i)).join(''):E[e.k](100,100,2)}</svg><h3>${e.n}</h3><p>${e.d}</p></div>`}).join('');
+
+{seed=41;let s=sky(400,300,SKY_SMOG(400,300));
+ s+=`<g opacity=".85">`+pencil(circ([[200,40,42],[166,22,30],[238,26,30],[200,0,38]]),{c:'#6e665b',d:'#3e372f',gap:3,base:[.35,.7],sh:[0,12]})+`</g>`;
+ s+=[[150,40],[252,46],[200,12],[118,78],[284,82]].map(([x,y])=>soot(x,y,1.1)).join('');
+ const pipes=`<rect x="70" y="120" width="20" height="96"/><rect x="70" y="200" width="92" height="18"/><rect x="310" y="120" width="20" height="96"/><rect x="238" y="200" width="92" height="18"/><rect x="62" y="104" width="36" height="20" rx="3"/><rect x="302" y="104" width="36" height="20" rx="3"/>`;
+ s+=pencil(`<path d="M150 300L164 92h72l14 208z"/>`,{c:'#9a4f36',d:'#55261a',ol:'#c98a6e',sh:[16,10],gap:2.4});
+ s+=pencil(`<path d="M161 146h78v9h-78zM157 203h86v9h-86z"/>`,{c:'#cfc6b8',d:'#7a7064',gap:2});
+ s+=pencil(pipes,{c:'#6b6878',d:'#34323e',ol:'#a8a5b8',sh:[5,5],bg:'#1e1d24'});
+ s+=glow(80,104,10,'#ff7a2a',.45)+glow(320,104,10,'#ff7a2a',.45);
+ s+=pencil(`<rect x="146" y="194" width="14" height="30" rx="2"/><rect x="240" y="194" width="14" height="30" rx="2"/>`,{c:'#55535f',d:'#2a2830',ol:'#9a97a8',sh:[3,3],bg:'#1e1d24'});
+ s+=glow(200,76,44,'#ff6a1a',.55)+pencil(`<rect x="152" y="72" width="96" height="24" rx="4"/>`,{c:'#5e2a1c',d:'#2c120a',ol:'#a8644a',sh:[4,4]})+pencil(`<ellipse cx="200" cy="74" rx="40" ry="7"/>`,{c:'#ff9a3a',ol:'#ffd9a0',gap:1.6,base:[.7,1]});
+ s+=ember(200,180,2.1)+pencil(`<rect x="180" y="226" width="40" height="16" rx="2"/>`,{c:'#2a1612',d:'#120806',ol:'#6a4a3e',gap:2})+glow(200,234,14,'#ff6a1a',.35);
+ document.getElementById('boss').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="Boss Fabrikschlot">${s}</svg>`;}
+
+const SH=[
+ {n:'Regentropfen',d:'Eigener Schuss, kaltes Blau mit Lichthof.',f:()=>drop(100,96,4.2)},
+ {n:'Kettenblitz',d:'Eigener Schuss der Gewitterzelle, springt zwischen Gegnern.',f:()=>bolt(100,100,4)},
+ {n:'Hagelkorn',d:'Eigener Schuss der Hagelwolke, unregelmäßig geformt, durchschlägt Gegner.',f:()=>hail(100,100,5)},
+ {n:'Flaschendeckel',d:'Gegnerisches Geschoss der Plastikflasche, gezielt auf die Wolke.',f:()=>cap(100,100,6)},
+ {n:'Rußkugel',d:'Gegnerisches Geschoss mit Glutkern, auf Smog und Indigo gleich gut sichtbar.',f:()=>soot(100,100,5)}
+];
+document.getElementById('shots').innerHTML=SH.map(x=>{seed=53;return `<div class="card"><svg viewBox="0 0 200 200">${sky(200,200,SKY_CITY(200,200))}${x.f()}</svg><h3>${x.n}</h3><p>${x.d}</p></div>`}).join('');
+probe.remove();
+}
+</script>
