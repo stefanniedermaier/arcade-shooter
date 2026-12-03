@@ -137,15 +137,26 @@ Same tooling as Riddles, separate repository:
 ## 11. Stress test result
 
 Tool: [`stress-test/`](../stress-test/README.md), deployed via GitHub Pages. Target was 500+
-projectiles plus particles at 60 fps.
+projectiles plus particles at 60 fps. Every stage uses 2× as many particles as projectiles.
 
-| Device (2026-12-03) | Render settings | Result |
-| ------------------- | --------------- | ------ |
-| Samsung Galaxy S21 FE | ParticleContainer, paper grain, native resolution | passed up to **8000 projectiles + 16000 particles: 60 fps, p95 16.7 ms, worst 16.8 ms**; **12000 + 24000 failed: 49 fps, p95 33.4 ms** (frames dropping to 30 fps steps) |
+Samsung Galaxy S21 FE, 2026-12-03, native resolution (3×), WebGL. Highest passing stage is
+60 fps with p95 ≈ 16.8 ms in all runs; every run fails at the next stage, 12000 projectiles
+(+24000 particles).
 
-- The ceiling on this phone lies between 8000 and 12000 projectiles (+2× particles), i.e. at least
-  16× the target; PixiJS (WebGL) stays the renderer.
-- Limits of the result: one fairly strong phone; game logic (collisions, lightning arcs, Vue overlay, SVG atlas rasterising)
-  is not included.
-- Still open: a weaker or older phone (and an iPhone), plus runs with the blur filter and plain
-  sprites to see how much headroom per-object effects leave.
+| ParticleContainer | Paper grain | Blur on glow | Passed up to | At 12000 |
+| ----------------- | ----------- | ------------ | ------------ | -------- |
+| on                | on          | on           | 8000         | 56 fps, p95 33.3 ms |
+| on                | on          | off          | 8000         | 50 fps, p95 33.4 ms |
+| on                | off         | off          | 8000         | 50 fps, p95 33.4 ms |
+| off (sprites)     | off         | off          | 8000         | 41 fps, p95 33.4 ms |
+
+- The ceiling lies between 8000 and 12000 projectiles, at least 16× the target, and none of the
+  toggles moves it. PixiJS (WebGL) stays the renderer.
+- Paper grain and a blur filter on the glow layer cost nothing measurable; plain sprites are only
+  somewhat slower than a ParticleContainer. The limit is probably fill rate at 3× resolution
+  (not tested yet: runs at 1× and 2×).
+- One earlier blur run reported a failure at 6000; it is not reproduced by the runs above and
+  is treated as an outlier.
+- Limits of the result: one fairly strong phone; game logic (collisions, lightning arcs, Vue
+  overlay, SVG atlas rasterising) is not included.
+- Still open: a weaker or older phone (and an iPhone), plus a run at lower render resolution.
