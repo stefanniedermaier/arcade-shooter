@@ -209,11 +209,16 @@ onMounted(async () => {
   const enemyLayer = new Container();
   const shotLayer = new Container();
   const arcLayer = new Graphics();
+  // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
+  const zoneTop = FIELD_H * 0.806;
+  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill({ color: 0x0a090c, alpha: 0.5 });
+  for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
+  zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
   const cloudSprite = new Sprite(textures.cloud[0]);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, arcLayer, cloudSprite);
+  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, zone, arcLayer, cloudSprite);
   app.stage.addChild(world3);
 
   const bossBase = new Sprite(textures.bossBase[0]);
@@ -292,7 +297,11 @@ onMounted(async () => {
       });
       bossSmog.visible = boss.phase >= 2;
     }
-    for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => sp.position.set(e.x, e.y));
+    for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => {
+      sp.position.set(e.x, e.y);
+      // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3)
+      sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : 0xffffff;
+    });
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
@@ -449,6 +458,7 @@ window.addEventListener('blur', onBlur);
   background: linear-gradient(to top, #3a6fb0 var(--charge), #26305a var(--charge)); opacity: .85; }
 .special.ready { border-color: #bfe4ff; box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
 .special.active { background: #5aa8ff; }
+.card.element { border-color: #a070e0; }
 .card.special { border-color: #d8c050; }
 .card.control { border-color: #58b98a; }
 .card.risk { border-color: #e0584a; }

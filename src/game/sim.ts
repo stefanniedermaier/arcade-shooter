@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, CLOUD_WIDTH, DROP_SPACING, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import { CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, CLOUD_WIDTH, DROP_SPACING, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
 import { createBoss, stepBoss } from './boss';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
@@ -33,6 +33,10 @@ export interface Enemy {
   spawnCd?: number;
   /** Seconds left of Thunderclap's stun: no movement, no shots. */
   stun?: number;
+  /** Seconds left of the statuses Nass, Unterkühlt (chilled) and Verweht (gusted), plan 02 §3. */
+  nass?: number;
+  chill?: number;
+  gust?: number;
 }
 
 /** `pick`: an elite was defeated, the run waits for a card pick. */
@@ -171,11 +175,39 @@ function fireBolt(w: World, extraJumps: number): void {
   w.arcs.push({ pts, life: 0.12, seed: Math.floor(w.time * 1000) });
   for (const [t, d] of hits) {
     if (t.e) {
-      t.e.hp -= d;
-      if (t.e.hp <= 0) addKill(w, t.e);
+      hurt(w, t.e, d, true);
     } else {
       const c = w.boss!.chimneys.find((ch) => ch.x === t.x && ch.y === t.y);
       if (c) c.hp -= d;
+    }
+  }
+}
+
+/** One hit on an enemy: damage (bolts do more to wet enemies), statuses from Element cards, a Charged spark, the kill. */
+function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true): void {
+  const st = w.stats;
+  e.hp -= bolt && (e.nass ?? 0) > 0 ? dmg * NASS_BOLT_BONUS : dmg;
+  if (st.wet) e.nass = NASS_TIME;
+  if (st.chill) e.chill = CHILL_TIME;
+  if (st.gust && e.r <= 14) {
+    if (!e.gust) e.y += 14; // pushed back, away from the cloud
+    e.gust = GUST_TIME;
+  }
+  if (e.hp <= 0) {
+    addKill(w, e);
+    return;
+  }
+  if (spark && st.sparkChance > 0 && Math.random() < st.sparkChance) {
+    let near: Enemy | undefined;
+    let best = 80 * 80;
+    for (const o of w.enemies) {
+      if (o === e || o.hp <= 0 || o.y - o.r >= FIELD_H) continue;
+      const d2 = (o.x - e.x) ** 2 + (o.y - e.y) ** 2;
+      if (d2 < best) { best = d2; near = o; }
+    }
+    if (near) {
+      w.arcs.push({ pts: [[e.x, e.y], [near.x, near.y]], life: 0.1, seed: Math.floor(w.time * 1000) + 7 });
+      hurt(w, near, dmg * 0.5, false, false);
     }
   }
 }
@@ -192,10 +224,12 @@ function makeEnemy(kind: EnemyKind, x: number, y: number): Enemy {
 }
 
 function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
-  const base = p.aimed ? Math.atan2(w.player.y - e.y, w.player.x - e.x) : e.age;
+  const slow = (e.chill ?? 0) > 0 ? CHILL_SLOW : 1;
+  const wild = (e.gust ?? 0) > 0 ? (Math.random() - 0.5) * 1.2 : 0; // Verweht: the aim is thrown off
+  const base = (p.aimed ? Math.atan2(w.player.y - e.y, w.player.x - e.x) : e.age) + wild;
   for (let i = 0; i < p.count; i++) {
     const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * p.arc : 0) : base + (i * p.arc) / p.count;
-    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed, vy: Math.sin(a) * p.speed, r: ENEMY_SHOT_RADIUS, cap: e.kind === 'plasticBottle' });
+    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: ENEMY_SHOT_RADIUS, cap: e.kind === 'plasticBottle' });
   }
 }
 
@@ -250,20 +284,22 @@ export function step(w: World, dt: number, input: Input): void {
       e.stun -= dt;
       continue;
     }
-    e.age += dt;
-    if (!def.ground) e.y -= def.speed * dt;
+    for (const k of ['nass', 'chill', 'gust'] as const) if ((e[k] ?? 0) > 0) e[k]! -= dt;
+    const slowF = (e.chill ?? 0) > 0 ? CHILL_SLOW : 1;
+    e.age += dt * slowF;
+    if (!def.ground) e.y -= def.speed * slowF * dt;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
     if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
 
     if (def.pattern && def.fireInterval > 0 && e.y < FIELD_H - 40 && e.hp > 0) {
-      e.fireCd -= dt;
+      e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
         e.fireCd = def.fireInterval;
         fireVolley(w, e, def.pattern);
       }
     }
     if (def.spawnInterval && e.hp > 0 && e.spawnCd !== undefined) {
-      e.spawnCd -= dt;
+      e.spawnCd -= dt * slowF;
       if (e.spawnCd <= 0) {
         e.spawnCd = def.spawnInterval;
         born.push(makeEnemy('smogPuff', e.x, e.y - e.r));
@@ -283,8 +319,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e)) continue;
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
-        e.hp -= sh.dmg ?? 1;
-        if (e.hp <= 0) addKill(w, e);
+        hurt(w, e, sh.dmg ?? 1, false);
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);

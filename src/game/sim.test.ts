@@ -271,3 +271,49 @@ describe('thundercell', () => {
     expect(w.enemies[0].y).toBe(y);
   });
 });
+
+describe('statuses (Element cards)', () => {
+  const field = (levels: Record<string, number>) => {
+    const w = createWorld([{ t: 0, kind: 'plasticBottle', x: 180 }], levels);
+    step(w, 0.001, idle);
+    w.enemies[0].y = 300;
+    w.fireCooldown = 99;
+    return w;
+  };
+  const drop = (w: ReturnType<typeof createWorld>) => w.shots.push({ x: w.enemies[0].x, y: w.enemies[0].y, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set() });
+
+  it('Wetness makes the hit enemy wet, Chilled slows it, Gusts push small enemies back', () => {
+    const w = field({ wetness: 1, chilled: 1 });
+    drop(w);
+    step(w, 0.001, idle);
+    expect(w.enemies[0].nass).toBeGreaterThan(2.9);
+    expect(w.enemies[0].chill).toBeGreaterThan(1.9);
+    const y0 = w.enemies[0].y;
+    step(w, 1, idle);
+    expect(y0 - w.enemies[0].y).toBeLessThan(48 * 1.0); // slower than 48/s
+    const g = createWorld([{ t: 0, kind: 'sootFlake', x: 180 }], { gusts: 1 });
+    step(g, 0.001, idle);
+    g.enemies[0].y = 300;
+    g.fireCooldown = 99;
+    g.shots.push({ x: g.enemies[0].x, y: 300, vx: 0, vy: 0, r: 3, dmg: 0.1, pierce: 0, hit: new Set() });
+    step(g, 0.001, idle);
+    expect(g.enemies[0].y).toBeGreaterThan(310);
+  });
+
+  it('bolts do 25 % more to wet enemies', () => {
+    const base = createWorld([{ t: 0, kind: 'oilDrop', x: 180 }], {}, 0, 1, 0, 'thundercell');
+    const wet = createWorld([{ t: 0, kind: 'oilDrop', x: 180 }], {}, 0, 1, 0, 'thundercell');
+    for (const w of [base, wet]) {
+      step(w, 0.001, idle);
+      w.enemies[0].y = 300;
+    }
+    wet.enemies[0].nass = 3;
+    for (const w of [base, wet]) {
+      w.fireCooldown = 0;
+      step(w, 0.001, idle);
+    }
+    const lostBase = 30 - base.enemies[0].hp;
+    const lostWet = 30 - wet.enemies[0].hp;
+    expect(lostWet / lostBase).toBeCloseTo(1.25, 2);
+  });
+});

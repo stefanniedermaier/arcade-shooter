@@ -1,8 +1,8 @@
 /** Upgrade cards implemented so far (subset of plan 02 §4 that needs no status effects or specials). */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront' | 'humidAir' | 'staticBuildup' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront' | 'humidAir' | 'staticBuildup' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
-export type Category = 'weapon' | 'control' | 'special' | 'risk';
+export type Category = 'weapon' | 'element' | 'control' | 'special' | 'risk';
 
 export interface CardDef {
   id: CardId;
@@ -28,10 +28,21 @@ export const CARDS: CardDef[] = [
   { id: 'chainReaction', category: 'weapon', rarity: 'common', max: 3, avatar: 'thundercell' },
   { id: 'flashover', category: 'weapon', rarity: 'rare', max: 1, avatar: 'thundercell' },
   { id: 'thunderclap', category: 'special', rarity: 'rare', max: 1, avatar: 'thundercell' },
+  { id: 'wetness', category: 'element', rarity: 'rare', max: 1 },
+  { id: 'charged', category: 'element', rarity: 'rare', max: 2 },
+  { id: 'chilled', category: 'element', rarity: 'rare', max: 1 },
+  { id: 'gusts', category: 'element', rarity: 'rare', max: 1 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
 ];
 
 export type Levels = Partial<Record<CardId, number>>;
+
+/** Status durations in seconds (plan 02 §3, §4) and the damage bonus of bolts on wet enemies. */
+export const NASS_TIME = 3;
+export const CHILL_TIME = 2;
+export const GUST_TIME = 1;
+export const NASS_BOLT_BONUS = 1.25;
+export const CHILL_SLOW = 0.8;
 
 export const BASE_FIRE_INTERVAL = 0.15;
 export const BASE_HITBOX = 3;
@@ -68,6 +79,11 @@ export interface Stats {
   jumpKeep: number;
   /** Thundercell: seconds all enemies on screen are stunned when Unwetter starts. */
   stun: number;
+  /** Element cards: statuses the hits cause, and the chance per hit that a spark jumps on (Charged). */
+  wet: boolean;
+  chill: boolean;
+  gust: boolean;
+  sparkChance: number;
 }
 
 /** Wolkenbruch (the rain cloud's special, plan 01 §5): a full charge takes this long on its own. */
@@ -103,6 +119,10 @@ export function computeStats(levels: Levels): Stats {
     chainJumps: BASE_CHAIN_JUMPS + L('chainReaction'),
     jumpKeep: L('flashover') > 0 ? 1 : 0.8,
     stun: L('thunderclap'),
+    wet: L('wetness') > 0,
+    chill: L('chilled') > 0,
+    gust: L('gusts') > 0,
+    sparkChance: 0.15 * L('charged'),
     specialDuration: SPECIAL_BASE_DURATION * (1 + 0.5 * L('downpour')),
   };
 }

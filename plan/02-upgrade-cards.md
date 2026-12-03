@@ -176,3 +176,5 @@ None at the moment; numbers are settled in playtests.
 
 Implemented (first version of *Wolkenbruch*): full charge after 25 s or by kills, lasts 4 s, fire rate ×2.5 and +2 drops (front still within the cloud's width); cards 21, 22 and 30 are in the game.
 Implemented (thundercell): bolt every 0.3 s (damage 2) hits the nearest visible target and jumps 2 times (−20 % per jump); *Unwetter* works like Wolkenbruch with 2 extra jumps; cards 32 to 34 are in the game. Drop-front cards (Broad Front, Spray, Soaked Through) and Downpour are offered to the rain cloud only.
+
+Implemented (statuses): *Nass* (bolts do +25 %, 3 s), *Unterkühlt* (it and its shots 20 % slower, 2 s) and *Verweht* (small enemies pushed back by 14 units, aim thrown off, 1 s) with cards 13 to 16 (Charged: a spark with half damage to the nearest enemy within 80 units); bosses are not affected. Not yet: the projectile cards 1 to 6 and the synergies of §5.
