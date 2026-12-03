@@ -1,11 +1,120 @@
 <script setup lang="ts">
-import { Application, Container, Graphics } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
+import { createWorld, step, type Input, type Status } from './sim';
+
+const emit = defineEmits<{ (e: 'exit'): void }>();
+const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
+const status = ref<Status>('playing');
+const kills = ref(0);
+
+const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
+let world = createWorld();
+let scale = 1;
+
+// ---- input: relative touchpad drag, auto-fire while the finger is down; arrows / WASD on desktop
+let pointerId: number | null = null;
+let lastX = 0;
+let lastY = 0;
+let pendingDx = 0;
+let pendingDy = 0;
+const keys = new Set<string>();
+
+const MOVE_KEYS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0],
+  ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1],
+};
+
+function onPointerDown(e: PointerEvent) {
+  if (pointerId !== null) return;
+  pointerId = e.pointerId;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  host.value?.setPointerCapture(e.pointerId);
+}
+function onPointerMove(e: PointerEvent) {
+  if (e.pointerId !== pointerId) return;
+  pendingDx += (e.clientX - lastX) / scale;
+  pendingDy += (e.clientY - lastY) / scale;
+  lastX = e.clientX;
+  lastY = e.clientY;
+}
+function onPointerEnd(e: PointerEvent) {
+  if (e.pointerId === pointerId) pointerId = null;
+}
+function onKeyDown(e: KeyboardEvent) {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k in MOVE_KEYS) {
+    keys.add(k);
+    e.preventDefault();
+  }
+}
+function onKeyUp(e: KeyboardEvent) {
+  keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+}
+
+function readInput(dt: number): Input {
+  let dx = pendingDx;
+  let dy = pendingDy;
+  pendingDx = pendingDy = 0;
+  for (const k of keys) {
+    dx += MOVE_KEYS[k][0] * KEY_SPEED * dt;
+    dy += MOVE_KEYS[k][1] * KEY_SPEED * dt;
+  }
+  return { dx, dy, firing: pointerId !== null || keys.size > 0 };
+}
+
+function restart() {
+  world = createWorld();
+  status.value = 'playing';
+  kills.value = 0;
+}
+
+// ---- rendering: simple placeholder textures, one sprite pool per entity kind
+function makeTextures(a: Application) {
+  const tex = (g: Graphics): Texture => a.renderer.generateTexture({ target: g, resolution: 2, antialias: true });
+
+  const cloud = new Graphics();
+  for (const [x, y, r] of [[26, 30, 16], [44, 22, 20], [64, 28, 17], [78, 34, 11], [48, 36, 18]]) cloud.circle(x, y, r);
+  cloud.fill('#8f9bc4');
+  for (let i = 0; i < 26; i++) cloud.moveTo(12 + i * 3, 46).lineTo(26 + i * 3, 18);
+  cloud.stroke({ color: '#283264', width: 1, alpha: 0.55 });
+
+  const drop = new Graphics().moveTo(6, 0).bezierCurveTo(11, 8, 11, 15, 6, 15).bezierCurveTo(1, 15, 1, 8, 6, 0).fill('#bfe4ff');
+
+  const puff = new Graphics();
+  for (const [x, y, r] of [[14, 26, 12], [28, 20, 15], [42, 28, 11], [28, 34, 14]]) puff.circle(x, y, r);
+  puff.fill('#4b3a34');
+  puff.rect(18, 24, 7, 2).rect(31, 24, 7, 2).fill('#ff7a2a');
+
+  const flake = new Graphics().poly([9, 0, 18, 9, 9, 18, 0, 9]).fill('#3a3a4a').circle(9, 9, 2.5).fill('#ff7a2a');
+
+  return { cloud: tex(cloud), drop: tex(drop), puff: tex(puff), flake: tex(flake) };
+}
+
+class Pool {
+  private sprites: Sprite[] = [];
+  constructor(private readonly layer: Container, private readonly texture: Texture) {}
+
+  sync<T>(items: T[], place: (s: Sprite, item: T) => void): void {
+    while (this.sprites.length < items.length) {
+      const s = new Sprite(this.texture);
+      s.anchor.set(0.5);
+      this.layer.addChild(s);
+      this.sprites.push(s);
+    }
+    this.sprites.forEach((s, i) => {
+      s.visible = i < items.length;
+      if (s.visible) place(s, items[i]);
+    });
+  }
+}
 
 onMounted(async () => {
   const created = new Application();
@@ -24,36 +133,102 @@ onMounted(async () => {
   app = created;
   host.value!.appendChild(app.canvas);
 
-  const world = new Container();
+  const textures = makeTextures(app);
+  const world3 = new Container();
   const sky = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#2a2350');
   const smog = new Graphics().rect(0, FIELD_H * 0.55, FIELD_W, FIELD_H * 0.45).fill({ color: '#4a3328', alpha: 0.6 });
-  world.addChild(sky, smog);
-  app.stage.addChild(world);
+  const enemyLayer = new Container();
+  const shotLayer = new Container();
+  const cloudSprite = new Sprite(textures.cloud);
+  cloudSprite.anchor.set(0.5);
+  const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
+  world3.mask = clip;
+  world3.addChild(clip, sky, smog, enemyLayer, shotLayer, cloudSprite);
+  app.stage.addChild(world3);
+
+  const puffs = new Pool(enemyLayer, textures.puff);
+  const flakes = new Pool(enemyLayer, textures.flake);
+  const drops = new Pool(shotLayer, textures.drop);
 
   const layout = () => {
     const fit = fitField(app!.screen.width, app!.screen.height);
-    world.scale.set(fit.scale);
-    world.position.set(fit.x, fit.y);
+    scale = fit.scale;
+    world3.scale.set(fit.scale);
+    world3.position.set(fit.x, fit.y);
   };
   app.renderer.on('resize', layout);
   layout();
+
+  app.ticker.add((ticker) => {
+    const dt = Math.min(ticker.deltaMS / 1000, 0.05);
+    step(world, dt, readInput(dt));
+    if (world.status !== status.value) status.value = world.status;
+    if (world.kills !== kills.value) kills.value = world.kills;
+
+    cloudSprite.position.set(world.player.x, world.player.y);
+    cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
+    puffs.sync(world.enemies.filter((e) => e.kind === 'smogPuff'), (s, e) => s.position.set(e.x, e.y));
+    flakes.sync(world.enemies.filter((e) => e.kind === 'sootFlake'), (s, e) => s.position.set(e.x, e.y));
+    drops.sync(world.shots, (s, sh) => {
+      s.position.set(sh.x, sh.y);
+      s.rotation = Math.atan2(-sh.vx, sh.vy);
+    });
+  });
 });
 
 onBeforeUnmount(() => {
   destroyed = true;
+  window.removeEventListener('keydown', onKeyDown);
+  window.removeEventListener('keyup', onKeyUp);
   app?.destroy(true, { children: true });
   app = undefined;
 });
+
+window.addEventListener('keydown', onKeyDown);
+window.addEventListener('keyup', onKeyUp);
 </script>
 
 <template>
   <div
     ref="host"
     class="playfield"
-  />
+    @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerEnd"
+    @pointercancel="onPointerEnd"
+  >
+    <div class="hud">
+      {{ t('kills', { n: kills }) }}
+    </div>
+    <div
+      v-if="status !== 'playing'"
+      class="overlay"
+      @pointerdown.stop
+    >
+      <h2>{{ status === 'dead' ? t('runEnded') : t('sectionCleared') }}</h2>
+      <p>{{ t('kills', { n: kills }) }}</p>
+      <button
+        class="primary"
+        type="button"
+        @click="restart"
+      >
+        {{ t('retry') }}
+      </button>
+      <button
+        type="button"
+        @click="emit('exit')"
+      >
+        {{ t('back') }}
+      </button>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.playfield { position: absolute; inset: 0; }
+.playfield { position: absolute; inset: 0; touch-action: none; user-select: none; }
 .playfield :deep(canvas) { display: block; }
+.hud { position: absolute; top: 8px; left: 12px; z-index: 1; pointer-events: none; font-weight: bold; }
+.overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
+.overlay h2, .overlay p { margin: 0; }
 </style>

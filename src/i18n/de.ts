@@ -6,7 +6,11 @@ const de: typeof en = {
   start: 'Start',
   back: 'Zurück',
   language: 'Sprache',
-  playfieldHint: 'Das Spielfeld ist ein Platzhalter: das eigentliche Spiel folgt.',
+  kills: 'Besiegt: {n}',
+  runEnded: 'Run vorbei',
+  sectionCleared: 'Abschnitt geschafft',
+  retry: 'Nochmal',
+  controlsHint: 'Irgendwo ziehen, um die Wolke zu bewegen – sie feuert, solange der Finger unten ist.',
 };
 
 export default de;

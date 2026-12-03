@@ -4,5 +4,9 @@ export default {
   start: 'Start',
   back: 'Back',
   language: 'Language',
-  playfieldHint: 'The play field is a placeholder: the real game comes next.',
+  kills: 'Defeated: {n}',
+  runEnded: 'Run over',
+  sectionCleared: 'Section cleared',
+  retry: 'Again',
+  controlsHint: 'Drag anywhere to move the cloud – it fires while your finger is down.',
 };
