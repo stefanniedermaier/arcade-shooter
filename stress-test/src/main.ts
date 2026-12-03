@@ -17,7 +17,7 @@ const H = 640;
 const AS = 2;
 
 /** Auto test: projectile counts per stage; particles are always 2x the projectiles. */
-const STAGES = [250, 500, 750, 1000, 1500, 2000, 3000, 4000];
+const STAGES = [250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000];
 const WARMUP_S = 1;
 const MEASURE_S = 3;
 const PASS_FPS = 56;
