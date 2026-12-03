@@ -13,6 +13,8 @@ npm run dev        # dev server, also reachable from a phone on the same network
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
+`npm run sprites` regenerates the sprite SVGs from the sketch generator (`scripts/sprites/`); it needs Playwright, which is not a project dependency (`npm i --no-save playwright`). The generated files are committed.
+
 `stress-test/` is the separate PixiJS performance test (see its README); it has its own
 `package.json`.
 
@@ -34,5 +36,5 @@ and after every elite), then the Factory Stack boss (three chimneys, three phase
 unlocks the thundercell (remembered in `localStorage`). The rain cloud's special *Wolkenbruch* / Cloudburst (charges over time and by kills, button or Space,
 faster and wider fire for 4 s) and three special cards exist. The start screen offers avatar choice: the thundercell (unlocked by the boss) fires chain lightning
 (nearest target, then two jumps, −20 % per jump) with the special *Unwetter*, and has its own cards
-(Chain Reaction, Flashover, Thunderclap). A settings panel on the start screen switches between touchpad and virtual joystick control (remembered on the device). The art is a first pencil-style pass drawn in code (`src/game/art.ts`): hatched sprites with a crossed shadow hatching, light outlines, two hatching variants swapped every 150 ms, halos in the projectile's own shape, a hatched dusk sky with paper grain and a smog layer that thins out during a section. SVG sprite files, per-avatar looks and enemy variants are not done yet;  `?section=N` (1 to 6, 6 = boss)
+(Chain Reaction, Flashover, Thunderclap). A settings panel on the start screen switches between touchpad and virtual joystick control (remembered on the device). The art follows the approved [design sketches](design/sketches/README.md): hatched coloured-pencil sprites as SVG files in `src/assets/sprites/` (two hatching variants each, swapped every 150 ms; three looks each for plastic bags and bottles; rain cloud and thundercell; shots with halos), the hatched dusk sky, the smog layer that thins out over the run, the skyline and the Factory Stack with its three chimneys. The SVGs are rasterised at load time. Lightning is drawn as one jagged arc with branches. Not done yet: the hail and rainbow clouds, status effect overlays, the dark control zone;  `?section=N` (1 to 6, 6 = boss)
 starts there for testing.

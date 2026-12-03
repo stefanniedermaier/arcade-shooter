@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { BOIL_MS, haloCanvas, pencilCanvas, skyCanvas, type Path, type Pencil } from './art';
+import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
+import { BOIL_MS, boltPath, loadSprites } from './sprites';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
@@ -8,7 +8,7 @@ import { cloudScale, offerCards, takeCard, type CardDef, type CardId } from './c
 import { bossHealth, CHIMNEY_R } from './boss';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { unlock, type AvatarId } from './save';
-import { activateSpecial, applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
+import { activateSpecial, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
 import { ENEMY_DEFS, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
@@ -147,78 +147,17 @@ function pickCard(id: CardId) {
   status.value = world.status;
 }
 
-// ---- rendering: pencil-style textures drawn in code (see art.ts), two hatching variants each
-const circles = (list: number[][]): Path => (c) => {
-  c.beginPath();
-  for (const [x, y, r] of list) {
-    c.moveTo(x + r, y);
-    c.arc(x, y, r, 0, Math.PI * 2);
-  }
-};
-const poly = (pts: number[]): Path => (c) => {
-  c.beginPath();
-  c.moveTo(pts[0], pts[1]);
-  for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
-  c.closePath();
-};
-const rects = (list: number[][]): Path => (c) => {
-  c.beginPath();
-  for (const [x, y, w, h] of list) c.rect(x, y, w, h);
-};
-const dropPath: Path = (c) => {
-  c.beginPath();
-  c.moveTo(6, 0);
-  c.bezierCurveTo(11, 8, 11, 15, 6, 15);
-  c.bezierCurveTo(1, 15, 1, 8, 6, 0);
-};
-
-function makeTextures(a: Application) {
-  const pair = (o: Pencil): Texture[] => [0, 1].map((v) => Texture.from(pencilCanvas(o, v)));
-  const single = (cv: HTMLCanvasElement) => Texture.from(cv);
-  void a;
-  const ink = '#2a2420';
-  const defs: Record<string, Pencil> = {
-    cloud: { w: 84, h: 56, path: circles([[16, 30, 16], [34, 22, 20], [54, 28, 17], [68, 34, 11], [38, 36, 18]]), fill: '#7d88b4', hatch: '#dfe6ff', outline: '#dfe6ff', seed: 1 },
-    smogPuff: { w: 56, h: 46, path: circles([[14, 26, 12], [28, 20, 15], [42, 28, 11], [28, 34, 14]]), fill: '#3a2c28', hatch: '#a88a78', outline: '#b89a86', seed: 2, eyes: [18, 24, 13] },
-    sootFlake: { w: 18, h: 18, path: poly([9, 0, 18, 9, 9, 18, 0, 9]), fill: '#2a2a3a', hatch: '#8a8aa8', outline: '#9a9ab8', seed: 3, eyes: [3, 8, 7] },
-    exhaustDrone: { w: 30, h: 20, path: rects([[0, 6, 30, 14], [6, 0, 4, 8], [20, 0, 4, 8]]), fill: '#2e2c38', hatch: '#9a98b0', outline: '#b0aec6', seed: 4, eyes: [7, 11, 11] },
-    plasticBag: { w: 28, h: 30, path: poly([4, 6, 14, 0, 24, 5, 28, 18, 22, 30, 12, 28, 3, 22]), fill: '#8a90a0', hatch: '#eef2ff', outline: '#eef2ff', seed: 5, eyes: [7, 14, 9], alpha: 0.9 },
-    plasticBottle: { w: 22, h: 38, path: rects([[0, 8, 22, 30], [6, 0, 10, 9]]), fill: '#3e6878', hatch: '#a8dcec', outline: '#bfe8f4', seed: 6, eyes: [4, 20, 9], detail: rects([[6, 0, 10, 9]]) },
-    smokestack: { w: 46, h: 52, path: rects([[3, 10, 40, 42], [0, 0, 46, 12]]), fill: '#4a3c36', hatch: '#b09484', outline: '#c0a494', seed: 7, eyes: [14, 26, 14] },
-    oilDrop: { w: 44, h: 50, path: (c) => { c.beginPath(); c.arc(22, 20, 18, 0, Math.PI * 2); c.moveTo(12, 32); c.lineTo(32, 32); c.lineTo(22, 50); c.closePath(); }, fill: '#15131c', hatch: '#6a6a88', outline: '#8a8aa8', seed: 8, eyes: [10, 18, 14] },
-    chimney: { w: 52, h: 52, path: rects([[3, 6, 46, 46], [0, 0, 52, 12]]), fill: '#4a3c36', hatch: '#b09484', outline: '#c0a494', seed: 9, eyes: [15, 29, 17] },
-    stump: { w: 46, h: 14, path: rects([[0, 0, 46, 14]]), fill: '#241d1a', hatch: '#7a6458', outline: '#8a7468', seed: 10 },
-  };
-  void ink;
-  const tex: Record<string, Texture[]> = {};
-  for (const [k, o] of Object.entries(defs)) tex[k] = pair(o);
-
-  const baseDef: Pencil = {
-    w: FIELD_W, h: 100, path: rects([[0, 0, FIELD_W, 100]]), fill: '#2a2220', hatch: '#a08470', outline: '#b09484', seed: 11,
-    detail: (c) => {
-      c.fillStyle = '#ff7a2a';
-      c.shadowColor = '#ff7a2a';
-      c.shadowBlur = 6;
-      for (let i = 0; i < 7; i++) c.fillRect(20 + i * 48, 30, 18, 10);
-      c.shadowBlur = 0;
-    },
-  };
-  tex.base = pair(baseDef);
-  tex.drop = [single(haloCanvas(12, 15, dropPath, '#bfe4ff', '#5aa8ff'))];
-  tex.ember = [single(haloCanvas(12, 12, poly([6, 0, 12, 6, 6, 12, 0, 6]), '#ffb25a', '#ff7828'))];
-  return tex;
-}
-
 /** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
 let boil = 0;
 
-class Pool {
+class Pool<T> {
   private sprites: Sprite[] = [];
-  constructor(private readonly layer: Container, private readonly textures: Texture[]) {}
+  /** `pick` chooses the texture list for an item (several looks per kind); each list has one texture per hatching variant. */
+  constructor(private readonly layer: Container, private readonly pick: (item: T) => Texture[]) {}
 
-  sync<T>(items: T[], place: (s: Sprite, item: T) => void): void {
+  sync(items: T[], place: (s: Sprite, item: T) => void): void {
     while (this.sprites.length < items.length) {
-      const s = new Sprite(this.textures[0]);
+      const s = new Sprite();
       s.anchor.set(0.5);
       this.layer.addChild(s);
       this.sprites.push(s);
@@ -226,11 +165,17 @@ class Pool {
     this.sprites.forEach((s, i) => {
       s.visible = i < items.length;
       if (s.visible) {
-        s.texture = this.textures[boil % this.textures.length];
+        const list = this.pick(items[i]);
+        s.texture = list[boil % list.length];
         place(s, items[i]);
       }
     });
   }
+}
+
+function polyline(g: Graphics, pts: [number, number][]): void {
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
 }
 
 onMounted(async () => {
@@ -250,15 +195,16 @@ onMounted(async () => {
   app = created;
   host.value!.appendChild(app.canvas);
 
-  const textures = makeTextures(app);
+  // rasterise the sprite SVGs at the size they will be shown (screen scale times pixel ratio)
+  const fit0 = fitField(created.screen.width, created.screen.height);
+  const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)));
+  if (destroyed) return;
   const world3 = new Container();
-  const smogTop = FIELD_H * 0.55;
-  const paper = skyCanvas(FIELD_W, FIELD_H, smogTop);
-  const sky = new Sprite(Texture.from(paper.sky));
-  sky.scale.set(1 / 2);
-  const smog = new Sprite(Texture.from(paper.smog));
-  smog.scale.set(1 / 2);
-  smog.position.set(0, smogTop);
+  const sky = new Sprite(textures.bgClean[0]);
+  // the smog on top thins out during a section, so the indigo underneath takes over (visual only)
+  const smog = new Sprite(textures.bgSmog[0]);
+  const city = new Sprite(textures.bgCity[0]);
+  city.position.set(0, FIELD_H - 120);
   const bossLayer = new Container();
   const enemyLayer = new Container();
   const shotLayer = new Container();
@@ -267,10 +213,10 @@ onMounted(async () => {
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, bossLayer, enemyLayer, shotLayer, arcLayer, cloudSprite);
+  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, arcLayer, cloudSprite);
   app.stage.addChild(world3);
 
-  const bossBase = new Sprite(textures.base[0]);
+  const bossBase = new Sprite(textures.bossBase[0]);
   bossBase.position.set(0, FIELD_H - 100);
   const chimneySprites = [0, 1, 2].map(() => {
     const sp = new Sprite(textures.chimney[0]);
@@ -282,9 +228,11 @@ onMounted(async () => {
   bossLayer.addChild(bossBase, ...chimneySprites, bossSmog);
   bossLayer.visible = false;
   const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
-  const enemyPools = new Map(kinds.map((k) => [k, new Pool(enemyLayer, textures[k])]));
-  const embers = new Pool(shotLayer, textures.ember);
-  const drops = new Pool(shotLayer, textures.drop);
+  // bags and bottles come in three looks, picked from the spawn position
+  const look = (k: EnemyKind, e: { baseX: number }) => (k === 'plasticBag' || k === 'plasticBottle' ? textures[`${k}${Math.floor(Math.abs(e.baseX)) % 3}`] : textures[k]);
+  const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
+  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.cap ? textures.cap : textures.soot));
+  const drops = new Pool<Shot>(shotLayer, () => textures.drop);
 
   const layout = () => {
     const fit = fitField(app!.screen.width, app!.screen.height);
@@ -313,24 +261,20 @@ onMounted(async () => {
     if (on !== stormActive.value) stormActive.value = on;
 
     arcLayer.clear();
-    for (const arc of world.arcs) {
-      // jagged bolt: every segment is broken into a few offset points
-      arcLayer.moveTo(arc.pts[0][0], arc.pts[0][1]);
-      for (let i = 1; i < arc.pts.length; i++) {
-        const [x0, y0] = arc.pts[i - 1];
-        const [x1, y1] = arc.pts[i];
-        const n = 5;
-        for (let k = 1; k < n; k++) arcLayer.lineTo(x0 + ((x1 - x0) * k) / n + (Math.random() - 0.5) * 14, y0 + ((y1 - y0) * k) / n + (Math.random() - 0.5) * 14);
-        arcLayer.lineTo(x1, y1);
-      }
+    const bolts = world.arcs.map((arc) => boltPath(arc.pts, arc.seed));
+    for (const [width, color, alpha] of [[7, 0xffcf3a, 0.3], [2.8, 0xffd84a, 1]] as const) {
+      for (const b of bolts) polyline(arcLayer, b.main);
+      arcLayer.stroke({ width, color, alpha, join: 'round', cap: 'round' });
     }
-    arcLayer.stroke({ color: '#bfe4ff', width: 2.5 });
+    for (const b of bolts) for (const seg of [...b.branches, ...b.spark]) polyline(arcLayer, seg);
+    arcLayer.stroke({ width: 1.3, color: 0xffe27a, alpha: 0.85, cap: 'round' });
+    for (const b of bolts) polyline(arcLayer, b.main);
+    arcLayer.stroke({ width: 1.1, color: 0xfffbe6, join: 'round', cap: 'round' });
     boil = Math.floor(performance.now() / BOIL_MS) % 2;
-    cloudSprite.texture = textures.cloud[boil];
-    bossBase.texture = textures.base[boil];
-    // the smog layer thins out as the section goes on (visual only, plan 03 §5)
-    smog.alpha = world.boss ? 0.3 : 1 - 0.6 * Math.min(1, world.time / world.length);
-    cloudSprite.tint = world.avatar === 'thundercell' ? 0xb8a8e8 : 0xffffff;
+    cloudSprite.texture = textures[world.avatar === 'thundercell' ? 'thundercell' : 'cloud'][boil];
+    bossBase.texture = textures.bossBase[boil];
+    // the smog thins out over the whole run, and is thin during the boss fight (visual only, plan 03 §5)
+    smog.alpha = world.boss ? 0.35 : 1 - 0.65 * Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
     cloudSprite.position.set(world.player.x, world.player.y);
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));

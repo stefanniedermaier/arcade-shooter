@@ -15,6 +15,8 @@ export interface Shot {
   dmg?: number;
   pierce?: number;
   hit?: Set<object>;
+  /** Enemy shots: a bottle cap instead of a soot ball. */
+  cap?: boolean;
 }
 
 export interface Enemy {
@@ -79,7 +81,7 @@ export interface World {
   special: { charge: number; active: number };
   avatar: AvatarId;
   /** Lightning drawn this frame and a little after: polyline of points and the seconds left. */
-  arcs: { pts: [number, number][]; life: number }[];
+  arcs: { pts: [number, number][]; life: number; seed: number }[];
 }
 
 export interface Input {
@@ -166,7 +168,7 @@ function fireBolt(w: World, extraJumps: number): void {
     dmg *= st.jumpKeep;
   }
   if (hits.length === 0) return;
-  w.arcs.push({ pts, life: 0.12 });
+  w.arcs.push({ pts, life: 0.12, seed: Math.floor(w.time * 1000) });
   for (const [t, d] of hits) {
     if (t.e) {
       t.e.hp -= d;
@@ -193,7 +195,7 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
   const base = p.aimed ? Math.atan2(w.player.y - e.y, w.player.x - e.x) : e.age;
   for (let i = 0; i < p.count; i++) {
     const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * p.arc : 0) : base + (i * p.arc) / p.count;
-    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed, vy: Math.sin(a) * p.speed, r: ENEMY_SHOT_RADIUS });
+    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed, vy: Math.sin(a) * p.speed, r: ENEMY_SHOT_RADIUS, cap: e.kind === 'plasticBottle' });
   }
 }
 
