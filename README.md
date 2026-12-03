@@ -31,6 +31,7 @@ Status: playable prototype with a complete first campaign. Five sections (45–6
 [plan 03](plan/03-city-campaign.md) – smog puff, soot flake, exhaust drone, plastic bag, plastic
 bottle, smokestack and the oil drop elite – plus nine upgrade cards (one pick after every section
 and after every elite), then the Factory Stack boss (three chimneys, three phases) whose defeat
-unlocks the thundercell (remembered in `localStorage`). Avatar choice, the special, settings and
+unlocks the thundercell (remembered in `localStorage`). The rain cloud's special *Wolkenbruch* / Cloudburst (charges over time and by kills, button or Space,
+faster and wider fire for 4 s) and three special cards exist. Avatar choice, settings and
 the pencil-style art are not built yet; graphics are placeholders. `?section=N` (1 to 6, 6 = boss)
 starts there for testing.

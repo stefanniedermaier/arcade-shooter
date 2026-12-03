@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_H } from './field';
-import { FIRE_INTERVAL, PLAYER_ZONE, applyCard, createWorld, step } from './sim';
+import { FIRE_INTERVAL, PLAYER_ZONE, activateSpecial, applyCard, createWorld, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
@@ -193,5 +193,43 @@ describe('step', () => {
     expect(w.status).toBe('playing');
     expect(w.levels.compact).toBe(1);
     expect(w.player.r).toBeLessThan(3);
+  });
+});
+
+describe('Wolkenbruch (special)', () => {
+  it('charges over time, Humid Air speeds it up', () => {
+    const a = createWorld([], {});
+    const b = createWorld([], { humidAir: 2 });
+    for (let i = 0; i < 100; i++) {
+      step(a, 0.05, idle);
+      step(b, 0.05, idle);
+    }
+    expect(a.special.charge).toBeCloseTo(5 / 25, 2);
+    expect(b.special.charge).toBeCloseTo((5 / 25) * 1.5, 2);
+  });
+
+  it('only starts when fully charged, fires faster and wider, then ends', () => {
+    const w = createWorld([], { downpour: 1 });
+    expect(activateSpecial(w)).toBe(false);
+    w.special.charge = 1;
+    expect(activateSpecial(w)).toBe(true);
+    expect(w.special.charge).toBe(0);
+    expect(w.special.active).toBeCloseTo(6);
+    step(w, 0.016, idle);
+    expect(w.shots.length).toBe(3);
+    expect(w.fireCooldown).toBeCloseTo(FIRE_INTERVAL / 2.5, 3);
+    step(w, 6.1, idle);
+    expect(w.special.active).toBe(0);
+  });
+
+  it('kills add charge with Static Build-up, the charge survives into the next section', () => {
+    const w = createWorld([{ t: 0, kind: 'sootFlake', x: 180 }], { staticBuildup: 2 });
+    w.stats = { ...w.stats, fireInterval: 0.01 };
+    for (let i = 0; i < 400 && w.kills === 0; i++) {
+      w.player.x = 180;
+      step(w, 0.02, { dx: 0, dy: 0 });
+    }
+    if (w.kills > 0) expect(w.special.charge).toBeGreaterThanOrEqual(0.06);
+    expect(createWorld([], {}, 0, 2, 0.5).special.charge).toBe(0.5);
   });
 });

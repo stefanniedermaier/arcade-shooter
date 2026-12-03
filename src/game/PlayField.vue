@@ -6,7 +6,7 @@ import { FIELD_H, FIELD_W, fitField } from './field';
 import { cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
 import { unlock } from './save';
-import { applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
+import { activateSpecial, applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
 import { ENEMY_DEFS, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
@@ -23,6 +23,9 @@ const offer = ref<CardDef[]>([]);
 /** Boss health as a fraction, null outside the boss fight. */
 const bossHp = ref<number | null>(null);
 const newUnlock = ref(false);
+/** Wolkenbruch charge 0 to 1 and whether it is running, for the special button. */
+const charge = ref(0);
+const stormActive = ref(false);
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
@@ -62,7 +65,10 @@ function onPointerEnd(e: PointerEvent) {
 }
 function onKeyDown(e: KeyboardEvent) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (k in MOVE_KEYS) {
+  if (k === ' ') {
+    activateSpecial(world);
+    e.preventDefault();
+  } else if (k in MOVE_KEYS) {
     keys.add(k);
     e.preventDefault();
   }
@@ -95,6 +101,7 @@ function restart() {
   offer.value = [];
   bossHp.value = null;
   newUnlock.value = false;
+  charge.value = 0;
 }
 
 /** A pick after an elite resumes the section; a pick after a section starts the next one. */
@@ -103,10 +110,10 @@ function pickCard(id: CardId) {
     applyCard(world, id);
   } else if (world.section >= SECTION_COUNT) {
     // after section 5: the epic pick, then the boss
-    world = createBossWorld(takeCard(world.levels, id), world.kills);
+    world = createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge);
     section.value = world.section;
   } else {
-    world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1);
+    world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge);
     section.value = world.section;
   }
   offer.value = [];
@@ -254,6 +261,10 @@ onMounted(async () => {
       if (world.status === 'won') newUnlock.value = unlock('thundercell');
     }
     if (world.kills !== kills.value) kills.value = world.kills;
+    const c = Math.round(world.special.charge * 100) / 100;
+    if (c !== charge.value) charge.value = c;
+    const on = world.special.active > 0;
+    if (on !== stormActive.value) stormActive.value = on;
 
     cloudSprite.position.set(world.player.x, world.player.y);
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
@@ -309,6 +320,18 @@ window.addEventListener('blur', onBlur);
     <div class="hud">
       {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }}
     </div>
+    <button
+      v-if="status === 'playing'"
+      class="special"
+      :class="{ ready: charge >= 1, active: stormActive }"
+      type="button"
+      :disabled="charge < 1"
+      :style="{ '--charge': `${Math.round(charge * 100)}%` }"
+      @pointerdown.stop
+      @click="activateSpecial(world)"
+    >
+      {{ t('special') }}
+    </button>
     <div
       v-if="bossHp !== null"
       class="bossbar"
@@ -400,6 +423,11 @@ window.addEventListener('blur', onBlur);
 .card span { opacity: .9; }
 .card small { opacity: .65; }
 .card.weapon { border-color: #4a8be0; }
+.special { position: absolute; right: 12px; bottom: 16px; z-index: 1; min-width: 96px; min-height: 56px;
+  background: linear-gradient(to top, #3a6fb0 var(--charge), #26305a var(--charge)); opacity: .85; }
+.special.ready { border-color: #bfe4ff; box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
+.special.active { background: #5aa8ff; }
+.card.special { border-color: #d8c050; }
 .card.control { border-color: #58b98a; }
 .card.risk { border-color: #e0584a; }
 .card.rare { background: #2a2a58; }

@@ -1,7 +1,7 @@
 /** Upgrade cards implemented so far (subset of plan 02 §4 that needs no status effects or specials). */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront' | 'humidAir' | 'staticBuildup' | 'downpour';
 export type Rarity = 'common' | 'rare' | 'epic';
-export type Category = 'weapon' | 'control' | 'risk';
+export type Category = 'weapon' | 'control' | 'special' | 'risk';
 
 export interface CardDef {
   id: CardId;
@@ -19,6 +19,9 @@ export const CARDS: CardDef[] = [
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
   { id: 'spray', category: 'weapon', rarity: 'common', max: 1 },
+  { id: 'humidAir', category: 'special', rarity: 'common', max: 3 },
+  { id: 'staticBuildup', category: 'special', rarity: 'common', max: 2 },
+  { id: 'downpour', category: 'special', rarity: 'rare', max: 1 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
 ];
 
@@ -48,7 +51,20 @@ export interface Stats {
   drops: number;
   /** Gap between neighbouring drops; shrinks so the whole front stays within the cloud's width. */
   dropSpacing: number;
+  /** Multiplier on the special's charge rate (Humid Air). */
+  chargeRate: number;
+  /** Charge added per kill, as a fraction of a full special (Static Build-up). */
+  killCharge: number;
+  /** How long Wolkenbruch lasts in seconds (Downpour). */
+  specialDuration: number;
 }
+
+/** Wolkenbruch (the rain cloud's special, plan 01 §5): a full charge takes this long on its own. */
+export const SPECIAL_CHARGE_TIME = 25;
+export const SPECIAL_BASE_DURATION = 4;
+/** During Wolkenbruch the cloud fires this much faster and with this many extra drops. */
+export const SPECIAL_FIRE_FACTOR = 2.5;
+export const SPECIAL_EXTRA_DROPS = 2;
 
 /** Derive all numbers from the owned cards; the formulas follow plan 02. */
 export function computeStats(levels: Levels): Stats {
@@ -67,6 +83,9 @@ export function computeStats(levels: Levels): Stats {
     move: 1 + 0.15 * L('updraft'),
     drops,
     dropSpacing: drops > 1 ? Math.max(0, Math.min(DROP_SPACING, fit)) : 0,
+    chargeRate: 1 + 0.25 * L('humidAir'),
+    killCharge: 0.03 * L('staticBuildup'),
+    specialDuration: SPECIAL_BASE_DURATION * (1 + 0.5 * L('downpour')),
   };
 }
 

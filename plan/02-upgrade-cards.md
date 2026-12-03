@@ -33,7 +33,7 @@ weapon.
 
 | Avatar        | Base weapon (own)             | Special (own) | Cannot take as extra |
 | ------------- | ----------------------------- | ------------- | -------------------- |
-| Regenwolke    | single drop stream, widened by cards (§4) | Wolkenbruch   | Nieselregen          |
+| Regenwolke    | single drop stream, widened by cards (§4) | Wolkenbruch (EN: Cloudburst) | Nieselregen          |
 | Gewitterzelle | chain lightning               | Unwetter      | Wetterleuchten       |
 | Hagelwolke    | hailstones, pierce            | Blizzard      | Hagelschauer         |
 | Regenbogenwolke | continuous beam             | Prisma        | Sonne im Rücken      |
@@ -173,3 +173,5 @@ Synergies can now also come from **projectile types**, base weapon or extra:
 ## 8. Open questions
 
 None at the moment; numbers are settled in playtests.
+
+Implemented (first version of *Wolkenbruch*): full charge after 25 s or by kills, lasts 4 s, fire rate ×2.5 and +2 drops (front still within the cloud's width); cards 21, 22 and 30 are in the game.

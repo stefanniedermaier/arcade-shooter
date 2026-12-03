@@ -1,4 +1,4 @@
-import { computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import { SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, CLOUD_WIDTH, DROP_SPACING, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
 import { createBoss, stepBoss } from './boss';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
@@ -72,6 +72,8 @@ export interface World {
   /** Length of this section in seconds. */
   length: number;
   boss: Boss | null;
+  /** Wolkenbruch: charge 0 to 1, and the seconds it still runs (0 = not active). */
+  special: { charge: number; active: number };
 }
 
 export interface Input {
@@ -84,7 +86,7 @@ export interface Input {
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H * 0.5 };
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
-export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1): World {
+export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0): World {
   const stats = computeStats(levels);
   return {
     time: 0,
@@ -102,12 +104,13 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     section,
     length: SECTION_LENGTHS[Math.min(section, SECTION_LENGTHS.length) - 1],
     boss: null,
+    special: { charge, active: 0 },
   };
 }
 
 /** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
-export function createBossWorld(levels: Levels, kills: number): World {
-  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1);
+export function createBossWorld(levels: Levels, kills: number, charge = 0): World {
+  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge);
   w.length = Infinity;
   w.boss = createBoss();
   return w;
@@ -119,6 +122,20 @@ export function applyCard(w: World, id: CardId): void {
   w.stats = computeStats(w.levels);
   w.player.r = w.stats.hitbox;
   if (w.status === 'pick') w.status = 'playing';
+}
+
+/** Trigger Wolkenbruch if it is fully charged; returns whether it started. */
+export function activateSpecial(w: World): boolean {
+  if (w.status !== 'playing' || w.special.active > 0 || w.special.charge < 1) return false;
+  w.special.charge = 0;
+  w.special.active = w.stats.specialDuration;
+  return true;
+}
+
+function addKill(w: World, e: Enemy): void {
+  w.kills++;
+  if (w.special.active <= 0) w.special.charge = Math.min(1, w.special.charge + w.stats.killCharge);
+  if (ENEMY_DEFS[e.kind].elite) w.status = 'pick';
 }
 
 function makeEnemy(kind: EnemyKind, x: number, y: number): Enemy {
@@ -143,13 +160,22 @@ export function step(w: World, dt: number, input: Input): void {
   w.player.x = clamp(w.player.x + input.dx * w.stats.move, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
   w.player.y = clamp(w.player.y + input.dy * w.stats.move, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
 
+  // Wolkenbruch runs down; otherwise the special charges on its own (and by kills, see addKill).
+  const sp = w.special;
+  if (sp.active > 0) sp.active = Math.max(0, sp.active - dt);
+  else sp.charge = Math.min(1, sp.charge + (dt / SPECIAL_CHARGE_TIME) * w.stats.chargeRate);
+
   // The cloud fires continuously, no button or finger needed.
   w.fireCooldown -= dt;
   if (w.fireCooldown <= 0) {
     const st = w.stats;
-    w.fireCooldown = st.fireInterval;
-    for (let i = 0; i < st.drops; i++) {
-      const off = (i - (st.drops - 1) / 2) * st.dropSpacing;
+    const storm = sp.active > 0;
+    w.fireCooldown = storm ? st.fireInterval / SPECIAL_FIRE_FACTOR : st.fireInterval;
+    const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
+    // The wider front still has to fit the cloud's width.
+    const spacing = storm ? Math.min(DROP_SPACING, (CLOUD_WIDTH * cloudScale(st.hitbox) - 2 * st.dropRadius) / (drops - 1)) : st.dropSpacing;
+    for (let i = 0; i < drops; i++) {
+      const off = (i - (drops - 1) / 2) * spacing;
       w.shots.push({ x: w.player.x + off, y: w.player.y + 14, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set() });
     }
   }
@@ -201,10 +227,7 @@ export function step(w: World, dt: number, input: Input): void {
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
         e.hp -= sh.dmg ?? 1;
-        if (e.hp <= 0) {
-          w.kills++;
-          if (ENEMY_DEFS[e.kind].elite) w.status = 'pick';
-        }
+        if (e.hp <= 0) addKill(w, e);
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);
