@@ -118,10 +118,10 @@ Same tooling as Riddles, separate repository:
 2. Which bosses unlock the hail and the rainbow cloud (rain cloud starts, Factory Stack →
    thundercell are decided).
 3. Exact weapons and specials; first card set drafted in [plan 02](02-upgrade-cards.md).
-4. Enemy roster of the City campaign (sketched: smog puff, soot flake, exhaust drone, plastic bag,
+4. Enemy roster of the City campaign – drafted in [plan 03](03-city-campaign.md) (sketched: smog puff, soot flake, exhaust drone, plastic bag,
    plastic bottles that shoot their caps, oil drop rising tail-down as elite) and the Factory Stack
    boss phases.
-5. Section length and difficulty curve.
+5. Section length and difficulty curve – drafted in [plan 03](03-city-campaign.md).
 6. Glossy design sketches of cloud, enemies, boss and the play field (next step).
 7. ~~PixiJS stress test on the owner's phones~~ – done for one phone, see [§11](#11-stress-test-result).
 
