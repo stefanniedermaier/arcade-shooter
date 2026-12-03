@@ -114,7 +114,7 @@ Same tooling as Riddles, separate repository:
 
 ## 9. Open items
 
-1. Final name and domain (before the first release).
+1. Subtitle of the game (name and domain are decided, see §10).
 2. Which bosses unlock the hail and the rainbow cloud (rain cloud starts, Factory Stack →
    thundercell are decided).
 3. Exact weapons and specials; first card set drafted in [plan 02](02-upgrade-cards.md).
@@ -124,3 +124,10 @@ Same tooling as Riddles, separate repository:
 5. Section length and difficulty curve.
 6. Glossy design sketches of cloud, enemies, boss and the play field (next step).
 7. PixiJS stress test on the owner's phones (500+ projectiles, particles, 60 fps target).
+
+## 10. Name and domain
+
+- Name: **Cumulo**, with a subtitle still to be chosen (same in German and English).
+- Domain: **cumulo.niedermaier.bayern** (set up by the owner on 2026-12-03); served from GitHub
+  Pages with a `CNAME` file, like Riddles.
+- The repository keeps its name `arcade-shooter`.

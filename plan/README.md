@@ -1,6 +1,6 @@
-# Arcade Shooter – Plans
+# Cumulo – Plans
 
-Working title: **arcade-shooter** (final name and domain are decided before the first release).
+**Cumulo** (subtitle open) – <https://cumulo.niedermaier.bayern/>. Repository: `arcade-shooter`.
 
 A free, installable, offline-capable Progressive Web App: a vertical arcade shooter with
 roguelike runs. No ads, no account, no tracking – progress is stored on the device only.
