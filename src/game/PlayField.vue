@@ -4,11 +4,11 @@ import { BOIL_MS, boltPath, loadSprites } from './sprites';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
-import { cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
+import { CARDS, cloudScale, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { unlock, type AvatarId } from './save';
-import { activateSpecial, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
+import { activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
 import { ENEMY_DEFS, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
@@ -22,6 +22,13 @@ const kills = ref(0);
 /** `?section=N` starts at section N: a test aid for playing later sections directly. */
 const startSection = Math.min(Math.max(Number(new URLSearchParams(location.search).get('section')) || 1, 1), SECTION_COUNT + 1);
 const section = ref(startSection);
+/** `?cards=sunBehind,whirlwind:3` starts with these cards (level after the colon): a test aid. */
+const startLevels: Levels = {};
+for (const part of (new URLSearchParams(location.search).get('cards') ?? '').split(',')) {
+  const [id, lvl] = part.split(':');
+  const def = CARDS.find((c) => c.id === id);
+  if (def) startLevels[def.id] = Math.min(def.max, Number(lvl) || 1);
+}
 const offer = ref<CardDef[]>([]);
 /** Boss health as a fraction, null outside the boss fight. */
 const bossHp = ref<number | null>(null);
@@ -40,7 +47,7 @@ const stormActive = ref(false);
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = startSection > SECTION_COUNT ? createBossWorld({}, 0, 0, props.avatar) : createWorld(buildSection(startSection), {}, 0, startSection, 0, props.avatar);
+let world = startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -121,7 +128,7 @@ function readInput(dt: number): Input {
 }
 
 function restart() {
-  world = createWorld(buildSection(1), {}, 0, 1, 0, props.avatar);
+  world = createWorld(buildSection(1), startLevels, 0, 1, 0, props.avatar);
   status.value = 'playing';
   kills.value = 0;
   section.value = 1;
@@ -208,6 +215,10 @@ onMounted(async () => {
   const bossLayer = new Container();
   const enemyLayer = new Container();
   const shotLayer = new Container();
+  const sunSprite = new Sprite(textures.sun[0]);
+  sunSprite.anchor.set(0.5);
+  sunSprite.visible = false;
+  const beamLayer = new Graphics();
   const arcLayer = new Graphics();
   // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
   const zoneTop = FIELD_H * 0.806;
@@ -218,7 +229,7 @@ onMounted(async () => {
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, zone, arcLayer, cloudSprite);
+  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, sunSprite, cloudSprite);
   app.stage.addChild(world3);
 
   const bossBase = new Sprite(textures.bossBase[0]);
@@ -237,7 +248,8 @@ onMounted(async () => {
   const look = (k: EnemyKind, e: { baseX: number }) => (k === 'plasticBag' || k === 'plasticBottle' ? textures[`${k}${Math.floor(Math.abs(e.baseX)) % 3}`] : textures[k]);
   const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
   const embers = new Pool<Shot>(shotLayer, (sh) => (sh.cap ? textures.cap : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, () => textures.drop);
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? 'hail' : sh.kind === 'flake' ? 'flake' : 'mist'] : textures.drop));
+  const whirls = new Pool<[number, number]>(shotLayer, () => textures.whirl);
 
   const layout = () => {
     const fit = fitField(app!.screen.width, app!.screen.height);
@@ -305,9 +317,29 @@ onMounted(async () => {
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.scale.set(sh.r / 3);
-      s.rotation = Math.atan2(-sh.vx, sh.vy);
+      s.scale.set(sh.kind ? 1 : sh.r / 3);
+      s.rotation = sh.kind === 'flake' ? world.time * 2 + sh.x : Math.atan2(-sh.vx, sh.vy);
     });
+    whirls.sync(whirlPositions(world), (s, p) => {
+      s.position.set(p[0], p[1]);
+      s.rotation = Math.sin(world.time * 6) * 0.15;
+    });
+    // Sun Behind: the sun peeks out at the cloud's edge, the rainbow beam sweeps below
+    sunSprite.visible = !!world.beam;
+    sunSprite.position.set(world.player.x + 22 * cloudScale(world.player.r), world.player.y - 16 * cloudScale(world.player.r));
+    sunSprite.texture = textures.sun[boil];
+    beamLayer.clear();
+    if (world.beam) {
+      const { angle, len } = world.beam;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const colors = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
+      colors.forEach((c, i) => {
+        const o = (i - 2.5) * 2.6;
+        beamLayer.moveTo(world.player.x - dy * o, world.player.y + 6 + dx * o).lineTo(world.player.x + dx * len - dy * o, world.player.y + 6 + dy * len + dx * o);
+        beamLayer.stroke({ width: 2.8, color: c, alpha: 0.8, cap: 'round' });
+      });
+    }
   });
 });
 
@@ -458,6 +490,7 @@ window.addEventListener('blur', onBlur);
   background: linear-gradient(to top, #3a6fb0 var(--charge), #26305a var(--charge)); opacity: .85; }
 .special.ready { border-color: #bfe4ff; box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
 .special.active { background: #5aa8ff; }
+.card.projectile { border-color: #4ac8e0; }
 .card.element { border-color: #a070e0; }
 .card.special { border-color: #d8c050; }
 .card.control { border-color: #58b98a; }

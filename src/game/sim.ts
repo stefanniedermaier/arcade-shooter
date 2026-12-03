@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, CLOUD_WIDTH, DROP_SPACING, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import { BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, CLOUD_WIDTH, DROP_SPACING, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
 import { createBoss, stepBoss } from './boss';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
@@ -17,6 +17,12 @@ export interface Shot {
   hit?: Set<object>;
   /** Enemy shots: a bottle cap instead of a soot ball. */
   cap?: boolean;
+  /** Player shots of the extra types: which sprite, seconds to live, and whether a hit makes the enemy wet. */
+  kind?: 'hail' | 'flake' | 'mist';
+  life?: number;
+  wet?: boolean;
+  /** Drops already flung sideways by a whirlwind (Rain Swirl). */
+  flung?: boolean;
 }
 
 export interface Enemy {
@@ -84,6 +90,12 @@ export interface World {
   /** Wolkenbruch: charge 0 to 1, and the seconds it still runs (0 = not active). */
   special: { charge: number; active: number };
   avatar: AvatarId;
+  /** Seconds until the next volley of each extra projectile type, by card id. */
+  extraCd: Record<string, number>;
+  /** Rainbow beam of Sun Behind: sweep angle (radians, pi/2 = straight down) and length; null without the card. */
+  beam: { angle: number; len: number } | null;
+  beamTick: number;
+  whirlTick: number;
   /** Lightning drawn this frame and a little after: polyline of points and the seconds left. */
   arcs: { pts: [number, number][]; life: number; seed: number }[];
 }
@@ -118,6 +130,10 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     boss: null,
     special: { charge, active: 0 },
     avatar,
+    extraCd: {},
+    beam: null,
+    beamTick: 0,
+    whirlTick: 0,
     arcs: [],
   };
 }
@@ -150,21 +166,26 @@ export function activateSpecial(w: World): boolean {
 interface Target { x: number; y: number; r: number; hp: number; e?: Enemy }
 
 /** Chain lightning (thundercell): hits the nearest visible target, then jumps on to the nearest unhit one. */
-function fireBolt(w: World, extraJumps: number): void {
+function fireBolt(w: World, jumps: number, baseDmg: number): void {
   const st = w.stats;
+  const wetOnly = synergy(w, 'thundershower');
+  if (wetOnly) jumps = Math.min(jumps, 3);
   const pool: Target[] = w.enemies.filter((e) => e.hp > 0 && e.y - e.r < FIELD_H).map((e) => ({ x: e.x, y: e.y, r: e.r, hp: e.hp, e }));
   if (w.boss) for (const c of w.boss.chimneys) if (c.hp > 0) pool.push({ x: c.x, y: c.y, r: c.r, hp: c.hp });
   const pts: [number, number][] = [[w.player.x, w.player.y + 10]];
   let from = { x: w.player.x, y: w.player.y };
-  let dmg = BOLT_DAMAGE * st.damage;
+  let dmg = baseDmg;
   const hits: [Target, number][] = [];
-  for (let jump = 0; jump <= st.chainJumps + extraJumps && pool.length > 0; jump++) {
-    let best = 0;
+  for (let jump = 0; jump <= jumps && pool.length > 0; jump++) {
+    let best = -1;
     let bestD = Infinity;
     pool.forEach((t, i) => {
+      // Thundershower: after the first target the bolt only jumps between wet enemies
+      if (wetOnly && jump > 0 && !((t.e?.nass ?? 0) > 0)) return;
       const d = (t.x - from.x) ** 2 + (t.y - from.y) ** 2;
       if (d < bestD) { bestD = d; best = i; }
     });
+    if (best < 0) break;
     const t = pool.splice(best, 1)[0];
     hits.push([t, dmg]);
     pts.push([t.x, t.y]);
@@ -183,12 +204,116 @@ function fireBolt(w: World, extraJumps: number): void {
   }
 }
 
+const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
+
+/** Synergies of plan 02 §5 that are in the game: both needed sources must be present. */
+export function synergy(w: World, id: 'thundershower' | 'freezingRain' | 'rainSwirl'): boolean {
+  const drops = w.avatar === 'rainCloud' || lv(w, 'drizzleVeil') > 0;
+  const bolts = w.avatar === 'thundercell' || lv(w, 'heatLightning') > 0;
+  if (id === 'thundershower') return drops && bolts;
+  if (id === 'freezingRain') return lv(w, 'snowFlurry') > 0 && lv(w, 'chilled') > 0;
+  return drops && lv(w, 'whirlwind') > 0;
+}
+
+/** Whirlwinds circle the cloud: one, a second from level 3, faster from level 2. */
+export function whirlPositions(w: World): [number, number][] {
+  const n = lv(w, 'whirlwind');
+  if (n === 0) return [];
+  const speed = n >= 2 ? 4 : 2.5;
+  const count = n >= 3 ? 2 : 1;
+  return Array.from({ length: count }, (_, i): [number, number] => {
+    const a = w.time * speed + (i * Math.PI);
+    return [w.player.x + Math.cos(a) * 44, w.player.y + Math.sin(a) * 30];
+  });
+}
+
+/** Extra projectile types from cards, each on its own rhythm; Heavy Rain speeds them up too (plan 02 §2). */
+function stepExtras(w: World, dt: number): void {
+  const st = w.stats;
+  const rhythm = st.fireInterval / BASE_FIRE_INTERVAL;
+  const due = (id: CardId, interval: number): boolean => {
+    w.extraCd[id] = (w.extraCd[id] ?? 0.4) - dt;
+    if (w.extraCd[id] > 0) return false;
+    w.extraCd[id] = interval * rhythm;
+    return true;
+  };
+  const px = w.player.x;
+  const py = w.player.y;
+
+  const hl = lv(w, 'heatLightning');
+  if (hl > 0 && due('heatLightning', hl >= 2 ? 0.9 : 1.2)) fireBolt(w, hl >= 3 ? 2 : 1, st.damage);
+
+  const sf = lv(w, 'snowFlurry');
+  if (sf > 0 && due('snowFlurry', 1.6)) {
+    for (let i = 0; i < 4 + 2 * (sf - 1); i++) {
+      const a = (Math.random() - 0.5) * 1.4;
+      const v = 70 + Math.random() * 40;
+      w.shots.push({ x: px, y: py + 10, vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: 4, dmg: 0.5 * st.damage, pierce: 0, hit: new Set(), kind: 'flake', life: sf >= 3 ? 2.6 : 1.6, wet: true });
+    }
+  }
+
+  const hs = lv(w, 'hailShower');
+  if (hs > 0 && due('hailShower', hs >= 3 ? 1.5 : 2)) {
+    const n = hs >= 2 ? 4 : 3;
+    for (let i = 0; i < n; i++) {
+      const off = (i - (n - 1) / 2) * 9;
+      w.shots.push({ x: px + off, y: py + 14, vx: off * 2, vy: 380, r: 5, dmg: 2 * st.damage, pierce: 2 + st.pierce, hit: new Set(), kind: 'hail' });
+    }
+  }
+
+  const dv = lv(w, 'drizzleVeil');
+  if (dv > 0 && due('drizzleVeil', 0.05)) {
+    w.shots.push({ x: px + (Math.random() - 0.5) * 40, y: py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 });
+  }
+
+  // Sun Behind: a rainbow beam sweeps left and right below the cloud and hurts whatever it crosses
+  const sb = lv(w, 'sunBehind');
+  if (sb > 0) {
+    const len = sb >= 2 ? 170 : 110;
+    w.beam = { angle: Math.PI / 2 + Math.sin(w.time * 1.3) * (sb >= 3 ? 0.9 : 0.5), len };
+    w.beamTick -= dt;
+    if (w.beamTick <= 0) {
+      w.beamTick = 0.15;
+      const dx = Math.cos(w.beam.angle);
+      const dy = Math.sin(w.beam.angle);
+      const near = (x: number, y: number, r: number) => {
+        const t = Math.min(len, Math.max(0, (x - px) * dx + (y - py) * dy));
+        return (px + dx * t - x) ** 2 + (py + dy * t - y) ** 2 <= (r + 4) ** 2;
+      };
+      for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H && near(e.x, e.y, e.r)) hurt(w, e, 0.8 * st.damage, false);
+      if (w.boss) for (const c of w.boss.chimneys) if (c.hp > 0 && near(c.x, c.y, c.r)) c.hp -= 0.8 * st.damage;
+    }
+  } else {
+    w.beam = null;
+  }
+
+  // Whirlwind: contact damage and Verweht, but it does not stop shots
+  const wp = whirlPositions(w);
+  if (wp.length > 0) {
+    w.whirlTick -= dt;
+    if (w.whirlTick <= 0) {
+      w.whirlTick = 0.25;
+      for (const e of w.enemies) {
+        if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
+        if (wp.some(([x, y]) => (x - e.x) ** 2 + (y - e.y) ** 2 <= (14 + e.r) ** 2)) {
+          e.gust = GUST_TIME;
+          hurt(w, e, 0.5 * st.damage, false);
+        }
+      }
+    }
+  }
+}
+
 /** One hit on an enemy: damage (bolts do more to wet enemies), statuses from Element cards, a Charged spark, the kill. */
 function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true): void {
   const st = w.stats;
-  e.hp -= bolt && (e.nass ?? 0) > 0 ? dmg * NASS_BOLT_BONUS : dmg;
+  const wasChilled = (e.chill ?? 0) > 0;
+  // Thundershower: bolts do 50 % instead of 25 % more to wet enemies
+  e.hp -= bolt && (e.nass ?? 0) > 0 ? dmg * (synergy(w, 'thundershower') ? 1.5 : NASS_BOLT_BONUS) : dmg;
   if (st.wet) e.nass = NASS_TIME;
   if (st.chill) e.chill = CHILL_TIME;
+  // Freezing Rain: a wet enemy that gets chilled freezes for 1 s
+  if (st.chill && !wasChilled && (e.nass ?? 0) > 0 && synergy(w, 'freezingRain')) e.stun = 1;
   if (st.gust && e.r <= 14) {
     if (!e.gust) e.y += 14; // pushed back, away from the cloud
     e.gust = GUST_TIME;
@@ -253,7 +378,7 @@ export function step(w: World, dt: number, input: Input): void {
     const st = w.stats;
     const storm = sp.active > 0;
     w.fireCooldown = (storm ? st.fireInterval / SPECIAL_FIRE_FACTOR : st.fireInterval) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : 1);
-    if (w.avatar === 'thundercell') fireBolt(w, storm ? SPECIAL_EXTRA_DROPS : 0);
+    if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
     else {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
     // The wider front still has to fit the cloud's width.
@@ -264,6 +389,7 @@ export function step(w: World, dt: number, input: Input): void {
     }
     }
   }
+  stepExtras(w, dt);
   for (const a of w.arcs) a.life -= dt;
   w.arcs = w.arcs.filter((a) => a.life > 0);
 
@@ -273,9 +399,21 @@ export function step(w: World, dt: number, input: Input): void {
     w.enemies.push(makeEnemy(s.kind, s.x, def.ground ? FIELD_H - def.r - 6 : FIELD_H + def.r + 4));
   }
 
+  const whirls = lv(w, 'whirlwind') > 0 && synergy(w, 'rainSwirl') ? whirlPositions(w) : [];
   for (const sh of w.shots) {
     sh.x += sh.vx * dt;
     sh.y += sh.vy * dt;
+    if (sh.life !== undefined && (sh.life -= dt) <= 0) sh.r = -1;
+    // Rain Swirl: drops passing a whirlwind are flung sideways and pierce
+    if (whirls.length > 0 && !sh.flung && (sh.kind === undefined || sh.kind === 'mist') && sh.pierce !== undefined) {
+      for (const [wx, wy] of whirls) {
+        if ((sh.x - wx) ** 2 + (sh.y - wy) ** 2 <= 16 * 16) {
+          sh.flung = true;
+          sh.vx += (sh.x >= wx ? 1 : -1) * 120;
+          sh.pierce += 1;
+        }
+      }
+    }
   }
   const born: Enemy[] = [];
   for (const e of w.enemies) {
@@ -320,6 +458,7 @@ export function step(w: World, dt: number, input: Input): void {
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
         hurt(w, e, sh.dmg ?? 1, false);
+        if (sh.wet && e.hp > 0) e.nass = NASS_TIME;
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);

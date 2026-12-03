@@ -1,8 +1,8 @@
 /** Upgrade cards implemented so far (subset of plan 02 §4 that needs no status effects or specials). */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront' | 'humidAir' | 'staticBuildup' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront' | 'humidAir' | 'staticBuildup' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
-export type Category = 'weapon' | 'element' | 'control' | 'special' | 'risk';
+export type Category = 'projectile' | 'weapon' | 'element' | 'control' | 'special' | 'risk';
 
 export interface CardDef {
   id: CardId;
@@ -11,6 +11,10 @@ export interface CardDef {
   max: number;
   /** Only offered to this avatar (default: all). */
   avatar?: 'rainCloud' | 'thundercell';
+  /** Not offered to this avatar (it has that projectile as its own). */
+  not?: 'rainCloud' | 'thundercell';
+  /** Adds a further projectile type; the number of those is limited (plan 02 §2). */
+  projectile?: true;
 }
 
 export const CARDS: CardDef[] = [
@@ -32,6 +36,13 @@ export const CARDS: CardDef[] = [
   { id: 'charged', category: 'element', rarity: 'rare', max: 2 },
   { id: 'chilled', category: 'element', rarity: 'rare', max: 1 },
   { id: 'gusts', category: 'element', rarity: 'rare', max: 1 },
+  { id: 'heatLightning', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'thundercell' },
+  { id: 'snowFlurry', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true, not: 'rainCloud' },
+  { id: 'weatherFront', category: 'risk', rarity: 'epic', max: 1 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
 ];
 
@@ -106,7 +117,7 @@ export function computeStats(levels: Levels): Stats {
   const fit = (CLOUD_WIDTH * cloudScale(hitbox) - 2 * dropRadius) / Math.max(1, drops - 1);
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')),
-    damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray'),
+    damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray') * 0.8 ** L('weatherFront'),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
     pierce: L('soakedThrough'),
@@ -132,6 +143,11 @@ export function cloudScale(hitbox: number): number {
   return hitbox / BASE_HITBOX;
 }
 
+/** At most 2 extra projectile types per run, a third with Weather Front (plan 02 §2). */
+export function projectileSlots(levels: Levels): { used: number; max: number } {
+  return { used: CARDS.filter((c) => c.projectile && (levels[c.id] ?? 0) > 0).length, max: 2 + (levels.weatherFront ?? 0) };
+}
+
 const WEIGHTS: Record<Rarity, number> = { common: 70, rare: 25, epic: 5 };
 
 const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
@@ -142,7 +158,11 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
  * before the boss), as far as the pool has one. `random` returns a number in [0, 1).
  */
 export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud'): CardDef[] {
-  const pool = CARDS.filter((c) => (levels[c.id] ?? 0) < c.max && (!c.avatar || c.avatar === avatar));
+  const slots = projectileSlots(levels);
+  // once the slots are full, only level-ups of the owned projectile types are offered
+  const pool = CARDS.filter(
+    (c) => (levels[c.id] ?? 0) < c.max && (!c.avatar || c.avatar === avatar) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)),
+  );
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {
     const total = pool.reduce((sum, c) => sum + WEIGHTS[c.rarity], 0);

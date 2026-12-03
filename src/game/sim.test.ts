@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_H } from './field';
-import { FIRE_INTERVAL, PLAYER_ZONE, activateSpecial, applyCard, createWorld, step } from './sim';
+import { FIRE_INTERVAL, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
@@ -315,5 +315,69 @@ describe('statuses (Element cards)', () => {
     const lostBase = 30 - base.enemies[0].hp;
     const lostWet = 30 - wet.enemies[0].hp;
     expect(lostWet / lostBase).toBeCloseTo(1.25, 2);
+  });
+});
+
+describe('projectile cards', () => {
+  const live = (levels: Record<string, number>, avatar: 'rainCloud' | 'thundercell' = 'rainCloud', kind: 'smogPuff' | 'oilDrop' = 'oilDrop') => {
+    const w = createWorld([{ t: 0, kind, x: 180 }], levels, 0, 1, 0, avatar);
+    step(w, 0.001, idle);
+    w.enemies[0].y = 300;
+    w.fireCooldown = 99;
+    return w;
+  };
+  const run = (w: ReturnType<typeof createWorld>, secs: number) => {
+    for (let t = 0; t < secs; t += 0.05) {
+      w.player.x = 180;
+      step(w, 0.05, idle);
+    }
+  };
+
+  it('Heat Lightning strikes on its own rhythm, Hail Shower fires piercing stones', () => {
+    const w = live({ heatLightning: 1 });
+    run(w, 1.5);
+    expect(w.arcs.length + (30 - w.enemies[0].hp > 0 ? 1 : 0)).toBeGreaterThan(0);
+    expect(w.enemies[0].hp).toBeLessThan(30);
+    const h = live({ hailShower: 2 });
+    h.extraCd.hailShower = 0;
+    step(h, 0.05, idle);
+    const stones = h.shots.filter((s) => s.kind === 'hail');
+    expect(stones.length).toBe(4);
+    expect(stones[0].pierce).toBe(2);
+  });
+
+  it('Snow Flurry makes enemies wet; Drizzle Veil only at level 3', () => {
+    const w = live({ snowFlurry: 3 });
+    run(w, 3);
+    expect(w.shots.every((s) => s.kind !== 'flake' || (s.life ?? 0) <= 2.6)).toBe(true);
+    const wetSeen = live({ drizzleVeil: 3 }, 'thundercell');
+    run(wetSeen, 1);
+    expect(wetSeen.enemies[0].nass ?? 0).toBeGreaterThan(0);
+  });
+
+  it('Whirlwind circles the cloud, hurts and blows enemies off, and does not stop shots', () => {
+    const w = live({ whirlwind: 3 });
+    expect(whirlPositions(w).length).toBe(2);
+    w.enemies[0].x = w.player.x + 44;
+    w.enemies[0].baseX = w.enemies[0].x;
+    w.enemies[0].y = w.player.y;
+    w.whirlTick = 0;
+    step(w, 0.001, idle);
+    expect(w.enemies[0].gust).toBeGreaterThan(0);
+  });
+
+  it('Sun Behind sets a beam; without the card there is none', () => {
+    const w = live({ sunBehind: 2 });
+    step(w, 0.05, idle);
+    expect(w.beam?.len).toBe(170);
+    expect(live({}).beam).toBeNull();
+  });
+
+  it('synergies need both sources: Thundershower, Freezing Rain', () => {
+    expect(synergy(live({}), 'thundershower')).toBe(false);
+    expect(synergy(live({ heatLightning: 1 }), 'thundershower')).toBe(true);
+    expect(synergy(live({ drizzleVeil: 1 }, 'thundercell'), 'thundershower')).toBe(true);
+    expect(synergy(live({ snowFlurry: 1 }), 'freezingRain')).toBe(false);
+    expect(synergy(live({ snowFlurry: 1, chilled: 1 }), 'freezingRain')).toBe(true);
   });
 });

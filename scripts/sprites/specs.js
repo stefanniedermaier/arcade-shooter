@@ -62,6 +62,16 @@ window.SPECS = [
   { name: 'drop', variants: 2, build: (A) => A.drop(0, 0, 0.9) },
   { name: 'soot', variants: 2, build: (A) => A.soot(0, 0, 0.72) },
   { name: 'cap', variants: 2, build: (A) => A.cap(0, 0, 0.8) },
+  { name: 'hail', variants: 2, build: (A) => A.hail(0, 0, 0.7) },
+  { name: 'flake', variants: 2, build: (A) => A.flake(0, 0, 0.8) },
+  { name: 'sun', variants: 2, build: (A) => A.sun(0, 0, 13) },
+  { name: 'whirl', variants: 2, build: (A) => A.whirl(0, 0, 0.9) },
+  {
+    name: 'mist',
+    variants: 2,
+    build: () =>
+      '<g opacity=".6" filter="url(#halo)"><path d="M0 -4l-1 8" stroke="#7fc4f0" stroke-width="3" fill="none"/></g><path d="M0 -4l-1 8" stroke="#d2ecff" stroke-width="1.3" stroke-linecap="round" fill="none"/>',
+  },
   {
     name: 'bgClean',
     variants: 1,
