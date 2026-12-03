@@ -62,11 +62,14 @@ export function computeStats(levels: Levels): Stats {
 
 const WEIGHTS: Record<Rarity, number> = { common: 70, rare: 25, epic: 5 };
 
+const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
+
 /**
  * Offer `count` different cards, weighted by rarity (70 / 25 / 5), never cards at their maximum.
- * `random` returns a number in [0, 1).
+ * `guarantee`: at least one offered card has this rarity or better (rare after an elite, epic
+ * before the boss), as far as the pool has one. `random` returns a number in [0, 1).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3): CardDef[] {
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity): CardDef[] {
   const pool = CARDS.filter((c) => (levels[c.id] ?? 0) < c.max);
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {
@@ -75,6 +78,10 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
     let idx = pool.findIndex((c) => (roll -= WEIGHTS[c.rarity]) < 0);
     if (idx < 0) idx = pool.length - 1;
     picked.push(pool.splice(idx, 1)[0]);
+  }
+  if (guarantee && picked.length > 0 && !picked.some((c) => RANK[c.rarity] >= RANK[guarantee])) {
+    const better = pool.filter((c) => RANK[c.rarity] >= RANK[guarantee]);
+    if (better.length > 0) picked[picked.length - 1] = better[Math.floor(random() * better.length)];
   }
   return picked;
 }

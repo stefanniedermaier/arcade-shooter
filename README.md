@@ -27,8 +27,10 @@ GitHub Pages on the custom domain, built by `.github/workflows/deploy.yml` when 
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-Status: playable prototype. Five sections (45–60 s each) with the City roster from
+Status: playable prototype with a complete first campaign. Five sections (45–60 s each) with the City roster from
 [plan 03](plan/03-city-campaign.md) – smog puff, soot flake, exhaust drone, plastic bag, plastic
 bottle, smokestack and the oil drop elite – plus nine upgrade cards (one pick after every section
-and after every elite). The boss, the avatars, the special, saving and settings are not built yet;
-placeholder pencil-less graphics. `?section=N` starts at section N for testing.
+and after every elite), then the Factory Stack boss (three chimneys, three phases) whose defeat
+unlocks the thundercell (remembered in `localStorage`). Avatar choice, the special, settings and
+the pencil-style art are not built yet; graphics are placeholders. `?section=N` (1 to 6, 6 = boss)
+starts there for testing.

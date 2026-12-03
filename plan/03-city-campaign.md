@@ -67,6 +67,11 @@ chimneys are down. HP is split, about 40 / 40 / 40 hits of the base weapon (*pro
 The boss pattern deliberately leaves safe lanes: every pattern can be passed with a small hitbox
 without needing special cards.
 
+Implemented (first version): three chimneys of 40 hits each at x ±110 around the sweeping stack;
+phase 1 fires fans of 5 every 2.6 s per chimney, phase 2 every 2.0 s plus a line of 3 bottles
+every 4.5 s, phase 3 fans of 7 every 1.6 s plus a ring of 6 every 3.2 s and a smog darkening.
+The offer before the boss contains at least one epic card (as far as the pool has one).
+
 ## 5. Difficulty curve
 
 - Hit points stay roughly constant; **density, speed and mixing** rise from section to section.

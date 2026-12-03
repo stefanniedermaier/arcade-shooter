@@ -4,7 +4,9 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
 import { offerCards, takeCard, type CardDef, type CardId } from './cards';
-import { applyCard, createWorld, step, type Input, type Status } from './sim';
+import { bossHealth, CHIMNEY_R } from './boss';
+import { unlock } from './save';
+import { applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
 import { ENEMY_DEFS, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
@@ -15,14 +17,17 @@ const host = ref<HTMLDivElement>();
 const status = ref<Status>('playing');
 const kills = ref(0);
 /** `?section=N` starts at section N: a test aid for playing later sections directly. */
-const startSection = Math.min(Math.max(Number(new URLSearchParams(location.search).get('section')) || 1, 1), SECTION_COUNT);
+const startSection = Math.min(Math.max(Number(new URLSearchParams(location.search).get('section')) || 1, 1), SECTION_COUNT + 1);
 const section = ref(startSection);
 const offer = ref<CardDef[]>([]);
+/** Boss health as a fraction, null outside the boss fight. */
+const bossHp = ref<number | null>(null);
+const newUnlock = ref(false);
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = createWorld(buildSection(startSection), {}, 0, startSection);
+let world = startSection > SECTION_COUNT ? createBossWorld({}, 0) : createWorld(buildSection(startSection), {}, 0, startSection);
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -88,12 +93,18 @@ function restart() {
   kills.value = 0;
   section.value = 1;
   offer.value = [];
+  bossHp.value = null;
+  newUnlock.value = false;
 }
 
 /** A pick after an elite resumes the section; a pick after a section starts the next one. */
 function pickCard(id: CardId) {
   if (world.status === 'pick') {
     applyCard(world, id);
+  } else if (world.section >= SECTION_COUNT) {
+    // after section 5: the epic pick, then the boss
+    world = createBossWorld(takeCard(world.levels, id), world.kills);
+    section.value = world.section;
   } else {
     world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1);
     section.value = world.section;
@@ -142,7 +153,15 @@ function makeTextures(a: Application) {
   const oil = new Graphics().circle(22, 20, 18).fill('#1c1a22').poly([12, 32, 32, 32, 22, 50]).fill('#1c1a22');
   slits(oil, 10, 18, 14);
 
+  const chimney = new Graphics().rect(0, 6, 46, 46).fill('#5a4a44').rect(-3, 0, 52, 12).fill('#3a2f2c');
+  slits(chimney, 12, 26, 17);
+  const stump = new Graphics().rect(0, 0, 46, 14).fill('#2a2320');
+  const base = new Graphics().rect(0, 0, FIELD_W, 100).fill('#2f2724');
+  for (let i = 0; i < 7; i++) base.rect(20 + i * 48, 30, 18, 10);
+  base.fill('#ff7a2a');
+
   return {
+    chimney: tex(chimney), stump: tex(stump), base: tex(base),
     cloud: tex(cloud), drop: tex(drop), ember: tex(ember),
     smogPuff: tex(puff), sootFlake: tex(flake), exhaustDrone: tex(drone),
     plasticBag: tex(bag), plasticBottle: tex(bottle), smokestack: tex(stack), oilDrop: tex(oil),
@@ -188,15 +207,27 @@ onMounted(async () => {
   const world3 = new Container();
   const sky = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#2a2350');
   const smog = new Graphics().rect(0, FIELD_H * 0.55, FIELD_W, FIELD_H * 0.45).fill({ color: '#4a3328', alpha: 0.6 });
+  const bossLayer = new Container();
   const enemyLayer = new Container();
   const shotLayer = new Container();
   const cloudSprite = new Sprite(textures.cloud);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, enemyLayer, shotLayer, cloudSprite);
+  world3.addChild(clip, sky, smog, bossLayer, enemyLayer, shotLayer, cloudSprite);
   app.stage.addChild(world3);
 
+  const bossBase = new Sprite(textures.base);
+  bossBase.position.set(0, FIELD_H - 100);
+  const chimneySprites = [0, 1, 2].map(() => {
+    const sp = new Sprite(textures.chimney);
+    sp.anchor.set(0.5);
+    return sp;
+  });
+  const bossSmog = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill({ color: '#1a1410', alpha: 0.4 });
+  bossSmog.visible = false;
+  bossLayer.addChild(bossBase, ...chimneySprites, bossSmog);
+  bossLayer.visible = false;
   const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
   const enemyPools = new Map(kinds.map((k) => [k, new Pool(enemyLayer, textures[k])]));
   const embers = new Pool(shotLayer, textures.ember);
@@ -216,13 +247,30 @@ onMounted(async () => {
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
-      const finalSection = world.status === 'cleared' && world.section >= SECTION_COUNT;
-      if ((world.status === 'cleared' && !finalSection) || world.status === 'pick') offer.value = offerCards(world.levels);
+      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare');
+      if (world.status === 'cleared') {
+        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined);
+      }
+      if (world.status === 'won') newUnlock.value = unlock('thundercell');
     }
     if (world.kills !== kills.value) kills.value = world.kills;
 
     cloudSprite.position.set(world.player.x, world.player.y);
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
+    const boss = world.boss;
+    bossLayer.visible = !!boss;
+    const hp = boss ? bossHealth(boss) : null;
+    if (hp !== bossHp.value) bossHp.value = hp;
+    if (boss) {
+      boss.chimneys.forEach((c, i) => {
+        const sp = chimneySprites[i];
+        sp.position.set(c.x, c.y + (c.hp > 0 ? 0 : CHIMNEY_R - 7));
+        sp.texture = c.hp > 0 ? textures.chimney : textures.stump;
+        const g = Math.round(150 + 105 * Math.max(0, c.hp / c.maxHp));
+        sp.tint = (255 << 16) | (g << 8) | g;
+      });
+      bossSmog.visible = boss.phase >= 2;
+    }
     for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => sp.position.set(e.x, e.y));
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
@@ -258,7 +306,16 @@ window.addEventListener('blur', onBlur);
     @pointercancel="onPointerEnd"
   >
     <div class="hud">
-      {{ t('section', { n: section }) }} · {{ t('kills', { n: kills }) }}
+      {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }}
+    </div>
+    <div
+      v-if="bossHp !== null"
+      class="bossbar"
+    >
+      <div
+        class="bossbar-fill"
+        :style="{ width: `${Math.round(bossHp * 100)}%` }"
+      />
     </div>
     <div
       v-if="status === 'dead'"
@@ -282,12 +339,14 @@ window.addEventListener('blur', onBlur);
       </button>
     </div>
     <div
-      v-else-if="status === 'cleared' && section >= SECTION_COUNT"
+      v-else-if="status === 'won'"
       class="overlay"
       @pointerdown.stop
     >
-      <h2>{{ t('runComplete') }}</h2>
-      <p>{{ t('bossLater') }}</p>
+      <h2>{{ t('bossDefeated') }}</h2>
+      <p v-if="newUnlock">
+        {{ t('thundercellUnlocked') }}
+      </p>
       <p>{{ t('kills', { n: kills }) }}</p>
       <button
         class="primary"
@@ -308,7 +367,7 @@ window.addEventListener('blur', onBlur);
       class="overlay"
       @pointerdown.stop
     >
-      <h2>{{ status === 'pick' ? t('elitePick') : t('sectionCleared') }}</h2>
+      <h2>{{ status === 'pick' ? t('elitePick') : section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}</h2>
       <p>{{ t('pickCard') }}</p>
       <button
         v-for="card in offer"
@@ -333,6 +392,8 @@ window.addEventListener('blur', onBlur);
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
 .overlay h2, .overlay p { margin: 0; }
+.bossbar { position: absolute; top: 34px; left: 12px; right: 12px; height: 8px; z-index: 1; background: rgba(0,0,0,.5); border-radius: 4px; pointer-events: none; }
+.bossbar-fill { height: 100%; background: #e0584a; border-radius: 4px; }
 .card { display: flex; flex-direction: column; gap: 4px; width: min(300px, 86vw); text-align: left; background: #1d2447;
   border-width: 2px; }
 .card span { opacity: .9; }

@@ -1,4 +1,5 @@
 import { DROP_SPACING, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import { createBoss, stepBoss } from './boss';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
@@ -12,7 +13,7 @@ export interface Shot {
   /** Player drops only: damage, remaining pass-throughs and the enemies already hit. */
   dmg?: number;
   pierce?: number;
-  hit?: Set<Enemy>;
+  hit?: Set<object>;
 }
 
 export interface Enemy {
@@ -30,7 +31,29 @@ export interface Enemy {
 }
 
 /** `pick`: an elite was defeated, the run waits for a card pick. */
-export type Status = 'playing' | 'dead' | 'cleared' | 'pick';
+export interface Chimney {
+  dx: number;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  r: number;
+  cd: number;
+}
+
+/** The Factory Stack: an invulnerable base with chimneys as the only targets. */
+export interface Boss {
+  x: number;
+  y: number;
+  chimneys: Chimney[];
+  /** Number of chimneys already down (0 to 2). */
+  phase: number;
+  t: number;
+  bottleCd: number;
+  ringCd: number;
+}
+
+export type Status = 'playing' | 'dead' | 'cleared' | 'pick' | 'won';
 
 export interface World {
   time: number;
@@ -48,6 +71,7 @@ export interface World {
   section: number;
   /** Length of this section in seconds. */
   length: number;
+  boss: Boss | null;
 }
 
 export interface Input {
@@ -77,7 +101,16 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     stats,
     section,
     length: SECTION_LENGTHS[Math.min(section, SECTION_LENGTHS.length) - 1],
+    boss: null,
   };
+}
+
+/** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
+export function createBossWorld(levels: Levels, kills: number): World {
+  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1);
+  w.length = Infinity;
+  w.boss = createBoss();
+  return w;
 }
 
 /** Take a card in the middle of a section (after an elite): update stats and hitbox, resume play. */
@@ -183,6 +216,27 @@ export function step(w: World, dt: number, input: Input): void {
     }
   }
 
+  // Shots against the boss's chimneys (the base itself cannot be hurt).
+  if (w.boss) {
+    for (const sh of w.shots) {
+      if (sh.r <= 0) continue;
+      for (const c of w.boss.chimneys) {
+        if (c.hp <= 0 || sh.hit?.has(c)) continue;
+        const rr = sh.r + c.r;
+        if ((sh.x - c.x) ** 2 + (sh.y - c.y) ** 2 > rr * rr) continue;
+        c.hp -= sh.dmg ?? 1;
+        if ((sh.pierce ?? 0) > 0) {
+          sh.pierce!--;
+          sh.hit?.add(c);
+          continue;
+        }
+        sh.r = -1;
+        break;
+      }
+    }
+    stepBoss(w, dt);
+  }
+
   // One hit ends the run.
   for (const e of w.enemies) {
     if (e.hp <= 0) continue;
@@ -204,5 +258,5 @@ export function step(w: World, dt: number, input: Input): void {
   w.shots = w.shots.filter((s) => s.r > 0 && inField(s));
   w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10);
 
-  if (w.status === 'playing' && w.time >= w.length && w.nextSpawn >= w.script.length) w.status = 'cleared';
+  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length) w.status = 'cleared';
 }
