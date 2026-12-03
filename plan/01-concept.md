@@ -128,6 +128,8 @@ Same tooling as Riddles, separate repository:
 ## 10. Name and domain
 
 - Name: **Cumulo**, with a subtitle still to be chosen (same in German and English).
-- Domain: **cumulo.niedermaier.bayern** (set up by the owner on 2026-12-03); served from GitHub
-  Pages with a `CNAME` file, like Riddles.
+- Domain: **cumulo.niedermaier.bayern** (set up by the owner on 2026-12-03), the *custom
+  domain* of GitHub Pages like Riddles: DNS `CNAME` record `cumulo` →
+  `stefanniedermaier.github.io`, *Enforce HTTPS* and domain verification once DNS has
+  propagated. The site is deployed via GitHub Actions, so the build needs **no `CNAME` file**.
 - The repository keeps its name `arcade-shooter`.
