@@ -17,11 +17,11 @@ cleaner as the player progresses.
 
 ## 2. Setting and campaigns
 
-| # | Campaign | Boss              | Unlocks (proposal)  |
+| # | Campaign | Boss              | Unlocks             |
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
-| 2 | Harbour  | Oil Kraken        | Hail cloud          |
-| 3 | Ocean    | Garbage Maelstrom | Rainbow cloud       |
+| 2 | Harbour  | Oil Kraken        | Hail cloud (proposal) |
+| 3 | Ocean    | Garbage Maelstrom | Rainbow cloud (proposal) |
 | 4 | Mountains| Smoke Dragon      | –                   |
 
 Rejected alternatives (decision template, 10 settings): deep sea, insects, microcosm, dragons,
@@ -73,6 +73,8 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   cards**. Cards combine into synergies (e.g. rain + lightning = conductive drops).
 - **Permanent progression: avatars only.** Each avatar has its own **base weapon and special**:
 
+  The **rain cloud** is the starting avatar; the Factory Stack (City) unlocks the **thundercell**.
+
   | Avatar (proposal) | Base weapon              | Special (proposal) |
   | ----------------- | ------------------------ | ------------------ |
   | Rain cloud        | spread of drops          | downpour           |
@@ -106,8 +108,9 @@ Same tooling as Riddles, separate repository:
 ## 9. Open items
 
 1. Final name and domain (before the first release).
-2. Which avatar starts, and the mapping boss → avatar (4 bosses, 4 named clouds).
-3. Exact weapons, specials and the first card set with synergies.
+2. Which bosses unlock the hail and the rainbow cloud (rain cloud starts, Factory Stack →
+   thundercell are decided).
+3. Exact weapons and specials; first card set drafted in [plan 02](02-upgrade-cards.md).
 4. Enemy roster of the City campaign (sketched: smog puff, soot flake, exhaust drone, plastic bag,
    plastic bottles that shoot their caps, oil drop rising tail-down as elite) and the Factory Stack
    boss phases.

@@ -10,3 +10,4 @@ link to each other, nothing more.
 | #  | Plan                        | Status | Scope                                                        |
 | -- | --------------------------- | ------ | ------------------------------------------------------------ |
 | 01 | [Concept](01-concept.md)    | draft  | Setting, art style, controls, run structure, tech stack, open items |
+| 02 | [Upgrade cards](02-upgrade-cards.md) | draft | Card rules, status effects, 27-card pool, synergies |
