@@ -2,11 +2,20 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { loadSelected, loadUnlocked, saveSelected, type AvatarId } from './game/save';
+import { loadInputMode, saveInputMode, type InputMode } from './game/settings';
 import PlayField from './game/PlayField.vue';
 import { LOCALES, type Locale } from './i18n';
 
 const { t, locale } = useI18n();
 const playing = ref(false);
+const showSettings = ref(false);
+const inputMode = ref<InputMode>(loadInputMode());
+const MODES: InputMode[] = ['touchpad', 'joystick'];
+
+function setMode(m: InputMode) {
+  inputMode.value = m;
+  saveInputMode(m);
+}
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
 const AVATARS: AvatarId[] = ['rainCloud', 'thundercell'];
@@ -27,6 +36,7 @@ function exit() {
   <main class="screen">
     <PlayField
       v-if="playing"
+      :key="inputMode"
       :avatar="avatar"
       @exit="exit"
     />
@@ -59,6 +69,31 @@ function exit() {
       >
         {{ t('start') }}
       </button>
+      <button
+        type="button"
+        @click="showSettings = !showSettings"
+      >
+        {{ t('settings') }}
+      </button>
+      <fieldset
+        v-if="showSettings"
+        class="settings"
+      >
+        <legend>{{ t('inputMode') }}</legend>
+        <label
+          v-for="m in MODES"
+          :key="m"
+        >
+          <input
+            type="radio"
+            name="input"
+            :value="m"
+            :checked="inputMode === m"
+            @change="setMode(m)"
+          >
+          {{ t(`inputModes.${m}`) }}
+        </label>
+      </fieldset>
       <label class="lang">
         {{ t('language') }}
         <select v-model="locale">
@@ -76,7 +111,7 @@ function exit() {
 <style>
 html, body, #app { margin: 0; height: 100%; background: #0b0a14; color: #dfe6ff; overflow: hidden;
   font-family: system-ui, sans-serif; touch-action: none; }
-.screen { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center;
+.screen { box-sizing: border-box; position: relative; height: 100%; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 16px; text-align: center; padding: 16px; }
 h1 { font-size: 3rem; margin: 0; letter-spacing: .05em; }
 button, select { font: inherit; color: inherit; background: #26305a; border: 1px solid #4a5aa0;
@@ -87,6 +122,8 @@ button.primary { background: #2f6f4f; border-color: #58b98a; font-size: 1.25rem;
 .avatar { display: flex; flex-direction: column; gap: 2px; }
 .avatar.selected { border-color: #bfe4ff; box-shadow: 0 0 10px #5aa8ff; }
 .avatar:disabled { opacity: .5; }
+.settings { display: flex; flex-direction: column; gap: 8px; text-align: left; border: 1px solid #4a5aa0; border-radius: 8px; }
+.settings label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
 .lang { display: flex; gap: 8px; align-items: center; }
 .controls { max-width: 22em; opacity: .75; margin: 0; }
 </style>

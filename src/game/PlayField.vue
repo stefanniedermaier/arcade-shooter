@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
 import { cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
+import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { unlock, type AvatarId } from './save';
 import { activateSpecial, applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
 import { ENEMY_DEFS, type EnemyKind } from './enemies';
@@ -26,6 +27,13 @@ const bossHp = ref<number | null>(null);
 const newUnlock = ref(false);
 /** Wolkenbruch charge 0 to 1 and whether it is running, for the special button. */
 const charge = ref(0);
+const knob = computed(() => {
+  if (!joy.value) return { x: 0, y: 0 };
+  const dx = joy.value.x - joy.value.ox;
+  const dy = joy.value.y - joy.value.oy;
+  const k = Math.min(1, JOY_RADIUS / (Math.hypot(dx, dy) || 1));
+  return { x: dx * k, y: dy * k };
+});
 const stormActive = ref(false);
 
 const KEY_SPEED = 260;
@@ -35,6 +43,9 @@ let world = startSection > SECTION_COUNT ? createBossWorld({}, 0, 0, props.avata
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
+const inputMode = loadInputMode();
+/** Joystick: where the finger went down and where it is now (client pixels), for drawing and movement. */
+const joy = ref<{ ox: number; oy: number; x: number; y: number } | null>(null);
 let pointerId: number | null = null;
 let lastX = 0;
 let lastY = 0;
@@ -52,17 +63,25 @@ function onPointerDown(e: PointerEvent) {
   pointerId = e.pointerId;
   lastX = e.clientX;
   lastY = e.clientY;
+  if (inputMode === 'joystick') joy.value = { ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
   host.value?.setPointerCapture(e.pointerId);
 }
 function onPointerMove(e: PointerEvent) {
   if (e.pointerId !== pointerId) return;
+  if (joy.value) {
+    joy.value = { ...joy.value, x: e.clientX, y: e.clientY };
+    return;
+  }
   pendingDx += (e.clientX - lastX) / scale;
   pendingDy += (e.clientY - lastY) / scale;
   lastX = e.clientX;
   lastY = e.clientY;
 }
 function onPointerEnd(e: PointerEvent) {
-  if (e.pointerId === pointerId) pointerId = null;
+  if (e.pointerId === pointerId) {
+    pointerId = null;
+    joy.value = null;
+  }
 }
 function onKeyDown(e: KeyboardEvent) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -81,12 +100,18 @@ function onKeyUp(e: KeyboardEvent) {
 function onBlur() {
   keys.clear();
   pointerId = null;
+  joy.value = null;
 }
 
 function readInput(dt: number): Input {
   let dx = pendingDx;
   let dy = pendingDy;
   pendingDx = pendingDy = 0;
+  if (joy.value) {
+    const m = joystickMove(joy.value.x - joy.value.ox, joy.value.y - joy.value.oy, dt);
+    dx += m.dx;
+    dy += m.dy;
+  }
   for (const k of keys) {
     dx += MOVE_KEYS[k][0] * KEY_SPEED * dt;
     dy += MOVE_KEYS[k][1] * KEY_SPEED * dt;
@@ -336,6 +361,16 @@ window.addEventListener('blur', onBlur);
     <div class="hud">
       {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }}
     </div>
+    <div
+      v-if="joy"
+      class="joy"
+      :style="{ left: `${joy.ox}px`, top: `${joy.oy}px` }"
+    >
+      <div
+        class="joy-knob"
+        :style="{ transform: `translate(${knob.x}px, ${knob.y}px)` }"
+      />
+    </div>
     <button
       v-if="status === 'playing'"
       class="special"
@@ -439,6 +474,9 @@ window.addEventListener('blur', onBlur);
 .card span { opacity: .9; }
 .card small { opacity: .65; }
 .card.weapon { border-color: #4a8be0; }
+.joy { position: absolute; z-index: 1; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
+  border: 2px solid rgba(191, 228, 255, .5); background: rgba(191, 228, 255, .08); pointer-events: none; }
+.joy-knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: rgba(191, 228, 255, .6); }
 .special { position: absolute; right: 12px; bottom: 16px; z-index: 1; min-width: 96px; min-height: 56px;
   background: linear-gradient(to top, #3a6fb0 var(--charge), #26305a var(--charge)); opacity: .85; }
 .special.ready { border-color: #bfe4ff; box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
