@@ -11,7 +11,8 @@ the limit: 8000 projectiles still ran at 60 fps on a mid-range phone. Readabilit
 so the budgets below come from the player's eyes, not from the GPU:
 
 - **Enemy projectiles on screen:** about 60 in sections 1–2, about 120 in sections 3–5, at most
-  about 200 in boss phases.
+  about 200 in boss phases. Measured with a simple sweeping test pilot after playtests 2 and 3
+  (peak of enemy shots): S1 39, S2 59, S3 71, S4 100, S5 145 – S5 is slightly over the target.
 - **Player and extra projectiles:** no hard cap in code; the upgrade slots (plan 02 §2) keep it
   readable.
 - **Particles:** purely cosmetic, up to a few thousand; they never carry damage.
@@ -44,7 +45,7 @@ Every enemy has ember eye slits (plan 01 §3). HP is in "rain-spread hits" of th
 | Soot flake    | S1   | 1  | fast V or wave formations, sine path | none (contact only)        | swarm; satisfying to clear with spread shots |
 | Exhaust drone | S1   | 2  | rises, then hovers briefly        | aimed fan of 3 embers every 1.6 s (raised after playtest 2; first version: one every 2 s) | first real shooter |
 | Plastic bag   | S2   | 3  | erratic flutter, changes direction | none                         | hard to hit, easy to avoid; 3 variants (carrier bag, knotted bag, torn film) |
-| Plastic bottle | S3  | 5  | straight rise, tilts                | fan of 3 slow caps            | "shoots its cap"; 3 variants (water bottle, soda bottle, jug) change fan width |
+| Plastic bottle | S3  | 5  | straight rise, tilts                | fan of 3 caps every 2.4 s (raised after playtest 3) | "shoots its cap"; 3 variants (water bottle, soda bottle, jug) change fan width |
 | Smokestack    | S3   | 12 | ground object in the control zone | spits a smog puff upwards every 4 s | stationary; the only enemy near the thumb; destroying it stops the spawns |
 | Oil drop (elite) | S2 | 30 | rises tail-down, wobbling         | ring of 8 slow embers every 3 s | after its death the offer of 3 cards (plan 02 §1) |
 

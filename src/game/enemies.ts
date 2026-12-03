@@ -38,7 +38,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   sootFlake: { hp: 1, r: 9, speed: 125, swayAmp: 20, swaySpeed: 2.4, fireInterval: 0 },
   exhaustDrone: { hp: 2, r: 12, speed: 42, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 105 } },
   plasticBag: { hp: 3, r: 14, speed: 55, swayAmp: 46, swaySpeed: 1.7, fireInterval: 0 },
-  plasticBottle: { hp: 5, r: 11, speed: 48, swayAmp: 6, swaySpeed: 0.7, fireInterval: 3, pattern: { count: 3, arc: 0.7, aimed: true, speed: 70 } },
+  plasticBottle: { hp: 5, r: 11, speed: 48, swayAmp: 6, swaySpeed: 0.7, fireInterval: 2.4, pattern: { count: 3, arc: 0.7, aimed: true, speed: 80 } },
   smokestack: { hp: 12, r: 20, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4 },
   oilDrop: { hp: 30, r: 20, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true },
 };

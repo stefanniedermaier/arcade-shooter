@@ -40,6 +40,14 @@ describe('section scripts', () => {
     expect(count(2, 'oilDrop')).toBe(2);
   });
 
+  it('sections 3 to 5 keep getting denser (playtest 3)', () => {
+    const count = (n: number) => buildSection(n).length;
+    expect(count(3)).toBeGreaterThanOrEqual(160);
+    expect(count(4)).toBeGreaterThan(count(3));
+    expect(count(5)).toBeGreaterThan(count(4));
+    expect(count(5)).toBeGreaterThanOrEqual(250);
+  });
+
   it('place two oil drops in section 4', () => {
     expect(buildSection(4).filter((s) => s.kind === 'oilDrop')).toHaveLength(2);
   });

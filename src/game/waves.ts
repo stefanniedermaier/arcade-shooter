@@ -73,40 +73,51 @@ function section2(): Spawn[] {
   return sorted(s);
 }
 
-/** Section 3: bottling plant – plastic bottles that shoot caps and the first smokestacks. */
+/** Drone pairs: two on mirrored lanes every `every` seconds, a third in the middle later on. */
+function dronePairs(from: number, to: number, every: number, middleFrom = Infinity): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) {
+    const x = lane(wrap(i * 2, 5), 5);
+    out.push(at(t, 'exhaustDrone', x), at(t, 'exhaustDrone', FIELD_W - x));
+    if (t >= middleFrom) out.push(at(t + 1.2, 'exhaustDrone', 180));
+  }
+  return out;
+}
+
+/** Section 3: bottling plant – plastic bottles that shoot caps and the first smokestacks (raised after playtest 3). */
 function section3(): Spawn[] {
   const s: Spawn[] = [];
-  s.push(...stream('plasticBottle', 4, 50, 5, 5, 3));
-  s.push(...stream('plasticBag', 2, 50, 4.5, 6, 5));
-  s.push(...stream('smogPuff', 1, 50, 4, 5, 2, 1));
-  for (let i = 0; i < 5; i++) s.push(...vFormation(7 + i * 9, 70 + ((i * 113) % 220), 5));
-  s.push(at(8, 'smokestack', 90), at(30, 'smokestack', 270));
-  for (const [t, x] of [[14, 180], [24, 110], [24, 250], [38, 180], [46, 90]] as const) s.push(at(t, 'exhaustDrone', x));
+  s.push(...stream('plasticBottle', 3, 52, 1.8, 5, 3));
+  s.push(...stream('plasticBag', 2, 52, 2.6, 6, 5));
+  s.push(...stream('smogPuff', 1, 52, 2.4, 5, 2, 1));
+  for (let i = 0; i < 8; i++) s.push(...vFormation(6 + i * 5.5, 60 + ((i * 113) % 240), 7, 0.2, 24));
+  s.push(at(6, 'smokestack', 90), at(8, 'smokestack', 270), at(30, 'smokestack', 180), at(32, 'smokestack', 60));
+  s.push(...dronePairs(6, 52, 3, 16));
   return sorted(s);
 }
 
-/** Section 4: industrial district – everything mixed, two oil drops. */
+/** Section 4: industrial district – everything mixed, two oil drops (raised after playtest 3). */
 function section4(): Spawn[] {
   const s: Spawn[] = [];
-  s.push(...stream('plasticBottle', 3, 55, 4.2, 5, 2));
-  s.push(...stream('plasticBag', 2, 55, 3.6, 6, 5));
-  s.push(...stream('smogPuff', 1, 55, 3.2, 5, 3, 2));
-  for (let i = 0; i < 6; i++) s.push(...vFormation(5 + i * 8.5, 60 + ((i * 89) % 240), 7, 0.2, 22));
-  s.push(at(6, 'smokestack', 270), at(26, 'smokestack', 90), at(44, 'smokestack', 180));
-  for (const [t, x] of [[10, 80], [10, 280], [20, 180], [32, 110], [32, 250], [48, 180]] as const) s.push(at(t, 'exhaustDrone', x));
+  s.push(...stream('plasticBottle', 2, 57, 1.5, 5, 2));
+  s.push(...stream('plasticBag', 2, 57, 2.2, 6, 5));
+  s.push(...stream('smogPuff', 1, 57, 2, 5, 3, 2));
+  for (let i = 0; i < 9; i++) s.push(...vFormation(4 + i * 5.8, 60 + ((i * 89) % 240), 7, 0.2, 24));
+  s.push(at(5, 'smokestack', 270), at(7, 'smokestack', 90), at(26, 'smokestack', 90), at(28, 'smokestack', 270), at(44, 'smokestack', 180));
+  s.push(...dronePairs(5, 57, 2.6, 14));
   s.push(at(16, 'oilDrop', 110), at(40, 'oilDrop', 250));
   return sorted(s);
 }
 
-/** Section 5: factory yard – denser mixes of everything, no new enemy. */
+/** Section 5: factory yard – denser mixes of everything, no new enemy (raised after playtest 3). */
 function section5(): Spawn[] {
   const s: Spawn[] = [];
-  s.push(...stream('plasticBottle', 3, 56, 3.6, 5, 2));
-  s.push(...stream('plasticBag', 2, 56, 3, 6, 5));
-  s.push(...stream('smogPuff', 1, 56, 2.8, 5, 3, 1));
-  for (let i = 0; i < 7; i++) s.push(...vFormation(4 + i * 7.5, 60 + ((i * 101) % 240), 7, 0.2, 22));
-  s.push(at(5, 'smokestack', 90), at(24, 'smokestack', 270), at(40, 'smokestack', 180));
-  for (const [t, x] of [[8, 80], [8, 280], [18, 180], [28, 100], [28, 260], [36, 180], [46, 80], [46, 280], [52, 180]] as const) s.push(at(t, 'exhaustDrone', x));
+  s.push(...stream('plasticBottle', 2, 58, 1.3, 5, 2));
+  s.push(...stream('plasticBag', 2, 58, 1.9, 6, 5));
+  s.push(...stream('smogPuff', 1, 58, 1.8, 5, 3, 1));
+  for (let i = 0; i < 11; i++) s.push(...vFormation(3 + i * 5, 60 + ((i * 101) % 240), 7, 0.2, 24));
+  s.push(at(4, 'smokestack', 90), at(6, 'smokestack', 270), at(22, 'smokestack', 270), at(24, 'smokestack', 90), at(40, 'smokestack', 180), at(42, 'smokestack', 60));
+  s.push(...dronePairs(4, 58, 2.2, 10));
   s.push(at(14, 'oilDrop', 180), at(34, 'oilDrop', 90), at(48, 'oilDrop', 270));
   return sorted(s);
 }
