@@ -39,6 +39,13 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 - Hatching may slightly overshoot an object's outline in places, like real pencil work.
 - No faces on the player clouds; every enemy has evil, glowing ember eye slits.
 - A projectile's halo has the projectile's own shape (a blurred, enlarged copy), not a circle.
+- Clouds have an opaque base under their hatching: nothing behind them shows through (e.g. the
+  sun of *Sonne im Rücken* only peeks out at the edge).
+- **Lightning** is always one continuous jagged arc from the cloud to its target (and on to the
+  next target for chain lightning), with small side branches; without a target it ends in a
+  spark at its end point. Inside the thundercell, lightning flickers at irregular intervals.
+- **Hail and snow look clearly different:** hailstones are heavy, dense grey-blue lumps with a
+  dark shadow side, a white glint and fall streaks; snowflakes are light, white line crystals.
 - Plastic bags and plastic bottles come in several variants (bags: carrier bag, knotted bag,
   torn film; bottles: water bottle, ribbed soda bottle, handled jug).
 - Readability: hatching has less contrast than flat fills, so every projectile gets a soft
