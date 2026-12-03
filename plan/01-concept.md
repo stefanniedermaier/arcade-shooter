@@ -141,11 +141,11 @@ projectiles plus particles at 60 fps.
 
 | Device (2026-12-03) | Render settings | Result |
 | ------------------- | --------------- | ------ |
-| Samsung Galaxy S21 FE | ParticleContainer, paper grain, native resolution | all stages passed, top stage **4000 projectiles + 8000 particles: 60 fps, p95 16.8 ms, worst 16.9 ms** |
+| Samsung Galaxy S21 FE | ParticleContainer, paper grain, native resolution | passed up to **8000 projectiles + 16000 particles: 60 fps, p95 16.7 ms, worst 16.8 ms**; **12000 + 24000 failed: 49 fps, p95 33.4 ms** (frames dropping to 30 fps steps) |
 
-- That is 8× the target; PixiJS (WebGL) stays the renderer.
-- Limits of the result: one fairly strong phone; the test's top stage was reached, so the real
-  ceiling is unknown; game logic (collisions, lightning arcs, Vue overlay, SVG atlas rasterising)
+- The ceiling on this phone lies between 8000 and 12000 projectiles (+2× particles), i.e. at least
+  16× the target; PixiJS (WebGL) stays the renderer.
+- Limits of the result: one fairly strong phone; game logic (collisions, lightning arcs, Vue overlay, SVG atlas rasterising)
   is not included.
 - Still open: a weaker or older phone (and an iPhone), plus runs with the blur filter and plain
   sprites to see how much headroom per-object effects leave.
