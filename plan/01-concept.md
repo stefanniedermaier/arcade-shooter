@@ -36,7 +36,11 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   side, paper grain, thin slightly uneven outlines in a lighter tone of the object's colour.
 - Mood: dusk indigo above a brown smog layer; the indigo hatching replaces the smog as the
   cloud cleans a section.
-- No faces on the player clouds; enemies have at most glowing ember eye slits.
+- Hatching may slightly overshoot an object's outline in places, like real pencil work.
+- No faces on the player clouds; every enemy has evil, glowing ember eye slits.
+- A projectile's halo has the projectile's own shape (a blurred, enlarged copy), not a circle.
+- Plastic bags and plastic bottles come in several variants (bags: carrier bag, knotted bag,
+  torn film; bottles: water bottle, ribbed soda bottle, handled jug).
 - Readability: hatching has less contrast than flat fills, so every projectile gets a soft
   halo (cold blue for the player, ember orange for enemies). UI controls stay clean, not hatched.
 - *Proposal:* two or three hatching variants per sprite, swapped about every 150 ms
@@ -105,7 +109,7 @@ Same tooling as Riddles, separate repository:
 2. Which avatar starts, and the mapping boss → avatar (4 bosses, 4 named clouds).
 3. Exact weapons, specials and the first card set with synergies.
 4. Enemy roster of the City campaign (sketched: smog puff, soot flake, exhaust drone, plastic bag,
-   plastic bottle that shoots its caps, oil drop rising tail-down as elite) and the Factory Stack
+   plastic bottles that shoot their caps, oil drop rising tail-down as elite) and the Factory Stack
    boss phases.
 5. Section length and difficulty curve.
 6. Glossy design sketches of cloud, enemies, boss and the play field (next step).
