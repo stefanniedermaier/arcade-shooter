@@ -1,7 +1,7 @@
-import { DROP_SPACING, computeStats, type Levels, type Stats } from './cards';
-import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, ENEMY_SHOT_SPEED, type EnemyKind } from './enemies';
+import { DROP_SPACING, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
-import { SECTION_1_LENGTH, buildSection1, type Spawn } from './waves';
+import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 
 export interface Shot {
   x: number;
@@ -25,9 +25,12 @@ export interface Enemy {
   age: number;
   phase: number;
   fireCd: number;
+  /** Countdown to the next spawned puff (smokestack). */
+  spawnCd?: number;
 }
 
-export type Status = 'playing' | 'dead' | 'cleared';
+/** `pick`: an elite was defeated, the run waits for a card pick. */
+export type Status = 'playing' | 'dead' | 'cleared' | 'pick';
 
 export interface World {
   time: number;
@@ -43,6 +46,8 @@ export interface World {
   levels: Levels;
   stats: Stats;
   section: number;
+  /** Length of this section in seconds. */
+  length: number;
 }
 
 export interface Input {
@@ -55,7 +60,7 @@ export interface Input {
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H * 0.5 };
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
-export function createWorld(script: Spawn[] = buildSection1(), levels: Levels = {}, kills = 0, section = 1): World {
+export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1): World {
   const stats = computeStats(levels);
   return {
     time: 0,
@@ -71,7 +76,29 @@ export function createWorld(script: Spawn[] = buildSection1(), levels: Levels = 
     levels,
     stats,
     section,
+    length: SECTION_LENGTHS[Math.min(section, SECTION_LENGTHS.length) - 1],
   };
+}
+
+/** Take a card in the middle of a section (after an elite): update stats and hitbox, resume play. */
+export function applyCard(w: World, id: CardId): void {
+  w.levels = takeCard(w.levels, id);
+  w.stats = computeStats(w.levels);
+  w.player.r = w.stats.hitbox;
+  if (w.status === 'pick') w.status = 'playing';
+}
+
+function makeEnemy(kind: EnemyKind, x: number, y: number): Enemy {
+  const def = ENEMY_DEFS[kind];
+  return { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: def.fireInterval, spawnCd: def.spawnInterval };
+}
+
+function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
+  const base = p.aimed ? Math.atan2(w.player.y - e.y, w.player.x - e.x) : e.age;
+  for (let i = 0; i < p.count; i++) {
+    const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * p.arc : 0) : base + (i * p.arc) / p.count;
+    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed, vy: Math.sin(a) * p.speed, r: ENEMY_SHOT_RADIUS });
+  }
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -97,29 +124,37 @@ export function step(w: World, dt: number, input: Input): void {
   while (w.nextSpawn < w.script.length && w.script[w.nextSpawn].t <= w.time) {
     const s = w.script[w.nextSpawn++];
     const def = ENEMY_DEFS[s.kind];
-    w.enemies.push({ kind: s.kind, x: s.x, y: FIELD_H + def.r + 4, baseX: s.x, hp: def.hp, r: def.r, age: 0, phase: s.x * 0.05, fireCd: def.fireInterval });
+    w.enemies.push(makeEnemy(s.kind, s.x, def.ground ? FIELD_H - def.r - 6 : FIELD_H + def.r + 4));
   }
 
   for (const sh of w.shots) {
     sh.x += sh.vx * dt;
     sh.y += sh.vy * dt;
   }
+  const born: Enemy[] = [];
   for (const e of w.enemies) {
     const def = ENEMY_DEFS[e.kind];
     e.age += dt;
-    e.y -= def.speed * dt;
+    if (!def.ground) e.y -= def.speed * dt;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
-    if (def.fireInterval > 0 && e.y < FIELD_H - 40) {
+    if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
+
+    if (def.pattern && def.fireInterval > 0 && e.y < FIELD_H - 40 && e.hp > 0) {
       e.fireCd -= dt;
       if (e.fireCd <= 0) {
         e.fireCd = def.fireInterval;
-        const dx = w.player.x - e.x;
-        const dy = w.player.y - e.y;
-        const len = Math.hypot(dx, dy) || 1;
-        w.enemyShots.push({ x: e.x, y: e.y, vx: (dx / len) * ENEMY_SHOT_SPEED, vy: (dy / len) * ENEMY_SHOT_SPEED, r: ENEMY_SHOT_RADIUS });
+        fireVolley(w, e, def.pattern);
+      }
+    }
+    if (def.spawnInterval && e.hp > 0 && e.spawnCd !== undefined) {
+      e.spawnCd -= dt;
+      if (e.spawnCd <= 0) {
+        e.spawnCd = def.spawnInterval;
+        born.push(makeEnemy('smogPuff', e.x, e.y - e.r));
       }
     }
   }
+  w.enemies.push(...born);
   for (const es of w.enemyShots) {
     es.x += es.vx * dt;
     es.y += es.vy * dt;
@@ -133,7 +168,10 @@ export function step(w: World, dt: number, input: Input): void {
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
         e.hp -= sh.dmg ?? 1;
-        if (e.hp <= 0) w.kills++;
+        if (e.hp <= 0) {
+          w.kills++;
+          if (ENEMY_DEFS[e.kind].elite) w.status = 'pick';
+        }
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);
@@ -166,5 +204,5 @@ export function step(w: World, dt: number, input: Input): void {
   w.shots = w.shots.filter((s) => s.r > 0 && inField(s));
   w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10);
 
-  if (w.status === 'playing' && w.time >= SECTION_1_LENGTH && w.nextSpawn >= w.script.length) w.status = 'cleared';
+  if (w.status === 'playing' && w.time >= w.length && w.nextSpawn >= w.script.length) w.status = 'cleared';
 }

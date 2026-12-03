@@ -27,5 +27,8 @@ GitHub Pages on the custom domain, built by `.github/workflows/deploy.yml` when 
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-Status: project skeleton only – a title screen with language switch and an empty portrait play
-field that scales to the screen. The game itself is not built yet.
+Status: playable prototype. Five sections (45–60 s each) with the City roster from
+[plan 03](plan/03-city-campaign.md) – smog puff, soot flake, exhaust drone, plastic bag, plastic
+bottle, smokestack and the oil drop elite – plus nine upgrade cards (one pick after every section
+and after every elite). The boss, the avatars, the special, saving and settings are not built yet;
+placeholder pencil-less graphics. `?section=N` starts at section N for testing.

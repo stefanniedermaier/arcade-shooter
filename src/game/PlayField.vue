@@ -4,8 +4,9 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
 import { offerCards, takeCard, type CardDef, type CardId } from './cards';
-import { createWorld, step, type Input, type Status } from './sim';
-import { buildSection1 } from './waves';
+import { applyCard, createWorld, step, type Input, type Status } from './sim';
+import { ENEMY_DEFS, type EnemyKind } from './enemies';
+import { SECTION_COUNT, buildSection } from './waves';
 
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
@@ -13,13 +14,15 @@ const { t } = useI18n();
 const host = ref<HTMLDivElement>();
 const status = ref<Status>('playing');
 const kills = ref(0);
-const section = ref(1);
+/** `?section=N` starts at section N: a test aid for playing later sections directly. */
+const startSection = Math.min(Math.max(Number(new URLSearchParams(location.search).get('section')) || 1, 1), SECTION_COUNT);
+const section = ref(startSection);
 const offer = ref<CardDef[]>([]);
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = createWorld();
+let world = createWorld(buildSection(startSection), {}, 0, startSection);
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -87,12 +90,16 @@ function restart() {
   offer.value = [];
 }
 
-/** Sections 2 to 5 are not built yet: the next section replays section 1 with the picked card. */
+/** A pick after an elite resumes the section; a pick after a section starts the next one. */
 function pickCard(id: CardId) {
-  world = createWorld(buildSection1(), takeCard(world.levels, id), world.kills, world.section + 1);
-  section.value = world.section;
+  if (world.status === 'pick') {
+    applyCard(world, id);
+  } else {
+    world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1);
+    section.value = world.section;
+  }
   offer.value = [];
-  status.value = 'playing';
+  status.value = world.status;
 }
 
 // ---- rendering: simple placeholder textures, one sprite pool per entity kind
@@ -120,7 +127,26 @@ function makeTextures(a: Application) {
   const ember = new Graphics().poly([6, 0, 12, 6, 6, 12, 0, 6]).fill('#ffb25a');
   ember.circle(6, 6, 7).fill({ color: '#ff7828', alpha: 0.35 });
 
-  return { cloud: tex(cloud), drop: tex(drop), puff: tex(puff), flake: tex(flake), drone: tex(drone), ember: tex(ember) };
+  const slits = (g: Graphics, x: number, y: number, gap: number) => g.rect(x, y, 5, 2).rect(x + gap, y, 5, 2).fill('#ff7a2a');
+
+  const bag = new Graphics().poly([4, 6, 14, 0, 24, 5, 28, 18, 22, 30, 12, 28, 3, 22]).fill({ color: '#d8dde8', alpha: 0.8 });
+  bag.moveTo(14, 0).lineTo(14, 10).moveTo(8, 12).lineTo(20, 24).stroke({ color: '#9aa3b8', width: 1, alpha: 0.7 });
+  slits(bag, 7, 14, 9);
+
+  const bottle = new Graphics().roundRect(0, 8, 22, 30, 7).fill({ color: '#8fc4d8', alpha: 0.9 }).rect(6, 0, 10, 9).fill('#e0584a');
+  slits(bottle, 4, 20, 9);
+
+  const stack = new Graphics().rect(0, 10, 40, 42).fill('#5a4a44').rect(-3, 0, 46, 12).fill('#3a2f2c');
+  slits(stack, 11, 26, 14);
+
+  const oil = new Graphics().circle(22, 20, 18).fill('#1c1a22').poly([12, 32, 32, 32, 22, 50]).fill('#1c1a22');
+  slits(oil, 10, 18, 14);
+
+  return {
+    cloud: tex(cloud), drop: tex(drop), ember: tex(ember),
+    smogPuff: tex(puff), sootFlake: tex(flake), exhaustDrone: tex(drone),
+    plasticBag: tex(bag), plasticBottle: tex(bottle), smokestack: tex(stack), oilDrop: tex(oil),
+  };
 }
 
 class Pool {
@@ -171,9 +197,8 @@ onMounted(async () => {
   world3.addChild(clip, sky, smog, enemyLayer, shotLayer, cloudSprite);
   app.stage.addChild(world3);
 
-  const puffs = new Pool(enemyLayer, textures.puff);
-  const flakes = new Pool(enemyLayer, textures.flake);
-  const drones = new Pool(enemyLayer, textures.drone);
+  const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
+  const enemyPools = new Map(kinds.map((k) => [k, new Pool(enemyLayer, textures[k])]));
   const embers = new Pool(shotLayer, textures.ember);
   const drops = new Pool(shotLayer, textures.drop);
 
@@ -191,15 +216,14 @@ onMounted(async () => {
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
-      if (world.status === 'cleared') offer.value = offerCards(world.levels);
+      const finalSection = world.status === 'cleared' && world.section >= SECTION_COUNT;
+      if ((world.status === 'cleared' && !finalSection) || world.status === 'pick') offer.value = offerCards(world.levels);
     }
     if (world.kills !== kills.value) kills.value = world.kills;
 
     cloudSprite.position.set(world.player.x, world.player.y);
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
-    puffs.sync(world.enemies.filter((e) => e.kind === 'smogPuff'), (s, e) => s.position.set(e.x, e.y));
-    flakes.sync(world.enemies.filter((e) => e.kind === 'sootFlake'), (s, e) => s.position.set(e.x, e.y));
-    drones.sync(world.enemies.filter((e) => e.kind === 'exhaustDrone'), (s, e) => s.position.set(e.x, e.y));
+    for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => sp.position.set(e.x, e.y));
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
@@ -258,11 +282,33 @@ window.addEventListener('blur', onBlur);
       </button>
     </div>
     <div
-      v-else-if="status === 'cleared'"
+      v-else-if="status === 'cleared' && section >= SECTION_COUNT"
       class="overlay"
       @pointerdown.stop
     >
-      <h2>{{ t('sectionCleared') }}</h2>
+      <h2>{{ t('runComplete') }}</h2>
+      <p>{{ t('bossLater') }}</p>
+      <p>{{ t('kills', { n: kills }) }}</p>
+      <button
+        class="primary"
+        type="button"
+        @click="restart"
+      >
+        {{ t('retry') }}
+      </button>
+      <button
+        type="button"
+        @click="emit('exit')"
+      >
+        {{ t('back') }}
+      </button>
+    </div>
+    <div
+      v-else-if="status === 'cleared' || status === 'pick'"
+      class="overlay"
+      @pointerdown.stop
+    >
+      <h2>{{ status === 'pick' ? t('elitePick') : t('sectionCleared') }}</h2>
       <p>{{ t('pickCard') }}</p>
       <button
         v-for="card in offer"

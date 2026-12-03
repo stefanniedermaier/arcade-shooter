@@ -1,20 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_H } from './field';
-import { FIRE_INTERVAL, PLAYER_ZONE, createWorld, step } from './sim';
-import { SECTION_1_LENGTH, buildSection1 } from './waves';
+import { FIRE_INTERVAL, PLAYER_ZONE, applyCard, createWorld, step } from './sim';
+import { SECTION_COUNT, SECTION_LENGTHS, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
 
-describe('section 1 script', () => {
-  const script = buildSection1();
+describe('section scripts', () => {
+  const sections = Array.from({ length: SECTION_COUNT }, (_, i) => i + 1);
 
-  it('is sorted and fits into the section length', () => {
-    for (let i = 1; i < script.length; i++) expect(script[i].t).toBeGreaterThanOrEqual(script[i - 1].t);
-    expect(script[script.length - 1].t).toBeLessThan(SECTION_1_LENGTH);
+  it('are sorted and end before the section does', () => {
+    for (const n of sections) {
+      const script = buildSection(n);
+      for (let i = 1; i < script.length; i++) expect(script[i].t).toBeGreaterThanOrEqual(script[i - 1].t);
+      expect(script[script.length - 1].t).toBeLessThan(SECTION_LENGTHS[n - 1]);
+    }
   });
 
-  it('introduces both enemy kinds', () => {
-    expect(new Set(script.map((s) => s.kind))).toEqual(new Set(['smogPuff', 'sootFlake', 'exhaustDrone']));
+  it('are 45 to 60 seconds long (decided)', () => {
+    for (const len of SECTION_LENGTHS) expect(len).toBeGreaterThanOrEqual(45);
+    for (const len of SECTION_LENGTHS) expect(len).toBeLessThanOrEqual(60);
+  });
+
+  it('introduce the enemies where plan 03 says', () => {
+    const kinds = (n: number) => new Set(buildSection(n).map((s) => s.kind));
+    expect(kinds(1)).toEqual(new Set(['smogPuff', 'sootFlake', 'exhaustDrone']));
+    expect(kinds(2).has('plasticBag')).toBe(true);
+    expect(kinds(2).has('oilDrop')).toBe(true);
+    expect(kinds(3).has('plasticBottle')).toBe(true);
+    expect(kinds(3).has('smokestack')).toBe(true);
+    expect(kinds(1).has('plasticBag')).toBe(false);
+  });
+
+  it('place two oil drops in section 4', () => {
+    expect(buildSection(4).filter((s) => s.kind === 'oilDrop')).toHaveLength(2);
   });
 });
 
@@ -93,7 +111,7 @@ describe('step', () => {
 
   it('marks the section cleared once it is over', () => {
     const w = createWorld([]);
-    step(w, SECTION_1_LENGTH + 1, idle);
+    step(w, SECTION_LENGTHS[0] + 1, idle);
     expect(w.status).toBe('cleared');
   });
 
@@ -119,5 +137,44 @@ describe('step', () => {
     step(w, 0.001, idle);
     expect(w.enemyShots).toHaveLength(1);
     expect(w.enemyShots[0].vy).toBeLessThan(0);
+  });
+
+  it('plastic bottles fire a fan of three caps at the cloud', () => {
+    const w = quietWorld();
+    w.enemies.push({ kind: 'plasticBottle', x: w.player.x, y: 400, baseX: w.player.x, hp: 5, r: 11, age: 0, phase: 0, fireCd: 0 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(3);
+    expect(w.enemyShots.every((s) => s.vy < 0)).toBe(true);
+  });
+
+  it('smokestacks stand at the bottom, spit puffs and leave after their lifetime', () => {
+    const w = createWorld([{ t: 0, kind: 'smokestack', x: 100 }]);
+    w.fireCooldown = 99;
+    step(w, 0.001, idle);
+    expect(w.enemies[0].y).toBeGreaterThan(FIELD_H - 60);
+    step(w, 4.1, idle);
+    expect(w.enemies.filter((e) => e.kind === 'smogPuff').length).toBeGreaterThanOrEqual(1);
+    step(w, 12, idle);
+    expect(w.enemies.some((e) => e.kind === 'smokestack')).toBe(false);
+    expect(w.kills).toBe(0);
+  });
+
+  it('an oil drop fires a ring of eight, and defeating it pauses for a card pick', () => {
+    const w = quietWorld();
+    w.enemies.push({ kind: 'oilDrop', x: 300, y: 400, baseX: 300, hp: 30, r: 20, age: 0, phase: 0, fireCd: 0 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(8);
+    w.player.x = 30;
+    w.enemies[0].hp = 1;
+    w.shots.push({ x: 300, y: 400, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set() });
+    step(w, 0.001, idle);
+    expect(w.status).toBe('pick');
+    const t = w.time;
+    step(w, 1, idle);
+    expect(w.time).toBe(t);
+    applyCard(w, 'compact');
+    expect(w.status).toBe('playing');
+    expect(w.levels.compact).toBe(1);
+    expect(w.player.r).toBeLessThan(3);
   });
 });
