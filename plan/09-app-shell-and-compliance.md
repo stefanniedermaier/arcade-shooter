@@ -1,22 +1,24 @@
-# Plan 09 – App shell: UI, save data, PWA, privacy, imprint, SEO, accessibility (draft 1)
+# Plan 09 – App shell: UI, save data, PWA, privacy, imprint, SEO, accessibility (draft 2)
 
-Status: draft for review, 2026-12-04. Covers everything around the play field: menus, save data
-and its export / import ([plan 01 §9](01-concept.md#9-open-items), open item 3), the PWA,
-the legal pages (Datenschutz, Impressum), SEO and accessibility. Everything marked *proposal*
-needs a decision ([§9](#9-open-items)).
+Status: draft 2, 2026-12-04 – the owner's decisions of 2026-12-04 are applied (see
+[§10](#10-decisions-and-open-items)). Covers everything around the play field: menus, points and
+high scores, save data and its export / import ([plan 01 §9](01-concept.md#9-open-items), open
+item 3), the PWA, the legal pages (privacy notice, imprint), SEO, accessibility and proposals
+for the subtitle. Everything still marked *proposal* needs a decision.
 
-**Not legal advice.** §4 and §5 describe the usual reading of German law for a free hobby
-site as of December 2026; the final texts should be checked with a generator for German legal
-texts or a lawyer.
+The legal pages follow **Riddles** (decided): same provider data, same structure, same way of
+publishing. **Not legal advice** – the texts describe the usual reading of German law for a
+free hobby site as of December 2026.
 
 ## 0. Starting point (code as of 2026-12-04)
 
 | Area | Today | Gap |
 | ---- | ----- | --- |
-| Screens | One start screen (`App.vue`): avatar choice, Start, Boss test, settings toggle (input mode), language select. In the run: HUD, pause, card offer, end overlays (`PlayField.vue`). | No campaign choice, no statistics, no about / legal links; the boss test level is visible to every player. |
-| Save data | Three loose `localStorage` keys: `cumulo.unlocked`, `cumulo.avatar`, `cumulo.input` (`save.ts`, `settings.ts`). | No version, no export / import, no statistics. The chosen **language is not remembered** (detected again on every start). |
+| Screens | One start screen (`App.vue`): avatar choice, Start, Boss test, settings toggle (input mode), language select. In the run: HUD (section, kills), pause, card offer, end overlays (`PlayField.vue`). | No campaign choice, no statistics, no about / legal links; the boss test level is visible to every player. |
+| Score | Kills only. | No points, no high scores. |
+| Save data | Three loose `localStorage` keys: `cumulo.unlocked`, `cumulo.avatar`, `cumulo.input` (`save.ts`, `settings.ts`). | No version, no export / import. The chosen **language is not remembered** (detected again on every start). |
 | PWA | `vite-plugin-pwa`, `autoUpdate`, Workbox precache of js/css/html/svg/png, manifest with 192/512 icons, `display: fullscreen`, `orientation: portrait`. | Same PNG used as `any` and `maskable`; no Apple touch icon; no install button; an update can take over in the middle of a run; storage is not marked persistent. |
-| Legal | – | No Datenschutz, no Impressum. |
+| Legal | – | No privacy notice, no imprint. |
 | SEO | `<title>Cumulo</title>`, `lang="en"` fixed. | No description, canonical, Open Graph, structured data, robots.txt, sitemap; `/stress-test/` is indexable. |
 | Accessibility | Buttons ≥ 44 px, `aria-pressed` on avatars, `aria-label` on pause; full keyboard play (arrows / WASD, Space, Esc / P). | `user-scalable=no` blocks zoom; `lang` does not follow the UI language; overlays are not dialogs (no focus handling); no reduced-motion / flash options. |
 
@@ -26,325 +28,425 @@ texts or a lawyer.
 
 ```
 Start ──┬── Play ──► Campaign choice* ──► Avatar choice ──► Run (HUD, pause, cards, end)
-        ├── Statistics
+        ├── Records (points, high scores, campaigns, avatars – §2)
         ├── Settings ──┬── Controls (touchpad / joystick, key help)
         │              ├── Language
-        │              ├── Accessibility (§7.3)
-        │              └── Save data (export, import, delete all – §2)
-        └── About ─────┬── Version, "install app" (§3.3), link to Riddles
-                       ├── Imprint · Privacy (static pages, §4, §5)
+        │              ├── Accessibility (§8.3)
+        │              └── Your data (export, import, delete all – §3)
+        └── About ─────┬── Version, "install app" (§4.3), link to Riddles
+                       ├── Imprint · Privacy (§5, §6)
                        └── Licences (MIT + third-party)
 * only once a second campaign exists
 ```
 
 - **No router dependency** (*proposal*): screens stay a small state machine in `App.vue`
-  (`screen: 'start' | 'settings' | …`), with `history.pushState` so the Android back
-  button / browser back closes a sub-screen instead of leaving the app. The legal pages are
-  separate static HTML files (§4.3), not Vue screens.
-- **Footer on the start screen:** `Impressum · Datenschutz` always visible, small but readable
-  (legal requirement "easily recognisable, directly reachable").
+  (`screen: 'start' | 'records' | 'settings' | 'about' | 'imprint' | 'privacy'`), with
+  `history.pushState` so the Android back button / browser back closes a sub-screen instead
+  of leaving the app. Imprint and privacy notice exist **twice** with the same texts: as
+  in-app screens and as prerendered static pages (§5.3), like Riddles.
+- **Footer on the start screen:** `Imprint · Privacy` always visible, small but readable.
 - **Boss test level** only with `?debug=1` (or in dev builds), like the other test aids.
-- **Statistics** (*proposal*, small): runs started, bosses defeated per avatar, best kills per
-  run, cards picked most often. Stored with the save data (§2), so they travel with an export.
 - **Look:** UI stays clean, not hatched (plan 01 §3), but uses the game's palette; one shared
   set of CSS custom properties for colours, radii, spacing and focus ring. **No web fonts from
-  third parties** (privacy, §5); if a display font is wanted for the title, self-host it as
+  third parties** (privacy, §6); if a display font is wanted for the title, self-host it as
   `woff2` (already in the precache glob).
 - **Safe areas:** `viewport-fit=cover` is set, so menus and HUD need
   `padding: env(safe-area-inset-*)` (notch, home indicator).
-- **Update notice** (§3.2) and **install button** (§3.3) are UI, too: a small toast on menu
+- **Update notice** (§4.2) and **install button** (§4.3) are UI, too: a small toast on menu
   screens, never during a run.
+- **HUD in the run:** points instead of kills in the top left (`12 340`), the section next to it;
+  a small "new high score" marker once the run's points pass the stored best.
+- **End of run / boss defeated:** points, kills, section reached, rank in the high-score list
+  ("2nd best run with the thundercell"), and any new unlock.
 
 ### 1.2 Work items
 
-1. Split `App.vue` into `StartScreen`, `SettingsScreen`, `AboutScreen`, `StatsScreen`
-   components; keep `PlayField.vue` as is.
-2. Remember the language (`settings.locale`, default: device language) and set
-   `document.documentElement.lang` on every change (also an a11y and SEO item).
+1. Split `App.vue` into `StartScreen`, `RecordsScreen`, `SettingsScreen`, `AboutScreen`,
+   `LegalScreen` components; keep `PlayField.vue` as is.
+2. Remember the language (`settings.locale`, default: device language, fallback English) and
+   set `document.documentElement.lang` on every change (also an a11y and SEO item).
 3. Move the boss test behind `?debug=1`.
-4. Turn the in-run overlays (pause, card offer, end of run) into proper dialogs (§7.2).
+4. Turn the in-run overlays (pause, card offer, end of run) into proper dialogs (§8.2).
 5. Lazy-load `PlayField` (and with it PixiJS) with `defineAsyncComponent`, so the start screen
-   paints before the ~0.5 MB renderer is parsed (helps PWA start and SEO, §6).
+   paints before the renderer is parsed (helps PWA start and SEO, §7).
 
-## 2. Save data, export and import
+## 2. Points, high scores and records
 
-### 2.1 One versioned save
+Decided: the records screen shows **points, high scores, completed campaigns and unlocked
+avatars**.
+
+### 2.1 Points (*proposal*, numbers for playtests)
+
+| Source | Points |
+| ------ | ------ |
+| Enemy destroyed | its HP in base-weapon hits × 10 (plan 03 §3): soot flake 10, smog puff 20, exhaust drone 20, plastic bag 30, plastic bottle 50, smokestack 120, oil drop (elite) 300 |
+| Boss destroyed | 5000 (pipe drones of the Factory Stack: 50 each) |
+| Section cleared | 250 × section number (250 … 1250) |
+| Chain bonus | kills within 1 s of each other raise a multiplier by 0.1 per kill, up to ×2.0; it falls back to ×1.0 after 1.5 s without a kill. Shown next to the points. |
+
+- Points are counted in the simulation (`sim.ts`), not in the view, so they are unit-tested
+  and identical with and without rendering.
+- Test aids (`?section`, `?cards`, `?bossHp`, boss test level) mark the run as a **test run**;
+  test runs never enter the high-score list.
+- Every later campaign gives its enemies points by the same rule (HP × 10), so lists are
+  comparable across campaigns.
+
+### 2.2 High scores
+
+- **Top 10 per campaign and avatar** (City × rain cloud, City × thundercell, …), plus the overall
+  best per campaign. Each entry: points, date, avatar, section reached (or "boss defeated"),
+  kills, the cards picked (ids, for a small card row in the list).
+- Local only – no online leaderboard (no backend, no accounts; plan README).
+
+### 2.3 Records screen
+
+- **High scores** per campaign, switchable by avatar.
+- **Campaigns:** all campaigns are playable from the start (plan 01 §2, decided 2026-12-04), so
+  the screen shows which campaigns were **completed** (boss defeated) and with which avatars –
+  see open item 1 in §10.2.
+- **Avatars:** unlocked ones with the boss that unlocked them and the date; locked ones greyed
+  with the hint where to get them ("Defeat the Factory Stack").
+- Small totals: runs played, bosses defeated, total points.
+
+## 3. Save data, export and import
+
+### 3.1 One versioned save
 
 Replace the three loose keys by **one** key `cumulo.save` holding:
 
 ```jsonc
 {
   "app": "cumulo",
-  "version": 1,                       // schema version, for migrations
-  "unlocked": ["thundercell"],        // rain cloud is implicit
+  "version": 1,                         // schema version, for migrations
+  "unlocked": { "thundercell": "2026-12-04" },   // rain cloud is implicit; value = unlock date
+  "completed": { "city": ["rainCloud"] },        // campaign → avatars that beat its boss
   "selected": { "avatar": "thundercell", "campaign": "city" },
-  "settings": { "input": "touchpad", "locale": "de", "a11y": { /* §7.3 */ } },
-  "stats": { "runs": 12, "wins": { "rainCloud": 1 }, "bestKills": 412 }
+  "settings": { "input": "touchpad", "locale": "en", "a11y": { /* §8.3 */ } },
+  "highscores": { "city": { "rainCloud": [ { "points": 48210, "date": "2026-12-04",
+      "reached": "boss", "kills": 412, "cards": ["heavyRain", "broadFront"] } ] } },
+  "totals": { "runs": 12, "bossesDefeated": 1, "points": 301550 }
 }
 ```
 
 - `src/game/save.ts` becomes the only module that touches `localStorage`: `load()`,
   `save(patch)`, `migrate(raw)`, `validate(raw)`. `settings.ts` keeps the joystick maths only.
 - **Migration v0 → v1:** on first load, read the old keys, write `cumulo.save`, delete the old
-  keys. Unit-tested.
-- All values are **whitelisted** on load (known avatar ids, known input modes, numbers ≥ 0,
-  capped). Unknown fields are dropped. A broken save falls back to defaults and never crashes.
+  keys. A thundercell unlocked before v1 also counts as City completed with the rain cloud.
+  Unit-tested.
+- All values are **whitelisted** on load (known avatar and campaign ids, known input modes,
+  numbers ≥ 0 and capped, lists cut to 10). Unknown fields are dropped. A broken save falls back
+  to defaults and never crashes.
 
-### 2.2 Export
+### 3.2 Export
 
-- Button *Spielstand exportieren* in Settings → Save data.
-- File: `cumulo-spielstand-YYYY-MM-DD.json` = the save object plus `exportedAt` (ISO date)
-  and the app version. Pretty-printed, so it can be read and edited.
+- Button *Export save* in Settings → Your data.
+- File: `cumulo-save-YYYY-MM-DD.json` = the save object plus `exportedAt` (ISO date) and the
+  app version. Pretty-printed, so it can be read.
 - Delivery, in this order:
   1. **Web Share API with a file** (`navigator.canShare({ files })`) on phones – the only path
      that works reliably in an installed iOS PWA (save to Files, AirDrop, mail to oneself);
   2. download via `Blob` + `<a download>` on desktop and Android;
   3. fallback **"copy as text"** to the clipboard.
 
-### 2.3 Import
+### 3.3 Import – replaces everything (decided)
 
-- Button *Spielstand importieren*: `<input type="file" accept=".json,application/json">`,
-  plus a *paste text* field as fallback (clipboard from another device).
+- Button *Import save*: `<input type="file" accept=".json,application/json">`, plus a *paste
+  text* field as fallback (clipboard from another device).
 - Steps: size limit (64 KB) → `JSON.parse` → `app === "cumulo"` → `migrate` (older versions;
   a **newer** version than the app knows is refused with "please update the app") →
-  `validate` → **preview** ("2 clouds unlocked, 12 runs, language German") → confirm.
-- Strategy (*proposal*): **replace**, not merge. Before replacing, the current save is kept
-  under `cumulo.save.backup` and an *Undo import* button appears until the next run starts.
-- No cheat protection: it is a single-player game without leaderboards; editing the JSON to
-  unlock a cloud is accepted.
+  `validate` → **preview** ("2 avatars unlocked, City completed, best 48 210 points") →
+  confirmation "This replaces all data on this device" → **complete replacement** of the save,
+  settings included; the language switches to the imported one at once.
+- Nothing is merged. As a safety net, the replaced save is kept under `cumulo.save.backup` until
+  the next run starts, with an *Undo import* button on the Your-data screen.
+- No cheat protection: single player, no online lists; an edited file is accepted if it passes
+  validation.
 
-### 2.4 Why export matters (and storage persistence)
+### 3.4 Why export matters (and storage persistence)
 
 - Safari deletes script-written storage of **websites** after 7 days without a visit (ITP);
   installed home-screen apps are exempt. Players who play in the browser can lose their
-  unlocks – export is their backup. The About / Save data screen says so in one sentence.
-- Call `navigator.storage.persist()` once after the first unlock (Chromium grants it silently
-  for installed PWAs); show the result in Save data ("Speicher dauerhaft: ja / nein").
+  unlocks and high scores – export is their backup. The Your-data screen says so in one sentence.
+- Call `navigator.storage.persist()` once after the first finished run; show the result on the
+  Your-data screen ("Storage kept permanently: yes / no").
 
-### 2.5 Delete all data
+### 3.5 Delete all data
 
-Button *Alle Daten löschen* (with confirmation): removes `cumulo.*` keys, unregisters nothing
-(the offline cache is not personal data). Also referenced from the privacy policy (§5).
+Button *Delete all data* (with confirmation): removes all `cumulo.*` keys. The offline cache is
+not personal data and stays. Referenced from the privacy notice (§6).
 
-### 2.6 Tests
+### 3.6 Tests
 
-Vitest: migration from the old keys, round trip export → import, rejection of foreign / too
-large / newer / malformed files, whitelisting. Playwright: export download and import via file
-chooser on the built app.
+Vitest: migration from the old keys, round trip export → import, complete replacement (no
+leftovers of the old save), rejection of foreign / too large / newer / malformed files,
+whitelisting, high-score insertion and cut to 10, test runs not recorded. Playwright: export
+download and import via file chooser on the built app.
 
-## 3. PWA
+## 4. PWA
 
-### 3.1 Manifest and icons
+### 4.1 Manifest and icons
 
-- Add `id: '/'`, `lang`, `dir: 'ltr'`, `categories: ['games']`, `scope: './'`.
+- Add `id: '/'`, `lang: 'en'`, `dir: 'ltr'`, `categories: ['games']`, `scope: './'`; name and
+  description in English (decided default language).
 - **Separate maskable icon** with the motif inside the 80 % safe zone (today the normal icon is
   reused and will be cropped on Android). Generate with `@vite-pwa/assets-generator` from
   `public/icon.svg`, which also yields `apple-touch-icon-180x180.png` and a favicon set.
-- `screenshots` (one `narrow`, one `wide`) for the richer Android install dialog; can be made
-  with the existing Playwright setup.
+- `screenshots` (`form_factor: 'narrow'`, portrait) for the richer Android install dialog; made
+  with Playwright.
 - iOS: `<link rel="apple-touch-icon">`, `apple-mobile-web-app-capable`,
   `apple-mobile-web-app-status-bar-style: black-translucent`, `apple-mobile-web-app-title`.
   iOS ignores `display: fullscreen` and shows `standalone`; add `display_override:
   ['fullscreen', 'standalone']` to state that explicitly.
-- `orientation: 'portrait'` – see §7.1 (WCAG 1.3.4); *proposal*: drop the lock and letterbox
-  the field in landscape, as on desktop.
+- `orientation: 'portrait'` **stays** (decided, see §8.1).
 
-### 3.2 Updates
+### 4.2 Updates
 
 - Today `autoUpdate` activates a new service worker immediately; old precached chunks are
   cleaned up, which can break a run that lazy-loads code (and §1.2 item 5 adds lazy loading).
-- *Proposal:* `registerType: 'prompt'` with `virtual:pwa-register/vue`: when a new version is
-  waiting, show a toast **on menu screens only** ("Neue Version – jetzt laden"); also apply it
-  silently on the next cold start. Periodic update check every 60 min while the app is open.
+- `registerType: 'prompt'` with `virtual:pwa-register/vue`: when a new version is waiting, show
+  a toast **on menu screens only** ("New version – reload"); also apply it silently on the next
+  cold start. Periodic update check every 60 min while the app is open. (Riddles has the same
+  in `src/core/update.ts` – reuse the approach.)
 - Show the app version (from `package.json`, injected via `define`) in About; bump it with the
   release tag.
 
-### 3.3 Install
+### 4.3 Install
 
-- Catch `beforeinstallprompt` (Chromium) and offer *App installieren* in About and as a one-time
-  hint after the first finished run; never during a run.
-- iOS / Firefox: short instructions instead ("Teilen → Zum Home-Bildschirm").
+- Catch `beforeinstallprompt` (Chromium) and offer *Install app* in About and as a one-time
+  hint after the first finished run; never during a run (Riddles: `src/core/install.ts`).
+- iOS / Firefox: short instructions instead ("Share → Add to Home Screen").
 - Hide the hint when running installed (`matchMedia('(display-mode: standalone)')`).
 
-### 3.4 Offline and quality
+### 4.4 Offline and quality
 
 - Playwright test on the built app: load once, `context.setOffline(true)`, reload, start a run,
   reach the first card offer.
-- Precache budget check in CI (fail when the precache grows beyond e.g. 3 MB).
+- Precache budget check in CI (fail when the precache grows beyond e.g. 3 MB). The OG image
+  (§7) is excluded from the precache.
 - Lighthouse no longer has a PWA category; installability is checked with the Playwright test
   above plus Chrome DevTools → Application by hand before a release.
-- Optional, later: Screen Wake Lock during a run (touch input keeps the screen on anyway;
-  only needed for keyboard play on tablets).
 
-## 4. Impressum (imprint)
+## 5. Imprint (decided: as in Riddles, private address)
 
-### 4.1 Is one needed?
+### 5.1 Why
 
-- **§ 5 DDG** (Digitale-Dienste-Gesetz, replaced the TMG in May 2024) applies to services
-  "usually offered for remuneration". A free game without ads is arguably outside it.
-- **§ 18 (1) MStV** (Medienstaatsvertrag) still requires **name and address** for every
-  telemedia service that is not purely personal or family use – a public game is not.
-- **Recommendation:** publish an Impressum. It costs one page and removes the risk of a
-  warning letter (Abmahnung). If the owner already has one for `niedermaier.bayern` or Riddles,
-  reuse the same text.
+- § 5 DDG (Digitale-Dienste-Gesetz) applies to services usually offered for remuneration – a
+  free game is arguably outside it; **§ 18 (1) MStV** still requires name and address for every
+  telemedia service that is not purely personal or family use. Riddles publishes an imprint for
+  the same reason; Cumulo does the same.
 
-### 4.2 Content
+### 5.2 Content – the same as Riddles
 
-- Full name, **ladungsfähige Anschrift** (street address, no PO box), e-mail address.
-- "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV" is only required for
-  journalistic-editorial content – not needed for a game (*proposal*: leave out).
-- Optional: note that the game is a free, non-commercial private project; link to the source
-  code (MIT).
-- Decision for the owner: publish the private home address or use a c/o address service
-  (legally debated whether that is "ladungsfähig") – see §9.
+- **Provider data in one place:** `src/legal.ts` with name, street, city, e-mail – the **same
+  values as Riddles' `src/core/legal.ts`** (private address, decided), plus the repository URL
+  of `arcade-shooter`. Imprint, privacy notice and the prerendered pages all read from it, so
+  they can never differ.
+- Sections as in Riddles: **Provider** (address block + "Cumulo is a private, non-commercial
+  open-source project without advertising or paid features.") and **Contact** (e-mail is the
+  quickest way; bug reports and suggestions welcome on the project page; link to the privacy
+  notice).
+- No "responsible for content under § 18 (2) MStV" (only for journalistic-editorial content).
 
-### 4.3 Form and placement
+### 5.3 Form and placement – bilingual (decided)
 
-- **Static pages** `impressum.html` and `datenschutz.html` (Vite multi-page build, same CSS
-  tokens), *proposal*: German text binding, English summary underneath on the same page.
-  Reasons: reachable and crawlable without JavaScript, readable offline (precached), linkable
-  from Riddles and from other sites.
-- Linked from the start-screen footer and from About – at most two clicks from anywhere
-  outside a run.
-- `noindex` is **not** set on these pages (they are harmless and support §6), *proposal*.
+- Texts in `src/i18n/en.ts` and `de.ts` (`imprint.*`, `privacy.*`, keys as in Riddles), shown
+  as in-app screens in the current language.
+- **Prerendered static pages** after `vite build`, generated from the same i18n texts (small
+  script like Riddles' `scripts/seo.ts` / `prerender.ts`, run with Node type stripping):
 
-## 5. Datenschutz (privacy)
+  | Page | English (default) | German |
+  | ---- | ----------------- | ------ |
+  | Imprint | `/imprint/` | `/de/imprint/` |
+  | Privacy | `/privacy/` | `/de/privacy/` |
 
-### 5.1 What actually happens with data
+  Each page links to its other language (`hreflang`), back to the game and to the other legal
+  page; they work without JavaScript, are precached for offline use and are listed in the
+  sitemap. Same URL scheme as Riddles (`de/` prefix, same slugs).
+- Linked from the start-screen footer and from About – at most two clicks from anywhere outside
+  a run.
+
+## 6. Privacy notice (decided: as in Riddles)
+
+### 6.1 What actually happens with data
 
 | Processing | Who | Data | Legal basis |
 | ---------- | --- | ---- | ----------- |
-| Hosting | GitHub Inc. (GitHub Pages), USA | IP address, time, URL, user agent in server logs | Art. 6 (1) (f) GDPR; transfer to the USA under the EU-US Data Privacy Framework (GitHub's certification to be checked when writing the text) |
-| Save data | the player's device only | unlocks, settings, statistics in `localStorage`; app files in the service-worker cache | § 25 (2) No. 2 TDDDG (strictly necessary for the service the player asked for) – **no consent banner needed** |
+| Hosting | GitHub Inc. (GitHub Pages), USA | IP address, time, URL, user agent in server logs | Art. 6 (1) (f) GDPR; transfer under the EU–US Data Privacy Framework and the standard contractual clauses (Art. 45, 46 GDPR) – same wording as Riddles |
+| Save data | the player's device only | unlocks, completed campaigns, high scores, settings in `localStorage`; app files in the service-worker cache | § 25 (2) No. 2 TDDDG (strictly necessary for the service the player asked for) – **no consent banner** |
 | Export file | the player | the JSON file stays wherever the player saves or shares it | – |
-| E-mail contact | the owner | sender address, content | Art. 6 (1) (b) / (f) GDPR |
+| E-mail contact | the provider | sender address, content | Art. 6 (1) (b) / (f) GDPR |
 
 - **No** cookies, analytics, tracking, ads, accounts, external fonts, CDNs or embeds. This must
-  stay true; a CI check (*proposal*) fails the build when the built `index.html` / JS references
-  an external origin other than the canonical domain.
-- Links to Riddles or GitHub are plain links; nothing loads from there.
+  stay true; a CI check fails the build when the built HTML / JS references an external origin
+  (Riddles has `scripts/check-dist.mjs` and a CSP – reuse both ideas).
 
-### 5.2 Content of the privacy policy
+### 6.2 Sections – the same as Riddles, adapted
 
-Controller (name, address, e-mail – same as Impressum) · hosting on GitHub Pages and its logs ·
-local storage on the device (what, why, how to delete: in-app button §2.5 or browser
-settings) · no cookies / tracking · export / import stays local · rights of the data subject
-(Art. 15–21 GDPR) · right to lodge a complaint (for a private controller in Bavaria: the
-**BayLDA**, Ansbach) · date of the version.
+1. **In short** (highlighted box): Cumulo collects no personal data; no accounts, ads,
+   analytics, tracking or cookies.
+2. **What is stored – only on your device:** unlocked avatars, completed campaigns, high scores
+   and totals, settings (control, language, accessibility), the last app version; app files
+   cached for offline use; § 25 (2) No. 2 TDDDG; stays until deleted.
+3. **Hosting:** GitHub Pages text from Riddles, with link to the GitHub Privacy Statement.
+4. **Backup files** (instead of Riddles' *Sharing*): export creates a file that only the player
+   handles; import reads it locally; nothing is uploaded.
+5. **Your control:** Settings → Your data: export, import (replaces everything), delete all;
+   clearing site data or uninstalling removes everything as well.
+6. **Your rights:** Art. 15–21 GDPR, complaint e.g. to the BayLDA.
+7. **Right to object (Art. 21 GDPR)** as a separate, framed section (Art. 21 (4)).
+8. **Responsible:** private, non-commercial open-source project; provider block (§5.2); link
+   to the project page.
 
-### 5.3 In the app
+Also add a short `docs/privacy.md` in the repository, like Riddles, listing every `cumulo.*`
+key; a unit test fails when `save.ts` uses a key that the document does not mention.
 
-About → *Datenschutz* links to the static page; Settings → Save data shows one plain sentence:
-"Alles bleibt auf diesem Gerät. Cumulo sendet keine Daten." – and the delete button.
+## 7. SEO
 
-## 6. SEO
+Realistic goal: the game is found for its name and subtitle, links look good when shared, the
+legal pages are indexable. The play field is a canvas; there is little text to rank, and that
+is fine. Default language **English** (decided); German only on the legal pages (*proposal*: a
+German home page `/de/` like Riddles' phase 7 later, if Search Console shows German searches).
 
-Realistic goal: the game is found for its name (and the subtitle once chosen), links look good
-when shared, and the legal pages are indexable. The play field is a canvas; there is little
-text to rank, and that is fine.
-
-- `index.html`: `lang` matching the default language (*proposal*: `de`), `title` "Cumulo –
-  <subtitle>" (subtitle still open, plan 01 §9), `meta description` (~150 characters),
-  `link rel="canonical" href="https://cumulo.niedermaier.bayern/"`.
+- `index.html`: `lang="en"`, `title` "Cumulo – <subtitle>" (§9), `meta description`
+  (~150 characters, English), `link rel="canonical" href="https://cumulo.niedermaier.bayern/"`.
 - **Open Graph / Twitter:** `og:title`, `og:description`, `og:url`, `og:type=website`,
-  `og:locale=de_DE` + `og:locale:alternate=en_GB`, `og:image` (1200×630 PNG, hatched key art
-  from the sprites, absolute URL), `twitter:card=summary_large_image`.
-- **Structured data:** JSON-LD `VideoGame` (+ `WebApplication`): name, description, genre
-  "Shoot 'em up", `gamePlatform: "Web browser"`, `applicationCategory: "GameApplication"`,
-  `operatingSystem: "Any"`, `offers.price: 0`, `inLanguage: ["de", "en"]`, author, URL.
-- `<noscript>`: two sentences about the game plus links to Impressum and Datenschutz – this is
-  also the text crawlers see first.
-- `public/robots.txt` (allow all, `Disallow: /stress-test/`, sitemap URL) and
-  `public/sitemap.xml` (index, impressum, datenschutz). `stress-test/index.html` gets
-  `<meta name="robots" content="noindex">`.
-- One URL serves both languages, so no `hreflang` (*proposal*; a `?lang=en` URL would need it).
+  `og:locale=en_US` + `og:locale:alternate=de_DE`, `og:image` (1200×630 PNG with hatched key
+  art from the sprites and the subtitle, made once with Playwright and committed, absolute URL),
+  `twitter:card=summary_large_image`.
+- **Structured data:** JSON-LD `VideoGame`: name, description, genre "Shoot 'em up",
+  `gamePlatform: "Web browser"`, `applicationCategory: "GameApplication"`,
+  `operatingSystem: "Any"`, `offers.price: 0`, `isAccessibleForFree: true`,
+  `inLanguage: ["en", "de"]`, author, URL, image.
+- **Static start content** inside `#app` (replaced when Vue mounts, as in Riddles): `h1`, one
+  sentence, the campaigns as a short list, links to imprint and privacy. Same texts as the app –
+  no hidden extra content.
+- `public/robots.txt` (allow all, `Disallow: /stress-test/`, sitemap URL) and a generated
+  `sitemap.xml` (home + the four legal pages with `hreflang` alternates).
+  `stress-test/index.html` gets `<meta name="robots" content="noindex">`.
 - **Performance** (Core Web Vitals): start screen without PixiJS (§1.2 item 5), sprites only
-  rasterised when a run starts, `fetchpriority` on nothing else. Target: LCP < 2.5 s on 4G.
-- Google Search Console via DNS TXT verification (no meta tag in the page); links from Riddles
-  and from `niedermaier.bayern`.
+  rasterised when a run starts. Target: LCP < 2.5 s on 4G.
+- Google Search Console via DNS TXT verification; links from Riddles and from
+  `niedermaier.bayern`.
+- `scripts/check-dist.mjs` asserts title, description, canonical, `og:*`, valid JSON-LD and the
+  static `h1` in `dist/index.html`.
 
-## 7. Accessibility
+## 8. Accessibility
 
-### 7.1 Is WCAG conformance sensible?
+### 8.1 Is WCAG conformance sensible?
 
 - **Legal obligation: none.** BITV 2.0 covers public bodies; the BFSG (since 28 June 2025)
   covers consumer services of businesses such as e-commerce – a free private game is not one.
 - **Full WCAG 2.2 AA for the whole app is not possible:** a reflex shooter needs fast reactions
-  and time pressure. WCAG itself has an exception for this (2.2.1 *real-time / essential*), but
-  claiming conformance for the play field would be dishonest.
-- **Recommendation – a split target:**
-  1. **Menus, overlays, settings, legal pages: WCAG 2.2 level AA.** Achievable and testable.
-  2. **Play field:** the WCAG criteria that do apply to games, above all **2.3.1 Three flashes**
-     (a safety rule, also for games), plus the basic level of the
+  and time pressure (WCAG's own *real-time / essential* exceptions apply to the play field).
+- **Target, split:**
+  1. **Menus, overlays, settings, records, legal pages: WCAG 2.2 level AA**, with one known
+     exception: **1.3.4 Orientation** is deliberately not met – the game is portrait only
+     because a vertical shooter makes no sense in landscape (decided). The manifest lock stays.
+  2. **Play field:** the WCAG criterion that applies to games as a safety rule – **2.3.1 Three
+     flashes** – plus the basic level of the
      [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/) and selected
      intermediate items.
-  3. A short **"Barrierefreiheit"** section in About stating exactly this and the known limits.
-- Already good: one-thumb play, automatic fire (no hold), full keyboard play, the run pauses
-  for every card choice (no time pressure in menus), no sound (nothing to caption), blue vs.
-  orange shots work for the common colour-vision deficiencies.
+  3. A short **"Accessibility"** section in About stating exactly this and the known limits
+     (portrait only, reaction game, no speed option).
+- Already good: one-thumb play, automatic fire (no hold), full keyboard play, the run pauses for
+  every card choice (no time pressure in menus), no sound (nothing to caption), blue vs. orange
+  shots work for the common colour-vision deficiencies.
 
-### 7.2 WCAG items for menus and overlays
+### 8.2 WCAG items for menus and overlays
 
 | Criterion | Item |
 | --------- | ---- |
 | 1.4.4 Resize text, 1.4.10 Reflow | Remove `maximum-scale=1, user-scalable=no` from the viewport; zoom is prevented on the play field by `touch-action: none` alone. Menus work at 320 px width and 200 % text. |
-| 1.3.4 Orientation | Menus and legal pages in both orientations; *proposal*: drop the manifest lock, letterbox the field in landscape (§3.1). |
-| 3.1.1 / 3.1.2 Language | `<html lang>` follows the UI language (§1.2). |
+| 1.3.4 Orientation | **Not met, deliberately** (§8.1); named in the accessibility section. |
+| 3.1.1 / 3.1.2 Language | `<html lang>` follows the UI language (§1.2); legal pages carry their own `lang`. |
 | 2.4.7 / 2.4.11 / 2.4.13 Focus | Visible focus ring (`:focus-visible`, 2 px, ≥ 3:1), never hidden under the HUD. |
-| 2.4.3 Focus order, 4.1.2 Name/role/value | Overlays as `<dialog>` (or `role="dialog" aria-modal`), focus moves to the first card / primary button, Esc closes pause, focus returns on close. Special button exposes its charge ("Wolkenbruch, 60 % geladen"). Card buttons read name, effect, level, rarity, synergy. |
-| 4.1.3 Status messages | `aria-live="polite"` region for "Abschnitt geschafft", "Gewitterzelle freigeschaltet", import result. |
+| 2.4.3 Focus order, 4.1.2 Name/role/value | Overlays as `<dialog>` (or `role="dialog" aria-modal`), focus moves to the first card / primary button, Esc closes pause, focus returns on close. Special button exposes its charge ("Cloudburst, 60 % charged"). Card buttons read name, effect, level, rarity, synergy. High-score lists as real tables. |
+| 4.1.3 Status messages | `aria-live="polite"` region for "Section cleared", "New high score", "Thundercell unlocked", import result. |
 | 1.4.3 / 1.4.11 Contrast | Check all text and control borders against the palette; HUD text over the canvas gets a backing plate or outline. |
-| 1.1.1 Non-text content | Canvas gets `role="img"` + `aria-label` ("Spielfeld"); card pictures stay `alt=""` (the name is text next to them). |
+| 1.1.1 Non-text content | Canvas gets `role="img"` + `aria-label` ("Play field"); card pictures stay `alt=""` (the name is text next to them). |
 | 2.5.7 Dragging, 2.5.8 Target size | Menus need no dragging; all targets ≥ 24 px (today ≥ 44 px, keep it). Dragging in the play field is essential, with the keyboard as alternative. |
 
-### 7.3 Game options (settings → accessibility)
+### 8.3 Game options (settings → accessibility)
+
+No game-speed option (decided) – "one hit ends the run" and the speed stay the same for
+everyone, so high scores stay comparable.
 
 | Option | Default | Notes |
 | ------ | ------- | ----- |
-| **Reduce flashing** | on if `prefers-reduced-motion` | Thundercell inner flicker, lightning arcs and hit flashes drawn without brightness jumps. Independently of the option, a **flash audit** (§7.4) keeps the default below 3 flashes/s. |
+| **Reduce flashing** | on if `prefers-reduced-motion` | Thundercell inner flicker, lightning arcs and hit flashes drawn without brightness jumps. Independently of the option, a **flash audit** (§8.4) keeps the default below 3 flashes/s. |
 | **Reduce motion** | from `prefers-reduced-motion` | No shaking (boss collapse), slower hatching "boil" (e.g. 400 ms instead of 150 ms) or static. |
-| **Game speed** (*proposal*) | 100 % | 100 / 85 / 70 %. Does not touch "one hit ends the run" (plan 02 §1); runs with reduced speed can be marked in statistics. Needs an owner decision (§9). |
-| **Stronger contrast** | off | Brighter halos on enemy shots, outline around the player cloud's hitbox, darker background paper. |
-| **Status markers** | off | Small symbols in addition to the colour tint for wet / chilled / gusted (1.4.1-style "not colour alone"). |
+| **Stronger contrast** | off | Brighter halos on enemy shots, outline around the player cloud's hitbox, darker background paper. Purely visual – does not change hitboxes, so high scores stay comparable. |
+| **Status markers** | off | Small symbols in addition to the colour tint for wet / chilled / gusted ("not colour alone"). |
 | **Key bindings** (later) | – | Remappable keys for movement, special and pause. |
 
-### 7.4 Testing
+### 8.4 Testing
 
 - `@playwright/test` + `@axe-core/playwright` in CI (already named in plan 01 §8): start,
-  settings, about, statistics, card offer, pause, end overlay, both legal pages – zero
-  serious / critical violations.
+  records, settings, your data, about, card offer, pause, end overlay, all four static legal
+  pages – zero serious / critical violations.
 - **Flash audit:** record 60 s of play with the thundercell and Unwetter (Playwright video),
   check with a photosensitivity analyser (e.g. PEAT or a frame-luminance script); fix before
   release.
 - Manual before each release: keyboard-only run from start to card pick; TalkBack (Android)
-  and VoiceOver (iOS) through menus and import / export; 200 % zoom on the start screen.
+  and VoiceOver (iOS) through menus, records and import / export; 200 % zoom on the start screen.
 
-## 8. Order of work
+## 9. Subtitle – proposals
+
+Plan 01 §10 asks for a subtitle that is the same in German and English. It should fit **all six
+campaigns** – smog over the City, clear-cutting in the Forest, soot and ski crowds in the
+Mountains, oil and plastic in the Ocean, coal dust in the open-pit mine, light pollution under
+the starry night – not only the first. Their common thread: **weather fights back against
+what people do to nature, and the sky gets clear again** (plan 01 §1: "the sky visibly gets
+cleaner").
+
+| # | Subtitle | Why | Concerns |
+| - | -------- | --- | -------- |
+| 1 | **Clear Skies** *(recommended)* | The goal of every campaign in two words, including the starry night (a dark, clear sky) and the visual mechanic of the cleaning sky; short, positive, works as an anglicism in German. | A common phrase – less distinctive in search; "Cumulo Clear Skies" together is distinctive enough. |
+| 2 | **Weather Strikes Back** | Says the twist of the game: the weather is the hero, pollution the enemy; fits all six. | Long-ish; a German version ("Das Wetter schlägt zurück") would differ, so English only. |
+| 3 | **Forecast: Clearing** | Weather-report tone, playful, positive; fits all six. | Colon in a subtitle after "Cumulo –" reads a little busy. |
+| 4 | **Six Skies** | Names the structure: six campaigns, six different skies. | Ties the name to six; an endless mode or a seventh campaign would not fit. |
+| 5 | **Smog Front** | Pun on *weather front* (and the card *Weather Front*). | Smog fits City, Mountains, mine – not Forest, Ocean, starry night. |
+| 6 | **Rainmaker** | One word, active, about the starting cloud. | Thundercell, hail, rainbow, gust and aurora clouds are not rain; existing games and films share the title. |
+
+Recommendation: **Cumulo – Clear Skies**, with *Weather Strikes Back* as an alternative
+tagline on the start screen and in the meta description if the owner wants both.
+
+## 10. Decisions and open items
+
+### 10.1 Decided by the owner (2026-12-04)
+
+1. **Imprint and privacy notice like Riddles**, with the private address (same provider data).
+2. **Default language English** (HTML, manifest, meta tags, fallback); German stays switchable.
+3. **Portrait only**; WCAG 1.3.4 deliberately not met.
+4. **No game-speed option.**
+5. **Import replaces everything** (no merge).
+6. **Records screen:** points, high scores, completed campaigns and unlocked avatars.
+7. Subtitle: proposals in §9.
+8. **Legal pages bilingual** (English and German).
+
+### 10.2 Open
+
+1. **"Unlocked campaigns":** plan 01 §2 says all campaigns are available from the start
+   (decided 2026-12-04). This plan therefore shows campaigns as *completed* (boss defeated, with
+   which avatars). Should campaigns be unlocked one after another instead? That would change
+   plan 01.
+2. **Points:** the numbers in §2.1 (HP × 10, boss 5000, section bonus, chain multiplier up to
+   ×2.0) – accept as starting values for playtests?
+3. **Subtitle:** pick one from §9 (recommended: *Clear Skies*).
+4. German home page `/de/` for search (§7) – later, depending on Search Console?
+
+## 11. Order of work
 
 | Step | Content | Depends on |
 | ---- | ------- | ---------- |
 | 1 | Versioned save module + migration, remember language, `html lang`, zoom unlocked, boss test behind `?debug` | – |
-| 2 | Screen structure (Start / Settings / About / Stats), focus ring, overlays as dialogs, live region | 1 |
-| 3 | Impressum + Datenschutz as static pages, footer links, *delete all data* | owner data (§9) |
-| 4 | Export / import with preview, backup and undo; `storage.persist()` | 1, 2 |
-| 5 | PWA: prompt updates, version display, icons / maskable / Apple meta, install button, offline test | 2 |
-| 6 | SEO: meta, OG image, JSON-LD, noscript, robots / sitemap, stress test `noindex`, lazy PixiJS | 3 (legal pages in sitemap), subtitle |
-| 7 | Accessibility options (§7.3), flash audit, axe in CI, "Barrierefreiheit" section | 2 |
+| 2 | Points in the simulation, high scores, records screen, HUD points | 1, §10.2 items 1–2 |
+| 3 | Screen structure (Start / Records / Settings / About), focus ring, overlays as dialogs, live region | 1 |
+| 4 | `src/legal.ts`, imprint + privacy notice (in-app, en + de), prerendered static pages, footer links, *delete all data*, `docs/privacy.md` | 3 |
+| 5 | Export / import (replace, preview, undo), `storage.persist()` | 1, 3 |
+| 6 | PWA: prompt updates, version display, icons / maskable / Apple meta, install button, offline test | 3 |
+| 7 | SEO: meta, OG image, JSON-LD, static start content, robots / sitemap, stress test `noindex`, lazy PixiJS, `check-dist` | 4, subtitle |
+| 8 | Accessibility options (§8.3), flash audit, axe in CI, accessibility section in About | 3 |
 
-Steps 1–3 should land before the first public release (`v0.1.0`): the legal pages are needed as
-soon as the site is public.
-
-## 9. Open items
-
-Decisions for the owner:
-
-1. **Impressum address:** private home address or a c/o service? Reuse an existing Impressum
-   of `niedermaier.bayern` / Riddles?
-2. **Default language** of `index.html`, manifest and meta tags: German (*proposal*) or English.
-3. **Orientation:** drop the portrait lock and letterbox the field in landscape (*proposal*), or
-   keep the lock (then WCAG 1.3.4 is knowingly not met in the installed app).
-4. **Game speed option** (§7.3): allowed, and if so, are such runs marked?
-5. **Import:** replace with undo (*proposal*) or merge (union of unlocks, maximum of stats)?
-6. **Statistics:** which numbers are worth showing (§1.1)?
-7. **Subtitle** (plan 01 §9 item 1) – needed for the title tag and the OG image.
-8. Legal pages: German only, or German + English summary (*proposal*)?
+Steps 1, 3 and 4 should land before the first public release (`v0.1.0`): the legal pages are
+needed as soon as the site is public.

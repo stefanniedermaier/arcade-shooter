@@ -127,19 +127,19 @@ Same tooling as Riddles, separate repository:
 | Build     | TypeScript, Vite, vite-plugin-pwa (offline via Workbox precache)        |
 | Quality   | Vitest, Playwright (+ axe), ESLint, knip, SonarQube Cloud              |
 | Delivery  | CI and GitHub Pages deploy on release tags, like Riddles                |
-| Languages | German and English (device language by default, switchable)           |
-| Data      | `localStorage` only (avatars, settings, statistics); export/import as JSON – *proposal* |
+| Languages | German and English (device language by default, English as fallback and for HTML / manifest / SEO, switchable) |
+| Data      | `localStorage` only (avatars, settings, high scores); export/import as JSON ([plan 09](09-app-shell-and-compliance.md)) |
 | Licence   | MIT; docs and code comments in English                                 |
 
 ## 9. Open items
 
 Decisions for the owner (nothing is waiting in code):
 
-1. Subtitle of the game (name and domain are decided, see §10).
+1. Subtitle of the game (name and domain are decided, see §10); proposals in [plan 09 §9](09-app-shell-and-compliance.md#9-subtitle--proposals), recommended: *Clear Skies*.
 2. Unlocks of the new campaigns (*proposal*): Ocean → *Wirbelwolke* ([plan 06](06-ocean-campaign.md)),
    open-pit mine → *Böenwolke* ([plan 07](07-open-pit-campaign.md)), starry night →
    *Polarlichtwolke* ([plan 08](08-starry-night-campaign.md)).
-3. Data export/import as JSON (§8, *proposal*); statistics in `localStorage` are not built yet either. Worked out in [plan 09 §2](09-app-shell-and-compliance.md#2-save-data-export-and-import).
+3. Data export/import as JSON – decided 2026-12-04: import replaces everything; points, high scores and records are planned too. See [plan 09](09-app-shell-and-compliance.md) §2–3.
 4. Stress test on a weaker or older phone and an iPhone, and a run at lower render resolution (§11).
 
 Done:
