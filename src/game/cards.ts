@@ -18,7 +18,7 @@ export const CARDS: CardDef[] = [
   { id: 'soakedThrough', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
-  { id: 'spray', category: 'weapon', rarity: 'common', max: 1 },
+  { id: 'spray', category: 'weapon', rarity: 'common', max: 2 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
 ];
 

@@ -36,7 +36,7 @@ describe('drop front and rain layer', () => {
   it('may be wider than the cloud, and the rain layer always covers it with a margin', () => {
     let widerThanCloud = false;
     for (const broadFront of [0, 1, 2]) {
-      for (const spray of [0, 1]) {
+      for (const spray of [0, 1, 2]) {
         for (const compact of [0, 2]) {
           for (const fatDrops of [0, 3]) {
             const s = computeStats({ broadFront, spray, compact, fatDrops });
@@ -51,10 +51,10 @@ describe('drop front and rain layer', () => {
     expect(widerThanCloud).toBe(true);
   });
 
-  it('starts at one drop and caps at five; the rain layer grows with the front', () => {
+  it('starts at one drop and caps at seven; the rain layer grows with the front', () => {
     expect(computeStats({}).drops).toBe(1);
-    expect(computeStats({ broadFront: 2, spray: 1 }).drops).toBe(5);
-    expect(computeStats({ broadFront: 2, spray: 1, compact: 2 }).shelfWidth).toBeGreaterThan(computeStats({ compact: 2 }).shelfWidth);
+    expect(computeStats({ broadFront: 2, spray: 2 }).drops).toBe(7);
+    expect(computeStats({ broadFront: 2, spray: 2, compact: 2 }).shelfWidth).toBeGreaterThan(computeStats({ compact: 2 }).shelfWidth);
   });
 });
 
