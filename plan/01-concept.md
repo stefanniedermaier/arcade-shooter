@@ -20,10 +20,13 @@ cleaner as the player progresses.
 | # | Campaign | Boss              | Unlocks             |
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
-| 2 | Forest (rain cloud only, [plan 04](04-forest-campaign.md); position proposed) | Clear-Cutter | Rainbow cloud |
+| 2 | Forest (rain cloud only, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
 | 3 | Harbour  | Oil Kraken        | Hail cloud (proposal) |
 | 4 | Ocean    | Garbage Maelstrom | – (open)            |
 | 5 | Mountains| Smoke Dragon      | –                   |
+
+All campaigns are **available from the start** (decided 2026-12-04); the numbers above are an
+order of development, not of unlocking. An **endless mode** is planned for a later release.
 
 Rejected alternatives (decision template, 10 settings): deep sea, insects, microcosm, dragons,
 witch, origami, dandelion, dream guardian and a rhythm-based "sound world". The sound world
@@ -37,7 +40,7 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   side, paper grain, thin slightly uneven outlines in a lighter tone of the object's colour.
 - Mood: dusk indigo above a brown smog layer; the indigo hatching replaces the smog as the
   cloud cleans a section. Exception: the **Forest** campaign is drawn on warm cream paper with
-  darker outlines, in a lighter, friendlier palette ([plan 04 §2](04-forest-campaign.md#2-look-lighter-and-friendlier)).
+  darker outlines, in a lighter palette – friendlier than the City, not cute ([plan 04 §2](04-forest-campaign.md#2-look-lighter-but-still-a-threat)).
 - Hatching may slightly overshoot an object's outline in places, like real pencil work.
 - No faces on the player clouds; every enemy has evil, glowing ember eye slits.
 - A projectile's halo has the projectile's own shape (a blurred, enlarged copy), not a circle.

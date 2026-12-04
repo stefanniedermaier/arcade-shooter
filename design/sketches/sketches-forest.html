@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: game art sheet, friendly forest campaign
+/* VOICE occasion: game art sheet, forest campaign – brighter than the City, not cute
    IDEA the same coloured-pencil sketchbook, now on warm cream paper
    PICTURE the play field mock-up, flowers before/after blooming, evil cast, boss, unlock
    COLOUR cream paper, leaf green, sky blue, blossom pink/violet; ember orange only on evil things
@@ -61,14 +61,14 @@ p{margin:6px 0 10px;max-width:70ch}
 
 <section class="band"><div class="wrap">
 <h1>Cumulo: Wald-Kampagne, erste Skizzen</h1>
-<p class="mute">Gleiche Buntstift-Schraffur wie die Stadt, aber auf warmem Cremepapier, mit dunkleren Konturen und einer hellen, freundlichen Palette. Nur die Regenwolke darf hier fliegen. Plan: <code>plan/04-forest-campaign.md</code>. Alle Figuren und Namen sind Entwürfe zur Diskussion.</p>
+<p class="mute">Gleiche Buntstift-Schraffur wie die Stadt, aber auf warmem Cremepapier, mit dunkleren Konturen und einer helleren Palette: freundlicher als die düstere Stadt, aber nicht niedlich. Feuer, Glut und die Maschine bleiben bedrohlich. Nur die Regenwolke darf hier fliegen. Plan: <code>plan/04-forest-campaign.md</code>. Alle Figuren und Namen sind Entwürfe zur Diskussion.</p>
 <div class="top">
  <div><div class="phone" id="ph1"></div><div class="cap">Abschnitt 2: Lichtung</div></div>
  <div class="notes">
   <h3>Spielfeld</h3>
   <ul>
    <li><b>Himmel als Fortschritt:</b> Am Anfang liegt ockerfarbener Hitzedunst über dem Wald. Mit jeder aufgeblühten Blume klart der Himmel zu hellem Himmelblau auf, Sonnenstrahlen fallen durch das Blätterdach, und die Wiese am Rand füllt sich mit Blüten.</li>
-   <li><b>Blumen statt Smog:</b> Durstige Knospen steigen vom Waldboden auf und schlucken Tropfen. Sind sie gegossen, blühen sie auf statt zu zerplatzen. Sie sind ungefährlich und geben etwas Ladung für den Wolkenbruch.</li>
+   <li><b>Blumen statt Smog:</b> Durstige Knospen steigen vom Waldboden auf und schlucken Tropfen. Sind sie gegossen, blühen sie auf statt zu zerplatzen. Sie sind ungefährlich, reine Punkte und Hindernis, weil sie Tropfen schlucken.</li>
    <li><b>Augen heißt Gefahr:</b> Jeder böse Gegner hat glühende Augenschlitze, keine Blume hat Augen. Blüten sind nie orange oder rot, denn diese Farben gehören den Funken der Gegner.</li>
    <li><b>Lesbarkeit auf hellem Papier:</b> Konturen sind dunkler als die Fläche. Geschosse behalten ihren Lichthof und bekommen zusätzlich eine dünne dunkle Kontur.</li>
    <li><b>Steuerzone</b> als durchscheinendes Moosgrün, die Bedienelemente bleiben klar und unschraffiert.</li>
@@ -274,7 +274,7 @@ document.getElementById('enemies').innerHTML=EN.map(e=>{seed=31;const w=e.wide?4
 
 /* ---------- avatars ---------- */
 const AV=[
- {n:'Regenwolke',t:'als einzige Wolke spielbar',d:'Der Wald braucht Wasser. Im Wald bekommt die Wolke Ladung für den Wolkenbruch auch durch aufgeblühte Blumen.',draw:()=>rainLayer(100,92,1.25)+drop(82,158,1.1)+drop(100,166,1.1)+drop(118,156,1.1)+cloud(100,92,1.25)+F.bud(56,196,.7,true,0)+F.bud(150,198,.7,true,1)},
+ {n:'Regenwolke',t:'als einzige Wolke spielbar',d:'Der Wald braucht Wasser. Aufgeblühte Blumen bringen Punkte.',draw:()=>rainLayer(100,92,1.25)+drop(82,158,1.1)+drop(100,166,1.1)+drop(118,156,1.1)+cloud(100,92,1.25)+F.bud(56,196,.7,true,0)+F.bud(150,198,.7,true,1)},
  {n:'Gewitterzelle',t:'gesperrt: kein Blitz im trockenen Wald',d:'In der Avatar-Auswahl ausgegraut, mit kurzem Hinweis. In allen anderen Kampagnen spielbar.',draw:()=>`<g opacity=".38" style="filter:grayscale(1)">${cloud(100,92,1.25,'#8a86a8','#4a4668','#2a2644','#d8d6e4')}</g><path d="M86 140h28M100 126v28" stroke="#6b6a58" stroke-width="0"/>`+`<g transform="translate(100 150)"><rect x="-11" y="-2" width="22" height="18" rx="3" fill="#6b6a58"/><path d="M-7 -2v-6a7 7 0 0 1 14 0v6" stroke="#6b6a58" stroke-width="3.5" fill="none"/></g>`},
  {n:'Regenbogenwolke',t:'freigeschaltet durch den Kahlschläger',d:'Nach dem Boss treffen Regen und Sonne zusammen, über dem Wald entsteht ein Regenbogen. Grundwaffe Dauerstrahl, Spezial Prisma.',draw:()=>rainbow(100,190,88,7,190)+tree(26,196,.8)+tree(176,194,.9)+cloud(100,92,1.25,'#e6d8ec','#a08aae','#5e4870','#fbf6fd')}
 ];
