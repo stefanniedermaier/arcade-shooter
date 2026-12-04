@@ -32,5 +32,5 @@ Status: playable prototype with a complete first campaign. Five sections (45–6
 bottle, smokestack and the oil drop elite – plus nine upgrade cards (one pick after every section
 and after every elite), then the Factory Stack boss (three chimneys, three phases) whose defeat
 unlocks the thundercell (remembered in `localStorage`). Avatar choice, the special, settings and
-the pencil-style art are not built yet; graphics are placeholders. `?section=N` (1 to 6, 6 = boss)
+the pencil-style art are not built yet; graphics are placeholders. `?hitboxes=1` outlines all collision circles. `?section=N` (1 to 6, 6 = boss)
 starts there for testing.

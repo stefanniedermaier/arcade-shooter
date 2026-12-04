@@ -37,21 +37,21 @@ const sorted = (spawns: Spawn[]) => spawns.sort((a, b) => a.t - b.t);
 /** Section 1: rooftops at dusk – puffs, flakes and a steady stream of drones (raised after playtest 2). */
 function section1(): Spawn[] {
   const s: Spawn[] = [];
-  // Puffs every 1.6 s on rotating lanes, pairs from the second half.
-  for (let i = 0; i < 26; i++) {
-    const t = 1 + i * 1.6;
+  // Puffs every 1.8 s on rotating lanes, a second puff only in the last third.
+  for (let i = 0; i < 23; i++) {
+    const t = 1 + i * 1.8;
     s.push(at(t, 'smogPuff', lane(wrap(i * 2, 5), 5)));
-    if (t > 20) s.push(at(t, 'smogPuff', lane(wrap(4 - i, 5), 5)));
+    if (t > 30 && i % 2 === 0) s.push(at(t, 'smogPuff', lane(wrap(4 - i, 5), 5)));
   }
-  // Soot flake V formations every 4 s, wider as the section goes on.
-  for (let i = 0; i < 10; i++) s.push(...vFormation(4 + i * 4, 60 + ((i * 97) % 240), i < 3 ? 3 : i < 6 ? 5 : 7, 0.2, 24));
-  // Drones: a pair or single every 4 s from 6 s on.
-  for (let i = 0; i < 15; i++) {
-    const t = 3 + i * 2.8;
+  // Soot flake V formations every 4.5 s, 3 flakes first, 5 later (gentle ramp, playtest 6).
+  for (let i = 0; i < 9; i++) s.push(...vFormation(4 + i * 4.5, 60 + ((i * 97) % 240), i < 4 ? 3 : 5, 0.2, 24));
+  // Drones every 3.4 s: singles first, pairs from the middle, a third only at the very end.
+  for (let i = 0; i < 12; i++) {
+    const t = 3 + i * 3.4;
     const x = lane(wrap(i * 3, 5), 5);
     s.push(at(t, 'exhaustDrone', x));
-    if (i >= 1) s.push(at(t, 'exhaustDrone', FIELD_W - x));
-    if (i >= 7) s.push(at(t + 1.2, 'exhaustDrone', 180));
+    if (i >= 4) s.push(at(t, 'exhaustDrone', FIELD_W - x));
+    if (i >= 10) s.push(at(t + 1.2, 'exhaustDrone', 180));
   }
   return sorted(s);
 }

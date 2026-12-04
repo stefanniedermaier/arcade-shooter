@@ -25,13 +25,20 @@ export const CARDS: CardDef[] = [
 export type Levels = Partial<Record<CardId, number>>;
 
 export const BASE_FIRE_INTERVAL = 0.15;
-export const BASE_HITBOX = 3;
-export const BASE_DROP_RADIUS = 3;
+/**
+ * The cloud's hitbox is its drawn shape: an ellipse with this half-width (field units) and the
+ * aspect ratio below. The cloud is drawn at one third of the texture size (playtest 6).
+ */
+export const BASE_HITBOX = 13;
+export const HIT_ASPECT = 9 / 13;
+export const CLOUD_DRAW_SCALE = 1 / 3;
+/** Matches the drawn drop (about 10 units wide). */
+export const BASE_DROP_RADIUS = 5;
 export const BASE_DROP_SPEED = 520;
 /** Widest gap between neighbouring drops of a volley. */
-export const DROP_SPACING = 18;
+export const DROP_SPACING = 9;
 /** Width of the cloud drawing in field units. */
-export const CLOUD_WIDTH = 80;
+export const CLOUD_WIDTH = 80; // texture width; drawn at CLOUD_DRAW_SCALE
 /** The flat rain layer under the cloud is at least this much wider than the cloud. */
 export const SHELF_MIN_FACTOR = 1.5;
 /** Extra width of the rain layer on each side beyond the outermost drops. */
@@ -80,9 +87,9 @@ export function computeStats(levels: Levels): Stats {
   };
 }
 
-/** The cloud is drawn in proportion to its hitbox: Compact shrinks it, Storm Front enlarges it. */
+/** The cloud is drawn in proportion to its hitbox (a third of the texture at normal size): Compact shrinks it, Storm Front enlarges it. */
 export function cloudScale(hitbox: number): number {
-  return hitbox / BASE_HITBOX;
+  return (CLOUD_DRAW_SCALE * hitbox) / BASE_HITBOX;
 }
 
 const WEIGHTS: Record<Rarity, number> = { common: 70, rare: 25, epic: 5 };
