@@ -132,7 +132,7 @@ orange still means danger.
 | Zone | Hearth (target) | HP | Projectile | Attacks |
 | ---- | --------------- | -- | ---------- | ------- |
 | **Kopf / Maul** (head / maw) | in the throat, behind a smoke veil | 40 | **Rauchballen** / smoke ball: a dark, puffy soot ball with a glowing core; large and slow (≈ 0.6× ember speed) | fan of 5 smoke balls; from phase 2 the *Föhnvorhang*: a slow rising curtain of smoke balls with two gaps that move sideways |
-| **Flügel** (wings) | one at each wing root; one zone, 20 + 20 | 40 | **Windböe** / gust: a sickle of hot air, pale orange with swirl lines; fast (≈ 1.3×), flies in a sideways wave | per wing beat one gust from each wing tip, plus a V of *Schwarzschnee* shaken off the wings. Gusts are normal hits – they **do not push** the cloud (control stays the player's) |
+| **Flügel** (wings) | one at each wing root; one zone (decided), 20 + 20 | 40 | **Windböe** / gust: a sickle of hot air, pale orange with swirl lines; fast (≈ 1.3×), flies in a sideways wave | per wing beat one gust from each wing tip, plus a V of *Schwarzschnee* shaken off the wings. Gusts are normal hits – they **do not push** the cloud (control stays the player's) |
 | **Schwanz** (tail) | at the spade tip | 40 | **Stachel** / spike: a thin soot-black thorn with a glowing tip, always pointing where it flies; the fastest (≈ 1.5×) but narrow | aimed bursts of 3 spikes from the spade; the spade slams the ridge and 2–3 soot snowballs roll up |
 
 - The smoke itself is **no target**; shots pass through it, only the hearths take damage. The
@@ -170,7 +170,8 @@ The movement is the telegraph, so it is part of the design, not decoration:
 - **Head:** before the maw fires, the dragon **raises** its head (≈ 15° up, 0.4 s), holds it,
   then **swings** it forward as it breathes; between attacks it slowly turns from side to side.
   The fan of smoke balls follows the swing.
-- **Wing beat (hop):** the wings lift (≈ −12°), the dragon **crouches**, then the downstroke
+- **Wing beat (hop):** the wings lift (≈ −12°), the dragon **crouches** (the crouch is the hop's
+  only warning, decided), then the downstroke
   (≈ +30°) lifts the whole dragon **off the ridge** (≈ a quarter of its height) and it lands
   again; the gusts leave the wing tips at the top of the downstroke. The body's outline moves
   with it, so the hop briefly narrows the space above the dragon.
@@ -219,7 +220,18 @@ Existing synergy that now has its natural avatar: *Hagelgewitter* (hailstones + 
   the big snowball, the three-zone dragon (hearths as targets inside a smoke body, head last, zone telegraphs, paired attacks, three projectile shapes, jointed sprites for the head, wings and tail), and the hail cloud
   (pierce exists already for *Hagelschauer* in `sim.ts`).
 
-## 10. Open items
+## 10. Decisions and open items
+
+Decided on 2026-12-04:
+
+- The Smoke Dragon's **head is always the last zone**; whether the wings or the tail fall first is
+  the player's choice.
+- Each zone has its **own projectile**: smoke balls from the maw, gusts from the wings, spikes
+  from the tail.
+- The **wings are one zone** (two hearths, 20 + 20 hits).
+- The **crouch is the only warning** for the hop on the wing beat; no extra marker on the field.
+
+Open:
 
 1. **Hail cloud unlock:** settled here (Mountains). Do Harbour and Ocean get an unlock, and
    which? (Plan 01 §2 is updated accordingly.)
@@ -227,8 +239,6 @@ Existing synergy that now has its natural avatar: *Hagelgewitter* (hailstones + 
    all? (Proposal: half, so the rain cloud is never stuck.)
 3. Frost weather: double weight for the cold cards – yes / no?
 4. *Eisregen* freezes into an ice shell – yes / no?
-5. Smoke Dragon: should the wings count as one zone (two hearths, 20 + 20) or as two separate
-   zones? Does the hop on the wing beat need a warning on the field, or is the crouch enough?
-6. Soot Yeti as the elite – or a less mythical figure (e.g. a snow groomer, *Pistenraupe*, as a
+5. Soot Yeti as the elite – or a less mythical figure (e.g. a snow groomer, *Pistenraupe*, as a
    ground elite)?
-7. Hail cloud numbers (rate 0.45 s, damage 3, pierce 2) – settled in playtests.
+6. Hail cloud numbers (rate 0.45 s, damage 3, pierce 2) – settled in playtests.
