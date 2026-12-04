@@ -1,0 +1,267 @@
+import { HIT_ASPECT, SHELF_OFFSET, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import { createBoss, stepBoss } from './boss';
+import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
+import { FIELD_H, FIELD_W } from './field';
+import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
+
+export interface Shot {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  /** Player drops only: damage, remaining pass-throughs and the enemies already hit. */
+  dmg?: number;
+  pierce?: number;
+  hit?: Set<object>;
+}
+
+export interface Enemy {
+  kind: EnemyKind;
+  x: number;
+  y: number;
+  baseX: number;
+  hp: number;
+  r: number;
+  age: number;
+  phase: number;
+  fireCd: number;
+  /** Countdown to the next spawned puff (smokestack). */
+  spawnCd?: number;
+}
+
+/** `pick`: an elite was defeated, the run waits for a card pick. */
+export interface Chimney {
+  dx: number;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  r: number;
+  cd: number;
+}
+
+/** The Factory Stack: an invulnerable base with chimneys as the only targets. */
+export interface Boss {
+  x: number;
+  y: number;
+  chimneys: Chimney[];
+  /** Number of chimneys already down (0 to 2). */
+  phase: number;
+  t: number;
+  bottleCd: number;
+  ringCd: number;
+}
+
+export type Status = 'playing' | 'dead' | 'cleared' | 'pick' | 'won';
+
+export interface World {
+  time: number;
+  status: Status;
+  player: { x: number; y: number; r: number };
+  shots: Shot[];
+  enemyShots: Shot[];
+  enemies: Enemy[];
+  fireCooldown: number;
+  script: Spawn[];
+  nextSpawn: number;
+  kills: number;
+  levels: Levels;
+  stats: Stats;
+  section: number;
+  /** Length of this section in seconds. */
+  length: number;
+  boss: Boss | null;
+}
+
+export interface Input {
+  /** Movement this frame in field units (touchpad delta, or keys times speed times dt). */
+  dx: number;
+  dy: number;
+}
+
+/** The cloud lives in the upper part of the field and fires downwards (plan 01 §4). */
+export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H * 0.5 };
+export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
+
+export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1): World {
+  const stats = computeStats(levels);
+  return {
+    time: 0,
+    status: 'playing',
+    player: { x: FIELD_W / 2, y: 80, r: stats.hitbox },
+    shots: [],
+    enemyShots: [],
+    enemies: [],
+    fireCooldown: 0,
+    script,
+    nextSpawn: 0,
+    kills,
+    levels,
+    stats,
+    section,
+    length: SECTION_LENGTHS[Math.min(section, SECTION_LENGTHS.length) - 1],
+    boss: null,
+  };
+}
+
+/** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
+export function createBossWorld(levels: Levels, kills: number): World {
+  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1);
+  w.length = Infinity;
+  w.boss = createBoss();
+  return w;
+}
+
+/** Take a card in the middle of a section (after an elite): update stats and hitbox, resume play. */
+export function applyCard(w: World, id: CardId): void {
+  w.levels = takeCard(w.levels, id);
+  w.stats = computeStats(w.levels);
+  w.player.r = w.stats.hitbox;
+  if (w.status === 'pick') w.status = 'playing';
+}
+
+function makeEnemy(kind: EnemyKind, x: number, y: number): Enemy {
+  const def = ENEMY_DEFS[kind];
+  return { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: Math.min(def.fireInterval, 0.5), spawnCd: def.spawnInterval };
+}
+
+function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
+  const base = p.aimed ? Math.atan2(w.player.y - e.y, w.player.x - e.x) : e.age;
+  for (let i = 0; i < p.count; i++) {
+    const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * p.arc : 0) : base + (i * p.arc) / p.count;
+    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed, vy: Math.sin(a) * p.speed, r: ENEMY_SHOT_RADIUS });
+  }
+}
+
+/** A circle touches the cloud's elliptical hitbox (approximated by growing both axes by the radius). */
+export function hitsPlayer(w: World, x: number, y: number, r: number): boolean {
+  const rx = w.player.r + r;
+  const ry = w.player.r * HIT_ASPECT + r;
+  return ((w.player.x - x) / rx) ** 2 + ((w.player.y - y) / ry) ** 2 <= 1;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+export function step(w: World, dt: number, input: Input): void {
+  if (w.status !== 'playing') return;
+  w.time += dt;
+
+  w.player.x = clamp(w.player.x + input.dx * w.stats.move, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
+  w.player.y = clamp(w.player.y + input.dy * w.stats.move, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
+
+  // The cloud fires continuously, no button or finger needed.
+  w.fireCooldown -= dt;
+  if (w.fireCooldown <= 0) {
+    const st = w.stats;
+    w.fireCooldown = st.fireInterval;
+    for (let i = 0; i < st.drops; i++) {
+      const off = (i - (st.drops - 1) / 2) * st.dropSpacing;
+      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set() });
+    }
+  }
+
+  while (w.nextSpawn < w.script.length && w.script[w.nextSpawn].t <= w.time) {
+    const s = w.script[w.nextSpawn++];
+    const def = ENEMY_DEFS[s.kind];
+    w.enemies.push(makeEnemy(s.kind, s.x, def.ground ? FIELD_H - def.r - 6 : FIELD_H + def.r + 4));
+  }
+
+  for (const sh of w.shots) {
+    sh.x += sh.vx * dt;
+    sh.y += sh.vy * dt;
+  }
+  const born: Enemy[] = [];
+  for (const e of w.enemies) {
+    const def = ENEMY_DEFS[e.kind];
+    e.age += dt;
+    if (!def.ground) e.y -= def.speed * dt;
+    e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
+    if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
+
+    if (def.pattern && def.fireInterval > 0 && e.y < FIELD_H - 40 && e.hp > 0) {
+      e.fireCd -= dt;
+      if (e.fireCd <= 0) {
+        e.fireCd = def.fireInterval;
+        fireVolley(w, e, def.pattern);
+      }
+    }
+    if (def.spawnInterval && e.hp > 0 && e.spawnCd !== undefined) {
+      e.spawnCd -= dt;
+      if (e.spawnCd <= 0) {
+        e.spawnCd = def.spawnInterval;
+        born.push(makeEnemy('smogPuff', e.x, e.y - e.r));
+      }
+    }
+  }
+  w.enemies.push(...born);
+  for (const es of w.enemyShots) {
+    es.x += es.vx * dt;
+    es.y += es.vy * dt;
+  }
+
+  // Shots against enemies; enemies can only be hit once they are (partly) inside the field.
+  for (const sh of w.shots) {
+    if (sh.r <= 0) continue;
+    for (const e of w.enemies) {
+      if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e)) continue;
+      const rr = sh.r + e.r;
+      if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
+        e.hp -= sh.dmg ?? 1;
+        if (e.hp <= 0) {
+          w.kills++;
+          if (ENEMY_DEFS[e.kind].elite) w.status = 'pick';
+        }
+        if ((sh.pierce ?? 0) > 0) {
+          sh.pierce!--;
+          sh.hit?.add(e);
+          continue;
+        }
+        sh.r = -1; // consumed
+        break;
+      }
+    }
+  }
+
+  // Shots against the boss's chimneys (the base itself cannot be hurt).
+  if (w.boss) {
+    for (const sh of w.shots) {
+      if (sh.r <= 0) continue;
+      for (const c of w.boss.chimneys) {
+        if (c.hp <= 0 || sh.hit?.has(c)) continue;
+        const rr = sh.r + c.r;
+        if ((sh.x - c.x) ** 2 + (sh.y - c.y) ** 2 > rr * rr) continue;
+        c.hp -= sh.dmg ?? 1;
+        if ((sh.pierce ?? 0) > 0) {
+          sh.pierce!--;
+          sh.hit?.add(c);
+          continue;
+        }
+        sh.r = -1;
+        break;
+      }
+    }
+    stepBoss(w, dt);
+  }
+
+  // One hit ends the run.
+  for (const e of w.enemies) {
+    if (e.hp <= 0) continue;
+    if (hitsPlayer(w, e.x, e.y, e.r)) {
+      w.status = 'dead';
+      break;
+    }
+  }
+
+  for (const es of w.enemyShots) {
+    if (es.r <= 0) continue;
+    if (hitsPlayer(w, es.x, es.y, es.r)) w.status = 'dead';
+  }
+
+  const inField = (s: Shot) => s.y > -10 && s.y < FIELD_H + 10 && s.x > -10 && s.x < FIELD_W + 10;
+  w.enemyShots = w.enemyShots.filter((s) => s.r > 0 && inField(s));
+  w.shots = w.shots.filter((s) => s.r > 0 && inField(s));
+  w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10);
+
+  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length) w.status = 'cleared';
+}

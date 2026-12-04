@@ -10,10 +10,16 @@ const playing = ref(false);
 
 <template>
   <main class="screen">
-    <PlayField v-if="playing" />
+    <PlayField
+      v-if="playing"
+      @exit="playing = false"
+    />
     <template v-if="!playing">
       <h1>{{ t('title') }}</h1>
       <p>{{ t('tagline') }}</p>
+      <p class="controls">
+        {{ t('controlsHint') }}
+      </p>
       <button
         class="primary"
         type="button"
@@ -32,18 +38,6 @@ const playing = ref(false);
         </select>
       </label>
     </template>
-    <template v-else>
-      <p class="hint">
-        {{ t('playfieldHint') }}
-      </p>
-      <button
-        class="back"
-        type="button"
-        @click="playing = false"
-      >
-        {{ t('back') }}
-      </button>
-    </template>
   </main>
 </template>
 
@@ -57,6 +51,5 @@ button, select { font: inherit; color: inherit; background: #26305a; border: 1px
   border-radius: 8px; padding: 12px 20px; min-height: 44px; }
 button.primary { background: #2f6f4f; border-color: #58b98a; font-size: 1.25rem; padding: 14px 36px; }
 .lang { display: flex; gap: 8px; align-items: center; }
-.hint { position: absolute; top: 16px; left: 0; right: 0; z-index: 1; margin: 0; pointer-events: none; }
-.back { position: absolute; bottom: 16px; z-index: 1; }
+.controls { max-width: 22em; opacity: .75; margin: 0; }
 </style>

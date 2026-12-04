@@ -18,7 +18,8 @@ German card names are the in-game names; English names are for the code and the 
   longer appears.
 - **No extra lives, no shields.** One hit ends the run. *Control* cards help the player avoid
   hits, they never absorb one, and no projectile type destroys or blocks enemy shots except
-  where a card says so explicitly (*Löschwasser*).
+  where a card says so explicitly (*Löschwasser*). Confirmed in the first playtest (2026-12-03): base
+  drops fly through enemy shots.
 - **Synergies:** certain combinations unlock a named bonus as soon as both parts are owned
   (§5). The offer marks a card that would complete a synergy.
 - The sky getting cleaner is **visual only**; no card depends on it.
@@ -32,7 +33,7 @@ weapon.
 
 | Avatar        | Base weapon (own)             | Special (own) | Cannot take as extra |
 | ------------- | ----------------------------- | ------------- | -------------------- |
-| Regenwolke    | drop spread                   | Wolkenbruch   | Nieselregen          |
+| Regenwolke    | single drop stream, widened by cards (§4) | Wolkenbruch   | Nieselregen          |
 | Gewitterzelle | chain lightning               | Unwetter      | Wetterleuchten       |
 | Hagelwolke    | hailstones, pierce            | Blizzard      | Hagelschauer         |
 | Regenbogenwolke | continuous beam             | Prisma        | Sonne im Rücken      |
@@ -42,6 +43,11 @@ weapon.
 - **Slots:** at most **2 extra projectile types** per run (a third only with *Großwetterlage*), so base weapon + 2. Once
   both slots are full, no further projectile cards are offered, only their level-ups. This
   keeps the screen readable.
+- **Drop front:** the rain cloud starts with **one drop** per volley; *Breite Front* (+1, max 2)
+  and *Sprühregen* (+2, max 2) widen it to at most seven. The front may be wider than the cloud
+  (decided after playtest 5): a flat, lighter and translucent **rain layer** is drawn behind and
+  below the avatar, about 1.5× the cloud's width and much lower than the cloud; it grows with the
+  drop front so the drops always seem to fall from it.
 - *Weapon* cards (§4) apply to **all** projectile types the cloud fires, unless the card says
   "base weapon".
 
@@ -122,7 +128,7 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
-| 29 | Sprühregen / Spray          | C | +2 drops in the spread, −15 % damage per drop             | 2   |
+| 29 | Sprühregen / Spray          | C | +2 drops per volley, −15 % damage per drop                | 2   |
 | 30 | Platzregen / Downpour       | R | *Wolkenbruch* lasts 50 % longer                           | 1   |
 | 31 | Pfützen / Puddles           | R | *Wolkenbruch* makes every enemy it hits *Nass*            | 1   |
 

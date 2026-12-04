@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest';
+import { FIELD_H } from './field';
+import { BASE_HITBOX } from './cards';
+import { FIRE_INTERVAL, PLAYER_ZONE, applyCard, createWorld, hitsPlayer, step } from './sim';
+import { SECTION_COUNT, SECTION_LENGTHS, buildSection } from './waves';
+
+const idle = { dx: 0, dy: 0 };
+
+describe('section scripts', () => {
+  const sections = Array.from({ length: SECTION_COUNT }, (_, i) => i + 1);
+
+  it('are sorted and end before the section does', () => {
+    for (const n of sections) {
+      const script = buildSection(n);
+      for (let i = 1; i < script.length; i++) expect(script[i].t).toBeGreaterThanOrEqual(script[i - 1].t);
+      expect(script[script.length - 1].t).toBeLessThan(SECTION_LENGTHS[n - 1]);
+    }
+  });
+
+  it('are 45 to 60 seconds long (decided)', () => {
+    for (const len of SECTION_LENGTHS) expect(len).toBeGreaterThanOrEqual(45);
+    for (const len of SECTION_LENGTHS) expect(len).toBeLessThanOrEqual(60);
+  });
+
+  it('introduce the enemies where plan 03 says', () => {
+    const kinds = (n: number) => new Set(buildSection(n).map((s) => s.kind));
+    expect(kinds(1)).toEqual(new Set(['smogPuff', 'sootFlake', 'exhaustDrone']));
+    expect(kinds(2).has('plasticBag')).toBe(true);
+    expect(kinds(2).has('oilDrop')).toBe(true);
+    expect(kinds(3).has('plasticBottle')).toBe(true);
+    expect(kinds(3).has('smokestack')).toBe(true);
+    expect(kinds(1).has('plasticBag')).toBe(false);
+  });
+
+  it('sections 1 and 2 are dense: many enemies and many shooters (playtest 2)', () => {
+    const count = (n: number, kind?: string) => buildSection(n).filter((x) => !kind || x.kind === kind).length;
+    expect(count(1)).toBeGreaterThanOrEqual(80);
+    expect(count(1, 'exhaustDrone')).toBeGreaterThanOrEqual(15);
+    expect(count(2)).toBeGreaterThanOrEqual(110);
+    expect(count(2, 'exhaustDrone')).toBeGreaterThanOrEqual(20);
+    expect(count(2, 'oilDrop')).toBe(2);
+  });
+
+  it('sections 3 to 5 keep getting denser (playtest 3)', () => {
+    const count = (n: number) => buildSection(n).length;
+    expect(count(3)).toBeGreaterThanOrEqual(160);
+    expect(count(4)).toBeGreaterThan(count(3));
+    expect(count(5)).toBeGreaterThan(count(4));
+    expect(count(5)).toBeGreaterThanOrEqual(250);
+  });
+
+  it('place two oil drops in section 4', () => {
+    expect(buildSection(4).filter((s) => s.kind === 'oilDrop')).toHaveLength(2);
+  });
+});
+
+/** A world whose cloud does not fire, so tests can place shots and enemies by hand. */
+const quietWorld = () => {
+  const w = createWorld([]);
+  w.fireCooldown = 99;
+  return w;
+};
+
+describe('step', () => {
+  it('keeps the cloud inside its zone', () => {
+    const w = createWorld([]);
+    step(w, 0.016, { dx: -9999, dy: 9999 });
+    expect(w.player.x).toBe(PLAYER_ZONE.minX);
+    expect(w.player.y).toBe(PLAYER_ZONE.maxY);
+  });
+
+  it('starts with a single drop, fired continuously, on its own rhythm, without any input', () => {
+    const w = createWorld([]);
+    step(w, 0.016, idle);
+    expect(w.shots).toHaveLength(1);
+    expect(w.shots.every((s) => s.vx === 0)).toBe(true);
+    step(w, 0.016, idle);
+    expect(w.shots).toHaveLength(1);
+    step(w, FIRE_INTERVAL, idle);
+    expect(w.shots.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('spawns enemies just below the field edge at their scheduled time', () => {
+    const w = createWorld([{ t: 1, kind: 'smogPuff', x: 100 }]);
+    step(w, 0.5, idle);
+    expect(w.enemies).toHaveLength(0);
+    step(w, 0.6, idle);
+    expect(w.enemies).toHaveLength(1);
+    expect(w.enemies[0].y).toBeGreaterThan(FIELD_H - 50);
+  });
+
+  it('kills a soot flake with one hit and a smog puff with two', () => {
+    const w = quietWorld();
+    w.enemies.push({ kind: 'sootFlake', x: 180, y: 120, baseX: 180, hp: 1, r: 9, age: 0, phase: 0, fireCd: 0 });
+    w.shots.push({ x: 180, y: 120, vx: 0, vy: 0, r: 3 });
+    step(w, 0.001, idle);
+    expect(w.enemies).toHaveLength(0);
+    expect(w.kills).toBe(1);
+
+    w.enemies.push({ kind: 'smogPuff', x: 180, y: 120, baseX: 180, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
+    w.shots.push({ x: 180, y: 120, vx: 0, vy: 0, r: 3 });
+    step(w, 0.001, idle);
+    expect(w.enemies).toHaveLength(1);
+    expect(w.kills).toBe(1);
+  });
+
+  it('cannot hit enemies that are still below the visible field', () => {
+    const w = quietWorld();
+    w.enemies.push({ kind: 'smogPuff', x: 180, y: FIELD_H + 25, baseX: 180, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
+    w.shots.push({ x: 180, y: FIELD_H + 5, vx: 0, vy: 0, r: 3 });
+    step(w, 0.001, idle);
+    expect(w.enemies[0].hp).toBe(2);
+    // Once a part of the enemy is inside the field it can be hit.
+    w.enemies[0].y = FIELD_H + 10;
+    w.shots[0].y = FIELD_H - 2;
+    step(w, 0.001, idle);
+    expect(w.enemies[0].hp).toBe(1);
+  });
+
+  it('the cloud is hit where it is drawn: wide ellipse, flatter than wide', () => {
+    const w = quietWorld();
+    const { x, y } = w.player;
+    expect(hitsPlayer(w, x + BASE_HITBOX + 2, y, 4)).toBe(true);
+    expect(hitsPlayer(w, x + BASE_HITBOX + 6, y, 4)).toBe(false);
+    expect(hitsPlayer(w, x, y + 12, 4)).toBe(true);
+    expect(hitsPlayer(w, x, y + 15, 4)).toBe(false);
+  });
+
+  it('ends the run on the first touch of an enemy', () => {
+    const w = quietWorld();
+    w.enemies.push({ kind: 'smogPuff', x: w.player.x, y: w.player.y, baseX: w.player.x, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
+    step(w, 0.001, idle);
+    expect(w.status).toBe('dead');
+    const t = w.time;
+    step(w, 1, idle);
+    expect(w.time).toBe(t);
+  });
+
+  it('marks the section cleared once it is over', () => {
+    const w = createWorld([]);
+    step(w, SECTION_LENGTHS[0] + 1, idle);
+    expect(w.status).toBe('cleared');
+  });
+
+  it('lets drops fly through enemy shots without destroying them', () => {
+    const w = quietWorld();
+    w.enemyShots.push({ x: 200, y: 200, vx: 0, vy: 0, r: 5 });
+    w.shots.push({ x: 200, y: 200, vx: 0, vy: 0, r: 3 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(1);
+    expect(w.shots).toHaveLength(1);
+  });
+
+  it('ends the run when an enemy shot reaches the cloud', () => {
+    const w = quietWorld();
+    w.enemyShots.push({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 5 });
+    step(w, 0.001, idle);
+    expect(w.status).toBe('dead');
+  });
+
+  it('makes an exhaust drone fire an aimed fan of three at the cloud', () => {
+    const w = quietWorld();
+    w.enemies.push({ kind: 'exhaustDrone', x: w.player.x, y: 400, baseX: w.player.x, hp: 2, r: 12, age: 0, phase: 0, fireCd: 0 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(3);
+    expect(w.enemyShots.every((sh) => sh.vy < 0)).toBe(true);
+  });
+
+  it('plastic bottles fire a fan of three caps at the cloud', () => {
+    const w = quietWorld();
+    w.enemies.push({ kind: 'plasticBottle', x: w.player.x, y: 400, baseX: w.player.x, hp: 5, r: 11, age: 0, phase: 0, fireCd: 0 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(3);
+    expect(w.enemyShots.every((s) => s.vy < 0)).toBe(true);
+  });
+
+  it('smokestacks stand at the bottom, spit puffs and leave after their lifetime', () => {
+    const w = createWorld([{ t: 0, kind: 'smokestack', x: 100 }]);
+    w.fireCooldown = 99;
+    step(w, 0.001, idle);
+    expect(w.enemies[0].y).toBeGreaterThan(FIELD_H - 60);
+    step(w, 4.1, idle);
+    expect(w.enemies.filter((e) => e.kind === 'smogPuff').length).toBeGreaterThanOrEqual(1);
+    step(w, 12, idle);
+    expect(w.enemies.some((e) => e.kind === 'smokestack')).toBe(false);
+    expect(w.kills).toBe(0);
+  });
+
+  it('an oil drop fires a ring of eight, and defeating it pauses for a card pick', () => {
+    const w = quietWorld();
+    w.enemies.push({ kind: 'oilDrop', x: 300, y: 400, baseX: 300, hp: 30, r: 20, age: 0, phase: 0, fireCd: 0 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(8);
+    w.player.x = 30;
+    w.enemies[0].hp = 1;
+    w.shots.push({ x: 300, y: 400, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set() });
+    step(w, 0.001, idle);
+    expect(w.status).toBe('pick');
+    const t = w.time;
+    step(w, 1, idle);
+    expect(w.time).toBe(t);
+    applyCard(w, 'compact');
+    expect(w.status).toBe('playing');
+    expect(w.levels.compact).toBe(1);
+    expect(w.player.r).toBeLessThan(BASE_HITBOX);
+  });
+});
