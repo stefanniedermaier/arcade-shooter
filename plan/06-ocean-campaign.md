@@ -1,0 +1,188 @@
+# Plan 06 – Ocean campaign (draft 1)
+
+Status: draft for review. Based on the owner's brief of 2026-12-04:
+
+- work out the **Ocean** campaign of [plan 01 §2](01-concept.md#2-setting-and-campaigns)
+  (boss: *Garbage Maelstrom*), **including the avatar it unlocks and that avatar's skills**;
+- give it **special rules like the forest** ([plan 04](04-forest-campaign.md)): **no lightning**.
+
+The Ocean's unlock was decided on 2026-12-04 (plan 01 §9, an avatar; which one was open). This
+plan proposes the **Wirbelwolke** (waterspout cloud). Everything marked *proposal* needs a
+decision ([§10](#10-open-items)). Numbers are starting values for playtests, in the units of
+[plan 03](03-city-campaign.md) (HP in hits of the base weapon). Design sketches:
+[`design/sketches/sketches-ocean.html`](../design/sketches/sketches-ocean.html).
+
+## 1. Idea
+
+Out on the open sea, a carpet of plastic, oil and ghost nets drifts towards a giant
+whirlpool of garbage – the **Müll-Mahlstrom**. Sea animals are caught in it: fish in six-pack
+rings, turtles in nets, gulls in bags. The cloud rains on the sea, cuts the animals free and
+breaks the maelstrom apart.
+
+When the maelstrom collapses, the clean water spins one last time and rises to the sky as a
+**waterspout**. The cloud catches it: the waterspout becomes the new avatar, the **Wirbelwolke**.
+
+The story explains both rules:
+
+- **No lightning:** the sea is full of animals, and lightning that strikes the water hits all of
+  them. The avatar choice shows the thundercell greyed out with the line *"Kein Blitz über dem
+  Meer voller Tiere"* / *"No lightning over a sea full of animals"*.
+- **Waterspout unlock:** whirlpool + clean water + cloud = waterspout.
+
+## 2. Look: looking down onto the sea
+
+The pencil technique of [plan 01 §3](01-concept.md#3-art-style) stays. New for this campaign:
+
+| Element | Ocean |
+| ------- | ----- |
+| View | the only campaign seen **from above**: the whole field is sea surface, the cloud floats over it and **casts a soft shadow** on the water (helps to judge its position) |
+| Paper | **deep sea-green paper**, mid-dark, so it uses the City rule: **light outlines** |
+| Water at the start | murky brown-green with oily rainbow sheen, wave hatching broken by floating trash |
+| Water as progress | the oil sheen thins, the water clears to **turquoise**, sunlight glints in the wave crests, fish shadows move under the surface (visual only) |
+| Palette | sea green, petrol, turquoise, foam white, sand; oil black with a dull rainbow sheen; ember orange **only** on evil things |
+| Mood | wide and calm under threat: the trash and oil are menacing, the animals are not |
+
+Readability rules:
+
+- **Eyes mean danger.** Every enemy has ember eye slits. **Animals have small dark dot eyes
+  without glow** – that is the line between friend and foe.
+- **Blue on blue:** the player's shots are cold blue and the sea is green-blue. So in this
+  campaign player shots get a **white core and a light outline**, and the water stays green and
+  desaturated, never the saturated blue of the shots. Enemy embers pop on the green.
+- The plastic that holds an animal is drawn in **pale grey / dirty white**, never orange.
+- The control zone is a dark petrol translucent band; UI stays clean.
+
+## 3. Animals in need – harmless targets
+
+The animals take the place of the forest's flowers: they drift up with the current and **soak up
+drops**, but they are not enemies.
+
+- **No contact damage.** The cloud floats over them.
+- **Only the plastic takes damage.** A drop that hits a trapped animal hits its plastic (and is
+  used up); once the plastic's HP are gone, the plastic tears and the animal is **free**: a short
+  animation (it shakes the plastic off and swims or flies away), the torn plastic sinks.
+- **Reward:** points and **4 % special charge** per freed animal (10 % for the dolphin) – the same
+  playtest values as the forest's blooms (plan 04 §3).
+- An animal that leaves the field still trapped simply drifts away – **no penalty**.
+- **Why free them:** they drift between the cloud and the enemies and eat drops; freeing them
+  opens the line of fire (the wall role, without danger).
+
+| Animal (DE / EN) | From | Plastic HP | Movement | Freed | Notes |
+| ---------------- | ---- | ---------- | -------- | ----- | ----- |
+| Fisch im Sixpack-Ring / Fish in a six-pack ring | S1 | 2 | small groups, drift in a gentle S | darts away in a flash of silver | the basic animal |
+| Möwe mit Tüte / Gull with a bag | S2 | 1 | flutters erratically, like the City's plastic bag | flies off upwards and out of the field | fast, fills gaps |
+| Schildkröte im Netz / Turtle in a net | S3 | 5 | drifts up very slowly, large | swims off in a slow arc | a big wall that hides enemies |
+| Delfin im Geisternetz / Dolphin in a ghost net | S4 | 8 | a wide net drifts across, the dolphin in its middle | jumps out of the water once | a horizontal fence; the biggest reward (10 % special charge) |
+
+## 4. Evil enemies
+
+All evil enemies carry the **oil / plastic** theme and have ember eye slits. None of them is an
+animal, so "animal = friend" stays true.
+
+| Enemy (DE / EN) | From | HP | Movement | Attack | Notes |
+| --------------- | ---- | -- | -------- | ------ | ----- |
+| Mikroplastik / Microplastics | S1 | 1 | fast V and wave formations of small coloured shards | none (contact only) | the swarm (soot flake's role) |
+| Ölfleck / Oil Slick | S1 | 3 | drifts up slowly, wobbling, iridescent | none (contact only) | the wall (smog puff's role); the forest-style hazard of the sea |
+| Quallentüte / Jelly Bag | S1 | 2 | a plastic bag that pulses up like a jellyfish | aimed fan of 3 embers every 1.6 s | the first shooter; turtles mistake such bags for food – here the bag is the villain |
+| Giftfass / Toxic Drum | S2 | 6 | bobs up, turning | the lid pops (0.8 s telegraph), then a ring of 6 embers | teaches reading telegraphs (glass shard's role) |
+| Bohrinsel / Oil Rig | S3 | 12 | ground object in the control zone | spits an oil slick upwards every 4 s; its flare throws 3 embers every 3 s | stationary (smokestack's role); destroyed, it leaves clear water where fish shadows appear |
+| Plastikinsel / Plastic Islet (elite) | S2 | 30 | rises slowly, turning | ring of 8 slow embers every 3 s | a raft of fused trash; once broken it releases **3 fish** (free, points); card offer afterwards ([plan 02 §1](02-upgrade-cards.md#1-rules)) |
+
+Rules from [plan 03 §3](03-city-campaign.md#3-enemy-roster) carry over: airborne enemies never
+spawn inside the control zone, no aimed shot from closer than a fixed distance, enemy shot budget
+about 60 / 120 / 200.
+
+## 5. Run structure
+
+One run = **5 sections + boss**, 45–60 s per section, one hit ends the run.
+
+| Section | Length | Theme | New in this section | Pick after |
+| ------- | ------ | ----- | ------------------- | ---------- |
+| 1 | ~45 s | Surf off the coast | microplastics, oil slick, jelly bag; fish in rings | cards |
+| 2 | ~50 s | Open sea | toxic drum; gull with a bag; plastic islet (elite, once) | cards, plus one after the elite |
+| 3 | ~55 s | Oil field | oil rig; turtle in a net | cards |
+| 4 | ~60 s | Edge of the maelstrom | dolphin in a ghost net; everything mixed, islet twice; the current starts to **turn slightly** (everything drifts in a gentle curve, visual hint of the boss) | cards, plus one per elite |
+| 5 | ~60 s | Storm | denser mixes, high waves (visual only), no new enemy | cards, at least one epic |
+| Boss | 90–120 s | Garbage Maelstrom | – | unlock |
+
+Animals make up about **a third of all spawns in section 1** and about a quarter later on.
+
+## 6. Boss – Der Müll-Mahlstrom / The Garbage Maelstrom
+
+A giant whirlpool of trash fills the lower half of the field, seen from above: spiral arms of
+plastic, nets and oil rotate around a dark centre. Riding on the spiral are **three trash knots**
+(*Müllknoten*) – the three separate targets, about 40 / 40 / 40 HP (*proposal*). They **orbit**
+the centre with the spiral, so the player has to follow them: the boss's own twist. The centre is
+an **ember eye** that opens in phase 3 and is the last target.
+
+| Phase | Trigger | Behaviour |
+| ----- | ------- | --------- |
+| 1 | start | the spiral turns slowly clockwise; every knot throws embers outward **along the spiral arm** (a rotating spiral pattern with wide gaps) every 2.6 s |
+| 2 | first knot down | the spiral **reverses** and speeds up; trapped animals drift around its rim (freeing them gives special charge – a reward for risk); oil slicks rise from the centre |
+| 3 | second knot down | the **ember eye** in the centre opens (HP 30, *proposal*): aimed bursts of 3 plus a slow ring of 8; the last knot keeps throwing spiral embers |
+| End | last knot and eye down | the maelstrom collapses, the trash sinks, the water clears to turquoise; the clean water spins one last time and rises as a **waterspout** – the **Wirbelwolke** is unlocked |
+
+As everywhere, every pattern leaves safe lanes and can be passed without special cards; the
+spiral gaps are at least 2 cloud widths wide.
+
+## 7. Avatars and cards in this campaign
+
+- **No lightning** (decided with the brief): the **thundercell cannot play** this campaign; the
+  lightning cards **#1 *Wetterleuchten*** and **#14 *Elektrisiert*** are **not offered** (and so
+  no *Gewitterregen*, *Hagelgewitter* or *Hochspannung* synergy) – the same rule as the forest
+  (plan 04 §7).
+- **All other unlocked avatars may play**: rain cloud, rainbow cloud, hail cloud, and after the
+  unlock the Wirbelwolke itself.
+- Default card weights (as decided for the mountains, plan 05 §4).
+- Especially useful here: #11 *Durchnässt* (pierce through animals to the enemies behind them –
+  a pierced animal's plastic still takes the hit) and #5 *Windhose*.
+
+## 8. Wirbelwolke – the unlocked avatar
+
+A wide, flat **grey-green storm cloud** whose underside turns slowly; a short **funnel** hangs
+from its middle and sways. No face.
+
+| | **Wirbelwolke** |
+| - | --------------- |
+| Base weapon | ***Wirbelringe* / Swirl Rings**: every 0.6 s a spinning ring of water leaves the funnel, sinks at ≈ 0.5× drop speed and **grows** from a radius of 10 to 30 units over 1.4 s. Every enemy inside a ring takes 1 damage every 0.25 s, and **small enemies** (radius ≤ 14, like *Verweht*) are **pulled towards the ring's centre** – the rings herd swarms together |
+| Special | ***Wasserhose* / Waterspout**: 4 s; a wide funnel reaches from the cloud to the bottom of the field and follows the cloud sideways; everything in it takes 3 damage per second, small enemies are lifted and thrown out (*Verweht*), the rings keep firing at double rate |
+| Cannot take as extra | #5 *Windhose* (it would be a second vortex) |
+| Role | **area and control**: weak against a single tough target, strong against swarms and groups – next to the rain cloud (wide), thundercell (chains), hail cloud (pierce, ice) and rainbow cloud (beam) |
+
+Pulling only moves enemies; it never moves or blocks enemy shots (plan 02 §1: no projectile
+type blocks shots unless a card says so).
+
+### Wirbelwolke – avatar cards (numbering continues plan 05 §8)
+
+| # | Name (DE / EN) | R | Effect | Max |
+| - | -------------- | - | ------ | --- |
+| 41 | Strudel / Whirlpool | C | rings grow 25 % larger and pull harder. L2: +50 % | 2 |
+| 42 | Gischt / Sea Spray | R | when a ring ends it bursts into 6 droplets (damage 1 each) | 1 |
+| 43 | Auge des Sturms / Eye of the Storm | R | during *Wasserhose* the cloud's hitbox is 30 % smaller | 1 |
+
+Synergies that fit: *Wirbelregen* (drops + whirlwind) is replaced for this avatar by
+**Wirbelsturm / Cyclone** (*proposal*, new): rings + *Schneegestöber* – snowflakes caught in a ring
+spin with it and make every enemy inside *Nass*.
+
+## 9. Unlock and progression
+
+- Beating the Garbage Maelstrom unlocks the **Wirbelwolke** (stored in `localStorage` like the
+  other avatars).
+- Unlike the thundercell, the Wirbelwolke can play its own campaign afterwards.
+- All campaigns stay available from the start (plan 04 §8).
+- New in code for this campaign: the top-down sea background with the cloud's shadow, animals
+  whose plastic is the hitbox and that have no contact damage (the forest's flowers can share the
+  code), the turning current in section 4, the orbiting boss targets, the ring weapon with pull,
+  and an avatar-based ban list for campaigns (the forest's rain-cloud-only rule and this
+  lightning ban as data, not special cases).
+
+## 10. Open items
+
+1. **Avatar:** is the Wirbelwolke the Ocean's unlock (proposal), and what does the Harbour unlock?
+2. Boss: does the ember eye in phase 3 have its own HP (30, proposal) or does the last knot end the
+   fight?
+3. Freed animals: points and 4 % / 10 % special charge – settled in playtests, as in the forest.
+4. *Wirbelsturm* synergy (rings + snow flurry) – yes / no?
+5. Top-down view only for the Ocean, or also for the Harbour?
+6. Wirbelwolke numbers (ring every 0.6 s, 1 damage per 0.25 s, radius 10 → 30) – settled in
+   playtests.

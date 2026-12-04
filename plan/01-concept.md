@@ -22,7 +22,7 @@ cleaner as the player progresses.
 | 1 | City     | Factory Stack     | Thundercell         |
 | 2 | Forest (rain cloud only, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
 | 3 | Harbour  | Oil Kraken        | an avatar (decided; which is open) |
-| 4 | Ocean    | Garbage Maelstrom | an avatar (decided; which is open) |
+| 4 | Ocean (no lightning, [plan 06](06-ocean-campaign.md)) | Garbage Maelstrom | Wirbelwolke (proposal) |
 | 5 | Mountains (snow and ice, [plan 05](05-mountain-campaign.md)) | Smoke Dragon | Hail cloud |
 
 All campaigns are **available from the start** (decided 2026-12-04); the numbers above are an
@@ -103,6 +103,7 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   | Thundercell       | lightning chains to next target | thunderstorm |
   | Hail cloud        | hailstones pierce        | blizzard (slows)   |
   | Rainbow cloud     | continuous beam          | prism burst        |
+  | Wirbelwolke (proposal, [plan 06](06-ocean-campaign.md)) | swirl rings that pull small enemies | waterspout |
 
 ## 6. Sound
 
@@ -132,8 +133,9 @@ Same tooling as Riddles, separate repository:
 Decisions for the owner (nothing is waiting in code):
 
 1. Subtitle of the game (name and domain are decided, see §10).
-2. Which avatars Harbour and Ocean unlock – each gets one (decided 2026-12-04); ideas: a fog
-   cloud (*Nebelwolke*) for the Harbour, a waterspout (*Wasserhose*) for the Ocean.
+2. Which avatars Harbour and Ocean unlock – each gets one (decided 2026-12-04). Ocean: the
+   *Wirbelwolke* (waterspout cloud) is drafted in [plan 06](06-ocean-campaign.md); Harbour: open
+   (idea: a fog cloud, *Nebelwolke*).
 3. Data export/import as JSON (§8, *proposal*); statistics in `localStorage` are not built yet either.
 4. Stress test on a weaker or older phone and an iPhone, and a run at lower render resolution (§11).
 
