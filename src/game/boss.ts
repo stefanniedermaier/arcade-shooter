@@ -10,7 +10,7 @@ const OFFSETS = [-110, 0, 110];
 /** Seconds the stack takes to collapse after its last chimney falls, before the run is won (plan 03 §4). */
 export const COLLAPSE_TIME = 2;
 /** Seconds between volleys per chimney in phases 1, 2 and 3. */
-const INTERVALS = [2.6, 2.0, 1.6];
+const INTERVALS = [2.6, 2.4, 2.2];
 
 export function createBoss(): Boss {
   const chimneys: Chimney[] = OFFSETS.map((dx, i) => ({ dx, x: FIELD_W / 2 + dx, y: CHIMNEY_Y, hp: CHIMNEY_HP, maxHp: CHIMNEY_HP, r: CHIMNEY_R, cd: 1.5 + i * 0.9 }));
@@ -33,7 +33,8 @@ function volley(w: World, x: number, y: number, base: number, count: number, arc
 
 /**
  * Phase 1: chimneys fire alternating fans. Phase 2 (one down): a conveyor sends lines of bottles.
- * Phase 3 (two down): the last chimney fires dense fans and rings, smog darkens the field.
+ * Phase 3 (two down): the last chimney fires fans and slow rings, smog darkens the field.
+ * Phases 2 and 3 are deliberately sparse: slower volleys, fewer shots, longer pauses.
  * Every pattern leaves lanes, so a small hitbox can pass without special cards.
  */
 export function stepBoss(w: World, dt: number): void {
@@ -63,14 +64,14 @@ export function stepBoss(w: World, dt: number): void {
     if (c.cd > 0) continue;
     c.cd = INTERVALS[b.phase];
     const aim = Math.atan2(w.player.y - c.y, w.player.x - c.x);
-    if (b.phase === 2) volley(w, c.x, c.y, aim, 7, 1.3, 85);
+    if (b.phase === 2) volley(w, c.x, c.y, aim, 5, 1.1, 75);
     else volley(w, c.x, c.y, aim, 5, 0.9, 80);
   }
 
   if (b.phase >= 1) {
     b.bottleCd -= dt;
     if (b.bottleCd <= 0) {
-      b.bottleCd = 4.5;
+      b.bottleCd = 6.5;
       const def = ENEMY_DEFS.plasticBottle;
       for (const x of [70, 180, 290]) {
         w.enemies.push({ kind: 'plasticBottle', x, y: FIELD_H + def.r + 4, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: def.fireInterval });
@@ -80,8 +81,8 @@ export function stepBoss(w: World, dt: number): void {
   if (b.phase >= 2) {
     b.ringCd -= dt;
     if (b.ringCd <= 0) {
-      b.ringCd = 3.2;
-      volley(w, alive[0].x, alive[0].y, b.t, 6, Math.PI * 2 * (5 / 6), 60);
+      b.ringCd = 5;
+      volley(w, alive[0].x, alive[0].y, b.t, 6, Math.PI * 2 * (5 / 6), 50);
     }
   }
 }

@@ -481,10 +481,19 @@ onMounted(async () => {
       const dx = Math.cos(angle);
       const dy = Math.sin(angle);
       const colors = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
+      // the beam fades out smoothly along its length instead of ending abruptly
+      const SEGS = 14;
       colors.forEach((c, i) => {
         const o = (i - 2.5) * 2.6;
-        beamLayer.moveTo(world.player.x - dy * o, world.player.y + 6 + dx * o).lineTo(world.player.x + dx * len - dy * o, world.player.y + 6 + dy * len + dx * o);
-        beamLayer.stroke({ width: 2.8, color: c, alpha: 0.8, cap: 'round' });
+        const ox = -dy * o;
+        const oy = 6 + dx * o;
+        for (let k = 0; k < SEGS; k++) {
+          const t0 = k / SEGS;
+          const t1 = (k + 1) / SEGS;
+          const fade = 1 - (t0 + t1) / 2;
+          beamLayer.moveTo(world.player.x + dx * len * t0 + ox, world.player.y + dy * len * t0 + oy).lineTo(world.player.x + dx * len * t1 + ox, world.player.y + dy * len * t1 + oy);
+          beamLayer.stroke({ width: 2.8, color: c, alpha: 0.8 * fade * fade, cap: 'butt' });
+        }
       });
     }
     // Sunshower droplets: small dots in their rainbow colour with a soft halo

@@ -45,7 +45,7 @@ describe('Factory Stack', () => {
     w.boss!.chimneys[1].hp = 0;
     step(w, 3.5, idle);
     expect(w.boss!.phase).toBe(2);
-    expect(w.enemyShots.length).toBeGreaterThanOrEqual(7);
+    expect(w.enemyShots.length).toBeGreaterThanOrEqual(5);
   });
 
   it('collapses when the last chimney falls: the field is cleared, the run is won after the collapse', () => {
