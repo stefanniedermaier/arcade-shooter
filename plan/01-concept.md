@@ -114,7 +114,9 @@ None in the first release – no music, no sound effects. May be added in a late
 
 ## 7. First release
 
-One campaign (City, Factory Stack boss) and two avatars: the starting cloud and one unlock.
+~~One campaign (City, Factory Stack boss) and two avatars: the starting cloud and one unlock.~~
+Changed 2026-12-04 (tentative): all six campaigns (plans 03–08) are finished first; the release
+follows when they are done, with all seven clouds. See [plan 09 §11](09-app-shell-and-compliance.md#11-order-of-work).
 
 ## 8. Tech stack
 

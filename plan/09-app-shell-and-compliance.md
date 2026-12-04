@@ -423,6 +423,8 @@ manifest (`name`; `short_name` stays "Cumulo"), the OG image, the start screen a
 9. **Points:** the numbers in §2.1 are accepted as starting values for playtests.
 10. **Order after PLAY:** Choose campaign → Choose your cloud → run; the campaign choice is
     always shown, also with only one campaign (§12.2).
+11. **No "coming later" placeholders:** only built campaigns are listed; all campaigns are
+    finished before the release.
 
 ### 10.2 Open
 
@@ -441,8 +443,10 @@ manifest (`name`; `short_name` stays "Cumulo"), the OG image, the start screen a
 | 7 | SEO: meta, OG image, JSON-LD, static start content, robots / sitemap, stress test `noindex`, lazy PixiJS, `check-dist` | 4 |
 | 8 | Accessibility options (§8.3), flash audit, axe in CI, accessibility section in About | 3 |
 
-Steps 1, 3 and 4 should land before the first public release (`v0.1.0`): the legal pages are
-needed as soon as the site is public.
+The release waits until all planned campaigns are finished (owner, 2026-12-04, tentative); the
+app shell can be built in parallel with the campaigns. Steps 1, 3 and 4 should still land before
+**any** public deploy (also a test tag on GitHub Pages): the legal pages are needed as soon as
+the site is reachable.
 
 ## 12. Wireframes
 
@@ -513,8 +517,9 @@ control is at least 44 px high.
 │ │ Rain cloud only · no runs yet    │ │
 │ └──────────────────────────────────┘ │
 │ ┌──────────────────────────────────┐ │
-│ │ (grey, dim)                      │ │
-│ │ Ocean – coming later             │ │
+│ │ (dark sea from above)            │ │
+│ │ Ocean                            │ │
+│ │ Boss: Garbage Maelstrom          │ │
 │ └──────────────────────────────────┘ │
 │     … Mountains, Open-pit mine,      │
 │        Starry night (scroll)         │
@@ -529,8 +534,9 @@ control is at least 44 px high.
   of the campaign's sky, the boss and the best score in it; restrictions ("Rain cloud only")
   are named. The campaign played last is marked and gets the initial focus.
 - Tapping a card goes straight on to the cloud choice (§12.3) – no extra *Next* button.
-- Campaigns that are planned but not in the build appear greyed as "coming later"
-  (*proposal*; alternative: hide them until released).
+- Only campaigns that are in the build are listed – no "coming later" placeholders. All six
+  campaigns are being finished before the release (§11), so the list fills up during
+  development; until then dev builds simply show fewer cards.
 
 ### 12.3 Cloud choice (after the campaign)
 
@@ -570,7 +576,7 @@ control is at least 44 px high.
 - A 2-column grid of cloud cards with the cloud's sprite; the selected one has a light frame and
   glow (today's `.avatar.selected`), `aria-pressed="true"`.
 - Locked clouds are greyed with the boss that unlocks them. Only clouds whose campaign is in the
-  build are shown (first release: rain cloud and thundercell).
+  build are shown (at release: all seven clouds of plan 01 §5).
 - In a campaign that limits the clouds (Forest: rain cloud only, plan 04), the others show
   "Not in this campaign" and cannot be selected; the allowed cloud is preselected.
 - The detail panel shows base weapon, special and the best score with this cloud in this
