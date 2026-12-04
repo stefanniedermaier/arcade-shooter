@@ -13,7 +13,7 @@ npm run dev        # dev server, also reachable from a phone on the same network
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-`npm run sprites` regenerates the sprite SVGs from the sketch generator (`scripts/sprites/`); it needs Playwright, which is not a project dependency (`npm i --no-save playwright`). The generated files are committed.
+`npm run sprites` regenerates the sprite SVGs from the sketch generator (`scripts/sprites/`); it needs Playwright, which is not a project dependency (`npm i --no-save playwright`, or a global install found through `NODE_PATH`). The generated files are committed. The output is deterministic: every sprite has a fixed `seed` in `scripts/sprites/specs.js` and its own id counter, so a rerun without changes rewrites no file, and adding or removing a sprite leaves the others untouched.
 
 `stress-test/` is the separate PixiJS performance test (see its README); it has its own
 `package.json`.

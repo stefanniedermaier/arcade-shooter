@@ -1,27 +1,29 @@
 /* Sprite list: what to draw, at which size (field units) and in how many hatching variants.
+ * `seed` fixes the hatching of a sprite: it must be unique and never change, so adding, removing or
+ * reordering sprites leaves all others exactly as they are (give a new sprite the next free number).
  * Each build(A) returns SVG markup centred on (0, 0) unless `box` fixes the viewBox. Sizes are the
  * approved sketch sizes scaled so they match the hitboxes in src/game/enemies.ts. */
 window.SPECS = [
-  { name: 'cloud', variants: 2, build: (A) => A.cloud(0, 0, 0.9) },
+  { name: 'cloud', seed: 0, variants: 2, build: (A) => A.cloud(0, 0, 0.9) },
   {
-    name: 'thundercell',
+    name: 'thundercell', seed: 1,
     variants: 2,
     build: (A) => `<g transform="scale(.8) translate(-100 -77)">${A.thunderBody()}</g>`,
   },
-  { name: 'smogPuff', variants: 2, build: (A) => A.E.smog(0, 0, 1.05) },
-  { name: 'sootFlake', variants: 2, build: (A) => A.E.soot(0, 0, 0.55) },
-  { name: 'exhaustDrone', variants: 2, build: (A) => A.E.drone(0, 0, 0.75) },
-  { name: 'plasticBag0', variants: 2, build: (A) => A.E.bag(0, 0, 0.85, 0) },
-  { name: 'plasticBag1', variants: 2, build: (A) => A.E.bag(0, 0, 0.85, 1) },
-  { name: 'plasticBag2', variants: 2, build: (A) => A.E.bag(0, 0, 0.85, 2) },
-  { name: 'plasticBottle0', variants: 2, build: (A) => A.E.bottle(0, 0, 0.6, 0) },
-  { name: 'plasticBottle1', variants: 2, build: (A) => A.E.bottle(0, 0, 0.6, 1) },
-  { name: 'plasticBottle2', variants: 2, build: (A) => A.E.bottle(0, 0, 0.6, 2) },
-  { name: 'oilDrop', variants: 2, build: (A) => A.E.oil(0, 0, 1.1) },
-  { name: 'smokestack', variants: 2, build: (A) => A.stack(0, 30, 0.9) + A.ember(0, -4, 0.6) },
+  { name: 'smogPuff', seed: 2, variants: 2, build: (A) => A.E.smog(0, 0, 1.05) },
+  { name: 'sootFlake', seed: 3, variants: 2, build: (A) => A.E.soot(0, 0, 0.55) },
+  { name: 'exhaustDrone', seed: 4, variants: 2, build: (A) => A.E.drone(0, 0, 0.75) },
+  { name: 'plasticBag0', seed: 5, variants: 2, build: (A) => A.E.bag(0, 0, 0.85, 0) },
+  { name: 'plasticBag1', seed: 6, variants: 2, build: (A) => A.E.bag(0, 0, 0.85, 1) },
+  { name: 'plasticBag2', seed: 7, variants: 2, build: (A) => A.E.bag(0, 0, 0.85, 2) },
+  { name: 'plasticBottle0', seed: 8, variants: 2, build: (A) => A.E.bottle(0, 0, 0.6, 0) },
+  { name: 'plasticBottle1', seed: 9, variants: 2, build: (A) => A.E.bottle(0, 0, 0.6, 1) },
+  { name: 'plasticBottle2', seed: 10, variants: 2, build: (A) => A.E.bottle(0, 0, 0.6, 2) },
+  { name: 'oilDrop', seed: 11, variants: 2, build: (A) => A.E.oil(0, 0, 1.1) },
+  { name: 'smokestack', seed: 12, variants: 2, build: (A) => A.stack(0, 30, 0.9) + A.ember(0, -4, 0.6) },
   {
     // Factory Stack boss, drawn as in the sketch (sketch coordinates; the stack's centre is x 200)
-    name: 'stackTower',
+    name: 'stackTower', seed: 13,
     variants: 2,
     box: [120, 20, 160, 280],
     build: (A) =>
@@ -36,7 +38,7 @@ window.SPECS = [
       A.glow(200, 234, 14, '#ff6a1a', 0.35),
   },
   {
-    name: 'stackPipeL',
+    name: 'stackPipeL', seed: 14,
     variants: 2,
     box: [50, 85, 120, 145],
     build: (A) =>
@@ -44,41 +46,41 @@ window.SPECS = [
       A.glow(80, 104, 10, '#ff7a2a', 0.45),
   },
   {
-    name: 'stackPipeR',
+    name: 'stackPipeR', seed: 15,
     variants: 2,
     box: [230, 85, 120, 145],
     build: (A) =>
       A.pencil('<rect x="310" y="120" width="20" height="96"/><rect x="232" y="200" width="98" height="18"/><rect x="302" y="104" width="36" height="20" rx="3"/>', { c: '#6b6878', d: '#34323e', ol: '#a8a5b8', sh: [5, 5], bg: '#1e1d24' }) +
       A.glow(320, 104, 10, '#ff7a2a', 0.45),
   },
-  { name: 'drop', variants: 2, build: (A) => A.drop(0, 0, 0.9) },
-  { name: 'soot', variants: 2, build: (A) => A.soot(0, 0, 0.72) },
-  { name: 'cap', variants: 2, build: (A) => A.cap(0, 0, 0.8) },
-  { name: 'hail', variants: 2, build: (A) => A.hail(0, 0, 0.7) },
-  { name: 'flake', variants: 2, build: (A) => A.flake(0, 0, 0.8) },
-  { name: 'sun', variants: 2, build: (A) => A.sun(0, 0, 13) },
-  { name: 'whirl', variants: 2, build: (A) => A.whirl(0, 0, 0.9) },
+  { name: 'drop', seed: 16, variants: 2, build: (A) => A.drop(0, 0, 0.9) },
+  { name: 'soot', seed: 17, variants: 2, build: (A) => A.soot(0, 0, 0.72) },
+  { name: 'cap', seed: 18, variants: 2, build: (A) => A.cap(0, 0, 0.8) },
+  { name: 'hail', seed: 19, variants: 2, build: (A) => A.hail(0, 0, 0.7) },
+  { name: 'flake', seed: 20, variants: 2, build: (A) => A.flake(0, 0, 0.8) },
+  { name: 'sun', seed: 21, variants: 2, build: (A) => A.sun(0, 0, 13) },
+  { name: 'whirl', seed: 22, variants: 2, build: (A) => A.whirl(0, 0, 0.9) },
   {
-    name: 'mist',
+    name: 'mist', seed: 23,
     variants: 2,
     build: () =>
       '<g opacity=".6" filter="url(#halo)"><path d="M0 -4l-1 8" stroke="#7fc4f0" stroke-width="3" fill="none"/></g><path d="M0 -4l-1 8" stroke="#d2ecff" stroke-width="1.3" stroke-linecap="round" fill="none"/>',
   },
   {
-    name: 'bgClean',
+    name: 'bgClean', seed: 24,
     variants: 1,
     box: [0, 0, 360, 640],
     build: (A) => A.sky(360, 640, A.SKY_DUSK(360, 640)),
   },
   {
     // the smog: faded out over a section, so the indigo underneath takes over
-    name: 'bgSmog',
+    name: 'bgSmog', seed: 25,
     variants: 1,
     box: [0, 0, 360, 640],
     build: (A) => A.sky(360, 640, A.SKY_CITY(360, 640)).replace(/^<rect[^>]*\/>/, ''),
   },
   {
-    name: 'bgCity',
+    name: 'bgCity', seed: 26,
     variants: 1,
     box: [0, 520, 360, 230],
     build: (A) =>
@@ -89,7 +91,7 @@ window.SPECS = [
   {
     // (kept last, so adding it did not change the hatching seeds of the sprites above)
     // a side pipe that broke off in phase 2: short pipe, mouth up, two rotors, ember eyes
-    name: 'pipeDrone',
+    name: 'pipeDrone', seed: 27,
     variants: 2,
     build: (A) =>
       A.pencil('<rect x="-30" y="-1" width="60" height="3"/><ellipse cx="-28" cy="-3" rx="11" ry="3"/><ellipse cx="28" cy="-3" rx="11" ry="3"/>', { c: '#9aa2ac', d: '#555b63', ol: '#cdd3da', sh: [2, 2] }) +
