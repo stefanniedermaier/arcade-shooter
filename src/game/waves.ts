@@ -138,9 +138,13 @@ function thin(spawns: Spawn[]): Spawn[] {
   });
 }
 
+/** No new enemies in the last seconds of a section, so the field empties before the card pick. */
+export const SPAWN_STOP = 6;
+
 /** The wave script of section `n` (1 to 5). */
 export function buildSection(n: number): Spawn[] {
-  return thin(BUILDERS[Math.min(Math.max(n, 1), SECTION_COUNT) - 1]());
+  const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  return thin(BUILDERS[i]()).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }
 
 export const buildSection1 = () => buildSection(1);

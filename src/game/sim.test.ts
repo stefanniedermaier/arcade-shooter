@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_H, GROUND_Y } from './field';
 import { BASE_HITBOX } from './cards';
-import { FIRE_INTERVAL, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
-import { SECTION_COUNT, SECTION_LENGTHS, buildSection } from './waves';
+import { FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
+import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
 
@@ -34,7 +34,7 @@ describe('section scripts', () => {
 
   it('sections 1 and 2 are dense: many enemies and many shooters (playtest 2)', () => {
     const count = (n: number, kind?: string) => buildSection(n).filter((x) => !kind || x.kind === kind).length;
-    expect(count(1)).toBeGreaterThanOrEqual(75);
+    expect(count(1)).toBeGreaterThanOrEqual(65);
     expect(count(1, 'exhaustDrone')).toBeGreaterThanOrEqual(15);
     expect(count(2)).toBeGreaterThanOrEqual(110);
     expect(count(2, 'exhaustDrone')).toBeGreaterThanOrEqual(20);
@@ -43,10 +43,14 @@ describe('section scripts', () => {
 
   it('sections 3 to 5 keep getting denser (playtest 3)', () => {
     const count = (n: number) => buildSection(n).length;
-    expect(count(3)).toBeGreaterThanOrEqual(150);
+    expect(count(3)).toBeGreaterThanOrEqual(145);
     expect(count(4)).toBeGreaterThan(count(3));
     expect(count(5)).toBeGreaterThan(count(4));
-    expect(count(5)).toBeGreaterThanOrEqual(230);
+    expect(count(5)).toBeGreaterThanOrEqual(220);
+  });
+
+  it('spawn nothing in the last seconds, so the field can empty before the card pick', () => {
+    for (const n of sections) for (const s of buildSection(n)) expect(s.t).toBeLessThan(SECTION_LENGTHS[n - 1] - SPAWN_STOP);
   });
 
   it('place two oil drops in section 4', () => {
@@ -390,5 +394,35 @@ describe('projectile cards', () => {
     expect(synergy(live({ drizzleVeil: 1 }, 'thundercell'), 'thundershower')).toBe(true);
     expect(synergy(live({ snowFlurry: 1 }), 'freezingRain')).toBe(false);
     expect(synergy(live({ snowFlurry: 1, chilled: 1 }), 'freezingRain')).toBe(true);
+  });
+});
+
+describe('section end and card pick grace', () => {
+  it('a section ends only when its time is up and no enemy is left', () => {
+    const w = createWorld([], {}, 0, 1);
+    w.fireCooldown = 99;
+    w.enemies.push({ kind: 'smogPuff', x: 20, y: 400, baseX: 20, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
+    w.player.x = 300;
+    w.time = w.length;
+    step(w, 0.01, idle);
+    expect(w.status).toBe('playing');
+    w.enemies = [];
+    step(w, 0.01, idle);
+    expect(w.status).toBe('cleared');
+  });
+
+  it('after a card pick the cloud cannot be hit for a moment', () => {
+    const w = createWorld([], {}, 0, 1);
+    w.fireCooldown = 99;
+    w.status = 'pick';
+    applyCard(w, 'heavyRain');
+    expect(w.invulnerable).toBe(PICK_GRACE);
+    w.enemyShots.push({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 6 });
+    step(w, 0.01, idle);
+    expect(w.status).toBe('playing');
+    w.invulnerable = 0;
+    w.enemyShots.push({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 6 });
+    step(w, 0.01, idle);
+    expect(w.status).toBe('dead');
   });
 });

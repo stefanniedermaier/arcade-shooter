@@ -8,7 +8,7 @@ import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, offerCar
 import { bossHealth, CHIMNEY_R } from './boss';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { unlock, type AvatarId } from './save';
-import { activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
+import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
 import { ENEMY_DEFS, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
@@ -165,6 +165,8 @@ function pickCard(id: CardId) {
     world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge, world.avatar);
     section.value = world.section;
   }
+  // a short grace after every pick (applyCard sets it too for elite picks; new sections need it here)
+  world.invulnerable = PICK_GRACE;
   offer.value = [];
   status.value = world.status;
 }
@@ -352,7 +354,8 @@ onMounted(async () => {
     // the smog thins out over the whole run, and is thin during the boss fight (visual only, plan 03 §5)
     smog.alpha = world.boss ? 0.35 : 1 - 0.65 * Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
     cloudSprite.position.set(world.player.x, world.player.y);
-    cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
+    // pulses softly while it cannot be hit
+    cloudSprite.alpha = world.status === 'dead' ? 0.35 : world.invulnerable > 0 ? 0.6 + 0.25 * Math.cos(world.time * 9) : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
     // flat, translucent rain layer under the cloud; wider than the cloud and growing with the drop front
     shelfSprite.position.set(world.player.x, world.player.y + SHELF_OFFSET * cloudScale(world.player.r));

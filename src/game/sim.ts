@@ -100,7 +100,12 @@ export interface World {
   arcs: { pts: [number, number][]; life: number; seed: number }[];
   /** Random source for damage rolls; tests replace it to get fixed results. */
   rand: () => number;
+  /** Seconds the cloud still cannot be hit (grace after a card pick). */
+  invulnerable: number;
 }
+
+/** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
+export const PICK_GRACE = 2.5;
 
 export interface Input {
   /** Movement this frame in field units (touchpad delta, or keys times speed times dt). */
@@ -138,6 +143,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     whirlTick: 0,
     arcs: [],
     rand: Math.random,
+    invulnerable: 0,
   };
 }
 
@@ -174,6 +180,7 @@ export function applyCard(w: World, id: CardId): void {
   w.stats = computeStats(w.levels);
   w.player.r = w.stats.hitbox;
   if (w.status === 'pick') w.status = 'playing';
+  w.invulnerable = PICK_GRACE;
 }
 
 /** Trigger Wolkenbruch if it is fully charged; returns whether it started. */
@@ -392,6 +399,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export function step(w: World, dt: number, input: Input): void {
   if (w.status !== 'playing') return;
   w.time += dt;
+  w.invulnerable = Math.max(0, w.invulnerable - dt);
 
   w.player.x = clamp(w.player.x + input.dx * w.stats.move, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
   w.player.y = clamp(w.player.y + input.dy * w.stats.move, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
@@ -519,18 +527,19 @@ export function step(w: World, dt: number, input: Input): void {
     stepBoss(w, dt);
   }
 
-  // One hit ends the run.
-  for (const e of w.enemies) {
-    if (e.hp <= 0) continue;
-    if (hitsPlayer(w, e.x, e.y, e.r)) {
-      w.status = 'dead';
-      break;
+  // One hit ends the run (not during the grace after a card pick).
+  if (w.invulnerable <= 0) {
+    for (const e of w.enemies) {
+      if (e.hp <= 0) continue;
+      if (hitsPlayer(w, e.x, e.y, e.r)) {
+        w.status = 'dead';
+        break;
+      }
     }
-  }
-
-  for (const es of w.enemyShots) {
-    if (es.r <= 0) continue;
-    if (hitsPlayer(w, es.x, es.y, es.r)) w.status = 'dead';
+    for (const es of w.enemyShots) {
+      if (es.r <= 0) continue;
+      if (hitsPlayer(w, es.x, es.y, es.r)) w.status = 'dead';
+    }
   }
 
   const inField = (s: Shot) => s.y > -10 && s.y < FIELD_H + 10 && s.x > -10 && s.x < FIELD_W + 10;
@@ -538,5 +547,7 @@ export function step(w: World, dt: number, input: Input): void {
   w.shots = w.shots.filter((s) => s.r > 0 && inField(s));
   w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10);
 
-  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length) w.status = 'cleared';
+  // A section ends once its time is up and every enemy is gone (defeated or flown off), so the card
+  // pick never cuts off enemies on screen.
+  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0) w.status = 'cleared';
 }
