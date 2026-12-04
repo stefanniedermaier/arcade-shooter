@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
 import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
-import { bossHealth, bossZones, COLLAPSE_TIME, PHASE_AT } from './boss';
+import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, PHASE_AT } from './boss';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { unlock, type AvatarId } from './save';
 import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
@@ -95,7 +95,11 @@ let destroyed = false;
 let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
-if (world.boss && startBossHp > 0 && startBossHp < 1) world.boss.core.hp = world.boss.core.maxHp * startBossHp;
+if (world.boss && startBossHp > 0 && startBossHp < 1) {
+  world.boss.core.hp = world.boss.core.maxHp * startBossHp;
+  // at or below phase 3, skip the drones of phase 2
+  if (startBossHp <= PHASE_AT[1]) Object.assign(world.boss, { phase: 2, pipesOut: true });
+}
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -375,7 +379,9 @@ onMounted(async () => {
   const meltGlow = new Graphics().poly([150 - 200, 300 + 340, 164 - 200, 92 + 340, 236 - 200, 92 + 340, 250 - 200, 300 + 340]).fill({ color: 0xff6a1a });
   meltGlow.blendMode = 'add';
   meltGlow.visible = false;
-  bossLayer.addChild(...pipeSprites, towerSprite, meltGlow);
+  // phase 2: the lid on the opening
+  const lidSprite = new Sprite(textures.stackLid[0]);
+  bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
   // bags and bottles come in three looks, picked from the spawn position
   const look = (k: EnemyKind, e: { baseX: number }) => (k === 'plasticBag' || k === 'plasticBottle' ? textures[`${k}${lookOf(e)}`] : textures[k]);
@@ -487,6 +493,9 @@ onMounted(async () => {
       pipeSprites[1].position.set(boss.x + 30, 85 + 340);
       // in phase 2 the pipes break off and fly on as drones (enemies of their own)
       for (const p of pipeSprites) p.visible = !boss.pipesOut;
+      lidSprite.visible = boss.phase === 1 && boss.down === undefined;
+      lidSprite.texture = textures.stackLid[boil];
+      lidSprite.position.set(boss.x - 60, 40 + 340);
       const melt = boss.phase >= 2 && boss.down === undefined;
       meltGlow.visible = melt;
       meltGlow.x = boss.x;
@@ -505,6 +514,8 @@ onMounted(async () => {
       for (const sh of world.shots) ring(sh.x, sh.y, sh.r);
       for (const sh of world.enemyShots) ring(sh.x, sh.y, sh.r);
       for (const z of world.boss ? bossZones(world.boss) : []) ring(z.x, z.y, z.r);
+      const lid = world.boss ? bossLid(world.boss) : null;
+      if (lid) debug.circle(lid.x, lid.y, lid.r).stroke({ color: '#a0a0ff', width: 1 });
     }
     for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => {
       sp.position.set(e.x, e.y);

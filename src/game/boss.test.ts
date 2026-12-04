@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BODY_ZONES, BOSS_HP, COLLAPSE_TIME, OPENING_Y, bossHealth, bossZones } from './boss';
+import { BODY_ZONES, BOSS_HP, COLLAPSE_TIME, OPENING_Y, PHASE_AT, PIPE_DX, PIPE_Y, bossHealth, bossLid, bossZones } from './boss';
 import { CARDS, offerCards, type Levels } from './cards';
 import { loadUnlocked, unlock } from './save';
 import { createBossWorld, step } from './sim';
@@ -31,7 +31,7 @@ describe('Factory Stack', () => {
     expect(w.enemies).toHaveLength(0);
   });
 
-  it('only the glowing opening can be hit in phase 1', () => {
+  it('phase 1: the opening and both side pipes can be hit, all on the one health bar; the tower body cannot', () => {
     const w = quietBoss();
     const b = w.boss!;
     const shot = (x: number, y: number) => w.shots.push({ x, y, vx: 0, vy: 0, r: 3, dmg: 10, pierce: 0, hit: new Set() });
@@ -41,15 +41,66 @@ describe('Factory Stack', () => {
     shot(b.x, OPENING_Y);
     step(w, 0.001, idle);
     expect(b.core.hp).toBe(BOSS_HP - 10);
+    shot(b.x - PIPE_DX, PIPE_Y);
+    step(w, 0.001, idle);
+    shot(b.x + PIPE_DX, PIPE_Y + 40);
+    step(w, 0.001, idle);
+    expect(b.core.hp).toBe(BOSS_HP - 30);
   });
 
-  it('phase 2 (Überdruck): the pipes break off as drones, the stack blows smog walls with a gap', () => {
+  it('phase 2 (Überdruck): the pipes break off as two drones with half of the phase each, the stack is lidded', () => {
+    const w = quietBoss();
+    const b = w.boss!;
+    b.core.hp = BOSS_HP * PHASE_AT[0];
+    step(w, 0.01, idle);
+    expect(b.phase).toBe(1);
+    expect(b.pipesOut).toBe(true);
+    const drones = w.enemies.filter((e) => e.kind === 'pipeDrone');
+    expect(drones).toHaveLength(2);
+    const share = (BOSS_HP * (PHASE_AT[0] - PHASE_AT[1])) / 2;
+    for (const d of drones) expect(d.hp).toBeCloseTo(share);
+    // the lid stops shots at the opening without damage
+    const hp = b.core.hp;
+    w.shots.push({ x: b.x, y: OPENING_Y, vx: 0, vy: 0, r: 3, dmg: 10, pierce: 0, hit: new Set() });
+    step(w, 0.001, idle);
+    expect(b.core.hp).toBe(hp);
+    expect(w.shots).toHaveLength(0);
+  });
+
+  it('phase 2: damage to a drone comes off the boss health; with both drones down phase 3 starts', () => {
+    const w = quietBoss();
+    const b = w.boss!;
+    b.core.hp = BOSS_HP * PHASE_AT[0];
+    step(w, 0.01, idle);
+    const [d1, d2] = w.enemies.filter((e) => e.kind === 'pipeDrone');
+    const hp = b.core.hp;
+    w.shots.push({ x: d1.x, y: d1.y, vx: 0, vy: 0, r: 3, dmg: 10, pierce: 0, hit: new Set() });
+    step(w, 0.001, idle);
+    expect(b.core.hp).toBe(hp - 10);
+    d1.hp = 0;
+    step(w, 0.01, idle);
+    expect(b.phase).toBe(1);
+    expect(bossHealth(b)).toBeCloseTo((PHASE_AT[0] + PHASE_AT[1]) / 2, 2);
+    d2.hp = 0;
+    step(w, 0.01, idle);
+    expect(b.phase).toBe(2);
+    expect(bossHealth(b)).toBeCloseTo(PHASE_AT[1]);
+    expect(bossLid(b)).toBeNull();
+  });
+
+  it('a huge hit in phase 1 never skips the drones', () => {
+    const w = quietBoss();
+    w.boss!.core.hp = 100;
+    step(w, 0.01, idle);
+    expect(w.boss!.phase).toBe(1);
+    expect(w.enemies.filter((e) => e.kind === 'pipeDrone')).toHaveLength(2);
+  });
+
+  it('phase 2: the stack blows smog walls with a gap the cloud fits through', () => {
     const w = quietBoss();
     w.boss!.core.hp = BOSS_HP * 0.6;
     step(w, 0.01, idle);
-    expect(w.boss!.phase).toBe(1);
-    expect(w.boss!.pipesOut).toBe(true);
-    expect(w.enemies.filter((e) => e.kind === 'pipeDrone')).toHaveLength(2);
+    w.enemies = [];
     w.enemyShots = [];
     run(w, 1.6);
     const wall = w.enemyShots.filter((s) => s.vx === 0 && s.vy < 0);
@@ -59,9 +110,12 @@ describe('Factory Stack', () => {
     expect(widest).toBeGreaterThan(60); // a lane the cloud fits through
   });
 
+
   it('phase 3 (Kernschmelze): the whole stack can be hit, spirals rise and get faster each round', () => {
     const w = quietBoss();
-    w.boss!.core.hp = BOSS_HP * 0.3;
+    w.boss!.core.hp = BOSS_HP * 0.6;
+    step(w, 0.01, idle);
+    for (const e of w.enemies) e.hp = 0; // both drones down
     step(w, 0.01, idle);
     expect(w.boss!.phase).toBe(2);
     expect(bossZones(w.boss!).length).toBeGreaterThan(1);

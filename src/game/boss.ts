@@ -1,6 +1,6 @@
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
-import type { Boss, BossPart, World } from './sim';
+import type { Boss, BossPart, Enemy, World } from './sim';
 
 /**
  * The Factory Stack as in the approved sketch (design/sketches/sketches-v3.html, "Boss: Fabrikschlot"):
@@ -9,7 +9,10 @@ import type { Boss, BossPart, World } from './sim';
  */
 /** Hit points of the stack (one health bar). Raised from 3 × 400 after playtest 8: the boss fell in seconds. */
 export const BOSS_HP = 12000;
-/** Health fractions at which phase 2 (Überdruck) and phase 3 (Kernschmelze) start. */
+/**
+ * Health fractions at which phase 2 (Überdruck) and phase 3 (Kernschmelze) start. Phase 2's share is
+ * split evenly between the two pipe drones; the stack itself is lidded then.
+ */
 export const PHASE_AT = [2 / 3, 1 / 3];
 /** The glowing opening at the top of the stack: the weak point. */
 export const OPENING_Y = FIELD_H - 218;
@@ -19,6 +22,8 @@ export const BODY_ZONES: [number, number][] = [[OPENING_Y + 46, 34], [OPENING_Y 
 /** Side pipes: mouth offset from the stack's centre. */
 export const PIPE_DX = 120;
 export const PIPE_Y = FIELD_H - 186;
+/** Phase 1: hit zones of each side pipe, as offsets from its mouth (dy, r). */
+export const PIPE_ZONES: [number, number][] = [[0, 18], [40, 12], [74, 12]];
 /** Seconds the stack takes to collapse after it falls, before the run is won (plan 03 §4). */
 export const COLLAPSE_TIME = 2;
 /** Phase 3 spiral: seconds per round, pause between rounds, and the speed-up per round. */
@@ -28,7 +33,7 @@ const SPIRAL_SPEEDUP = 0.9;
 
 export function createBoss(): Boss {
   const core: BossPart = { x: FIELD_W / 2, y: OPENING_Y, r: OPENING_R, hp: BOSS_HP, maxHp: BOSS_HP };
-  return { x: FIELD_W / 2, t: 0, phase: 0, core, pipesOut: false, fanCd: 1.2, pipeCd: 2, pipeTurn: 0, wallCd: 1.5, wallGap: 0, spiralCd: 0, spiralAngle: -Math.PI / 2, round: 0, roundT: 0 };
+  return { x: FIELD_W / 2, t: 0, phase: 0, core, pipesOut: false, drones: [], fanCd: 1.2, pipeCd: 2, pipeTurn: 0, wallCd: 1.5, wallGap: 0, spiralCd: 0, spiralAngle: -Math.PI / 2, round: 0, roundT: 0 };
 }
 
 /** Remaining hit points of the stack as a fraction (for the health bar). */
@@ -36,12 +41,22 @@ export function bossHealth(b: Boss): number {
   return Math.max(0, b.core.hp) / b.core.maxHp;
 }
 
-/** Where the boss can be hit: the opening, and in phase 3 the whole glowing stack. All share the stack's hit points. */
+/**
+ * Where the boss can be hit; all zones share the stack's hit points. Phase 1: the opening and both side
+ * pipes. Phase 2: nothing (the stack is lidded, the drones carry the damage). Phase 3: the opening and
+ * the whole glowing stack.
+ */
 export function bossZones(b: Boss): { x: number; y: number; r: number }[] {
-  if (b.core.hp <= 0) return [];
+  if (b.core.hp <= 0 || b.phase === 1) return [];
   const zones = [{ x: b.x, y: OPENING_Y, r: OPENING_R }];
+  if (b.phase === 0) for (const side of [-1, 1]) for (const [dy, r] of PIPE_ZONES) zones.push({ x: b.x + side * PIPE_DX, y: PIPE_Y + dy, r });
   if (b.phase >= 2) for (const [y, r] of BODY_ZONES) zones.push({ x: b.x, y, r });
   return zones;
+}
+
+/** Phase 2: the lid on the opening; shots that hit it are stopped without doing damage. */
+export function bossLid(b: Boss): { x: number; y: number; r: number } | null {
+  return b.core.hp > 0 && b.phase === 1 ? { x: b.x, y: OPENING_Y, r: OPENING_R } : null;
 }
 
 function shoot(w: World, x: number, y: number, a: number, speed: number): void {
@@ -55,10 +70,28 @@ function fan(w: World, x: number, y: number, base: number, count: number, arc: n
 
 const UP = -Math.PI / 2;
 
+/** The pipes break off and fly on as drones; each carries half of phase 2's share of the stack's health. */
+function startPhase2(w: World, b: Boss, phase3At: number): void {
+  b.phase = 1;
+  b.pipesOut = true;
+  // a huge hit in phase 1 never skips the drones: at least half of phase 2 is left for them
+  const span = b.core.maxHp * (PHASE_AT[0] - PHASE_AT[1]);
+  b.core.hp = Math.max(b.core.hp, phase3At + span / 2);
+  const hp = (b.core.hp - phase3At) / 2;
+  const def = ENEMY_DEFS.pipeDrone;
+  for (const side of [-1, 1]) {
+    const x = b.x + side * PIPE_DX;
+    // they sway around the pipe's own place (out at the sides, mirrored), so they never block the stack
+    const e: Enemy = { kind: 'pipeDrone', x, y: PIPE_Y, baseX: x, hp, r: def.r, age: 0, phase: side > 0 ? Math.PI : 0, fireCd: 1 + (side > 0 ? 1.2 : 0) };
+    w.enemies.push(e);
+    b.drones.push({ e, last: hp });
+  }
+}
+
 /**
- * Phase 1 (Qualm): soot balls rise from the stack in fans, the side pipes fire aimed bursts.
- * Phase 2 (Überdruck): the pipes break off and fly as drones of their own; the stack blows smog walls
- * with a gap upwards. Phase 3 (Kernschmelze): the glow spreads over the whole stack (all of it can be
+ * Phase 1 (Qualm): soot balls rise from the stack in fans, the side pipes fire aimed bursts; the
+ * opening and the pipes can be hit. Phase 2 (Überdruck): the pipes break off and fly as drones, the
+ * stack is lidded and blows smog walls with a gap upwards; damage to the drones comes off its health. Phase 3 (Kernschmelze): the glow spreads over the whole stack (all of it can be
  * hit), spirals of soot balls rise, faster with every round. Every pattern leaves lanes.
  */
 export function stepBoss(w: World, dt: number): void {
@@ -75,8 +108,22 @@ export function stepBoss(w: World, dt: number): void {
     if (b.down >= COLLAPSE_TIME) w.status = 'won';
     return;
   }
-  const frac = bossHealth(b);
-  b.phase = frac <= PHASE_AT[1] ? 2 : frac <= PHASE_AT[0] ? 1 : 0;
+  const max = b.core.maxHp;
+  const phase2At = max * PHASE_AT[0];
+  const phase3At = max * PHASE_AT[1];
+  if (b.phase === 0 && b.core.hp <= phase2At) startPhase2(w, b, phase3At);
+  if (b.phase === 1) {
+    // every point a drone loses comes off the stack's health; with both down, phase 3 starts
+    for (const d of b.drones) {
+      const now = Math.max(0, d.e.hp);
+      b.core.hp -= d.last - now;
+      d.last = now;
+    }
+    if (b.drones.every((d) => d.last <= 0)) {
+      b.core.hp = Math.min(b.core.hp, phase3At);
+      b.phase = 2;
+    }
+  }
   b.x = FIELD_W / 2 + Math.sin(b.t * 0.45) * 26;
   b.core.x = b.x;
   const top = OPENING_Y - 6;
@@ -100,23 +147,11 @@ export function stepBoss(w: World, dt: number): void {
     return;
   }
 
-  if (!b.pipesOut) {
-    // the pipes break off and fly on as drones
-    b.pipesOut = true;
-    const def = ENEMY_DEFS.pipeDrone;
-    for (const side of [-1, 1]) {
-      const x = b.x + side * PIPE_DX;
-      // they sway around the pipe's own place (out at the sides, mirrored), so they never block the opening
-      const baseX = x;
-      w.enemies.push({ kind: 'pipeDrone', x, y: PIPE_Y, baseX, hp: def.hp, r: def.r, age: 0, phase: side > 0 ? Math.PI : 0, fireCd: 1 + (side > 0 ? 1.2 : 0) });
-    }
-  }
-
   if (b.phase === 1) {
     // smog walls: a row of soot balls across the field with one gap, the gap wanders
     b.wallCd -= dt;
     if (b.wallCd <= 0) {
-      b.wallCd = 2.6;
+      b.wallCd = 2.3;
       const gapW = 74;
       b.wallGap = Math.max(gapW / 2 + 10, Math.min(FIELD_W - gapW / 2 - 10, (b.wallGap || FIELD_W / 2) + (w.rand() - 0.5) * 200));
       const v = 62 * w.stats.enemyShotSpeed;
@@ -124,12 +159,6 @@ export function stepBoss(w: World, dt: number): void {
         if (Math.abs(x - b.wallGap) < gapW / 2) continue;
         w.enemyShots.push({ x, y: FIELD_H - 70, vx: 0, vy: -v, r: ENEMY_SHOT_RADIUS });
       }
-    }
-    // a slow fan from the stack between the walls
-    b.fanCd -= dt;
-    if (b.fanCd <= 0) {
-      b.fanCd = 2.6;
-      fan(w, b.x, top, UP, 5, 1.1, 70);
     }
     return;
   }

@@ -100,4 +100,14 @@ window.SPECS = [
       A.pencil('<ellipse cx="0" cy="-23" rx="13" ry="3"/>', { c: '#ff9a3a', ol: '#ffd9a0', gap: 1.4, base: [0.7, 1] }) +
       A.ember(0, 8, 0.7),
   },
+  {
+    // phase 2: an iron lid on the stack's opening (sketch coordinates, like stackTower)
+    name: 'stackLid', seed: 28,
+    variants: 2,
+    box: [140, 40, 120, 50],
+    build: (A) =>
+      A.pencil('<rect x="148" y="62" width="104" height="18" rx="4"/><rect x="186" y="52" width="28" height="12" rx="3"/>', { c: '#55535f', d: '#2a2830', ol: '#9a97a8', sh: [4, 4], bg: '#1e1d24' }) +
+      A.pencil('<path d="M150 76h100v4h-100z"/>', { c: '#ff9a3a', gap: 1.4, base: [0.5, 0.9], over: 0 }) +
+      [160, 180, 220, 240].map((x) => `<circle cx="${x}" cy="71" r="2" fill="#a8a5b8" opacity=".8"/>`).join(''),
+  },
 ];

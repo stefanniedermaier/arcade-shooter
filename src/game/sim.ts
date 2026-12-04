@@ -1,6 +1,6 @@
 import type { AvatarId } from './save';
 import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
-import { bossZones, createBoss, stepBoss } from './boss';
+import { bossLid, bossZones, createBoss, stepBoss } from './boss';
 import { BOTTLE_GAPS, ENEMY_DEFS, ENEMY_SHOT_RADIUS, lookOf, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
@@ -76,6 +76,8 @@ export interface Boss {
   core: BossPart;
   /** The side pipes broke off and fly as drones (phase 2 on). */
   pipesOut: boolean;
+  /** Phase 2: the pipe drones and their hit points last seen (their damage comes off the stack's health). */
+  drones: { e: Enemy; last: number }[];
   fanCd: number;
   pipeCd: number;
   pipeTurn: number;
@@ -671,12 +673,18 @@ export function step(w: World, dt: number, input: Input): void {
     }
   }
 
-  // Shots against the boss: the glowing opening, in phase 3 the whole stack (all zones share its hit points).
+  // Shots against the boss: see bossZones (all zones share the stack's hit points).
   if (w.boss) {
     const core = w.boss.core;
     const zones = bossZones(w.boss);
+    const lid = bossLid(w.boss);
     for (const sh of w.shots) {
       if (sh.r <= 0 || sh.hit?.has(core)) continue;
+      // phase 2: the lid stops shots without damage
+      if (lid && (sh.x - lid.x) ** 2 + (sh.y - lid.y) ** 2 <= (sh.r + lid.r) ** 2) {
+        sh.r = -1;
+        continue;
+      }
       if (!zones.some((z) => (sh.x - z.x) ** 2 + (sh.y - z.y) ** 2 <= (sh.r + z.r) ** 2)) continue;
       core.hp -= rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh));
       if ((sh.pierce ?? 0) > 0) {
