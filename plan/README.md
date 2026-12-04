@@ -13,3 +13,4 @@ link to each other, nothing more.
 | 02 | [Upgrade cards](02-upgrade-cards.md) | draft | Card rules, status effects, 27-card pool, synergies |
 | 03 | [City campaign](03-city-campaign.md) | draft | Enemy roster, Factory Stack boss, section length and difficulty, projectile budget |
 | 04 | [Forest campaign](04-forest-campaign.md) | draft | Rain cloud only, bright palette, blooming flowers and evil enemies, Clear-Cutter boss, rainbow cloud unlock |
+| 05 | [Mountain campaign](05-mountain-campaign.md) | draft | Snow and ice, cold pale palette, soot and après-ski enemies, ice shells, Smoke Dragon boss, hail cloud unlock and its numbers and cards |

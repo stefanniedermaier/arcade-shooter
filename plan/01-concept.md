@@ -21,9 +21,9 @@ cleaner as the player progresses.
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
 | 2 | Forest (rain cloud only, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
-| 3 | Harbour  | Oil Kraken        | Hail cloud (proposal) |
-| 4 | Ocean    | Garbage Maelstrom | – (open)            |
-| 5 | Mountains| Smoke Dragon      | –                   |
+| 3 | Harbour  | Oil Kraken        | an avatar (decided; which is open) |
+| 4 | Ocean    | Garbage Maelstrom | an avatar (decided; which is open) |
+| 5 | Mountains (snow and ice, [plan 05](05-mountain-campaign.md)) | Smoke Dragon | Hail cloud |
 
 All campaigns are **available from the start** (decided 2026-12-04); the numbers above are an
 order of development, not of unlocking. An **endless mode** is planned for a later release.
@@ -94,7 +94,8 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 - **Permanent progression: avatars only.** Each avatar has its own **base weapon and special**:
 
   The **rain cloud** is the starting avatar; the Factory Stack (City) unlocks the **thundercell**,
-  the Clear-Cutter (Forest, [plan 04](04-forest-campaign.md)) the **rainbow cloud**.
+  the Clear-Cutter (Forest, [plan 04](04-forest-campaign.md)) the **rainbow cloud**, the Smoke Dragon
+  (Mountains, [plan 05](05-mountain-campaign.md)) the **hail cloud**.
 
   | Avatar (proposal) | Base weapon              | Special (proposal) |
   | ----------------- | ------------------------ | ------------------ |
@@ -131,13 +132,15 @@ Same tooling as Riddles, separate repository:
 Decisions for the owner (nothing is waiting in code):
 
 1. Subtitle of the game (name and domain are decided, see §10).
-2. Which boss unlocks the hail cloud (rain cloud starts, Factory Stack → thundercell and
-   Clear-Cutter (Forest) → rainbow cloud are decided).
+2. Which avatars Harbour and Ocean unlock – each gets one (decided 2026-12-04); ideas: a fog
+   cloud (*Nebelwolke*) for the Harbour, a waterspout (*Wasserhose*) for the Ocean.
 3. Data export/import as JSON (§8, *proposal*); statistics in `localStorage` are not built yet either.
 4. Stress test on a weaker or older phone and an iPhone, and a run at lower render resolution (§11).
 
 Done:
 
+- ~~Which boss unlocks the hail cloud~~ – the Smoke Dragon of the Mountains campaign (owner's
+  brief 2026-12-04, [plan 05](05-mountain-campaign.md)).
 - ~~Exact weapons and specials~~ – the whole card pool of [plan 02](02-upgrade-cards.md) for the
   rain cloud and the thundercell is in the game.
 - ~~Enemy roster of the City campaign and the Factory Stack phases~~ – in the game, see

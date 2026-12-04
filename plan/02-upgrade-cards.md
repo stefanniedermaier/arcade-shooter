@@ -141,7 +141,8 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | 34 | Donnerschlag / Thunderclap  | R | *Unwetter* stuns all enemies on screen for 1 s            | 1   |
 
 Hagelwolke and Regenbogenwolke get three avatar cards each with their campaigns; the
-Regenbogenwolke cards (#35–37) are drafted in [plan 04 §7](04-forest-campaign.md#7-cards).
+Regenbogenwolke cards (#35–37) are drafted in [plan 04 §7](04-forest-campaign.md#7-cards), the Hagelwolke
+cards (#38–40) in [plan 05 §8](05-mountain-campaign.md#8-hail-cloud--the-unlocked-avatar).
 
 ## 5. Synergies
 
