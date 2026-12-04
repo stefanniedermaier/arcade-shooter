@@ -55,25 +55,25 @@ a fixed distance.
 
 ## 4. Boss – Factory Stack
 
-A factory with **three chimneys** that are separate targets (decided for the first evaluation and tests); the base is invulnerable until all
-chimneys are down. HP is split, about 40 / 40 / 40 hits of the base weapon (*proposal*).
+Matched to the approved sketch (*Boss: Fabrikschlot* in
+[sketches-v3](../design/sketches/sketches-v3.html)) after a playtest on 2026-12-04: **one stack** rising
+from the bottom edge with a side pipe on each side, **one health bar**. The glowing opening at the top
+is the weak point. The first version (three chimneys of 40 hits each) fell within seconds with a
+good build, so the stack now has **1200 hits** of the base weapon (12000 in code, ten times as many
+as before) – about 60–90 s with the cards of a normal run.
 
 | Phase | Trigger               | Behaviour |
 | ----- | --------------------- | --------- |
-| 1     | start                 | the chimneys fire alternating spreads of embers; the stack slowly sweeps left and right |
-| 2     | first chimney down    | a conveyor belt feeds plastic bottles that rise in lines; remaining chimneys fire faster |
-| 3     | second chimney down   | the last chimney spits dense smog that darkens the field (visual only, no gameplay effect); aimed bursts in between |
-| End   | last chimney down     | the stack collapses, the sky cleans up, the thundercell is unlocked |
+| 1 Qualm       | start            | fans of 7 soot balls rise from the stack (the lanes shift every 2 s); the side pipes take turns firing aimed bursts of 3. Only the opening can be hit |
+| 2 Überdruck   | 2/3 health left  | the side pipes break off and fly on as drones of their own (30 hits each, aimed fans of 3, they hover at the sides); the stack blows smog walls – rows of soot balls with one gap of about 74 units – upwards every 2.6 s, plus a slow fan of 5 |
+| 3 Kernschmelze | 1/3 health left | the glow spreads over the whole stack, so all of it can be hit; spirals of three arms rise in rounds of 4 s with a short breather, every round faster (up to six times) |
+| End   | health gone           | the stack collapses, the sky turns indigo, the thundercell is unlocked |
 
 The boss pattern deliberately leaves safe lanes: every pattern can be passed with a small hitbox
-without needing special cards.
-
-Implemented (first version): three chimneys of 40 hits each at x ±110 around the sweeping stack;
-phase 1 fires fans of 5 every 2.6 s per chimney, phase 2 every 2.0 s plus a line of 3 bottles
-every 4.5 s, phase 3 fans of 7 every 1.6 s plus a ring of 6 every 3.2 s and a smog darkening.
-The offer before the boss contains at least one epic card (as far as the pool has one).
-When the last chimney falls, the field is cleared and the stack shakes, sinks and fades for 2 s
-while the smog clears completely; then the run is won.
+without needing special cards. The health bar marks where phases 2 and 3 start. The offer before
+the boss contains at least one epic card (as far as the pool has one). When the stack falls, the
+field is cleared and the stack shakes, sinks and fades for 2 s while the smog clears completely;
+then the run is won.
 
 Implemented after playtest 7 (2026-12-04): about 10 % fewer enemies (every 6th puff, drone, bag
 and bottle is left out), no spawns in the last 6 s of a section, a section ends only once every
@@ -92,16 +92,15 @@ enemy is defeated or gone, and the cloud cannot be hit for 2.5 s after every car
 
 Decided on 2026-12-03:
 
-- Start evaluation and tests with **3 chimneys**.
+- Start evaluation and tests with **3 chimneys** – replaced on 2026-12-04 by one stack with one health bar, as in the sketch (§4).
 - Sections are **45–60 s** long.
 - A destroyed smokestack drops **nothing**; stopping its spawns is reward enough.
 
 Open (decisions for the owner or playtests; nothing is waiting in code):
 
-1. Are the three chimney HP values right, or should the boss have one health bar?
-2. Is the one-thumb touchpad control fine with three targets? Fallback: a boss with two chimneys.
-3. Which enemies appear in the Harbour campaign – out of scope for release 1.
-4. What the "hazard variants" of section 5 (§2) are – not defined yet; section 5 is a denser mix
+1. Is 1200 hits for the stack right (target 90–120 s, see §2)? To be checked in the next playtest.
+2. Which enemies appear in the Harbour campaign – out of scope for release 1.
+3. What the "hazard variants" of section 5 (§2) are – not defined yet; section 5 is a denser mix
    of the known enemies for now.
-5. Proposals still to confirm: sections as a wave timeline (§2, implemented that way), no
+4. Proposals still to confirm: sections as a wave timeline (§2, implemented that way), no
    difficulty selector (§5).

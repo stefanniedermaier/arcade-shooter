@@ -1,6 +1,6 @@
 import type { AvatarId } from './save';
 import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
-import { createBoss, stepBoss } from './boss';
+import { bossZones, createBoss, stepBoss } from './boss';
 import { BOTTLE_GAPS, ENEMY_DEFS, ENEMY_SHOT_RADIUS, lookOf, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
@@ -56,28 +56,38 @@ export interface Enemy {
   hoverLeft?: number;
 }
 
-/** `pick`: an elite was defeated, the run waits for a card pick. */
-export interface Chimney {
-  dx: number;
+/** Something of the boss that has hit points. */
+export interface BossPart {
   x: number;
   y: number;
+  r: number;
   hp: number;
   maxHp: number;
-  r: number;
-  cd: number;
 }
 
-/** The Factory Stack: an invulnerable base with chimneys as the only targets. */
+/** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
 export interface Boss {
+  /** Centre of the stack (it sways a little). */
   x: number;
-  y: number;
-  chimneys: Chimney[];
-  /** Number of chimneys already down (0 to 2). */
-  phase: number;
   t: number;
-  bottleCd: number;
-  ringCd: number;
-  /** Seconds since the last chimney fell; the stack collapses before the run is won. */
+  /** 0 Qualm, 1 Überdruck, 2 Kernschmelze; set from the stack's health. */
+  phase: number;
+  /** The stack's hit points (one health bar). */
+  core: BossPart;
+  /** The side pipes broke off and fly as drones (phase 2 on). */
+  pipesOut: boolean;
+  fanCd: number;
+  pipeCd: number;
+  pipeTurn: number;
+  wallCd: number;
+  /** Centre of the last smog wall's gap. */
+  wallGap: number;
+  spiralCd: number;
+  spiralAngle: number;
+  /** Phase 3: spiral rounds done so far and seconds into the current one. */
+  round: number;
+  roundT: number;
+  /** Seconds since the stack fell; it collapses before the run is won. */
   down?: number;
 }
 
@@ -222,7 +232,11 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   const wetOnly = synergy(w, 'thundershower');
   if (wetOnly) jumps = Math.min(jumps, 3);
   const pool: Target[] = w.enemies.filter((e) => e.hp > 0 && e.y - e.r < FIELD_H).map((e) => ({ x: e.x, y: e.y, r: e.r, hp: e.hp, e }));
-  if (w.boss) for (const c of w.boss.chimneys) if (c.hp > 0) pool.push({ x: c.x, y: c.y, r: c.r, hp: c.hp });
+  // the boss counts once, at the hit zone nearest to the cloud
+  if (w.boss) {
+    const zone = bossZones(w.boss).sort((a, b) => (a.x - w.player.x) ** 2 + (a.y - w.player.y) ** 2 - ((b.x - w.player.x) ** 2 + (b.y - w.player.y) ** 2))[0];
+    if (zone) pool.push({ ...zone, hp: w.boss.core.hp });
+  }
   const pts: [number, number][] = [[w.player.x, w.player.y + 10]];
   let from = { x: w.player.x, y: w.player.y };
   let dmg = baseDmg;
@@ -249,8 +263,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
     if (t.e) {
       hurt(w, t.e, d, true);
     } else {
-      const c = w.boss!.chimneys.find((ch) => ch.x === t.x && ch.y === t.y);
-      if (c) c.hp -= rollDamage(d, w.rand);
+      w.boss!.core.hp -= rollDamage(d, w.rand);
     }
   }
 }
@@ -370,7 +383,7 @@ function stepExtras(w: World, dt: number): void {
         return (px + dx * t - x) ** 2 + (py + dy * t - y) ** 2 <= (r + 4) ** 2;
       };
       for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H && near(e.x, e.y, e.r)) hurt(w, e, 0.8 * st.damage, false);
-      if (w.boss) for (const c of w.boss.chimneys) if (c.hp > 0 && near(c.x, c.y, c.r)) c.hp -= rollDamage(0.8 * st.damage, w.rand);
+      if (w.boss && bossZones(w.boss).some((z) => near(z.x, z.y, z.r))) w.boss.core.hp -= rollDamage(0.8 * st.damage, w.rand);
     }
     // Sunshower: a base drop crossing the beam splits into 3 coloured droplets
     if (synergy(w, 'sunshower')) {
@@ -658,23 +671,18 @@ export function step(w: World, dt: number, input: Input): void {
     }
   }
 
-  // Shots against the boss's chimneys (the base itself cannot be hurt).
+  // Shots against the boss: the glowing opening, in phase 3 the whole stack (all zones share its hit points).
   if (w.boss) {
+    const core = w.boss.core;
+    const zones = bossZones(w.boss);
     for (const sh of w.shots) {
-      if (sh.r <= 0) continue;
-      for (const c of w.boss.chimneys) {
-        if (c.hp <= 0 || sh.hit?.has(c)) continue;
-        const rr = sh.r + c.r;
-        if ((sh.x - c.x) ** 2 + (sh.y - c.y) ** 2 > rr * rr) continue;
-        c.hp -= rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh));
-        if ((sh.pierce ?? 0) > 0) {
-          sh.pierce!--;
-          sh.hit?.add(c);
-          continue;
-        }
-        sh.r = -1;
-        break;
-      }
+      if (sh.r <= 0 || sh.hit?.has(core)) continue;
+      if (!zones.some((z) => (sh.x - z.x) ** 2 + (sh.y - z.y) ** 2 <= (sh.r + z.r) ** 2)) continue;
+      core.hp -= rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh));
+      if ((sh.pierce ?? 0) > 0) {
+        sh.pierce!--;
+        sh.hit?.add(core);
+      } else sh.r = -1;
     }
     stepBoss(w, dt);
   }
