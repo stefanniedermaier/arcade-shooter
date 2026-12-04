@@ -1,5 +1,8 @@
 import { CanvasSource, Texture } from 'pixi.js';
 
+/** Hatching variants swap about every 150 ms: the lines "boil" like a hand-drawn animation (design sketches). */
+export const BOIL_MS = 150;
+
 // Sprite SVGs are generated from the approved sketches by `npm run sprites` (scripts/).
 const FILES = import.meta.glob('../assets/sprites/*.svg', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 
@@ -17,9 +20,43 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
+/** True if the canvas holds no visible pixel (sampled on a coarse grid, enough for hatched sprites). */
+function isBlank(cv: HTMLCanvasElement): boolean {
+  const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+  const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+  const step = 4 * 7; // every 7th pixel
+  for (let i = 3; i < data.length; i += step) if (data[i] > 8) return false;
+  return true;
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Draw an SVG image into a canvas. Safari sometimes draws SVGs with filters and masks as empty (or
+ * only partly) right after loading; this showed as sprites that blinked or were missing entirely.
+ * So decode first, check the result and redraw a few times until the sprite shows up.
+ */
+async function rasterise(img: HTMLImageElement, w: number, h: number): Promise<HTMLCanvasElement | null> {
+  try {
+    await img.decode();
+  } catch {
+    // decode() is optional; drawing still works after onload
+  }
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    cv.getContext('2d')!.drawImage(img, 0, 0, w, h);
+    if (!isBlank(cv)) return cv;
+    await wait(30 + attempt * 40);
+  }
+  return null;
+}
+
 /**
  * Rasterise every sprite SVG once, at `res` pixels per field unit (screen scale times device pixel
  * ratio), so lines stay sharp on high-DPI screens. Result: texture list per sprite, one per hatching variant.
+ * A variant that cannot be drawn is replaced by another variant of the same sprite, so nothing blinks.
  */
 export async function loadSprites(res: number): Promise<Sprites> {
   const out: Sprites = {};
@@ -31,16 +68,20 @@ export async function loadSprites(res: number): Promise<Sprites> {
       // The backgrounds are soft hatching over a full screen: a lower resolution looks the same and
       // keeps the textures small (very large canvas textures were not shown on some GPUs).
       const r = m[1].startsWith('bg') && m[1] !== 'bgCity' ? Math.min(res, BG_RES) : res;
-      const w = img.naturalWidth;
-      const h = img.naturalHeight;
-      const cv = document.createElement('canvas');
-      cv.width = Math.ceil(w * r);
-      cv.height = Math.ceil(h * r);
-      cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height);
+      const cv = await rasterise(img, Math.ceil(img.naturalWidth * r), Math.ceil(img.naturalHeight * r));
+      if (!cv) return;
       const tex = new Texture({ source: new CanvasSource({ resource: cv, resolution: r }) });
       (out[m[1]] ??= [])[Number(m[2])] = tex;
     }),
   );
+  // fill gaps: a missing variant uses one that did load
+  for (const list of Object.values(out)) {
+    const any = list.find(Boolean);
+    for (let i = 0; i < list.length; i++) list[i] ??= any!;
+  }
+  for (const name of new Set(Object.keys(FILES).map((p) => /([^/]+)-\d+\.svg$/.exec(p)?.[1]))) {
+    if (name && !out[name]) out[name] = [Texture.EMPTY];
+  }
   return out;
 }
 

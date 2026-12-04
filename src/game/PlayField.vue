@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
-import { boltPath, loadSprites } from './sprites';
+import { BOIL_MS, boltPath, loadSprites } from './sprites';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
@@ -154,8 +154,8 @@ function pickCard(id: CardId) {
   status.value = world.status;
 }
 
-/** Hatching variant shown. Fixed: swapping variants every few frames made all game elements blink. */
-const boil = 0;
+/** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
+let boil = 0;
 
 class Pool<T> {
   private sprites: Sprite[] = [];
@@ -178,6 +178,38 @@ class Pool<T> {
       }
     });
   }
+}
+
+/** Height of the rain layer under the cloud, in field units at cloud scale 1. */
+const SHELF_H = 20;
+
+/**
+ * Outline of the flat rain layer: the union of overlapping circles, so the top is a row of puffs and
+ * the underside a flatter, gently bumped line. 120 × 20 units; the sprite is stretched to the drop front.
+ */
+function cloudOutline(): number[] {
+  // [centre x, centre y, radius]: big puffs in the middle, smaller towards the ends
+  const puffs: [number, number, number][] = [
+    [9, 12, 7], [22, 10, 9], [38, 9, 10], [53, 8, 11], [68, 8, 11], [83, 9, 10], [98, 10, 9], [111, 12, 7],
+  ];
+  const top: number[] = [];
+  const bottom: number[] = [];
+  for (let x = 2; x <= 118; x += 1) {
+    let t = Infinity;
+    let b = -Infinity;
+    for (const [cx, cy, r] of puffs) {
+      const d = r * r - (x - cx) * (x - cx);
+      if (d < 0) continue;
+      const h = Math.sqrt(d);
+      t = Math.min(t, cy - h);
+      // the underside is squashed so the layer stays flat
+      b = Math.max(b, cy + h * 0.55);
+    }
+    if (t === Infinity) continue;
+    top.push(x, t);
+    bottom.unshift(x, Math.min(b, 19));
+  }
+  return [...top, ...bottom];
 }
 
 function polyline(g: Graphics, pts: [number, number][]): void {
@@ -226,9 +258,10 @@ onMounted(async () => {
   for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
   zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
   // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
-  const shelfShape = new Graphics().ellipse(60, 8, 60, 8).fill({ color: '#c9d2f0', alpha: 0.3 });
-  shelfShape.ellipse(60, 8, 60, 8).stroke({ color: '#e6ebff', width: 1, alpha: 0.25 });
-  const shelfSprite = new Sprite(created.renderer.generateTexture(shelfShape));
+  const shelfOutline = cloudOutline();
+  const shelfShape = new Graphics().poly(shelfOutline).fill({ color: '#c9d2f0', alpha: 0.3 });
+  shelfShape.poly(shelfOutline).stroke({ color: '#e6ebff', width: 1, alpha: 0.25, join: 'round' });
+  const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   const cloudSprite = new Sprite(textures.cloud[0]);
   cloudSprite.anchor.set(0.5);
@@ -295,6 +328,7 @@ onMounted(async () => {
     arcLayer.stroke({ width: 1.3, color: 0xffe27a, alpha: 0.85, cap: 'round' });
     for (const b of bolts) polyline(arcLayer, b.main);
     arcLayer.stroke({ width: 1.1, color: 0xfffbe6, join: 'round', cap: 'round' });
+    boil = Math.floor(performance.now() / BOIL_MS) % 2;
     cloudSprite.texture = textures[world.avatar === 'thundercell' ? 'thundercell' : 'cloud'][boil];
     bossBase.texture = textures.bossBase[boil];
     // the smog thins out over the whole run, and is thin during the boss fight (visual only, plan 03 §5)
@@ -305,7 +339,7 @@ onMounted(async () => {
     // flat, translucent rain layer under the cloud; wider than the cloud and growing with the drop front
     shelfSprite.position.set(world.player.x, world.player.y + SHELF_OFFSET * cloudScale(world.player.r));
     shelfSprite.width = world.stats.shelfWidth;
-    shelfSprite.height = 16 * cloudScale(world.player.r);
+    shelfSprite.height = SHELF_H * cloudScale(world.player.r);
     shelfSprite.alpha = world.status === 'dead' ? 0.15 : 1;
     const boss = world.boss;
     bossLayer.visible = !!boss;
