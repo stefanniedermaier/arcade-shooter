@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
-import { BOIL_MS, boltPath, loadSprites } from './sprites';
+import { boltPath, loadSprites } from './sprites';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
@@ -154,8 +154,8 @@ function pickCard(id: CardId) {
   status.value = world.status;
 }
 
-/** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
-let boil = 0;
+/** Hatching variant shown. Fixed: swapping variants every few frames made all game elements blink. */
+const boil = 0;
 
 class Pool<T> {
   private sprites: Sprite[] = [];
@@ -295,7 +295,6 @@ onMounted(async () => {
     arcLayer.stroke({ width: 1.3, color: 0xffe27a, alpha: 0.85, cap: 'round' });
     for (const b of bolts) polyline(arcLayer, b.main);
     arcLayer.stroke({ width: 1.1, color: 0xfffbe6, join: 'round', cap: 'round' });
-    boil = Math.floor(performance.now() / BOIL_MS) % 2;
     cloudSprite.texture = textures[world.avatar === 'thundercell' ? 'thundercell' : 'cloud'][boil];
     bossBase.texture = textures.bossBase[boil];
     // the smog thins out over the whole run, and is thin during the boss fight (visual only, plan 03 §5)

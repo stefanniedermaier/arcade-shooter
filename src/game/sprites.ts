@@ -1,8 +1,5 @@
 import { CanvasSource, Texture } from 'pixi.js';
 
-/** Hatching variants swap about every 150 ms: the lines "boil" like a hand-drawn animation (design sketches). */
-export const BOIL_MS = 150;
-
 // Sprite SVGs are generated from the approved sketches by `npm run sprites` (scripts/).
 const FILES = import.meta.glob('../assets/sprites/*.svg', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 
