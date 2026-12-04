@@ -11,6 +11,11 @@ const BG_RES = 1.25;
 
 export type Sprites = Record<string, Texture[]>;
 
+/** URL of a sprite's first hatching variant, for images outside the play field (card pictures). */
+export function spriteUrl(name: string): string | undefined {
+  return Object.entries(FILES).find(([path]) => path.endsWith(`/${name}-0.svg`))?.[1];
+}
+
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -18,6 +23,18 @@ function loadImage(url: string): Promise<HTMLImageElement> {
     img.onerror = () => reject(new Error(`sprite failed to load: ${url}`));
     img.src = url;
   });
+}
+
+/**
+ * A texture source for a canvas at `res` pixels per field unit. Passing the resolution to the
+ * constructor lets PixiJS compute the pixel size as `width / res * res`, which is not always a whole
+ * number (394.00000000000006); it then "resizes" the canvas, and setting a canvas's size clears it –
+ * the sprite stayed empty at some screen sizes. Setting the resolution afterwards keeps the size.
+ */
+function canvasSource(cv: HTMLCanvasElement, res: number): CanvasSource {
+  const source = new CanvasSource({ resource: cv });
+  source.resolution = res;
+  return source;
 }
 
 /** True if the canvas holds no visible pixel (sampled on a coarse grid, enough for hatched sprites). */
@@ -80,7 +97,7 @@ function pack(items: Raster[], res: number, out: Sprites): void {
   let rowH = 0;
   const flush = () => {
     if (!page) return;
-    const source = new CanvasSource({ resource: page, resolution: res });
+    const source = canvasSource(page, res);
     for (const [it, px, py] of placed) {
       const frame = new Rectangle(px / res, py / res, it.cv.width / res, it.cv.height / res);
       (out[it.name] ??= [])[it.variant] = new Texture({ source, frame });
@@ -134,7 +151,7 @@ export async function loadSprites(res: number): Promise<Sprites> {
       const r = bg && m[1] !== 'bgCity' ? Math.min(res, BG_RES) : res;
       const cv = await rasterise(img, Math.ceil(img.naturalWidth * r), Math.ceil(img.naturalHeight * r));
       if (!cv) return;
-      if (bg) (out[m[1]] ??= [])[Number(m[2])] = new Texture({ source: new CanvasSource({ resource: cv, resolution: r }) });
+      if (bg) (out[m[1]] ??= [])[Number(m[2])] = new Texture({ source: canvasSource(cv, r) });
       else sprites.push({ name: m[1], variant: Number(m[2]), cv });
     }),
   );

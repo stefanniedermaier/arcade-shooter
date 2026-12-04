@@ -43,10 +43,10 @@ Every enemy has ember eye slits (plan 01 §3). HP is in "rain-spread hits" of th
 | ------------- | ---- | -- | --------------------------------- | ----------------------------- | ----- |
 | Smog puff     | S1   | 2  | rises slowly, gentle drift        | none (contact only)           | teaches dodging; fills the screen as a wall in later sections |
 | Soot flake    | S1   | 1  | fast V or wave formations, sine path | none (contact only)        | swarm; satisfying to clear with spread shots |
-| Exhaust drone | S1   | 2  | rises, then hovers briefly        | aimed fan of 3 embers every 1.6 s (raised after playtest 2; first version: one every 2 s) | first real shooter |
+| Exhaust drone | S1   | 2  | rises, then hovers briefly (1.2 s at 400 units) | aimed fan of 3 embers every 2.1 s (1.6 s after playtest 2, eased again after playtest 7; first version: one every 2 s) | first real shooter, the most dangerous enemy |
 | Plastic bag   | S2   | 3  | erratic flutter, changes direction | none                         | hard to hit, easy to avoid; 3 variants (carrier bag, knotted bag, torn film) |
-| Plastic bottle | S3  | 5  | straight rise, tilts                | fan of 3 caps every 2.4 s (raised after playtest 3) | "shoots its cap"; 3 variants (water bottle, soda bottle, jug) change fan width |
-| Smokestack    | S3   | 12 | ground object in the control zone | spits a smog puff upwards every 4 s | stationary; the only enemy near the thumb; destroying it stops the spawns |
+| Plastic bottle | S3  | 5  | straight rise, tilts                | fan of 3 caps every 2.4 s (raised after playtest 3) | "shoots its cap"; 3 variants (water bottle, soda bottle, jug) fan 0.5 / 0.7 / 0.95 rad wide |
+| Smokestack    | S3   | 12 | ground object on the city's ground line | spits a smog puff upwards every 4 s | stationary; destroying it stops the spawns. The skyline and its ground line were raised above the control zone after playtest 7, so thumbs no longer cover them |
 | Oil drop (elite) | S2 | 30 | rises tail-down, wobbling         | ring of 8 slow embers every 3 s | after its death the offer of 3 cards (plan 02 §1) |
 
 Rules that keep the control zone fair (plan 01 §4): airborne enemies never spawn inside the
@@ -72,6 +72,12 @@ Implemented (first version): three chimneys of 40 hits each at x ±110 around th
 phase 1 fires fans of 5 every 2.6 s per chimney, phase 2 every 2.0 s plus a line of 3 bottles
 every 4.5 s, phase 3 fans of 7 every 1.6 s plus a ring of 6 every 3.2 s and a smog darkening.
 The offer before the boss contains at least one epic card (as far as the pool has one).
+When the last chimney falls, the field is cleared and the stack shakes, sinks and fades for 2 s
+while the smog clears completely; then the run is won.
+
+Implemented after playtest 7 (2026-12-04): about 10 % fewer enemies (every 6th puff, drone, bag
+and bottle is left out), no spawns in the last 6 s of a section, a section ends only once every
+enemy is defeated or gone, and the cloud cannot be hit for 2.5 s after every card pick.
 
 ## 5. Difficulty curve
 
@@ -90,8 +96,12 @@ Decided on 2026-12-03:
 - Sections are **45–60 s** long.
 - A destroyed smokestack drops **nothing**; stopping its spawns is reward enough.
 
-Open:
+Open (decisions for the owner or playtests; nothing is waiting in code):
 
 1. Are the three chimney HP values right, or should the boss have one health bar?
 2. Is the one-thumb touchpad control fine with three targets? Fallback: a boss with two chimneys.
 3. Which enemies appear in the Harbour campaign – out of scope for release 1.
+4. What the "hazard variants" of section 5 (§2) are – not defined yet; section 5 is a denser mix
+   of the known enemies for now.
+5. Proposals still to confirm: sections as a wave timeline (§2, implemented that way), no
+   difficulty selector (§5).

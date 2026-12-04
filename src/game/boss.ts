@@ -7,6 +7,8 @@ export const CHIMNEY_HP = 400;
 export const CHIMNEY_R = 26;
 export const CHIMNEY_Y = FIELD_H - 120;
 const OFFSETS = [-110, 0, 110];
+/** Seconds the stack takes to collapse after its last chimney falls, before the run is won (plan 03 §4). */
+export const COLLAPSE_TIME = 2;
 /** Seconds between volleys per chimney in phases 1, 2 and 3. */
 const INTERVALS = [2.6, 2.0, 1.6];
 
@@ -24,7 +26,8 @@ export function bossHealth(b: Boss): number {
 function volley(w: World, x: number, y: number, base: number, count: number, arc: number, speed: number): void {
   for (let i = 0; i < count; i++) {
     const a = count > 1 ? base + (i / (count - 1) - 0.5) * arc : base;
-    w.enemyShots.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r: ENEMY_SHOT_RADIUS });
+    const v = speed * w.stats.enemyShotSpeed; // Heat Storm makes enemy shots faster
+    w.enemyShots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: ENEMY_SHOT_RADIUS });
   }
 }
 
@@ -41,9 +44,12 @@ export function stepBoss(w: World, dt: number): void {
 
   const alive = b.chimneys.filter((c) => c.hp > 0);
   if (alive.length === 0) {
-    w.status = 'won';
+    // the stack collapses and the sky clears; nothing is left that could hit the cloud
+    if (b.down === undefined) b.down = 0;
+    b.down += dt;
     w.enemyShots = [];
     w.enemies = [];
+    if (b.down >= COLLAPSE_TIME) w.status = 'won';
     return;
   }
   b.phase = b.chimneys.length - alive.length;
