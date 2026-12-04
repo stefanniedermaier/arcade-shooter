@@ -61,7 +61,7 @@ const de: typeof en = {
     afterglow: { name: 'Nachhall', desc: '3 s nach dem Spezialangriff: +50 % Feuerrate' },
     secondCell: { name: 'Zweite Zelle', desc: 'Der Spezialangriff speichert 2 Ladungen' },
     puddles: { name: 'Pfützen', desc: 'Wolkenbruch macht jeden getroffenen Gegner nass' },
-    endlessRain: { name: 'Dauerregen', desc: 'Feuerrate ×2, aber kein Spezialangriff mehr' },
+    endlessRain: { name: 'Dauerregen', desc: 'Feuerrate ×3, aber kein Spezialangriff mehr' },
     heatStorm: { name: 'Hitzegewitter', desc: 'Gegner explodieren beim Tod, aber gegnerische Schüsse sind 15 % schneller' },
     stormFront: { name: 'Sturmfront', desc: '+50 % Schaden, aber Trefferbox 25 % größer' },
   },

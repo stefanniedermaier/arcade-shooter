@@ -60,7 +60,7 @@ export default {
     afterglow: { name: 'Afterglow', desc: 'For 3 s after the special: +50 % fire rate' },
     secondCell: { name: 'Second Cell', desc: 'The special stores 2 charges' },
     puddles: { name: 'Puddles', desc: 'Cloudburst makes every enemy it hits wet' },
-    endlessRain: { name: 'Endless Rain', desc: 'Fire rate ×2, but no special any more' },
+    endlessRain: { name: 'Endless Rain', desc: 'Fire rate ×3, but no special any more' },
     heatStorm: { name: 'Heat Storm', desc: 'Enemies explode on death, but enemy shots are 15 % faster' },
   },
   synergies: {

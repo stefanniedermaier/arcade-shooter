@@ -84,6 +84,23 @@ describe('offerCards', () => {
     expect(offerCards({}, () => 0.999, 1)[0].rarity).toBe('epic');
   });
 
+  it('offers rarities at the stated shares, not by card count (about 70 / 25 / 5 in section 1)', () => {
+    const n = 6000;
+    const count = { common: 0, rare: 0, epic: 0 };
+    for (let i = 0; i < n; i++) count[offerCards({}, Math.random, 1)[0].rarity]++;
+    expect(count.common / n).toBeGreaterThan(0.64);
+    expect(count.common / n).toBeLessThan(0.76);
+    expect(count.epic / n).toBeGreaterThan(0.03);
+    expect(count.epic / n).toBeLessThan(0.07);
+  });
+
+  it('strong cards are rarer: the widest drop fronts are epic, minor tweaks are common', () => {
+    const rarity = (id: string) => CARDS.find((c) => c.id === id)!.rarity;
+    expect(rarity('spray')).toBe('epic');
+    expect(rarity('broadFront')).toBe('epic');
+    expect(rarity('heavyRain')).toBe('common');
+  });
+
   it('takeCard raises the level without mutating', () => {
     const a: Levels = {};
     const b = takeCard(a, 'spray');

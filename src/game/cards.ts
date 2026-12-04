@@ -28,25 +28,25 @@ export const CARDS: CardDef[] = [
   { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'fatDrops', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'downdraft', category: 'weapon', rarity: 'common', max: 2 },
-  { id: 'broadFront', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'broadFront', avatar: 'rainCloud', category: 'weapon', rarity: 'epic', max: 2 },
   { id: 'soakedThrough', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'aftershower', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 1 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
   { id: 'quench', category: 'control', rarity: 'rare', max: 1, requires: hasDrops },
   { id: 'haze', category: 'control', rarity: 'rare', max: 1 },
-  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'common', max: 2 },
+  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'epic', max: 2 },
   { id: 'humidAir', category: 'special', rarity: 'common', max: 3, requires: hasSpecial },
   { id: 'staticBuildup', category: 'special', rarity: 'common', max: 2, requires: hasSpecial },
-  { id: 'afterglow', category: 'special', rarity: 'rare', max: 1, requires: hasSpecial },
-  { id: 'secondCell', category: 'special', rarity: 'epic', max: 1, requires: hasSpecial },
+  { id: 'afterglow', category: 'special', rarity: 'common', max: 1, requires: hasSpecial },
+  { id: 'secondCell', category: 'special', rarity: 'rare', max: 1, requires: hasSpecial },
   { id: 'downpour', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud', requires: hasSpecial },
   { id: 'puddles', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud', requires: hasSpecial },
   { id: 'chainReaction', category: 'weapon', rarity: 'common', max: 3, avatar: 'thundercell' },
   { id: 'flashover', category: 'weapon', rarity: 'rare', max: 1, avatar: 'thundercell' },
   { id: 'thunderclap', category: 'special', rarity: 'rare', max: 1, avatar: 'thundercell', requires: hasSpecial },
-  { id: 'wetness', category: 'element', rarity: 'rare', max: 1 },
-  { id: 'charged', category: 'element', rarity: 'rare', max: 2 },
+  { id: 'wetness', category: 'element', rarity: 'common', max: 1 },
+  { id: 'charged', category: 'element', rarity: 'common', max: 2 },
   { id: 'chilled', category: 'element', rarity: 'rare', max: 1 },
   { id: 'gusts', category: 'element', rarity: 'rare', max: 1 },
   { id: 'heatLightning', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'thundercell' },
@@ -55,10 +55,10 @@ export const CARDS: CardDef[] = [
   { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true, not: 'rainCloud' },
-  { id: 'weatherFront', category: 'risk', rarity: 'epic', max: 1 },
+  { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
   { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1 },
-  { id: 'heatStorm', category: 'risk', rarity: 'epic', max: 1 },
+  { id: 'heatStorm', category: 'risk', rarity: 'rare', max: 1 },
 ];
 
 export type Levels = Partial<Record<CardId, number>>;
@@ -165,7 +165,7 @@ export function computeStats(levels: Levels): Stats {
   const dropSpacing = drops > 1 ? DROP_SPACING : 0;
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
-    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? 2 : 1),
+    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? 3 : 1),
     damage: BASE_DAMAGE * (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray') * 0.8 ** L('weatherFront'),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
@@ -230,7 +230,10 @@ export function newSynergies(levels: Levels, id: CardId, avatar: AvatarId): Syne
   return (Object.keys(SYNERGIES) as SynergyId[]).filter((s) => !SYNERGIES[s](levels, avatar) && SYNERGIES[s](after, avatar));
 }
 
-/** Rarity weights 70 / 25 / 5, shifting a little towards rare in later sections (plan 02 §1). */
+/**
+ * Rarity weights 70 / 25 / 5, shifting a little towards rare in later sections (plan 02 §1).
+ * They are weights per rarity, not per card: a pool with many rare cards still offers about 5 % epics.
+ */
 export function rarityWeights(section = 1): Record<Rarity, number> {
   const shift = 3 * (Math.min(Math.max(section, 1), 5) - 1);
   return { common: 70 - shift, rare: 25 + shift, epic: 5 };
@@ -252,11 +255,14 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
   );
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {
-    const total = pool.reduce((sum, c) => sum + WEIGHTS[c.rarity], 0);
-    let roll = random() * total;
-    let idx = pool.findIndex((c) => (roll -= WEIGHTS[c.rarity]) < 0);
-    if (idx < 0) idx = pool.length - 1;
-    picked.push(pool.splice(idx, 1)[0]);
+    // roll the rarity first (only among rarities the pool still has), then a card of that rarity
+    const rarities = (['common', 'rare', 'epic'] as Rarity[]).filter((r) => pool.some((c) => c.rarity === r));
+    let roll = random() * rarities.reduce((sum, r) => sum + WEIGHTS[r], 0);
+    const rarity = rarities.find((r) => (roll -= WEIGHTS[r]) < 0) ?? rarities[rarities.length - 1];
+    const same = pool.filter((c) => c.rarity === rarity);
+    const card = same[Math.min(same.length - 1, Math.floor(random() * same.length))];
+    pool.splice(pool.indexOf(card), 1);
+    picked.push(card);
   }
   if (guarantee && picked.length > 0 && !picked.some((c) => RANK[c.rarity] >= RANK[guarantee])) {
     const better = pool.filter((c) => RANK[c.rarity] >= RANK[guarantee]);
