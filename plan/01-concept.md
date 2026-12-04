@@ -139,7 +139,7 @@ Decisions for the owner (nothing is waiting in code):
 2. Unlocks of the new campaigns (*proposal*): Ocean → *Wirbelwolke* ([plan 06](06-ocean-campaign.md)),
    open-pit mine → *Böenwolke* ([plan 07](07-open-pit-campaign.md)), starry night →
    *Polarlichtwolke* ([plan 08](08-starry-night-campaign.md)).
-3. Data export/import as JSON (§8, *proposal*); statistics in `localStorage` are not built yet either.
+3. Data export/import as JSON (§8, *proposal*); statistics in `localStorage` are not built yet either. Worked out in [plan 09 §2](09-app-shell-and-compliance.md#2-save-data-export-and-import).
 4. Stress test on a weaker or older phone and an iPhone, and a run at lower render resolution (§11).
 
 Done:
