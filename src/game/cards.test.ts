@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, CLOUD_DRAW_SCALE, CLOUD_WIDTH, SHELF_MARGIN, SHELF_MIN_FACTOR, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
+import { BASE_DAMAGE, BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, CLOUD_DRAW_SCALE, CLOUD_WIDTH, SHELF_MARGIN, SHELF_MIN_FACTOR, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
 import de from '../i18n/de';
 import en from '../i18n/en';
-import { createWorld, step } from './sim';
+import { createWorld, rollDamage, step } from './sim';
 
 const idle = { dx: 0, dy: 0 };
 
@@ -12,7 +12,7 @@ describe('computeStats', () => {
     expect(s.fireInterval).toBe(BASE_FIRE_INTERVAL);
     expect(s.hitbox).toBe(BASE_HITBOX);
     expect(s.drops).toBe(1);
-    expect(s.damage).toBe(1);
+    expect(s.damage).toBe(BASE_DAMAGE);
     expect(s.pierce).toBe(0);
   });
 
@@ -20,14 +20,14 @@ describe('computeStats', () => {
     const s = computeStats({ heavyRain: 1, broadFront: 1, spray: 1, compact: 1, soakedThrough: 2 });
     expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 1.2);
     expect(s.drops).toBe(4);
-    expect(s.damage).toBeCloseTo(0.85);
+    expect(s.damage).toBeCloseTo(8.5);
     expect(s.hitbox).toBeCloseTo(BASE_HITBOX * 0.85);
     expect(s.pierce).toBe(2);
   });
 
   it('storm front trades a bigger hitbox for damage', () => {
     const s = computeStats({ stormFront: 1 });
-    expect(s.damage).toBeCloseTo(1.5);
+    expect(s.damage).toBeCloseTo(15);
     expect(s.hitbox).toBeCloseTo(BASE_HITBOX * 1.25);
   });
 });
@@ -99,23 +99,50 @@ describe('offerCards', () => {
   });
 });
 
+describe('damage rolls', () => {
+  it('deal whole hits; the fraction of a hit is the chance of one more', () => {
+    const hit = (dmg: number, roll: number) => rollDamage(dmg, () => roll, BASE_DAMAGE);
+    expect(hit(10, 0.5)).toBe(10);
+    expect(hit(20, 0.99)).toBe(20);
+    expect(hit(11, 0.05)).toBe(20);
+    expect(hit(11, 0.15)).toBe(10);
+    expect(hit(8.5, 0.8)).toBe(10);
+    expect(hit(8.5, 0.9)).toBe(0);
+  });
+
+  it('roll other damage in single points: mist 2.5 is 2 or 3', () => {
+    expect(rollDamage(2.5, () => 0.4)).toBe(3);
+    expect(rollDamage(2.5, () => 0.6)).toBe(2);
+    expect(rollDamage(16, () => 0)).toBe(16);
+  });
+
+  it('keep the average damage, so +10 % damage on drops means +10 % on average', () => {
+    for (const dmg of [2.5, 8.5, 11, 13.75, 21]) {
+      let sum = 0;
+      const n = 1000;
+      for (let i = 0; i < n; i++) sum += rollDamage(dmg, () => (i + 0.5) / n, BASE_DAMAGE);
+      expect(sum / n).toBeCloseTo(dmg, 1);
+    }
+  });
+});
+
 describe('cards in the simulation', () => {
   it('piercing drops hit a second enemy, plain drops do not', () => {
     for (const pierce of [0, 1]) {
       const w = createWorld([], pierce ? { soakedThrough: 1 } : {});
       w.fireCooldown = 99;
       // two enemies on the same spot: a piercing drop damages both, a plain one only the first
-      for (let i = 0; i < 2; i++) w.enemies.push({ kind: 'smogPuff', x: 180, y: 150, baseX: 180, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
-      w.shots.push({ x: 180, y: 150, vx: 0, vy: 0, r: 3, dmg: 1, pierce: w.stats.pierce, hit: new Set() });
+      for (let i = 0; i < 2; i++) w.enemies.push({ kind: 'smogPuff', x: 180, y: 150, baseX: 180, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
+      w.shots.push({ x: 180, y: 150, vx: 0, vy: 0, r: 3, dmg: 10, pierce: w.stats.pierce, hit: new Set() });
       step(w, 0.001, idle);
-      expect(w.enemies.filter((e) => e.hp === 1)).toHaveLength(pierce ? 2 : 1);
+      expect(w.enemies.filter((e) => e.hp === 10)).toHaveLength(pierce ? 2 : 1);
     }
   });
 
   it('bigger damage kills a smog puff in one hit', () => {
     const w = createWorld([], { fatDrops: 3, downdraft: 2 });
     w.fireCooldown = 99;
-    w.enemies.push({ kind: 'smogPuff', x: 180, y: 150, baseX: 180, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
+    w.enemies.push({ kind: 'smogPuff', x: 180, y: 150, baseX: 180, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
     w.shots.push({ x: 180, y: 150, vx: 0, vy: 0, r: 3, dmg: w.stats.damage, pierce: 0, hit: new Set() });
     step(w, 0.001, idle);
     expect(w.kills).toBe(1);

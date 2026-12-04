@@ -124,9 +124,27 @@ function section5(): Spawn[] {
 
 const BUILDERS = [section1, section2, section3, section4, section5];
 
+/** Kinds that come in steady streams; every THIN-th of each is left out (playtest 7: a bit fewer enemies). */
+const THINNED: EnemyKind[] = ['smogPuff', 'exhaustDrone', 'plasticBag', 'plasticBottle'];
+const THIN = 6;
+
+function thin(spawns: Spawn[]): Spawn[] {
+  const seen = new Map<EnemyKind, number>();
+  return spawns.filter((s) => {
+    if (!THINNED.includes(s.kind)) return true;
+    const i = (seen.get(s.kind) ?? 0) + 1;
+    seen.set(s.kind, i);
+    return i % THIN !== 0;
+  });
+}
+
+/** No new enemies in the last seconds of a section, so the field empties before the card pick. */
+export const SPAWN_STOP = 6;
+
 /** The wave script of section `n` (1 to 5). */
 export function buildSection(n: number): Spawn[] {
-  return BUILDERS[Math.min(Math.max(n, 1), SECTION_COUNT) - 1]();
+  const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  return thin(BUILDERS[i]()).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }
 
 export const buildSection1 = () => buildSection(1);

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CHIMNEY_HP, bossHealth } from './boss';
+import { CHIMNEY_HP, COLLAPSE_TIME, bossHealth } from './boss';
 import { CARDS, offerCards, type Levels } from './cards';
 import { loadUnlocked, unlock } from './save';
 import { createBossWorld, step } from './sim';
@@ -30,8 +30,8 @@ describe('Factory Stack', () => {
   it('shots damage a chimney; a destroyed chimney starts phase 2 with bottle lines', () => {
     const w = quietBoss();
     const c = w.boss!.chimneys[0];
-    c.hp = 1;
-    w.shots.push({ x: c.x, y: c.y, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set() });
+    c.hp = 10;
+    w.shots.push({ x: c.x, y: c.y, vx: 0, vy: 0, r: 3, dmg: 10, pierce: 0, hit: new Set() });
     step(w, 0.001, idle);
     expect(c.hp).toBe(0);
     step(w, 3, idle);
@@ -48,13 +48,15 @@ describe('Factory Stack', () => {
     expect(w.enemyShots.length).toBeGreaterThanOrEqual(7);
   });
 
-  it('is won when the last chimney falls and the field is cleared', () => {
+  it('collapses when the last chimney falls: the field is cleared, the run is won after the collapse', () => {
     const w = quietBoss();
     for (const c of w.boss!.chimneys) c.hp = 0;
     w.enemyShots.push({ x: 1, y: 1, vx: 0, vy: 0, r: 5 });
     step(w, 0.001, idle);
-    expect(w.status).toBe('won');
+    expect(w.status).toBe('playing');
     expect(w.enemyShots).toHaveLength(0);
+    for (let t = 0; t < COLLAPSE_TIME + 0.1; t += 0.05) step(w, 0.05, idle);
+    expect(w.status).toBe('won');
   });
 
   it('chimneys can be hit only by shots, never by flying into the base', () => {

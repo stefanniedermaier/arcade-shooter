@@ -1,5 +1,5 @@
-/** Upgrade cards implemented so far (subset of plan 02 §4 that needs no status effects or specials). */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront' | 'humidAir' | 'staticBuildup' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront';
+/** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
 export type Category = 'projectile' | 'weapon' | 'element' | 'control' | 'special' | 'risk';
@@ -15,7 +15,14 @@ export interface CardDef {
   not?: 'rainCloud' | 'thundercell';
   /** Adds a further projectile type; the number of those is limited (plan 02 §2). */
   projectile?: true;
+  /** Only offered while this holds (e.g. Quench needs drops, special cards need a special). */
+  requires?: (levels: Levels, avatar: AvatarId) => boolean;
 }
+
+/** The cloud fires drops: the rain cloud's base weapon, or Drizzle Veil on the thundercell. */
+export const hasDrops = (levels: Levels, avatar: AvatarId) => avatar === 'rainCloud' || (levels.drizzleVeil ?? 0) > 0;
+/** Endless Rain takes the special away, so cards for the special are no longer offered. */
+const hasSpecial = (levels: Levels) => !levels.endlessRain;
 
 export const CARDS: CardDef[] = [
   { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
@@ -23,15 +30,21 @@ export const CARDS: CardDef[] = [
   { id: 'downdraft', category: 'weapon', rarity: 'common', max: 2 },
   { id: 'broadFront', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'soakedThrough', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'aftershower', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 1 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
+  { id: 'quench', category: 'control', rarity: 'rare', max: 1, requires: hasDrops },
+  { id: 'haze', category: 'control', rarity: 'rare', max: 1 },
   { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'common', max: 2 },
-  { id: 'humidAir', category: 'special', rarity: 'common', max: 3 },
-  { id: 'staticBuildup', category: 'special', rarity: 'common', max: 2 },
-  { id: 'downpour', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud' },
+  { id: 'humidAir', category: 'special', rarity: 'common', max: 3, requires: hasSpecial },
+  { id: 'staticBuildup', category: 'special', rarity: 'common', max: 2, requires: hasSpecial },
+  { id: 'afterglow', category: 'special', rarity: 'rare', max: 1, requires: hasSpecial },
+  { id: 'secondCell', category: 'special', rarity: 'epic', max: 1, requires: hasSpecial },
+  { id: 'downpour', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud', requires: hasSpecial },
+  { id: 'puddles', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud', requires: hasSpecial },
   { id: 'chainReaction', category: 'weapon', rarity: 'common', max: 3, avatar: 'thundercell' },
   { id: 'flashover', category: 'weapon', rarity: 'rare', max: 1, avatar: 'thundercell' },
-  { id: 'thunderclap', category: 'special', rarity: 'rare', max: 1, avatar: 'thundercell' },
+  { id: 'thunderclap', category: 'special', rarity: 'rare', max: 1, avatar: 'thundercell', requires: hasSpecial },
   { id: 'wetness', category: 'element', rarity: 'rare', max: 1 },
   { id: 'charged', category: 'element', rarity: 'rare', max: 2 },
   { id: 'chilled', category: 'element', rarity: 'rare', max: 1 },
@@ -44,6 +57,8 @@ export const CARDS: CardDef[] = [
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true, not: 'rainCloud' },
   { id: 'weatherFront', category: 'risk', rarity: 'epic', max: 1 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
+  { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1 },
+  { id: 'heatStorm', category: 'risk', rarity: 'epic', max: 1 },
 ];
 
 export type Levels = Partial<Record<CardId, number>>;
@@ -65,6 +80,8 @@ export const HIT_ASPECT = 9 / 13;
 export const CLOUD_DRAW_SCALE = 1 / 3;
 /** Matches the drawn drop (about 10 units wide). */
 export const BASE_DROP_RADIUS = 5;
+/** Damage of a plain drop. Hit points and damage use a ×10 scale, so values stay whole numbers. */
+export const BASE_DAMAGE = 10;
 export const BASE_DROP_SPEED = 520;
 /** Widest gap between neighbouring drops of a volley. */
 export const DROP_SPACING = 9;
@@ -105,6 +122,21 @@ export interface Stats {
   jumpKeep: number;
   /** Thundercell: seconds all enemies on screen are stunned when Unwetter starts. */
   stun: number;
+  /** Special charges the cloud can store (Second Cell: 2); 0 = no special (Endless Rain). */
+  specialCharges: number;
+  /** Seconds of +50 % fire rate after the special ends (Afterglow). */
+  afterglow: number;
+  /** Wolkenbruch drops make enemies wet (Puddles). */
+  puddles: boolean;
+  /** Every 5th base volley splits into 3 droplets on hit (Aftershower). */
+  aftershower: boolean;
+  /** Drops put out soot balls they touch (Quench). */
+  quench: boolean;
+  /** Enemy shots near the cloud are this much slower (Haze: 0.75), and the range in field units. */
+  haze: number;
+  /** Enemies explode on death (Heat Storm), and the speed factor of enemy shots. */
+  explode: boolean;
+  enemyShotSpeed: number;
   /** Element cards: statuses the hits cause, and the chance per hit that a spark jumps on (Charged). */
   wet: boolean;
   chill: boolean;
@@ -116,6 +148,7 @@ export interface Stats {
 export const SPECIAL_CHARGE_TIME = 25;
 /** Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. */
 export const BOLT_INTERVAL_FACTOR = 2;
+/** Bolt damage as a multiple of the drop damage. */
 export const BOLT_DAMAGE = 2;
 export const BASE_CHAIN_JUMPS = 2;
 export const SPECIAL_BASE_DURATION = 4;
@@ -132,8 +165,8 @@ export function computeStats(levels: Levels): Stats {
   const dropSpacing = drops > 1 ? DROP_SPACING : 0;
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
-    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')),
-    damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray') * 0.8 ** L('weatherFront'),
+    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? 2 : 1),
+    damage: BASE_DAMAGE * (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray') * 0.8 ** L('weatherFront'),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
     pierce: L('soakedThrough'),
@@ -152,6 +185,14 @@ export function computeStats(levels: Levels): Stats {
     gust: L('gusts') > 0,
     sparkChance: 0.15 * L('charged'),
     specialDuration: SPECIAL_BASE_DURATION * (1 + 0.5 * L('downpour')),
+    specialCharges: L('endlessRain') > 0 ? 0 : 1 + L('secondCell'),
+    afterglow: 3 * L('afterglow'),
+    puddles: L('puddles') > 0,
+    aftershower: L('aftershower') > 0,
+    quench: L('quench') > 0,
+    haze: L('haze') > 0 ? 0.75 : 1,
+    explode: L('heatStorm') > 0,
+    enemyShotSpeed: L('heatStorm') > 0 ? 1.15 : 1,
   };
 }
 
@@ -165,20 +206,49 @@ export function projectileSlots(levels: Levels): { used: number; max: number } {
   return { used: CARDS.filter((c) => c.projectile && (levels[c.id] ?? 0) > 0).length, max: 2 + (levels.weatherFront ?? 0) };
 }
 
-const WEIGHTS: Record<Rarity, number> = { common: 70, rare: 25, epic: 5 };
+export type SynergyId = 'thundershower' | 'sunshower' | 'hailstorm' | 'freezingRain' | 'snowstorm' | 'rainSwirl' | 'fireBrigade' | 'highVoltage';
+
+/** The cloud fires bolts: the thundercell's base weapon, or Heat Lightning. */
+const hasBolts = (levels: Levels, avatar: AvatarId) => avatar === 'thundercell' || (levels.heatLightning ?? 0) > 0;
+const has = (levels: Levels, id: CardId) => (levels[id] ?? 0) > 0;
+
+/** Synergies of plan 02 §5: the named bonus is active as soon as both parts are owned. */
+export const SYNERGIES: Record<SynergyId, (levels: Levels, avatar: AvatarId) => boolean> = {
+  thundershower: (l, a) => hasDrops(l, a) && hasBolts(l, a),
+  sunshower: (l, a) => hasDrops(l, a) && has(l, 'sunBehind'),
+  hailstorm: (l, a) => has(l, 'hailShower') && hasBolts(l, a),
+  freezingRain: (l) => has(l, 'snowFlurry') && has(l, 'chilled'),
+  snowstorm: (l) => has(l, 'snowFlurry') && has(l, 'whirlwind'),
+  rainSwirl: (l, a) => hasDrops(l, a) && has(l, 'whirlwind'),
+  fireBrigade: (l) => has(l, 'quench') && has(l, 'soakedThrough'),
+  highVoltage: (l) => has(l, 'charged') && has(l, 'chainReaction'),
+};
+
+/** The synergies that taking card `id` would newly complete (the offer marks them, plan 02 §1). */
+export function newSynergies(levels: Levels, id: CardId, avatar: AvatarId): SynergyId[] {
+  const after = takeCard(levels, id);
+  return (Object.keys(SYNERGIES) as SynergyId[]).filter((s) => !SYNERGIES[s](levels, avatar) && SYNERGIES[s](after, avatar));
+}
+
+/** Rarity weights 70 / 25 / 5, shifting a little towards rare in later sections (plan 02 §1). */
+export function rarityWeights(section = 1): Record<Rarity, number> {
+  const shift = 3 * (Math.min(Math.max(section, 1), 5) - 1);
+  return { common: 70 - shift, rare: 25 + shift, epic: 5 };
+}
 
 const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
 
 /**
- * Offer `count` different cards, weighted by rarity (70 / 25 / 5), never cards at their maximum.
+ * Offer `count` different cards, weighted by rarity (see rarityWeights), never cards at their maximum.
  * `guarantee`: at least one offered card has this rarity or better (rare after an elite, epic
  * before the boss), as far as the pool has one. `random` returns a number in [0, 1).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud'): CardDef[] {
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1): CardDef[] {
+  const WEIGHTS = rarityWeights(section);
   const slots = projectileSlots(levels);
   // once the slots are full, only level-ups of the owned projectile types are offered
   const pool = CARDS.filter(
-    (c) => (levels[c.id] ?? 0) < c.max && (!c.avatar || c.avatar === avatar) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)),
+    (c) => (levels[c.id] ?? 0) < c.max && (!c.avatar || c.avatar === avatar) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
   );
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {
