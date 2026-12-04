@@ -98,7 +98,7 @@ describe('Factory Stack', () => {
 
   it('phase 2: the stack blows smog walls with a gap the cloud fits through', () => {
     const w = quietBoss();
-    w.boss!.core.hp = BOSS_HP * 0.6;
+    w.boss!.core.hp = BOSS_HP * PHASE_AT[0];
     step(w, 0.01, idle);
     w.enemies = [];
     w.enemyShots = [];
@@ -113,7 +113,7 @@ describe('Factory Stack', () => {
 
   it('phase 3 (Kernschmelze): the whole stack can be hit, spirals rise and get faster each round', () => {
     const w = quietBoss();
-    w.boss!.core.hp = BOSS_HP * 0.6;
+    w.boss!.core.hp = BOSS_HP * PHASE_AT[0];
     step(w, 0.01, idle);
     for (const e of w.enemies) e.hp = 0; // both drones down
     step(w, 0.01, idle);

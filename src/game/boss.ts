@@ -7,13 +7,17 @@ import type { Boss, BossPart, Enemy, World } from './sim';
  * one tall stack rising from the bottom edge with a side pipe on each side. Coordinates follow the
  * sketch: sketch x 200 is the stack's centre, sketch y + 340 is the field y.
  */
-/** Hit points of the stack (one health bar). Raised from 3 × 400 after playtest 8: the boss fell in seconds. */
-export const BOSS_HP = 12000;
+/**
+ * Hit points of the stack per phase (one health bar for all). Phase 1 was raised to three times the
+ * others after a playtest on 2026-12-04, where it lasted only 9 s.
+ */
+export const PHASE_HP = [12000, 4000, 4000];
+export const BOSS_HP = PHASE_HP[0] + PHASE_HP[1] + PHASE_HP[2];
 /**
  * Health fractions at which phase 2 (Überdruck) and phase 3 (Kernschmelze) start. Phase 2's share is
  * split evenly between the two pipe drones; the stack itself is lidded then.
  */
-export const PHASE_AT = [2 / 3, 1 / 3];
+export const PHASE_AT = [(PHASE_HP[1] + PHASE_HP[2]) / BOSS_HP, PHASE_HP[2] / BOSS_HP];
 /** The glowing opening at the top of the stack: the weak point. */
 export const OPENING_Y = FIELD_H - 218;
 export const OPENING_R = 30;

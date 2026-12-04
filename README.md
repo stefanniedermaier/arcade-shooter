@@ -32,7 +32,7 @@ git tag v0.1.0 && git push origin v0.1.0
 Status: playable prototype with a complete first campaign. Five sections (45–60 s each) with the City roster from
 [plan 03](plan/03-city-campaign.md) – smog puff, soot flake, exhaust drone, plastic bag, plastic
 bottle, smokestack and the oil drop elite – plus upgrade cards (one pick after every section
-and after every elite), then the Factory Stack boss (one stack with side pipes as in the sketch, three phases, 1200 hits; in phase 2 the stack is lidded and the pipe drones carry its health) whose defeat
+and after every elite), then the Factory Stack boss (one stack with side pipes as in the sketch, three phases, 2000 hits, most of them in phase 1; in phase 2 the stack is lidded and the pipe drones carry its health) whose defeat
 unlocks the thundercell (remembered in `localStorage`). The rain cloud's special *Wolkenbruch* / Cloudburst (charges over time and by kills, button or Space,
 faster and wider fire for 4 s) and three special cards exist. The start screen offers avatar choice: the thundercell (unlocked by the boss) fires chain lightning
 (nearest target, then two jumps, −20 % per jump) with the special *Unwetter*, and has its own cards

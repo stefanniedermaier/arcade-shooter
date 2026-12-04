@@ -59,14 +59,15 @@ Matched to the approved sketch (*Boss: Fabrikschlot* in
 [sketches-v3](../design/sketches/sketches-v3.html)) after a playtest on 2026-12-04: **one stack** rising
 from the bottom edge with a side pipe on each side, **one health bar**. The glowing opening at the top
 is the weak point; in phase 1 the side pipes can be hit too. The first version (three chimneys of 40 hits each) fell within seconds with a
-good build, so the stack now has **1200 hits** of the base weapon (12000 in code, ten times as many
-as before) – about 60–90 s with the cards of a normal run.
+good build, so the stack now has **2000 hits** of the base weapon (20000 in code): 1200 for phase 1
+(raised from 400 after the same day's playtest, where phase 1 lasted only 9 s), 400 each for phases 2
+and 3. The health bar marks the phase thresholds at 40 % and 20 %.
 
 | Phase | Trigger               | Behaviour |
 | ----- | --------------------- | --------- |
 | 1 Qualm       | start            | fans of 7 soot balls rise from the stack (the lanes shift every 2 s); the side pipes take turns firing aimed bursts of 3. The opening and both side pipes can be hit, all on the one health bar |
-| 2 Überdruck   | 2/3 health left  | a lid closes the opening (shots bounce off it); the side pipes break off and fly on as drones (aimed fans of 3, they hover at the sides). Each drone carries half of this phase's health (200 hits each), and every point of damage to a drone comes off the boss's health bar; with both drones down, phase 3 starts. Meanwhile the stack blows smog walls – rows of soot balls with one gap of about 74 units – upwards every 2.3 s |
-| 3 Kernschmelze | both drones down (1/3 health left) | the lid is gone and the glow spreads over the whole stack, so all of it can be hit; spirals of three arms rise in rounds of 4 s with a short breather, every round faster (up to six times) |
+| 2 Überdruck   | 40 % health left | a lid closes the opening (shots bounce off it); the side pipes break off and fly on as drones (aimed fans of 3, they hover at the sides). Each drone carries half of this phase's health (200 hits each), and every point of damage to a drone comes off the boss's health bar; with both drones down, phase 3 starts. Meanwhile the stack blows smog walls – rows of soot balls with one gap of about 74 units – upwards every 2.3 s |
+| 3 Kernschmelze | both drones down (20 % health left) | the lid is gone and the glow spreads over the whole stack, so all of it can be hit; spirals of three arms rise in rounds of 4 s with a short breather, every round faster (up to six times) |
 | End   | health gone           | the stack collapses, the sky turns indigo, the thundercell is unlocked |
 
 The boss pattern deliberately leaves safe lanes: every pattern can be passed with a small hitbox
@@ -98,7 +99,7 @@ Decided on 2026-12-03:
 
 Open (decisions for the owner or playtests; nothing is waiting in code):
 
-1. Is 1200 hits for the stack right (target 90–120 s, see §2)? To be checked in the next playtest.
+1. Are 1200 / 400 / 400 hits for the three phases right (target 90–120 s, see §2)? To be checked in the next playtest.
 2. Which enemies appear in the Harbour campaign – out of scope for release 1.
 3. What the "hazard variants" of section 5 (§2) are – not defined yet; section 5 is a denser mix
    of the known enemies for now.

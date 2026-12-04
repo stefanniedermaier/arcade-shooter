@@ -23,26 +23,28 @@ window.SPECS = [
   { name: 'smokestack', seed: 12, variants: 2, build: (A) => A.stack(0, 30, 0.9) + A.ember(0, -4, 0.6) },
   {
     // Factory Stack boss, drawn as in the sketch (sketch coordinates; the stack's centre is x 200)
+    // every part has an opaque fill under its hatching, so the skyline never shows through the stack
     name: 'stackTower', seed: 13,
     variants: 2,
     box: [120, 20, 160, 280],
     build: (A) =>
-      A.pencil('<path d="M150 300L164 92h72l14 208z"/>', { c: '#9a4f36', d: '#55261a', ol: '#c98a6e', sh: [16, 10], gap: 2.4 }) +
-      A.pencil('<path d="M161 146h78v9h-78zM157 203h86v9h-86z"/>', { c: '#cfc6b8', d: '#7a7064', gap: 2 }) +
+      A.pencil('<path d="M150 300L164 92h72l14 208z"/>', { c: '#9a4f36', d: '#55261a', ol: '#c98a6e', sh: [16, 10], gap: 2.4, bg: '#2e1710' }) +
+      A.pencil('<path d="M161 146h78v9h-78zM157 203h86v9h-86z"/>', { c: '#cfc6b8', d: '#7a7064', gap: 2, bg: '#3a3630' }) +
       A.pencil('<rect x="146" y="194" width="14" height="30" rx="2"/><rect x="240" y="194" width="14" height="30" rx="2"/>', { c: '#55535f', d: '#2a2830', ol: '#9a97a8', sh: [3, 3], bg: '#1e1d24' }) +
       A.glow(200, 76, 44, '#ff6a1a', 0.55) +
-      A.pencil('<rect x="152" y="72" width="96" height="24" rx="4"/>', { c: '#5e2a1c', d: '#2c120a', ol: '#a8644a', sh: [4, 4] }) +
+      A.pencil('<rect x="152" y="72" width="96" height="24" rx="4"/>', { c: '#5e2a1c', d: '#2c120a', ol: '#a8644a', sh: [4, 4], bg: '#1c0c07' }) +
       A.pencil('<ellipse cx="200" cy="74" rx="40" ry="7"/>', { c: '#ff9a3a', ol: '#ffd9a0', gap: 1.6, base: [0.7, 1] }) +
       A.ember(200, 180, 2.1) +
-      A.pencil('<rect x="180" y="226" width="40" height="16" rx="2"/>', { c: '#2a1612', d: '#120806', ol: '#6a4a3e', gap: 2 }) +
+      A.pencil('<rect x="180" y="226" width="40" height="16" rx="2"/>', { c: '#2a1612', d: '#120806', ol: '#6a4a3e', gap: 2, bg: '#0e0604' }) +
       A.glow(200, 234, 14, '#ff6a1a', 0.35),
   },
   {
+    // a lighter fill than the skyline's, so the pipes stand out in front of it
     name: 'stackPipeL', seed: 14,
     variants: 2,
     box: [50, 85, 120, 145],
     build: (A) =>
-      A.pencil('<rect x="70" y="120" width="20" height="96"/><rect x="70" y="200" width="98" height="18"/><rect x="62" y="104" width="36" height="20" rx="3"/>', { c: '#6b6878', d: '#34323e', ol: '#a8a5b8', sh: [5, 5], bg: '#1e1d24' }) +
+      A.pencil('<rect x="70" y="120" width="20" height="96"/><rect x="70" y="200" width="98" height="18"/><rect x="62" y="104" width="36" height="20" rx="3"/>', { c: '#7a7788', d: '#34323e', ol: '#b4b1c4', sh: [5, 5], bg: '#3c3a48' }) +
       A.glow(80, 104, 10, '#ff7a2a', 0.45),
   },
   {
@@ -50,7 +52,7 @@ window.SPECS = [
     variants: 2,
     box: [230, 85, 120, 145],
     build: (A) =>
-      A.pencil('<rect x="310" y="120" width="20" height="96"/><rect x="232" y="200" width="98" height="18"/><rect x="302" y="104" width="36" height="20" rx="3"/>', { c: '#6b6878', d: '#34323e', ol: '#a8a5b8', sh: [5, 5], bg: '#1e1d24' }) +
+      A.pencil('<rect x="310" y="120" width="20" height="96"/><rect x="232" y="200" width="98" height="18"/><rect x="302" y="104" width="36" height="20" rx="3"/>', { c: '#7a7788', d: '#34323e', ol: '#b4b1c4', sh: [5, 5], bg: '#3c3a48' }) +
       A.glow(320, 104, 10, '#ff7a2a', 0.45),
   },
   { name: 'drop', seed: 16, variants: 2, build: (A) => A.drop(0, 0, 0.9) },
