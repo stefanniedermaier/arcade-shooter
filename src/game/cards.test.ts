@@ -20,7 +20,7 @@ describe('computeStats', () => {
     const s = computeStats({ heavyRain: 1, broadFront: 1, spray: 1, compact: 1, soakedThrough: 2 });
     expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 1.2);
     expect(s.drops).toBe(4);
-    expect(s.damage).toBeCloseTo(8.5);
+    expect(s.damage).toBeCloseTo((BASE_DAMAGE * 1.6) / 4); // 4 drops deal 1.6 drops' worth together
     expect(s.hitbox).toBeCloseTo(BASE_HITBOX * 0.85);
     expect(s.pierce).toBe(2);
   });
@@ -82,6 +82,23 @@ describe('offerCards', () => {
   it('weights rarities: a low roll picks common, a high roll the epic', () => {
     expect(offerCards({}, () => 0, 1)[0].rarity).toBe('common');
     expect(offerCards({}, () => 0.999, 1)[0].rarity).toBe('epic');
+  });
+
+  it('offers rarities at the stated shares, not by card count (about 70 / 25 / 5 in section 1)', () => {
+    const n = 6000;
+    const count = { common: 0, rare: 0, epic: 0 };
+    for (let i = 0; i < n; i++) count[offerCards({}, Math.random, 1)[0].rarity]++;
+    expect(count.common / n).toBeGreaterThan(0.64);
+    expect(count.common / n).toBeLessThan(0.76);
+    expect(count.epic / n).toBeGreaterThan(0.03);
+    expect(count.epic / n).toBeLessThan(0.07);
+  });
+
+  it('strong cards are rarer: drop fronts are rare, minor tweaks are common', () => {
+    const rarity = (id: string) => CARDS.find((c) => c.id === id)!.rarity;
+    expect(rarity('spray')).toBe('rare');
+    expect(rarity('broadFront')).toBe('rare');
+    expect(rarity('heavyRain')).toBe('common');
   });
 
   it('takeCard raises the level without mutating', () => {
@@ -159,7 +176,7 @@ describe('cards in the simulation', () => {
 describe('projectile slots', () => {
   it('stop offering new projectile types when two are owned (three with Weather Front)', () => {
     const full: Levels = { snowFlurry: 1, hailShower: 1 };
-    const ids = (lv: Levels, avatar: 'rainCloud' | 'thundercell' = 'rainCloud') => new Set(Array.from({ length: 80 }, () => offerCards(lv, Math.random, 3, undefined, avatar)).flat().map((c) => c.id));
+    const ids = (lv: Levels, avatar: 'rainCloud' | 'thundercell' = 'rainCloud') => new Set(Array.from({ length: 600 }, () => offerCards(lv, Math.random, 3, undefined, avatar)).flat().map((c) => c.id));
     const o = ids(full);
     expect(o.has('whirlwind')).toBe(false);
     expect(o.has('snowFlurry')).toBe(true);

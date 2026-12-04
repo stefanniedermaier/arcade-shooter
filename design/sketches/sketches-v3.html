@@ -189,7 +189,7 @@ const E={
   const C=[['#5ea78c','#2a5e4b','#c2ead9'],['#7fb0d0','#3a6684','#d4ecf8'],['#d4d7da','#7c8288','#f4f6f8']][v];
   const capX=v===2?x+.5*s:x;
   const label=v===0?pencil(`<rect x="${f(x-12*s)}" y="${f(y+6*s)}" width="${f(24*s)}" height="${f(11*s)}"/>`,{c:'#3e62a8',d:'#22386a',gap:2,over:0}):v===1?`<path d="M${f(x-12*s)} ${f(y+8*s)}h${f(24*s)}M${f(x-12*s)} ${f(y+14*s)}h${f(24*s)}M${f(x-12*s)} ${f(y+20*s)}h${f(24*s)}" stroke="${C[2]}" stroke-width="${f(1*s)}" opacity=".6"/>`:'';
-  return cap(capX,y+(cy-14)*s,s)+cap(capX+3*s,y+(cy-30)*s,s)+pencil(body,{c:C[0],d:C[1],ol:C[2],base:[.35,.75],sh:[5*s,5*s]})+label+pencil(`<rect x="${f(capX-7*s)}" y="${f(y+cy*s)}" width="${f(14*s)}" height="${f(9*s)}" rx="${f(2*s)}"/>`,{c:'#c8402f',d:'#7a2418',ol:'#f08a7a',gap:2})+ember(x,y+(v===1?0:-5)*s,s*.6)},
+  return pencil(body,{c:C[0],d:C[1],ol:C[2],base:[.35,.75],sh:[5*s,5*s]})+label+pencil(`<rect x="${f(capX-7*s)}" y="${f(y+cy*s)}" width="${f(14*s)}" height="${f(9*s)}" rx="${f(2*s)}"/>`,{c:'#c8402f',d:'#7a2418',ol:'#f08a7a',gap:2})+ember(x,y+(v===1?0:-5)*s,s*.6)},
  oil:(x,y,s)=>`<g opacity=".55">${[[-6,30,8],[6,28,6],[0,36,8]].map(([a,b,l])=>`<path d="M${f(x+a*s)} ${f(y+b*s)}v${f(l*s)}" stroke="#8a7ab0" stroke-width="${f(1.6*s)}" stroke-linecap="round"/>`).join('')}</g>`+pencil(`<path d="M${f(x)} ${f(y+26*s)}q${f(18*s)} ${f(-20*s)} ${f(17*s)} ${f(-33*s)}a${f(17*s)} ${f(17*s)} 0 0 0 ${f(-34*s)} 0q${f(-1*s)} ${f(13*s)} ${f(17*s)} ${f(33*s)}z"/>`,{c:'#3b3052',d:'#140f1c',ol:'#8f80b8',sh:[5*s,5*s]})+`<path d="M${f(x-11*s)} ${f(y+2*s)}q${f(11*s)} ${f(6*s)} ${f(22*s)} 0" stroke="#7fe0ff" stroke-width="${f(1.4*s)}" fill="none" opacity=".6"/><path d="M${f(x-8*s)} ${f(y+7*s)}q${f(8*s)} ${f(4*s)} ${f(16*s)} 0" stroke="#ff7fd0" stroke-width="${f(1.4*s)}" fill="none" opacity=".5"/>`+ember(x,y-9*s,s*.65,'#c9a0ff')
 };
 function stack(x,y,s){return pencil(`<rect x="${f(x-10*s)}" y="${f(y-60*s)}" width="${f(20*s)}" height="${f(60*s)}"/><rect x="${f(x-13*s)}" y="${f(y-66*s)}" width="${f(26*s)}" height="${f(8*s)}"/>`,{c:'#9a5038',d:'#5a2a1c',ol:'#c98a6e',sh:[5,5]})+glow(x,y-66*s,10*s,'#ff7a2a',.4)}
@@ -197,8 +197,6 @@ function phone(mode){seed=11;
  let s=sky(300,620,SKY_CITY(300,620));
  s+=`<g opacity=".8">`+pencil(circ([[40,300,60],[140,320,70],[250,290,60],[90,380,70],[220,400,70],[150,460,80]]),{c:'#857868',d:'#56493c',gap:3.2,base:[.2,.55],sh:[0,30]})+`</g>`;
  s+=pencil(`<path d="M0 560V500h30v-20h26v30h20v-46h30v40h18v-26h40v52h22v-34h28v18h30v-40h24v62h32V560z"/>`,{c:'#3a3546',d:'#211d29',ol:'#6c667c',gap:2.6,sh:[0,-20]});
- s+=stack(60,560,.9)+stack(232,560,1.1);
- s+=`<g opacity=".7">`+pencil(circ([[232,482,12],[240,466,16],[60,490,10],[66,474,13]]),{c:'#8a8072',gap:2.6,base:[.3,.6]})+`</g>`;
  s+=`<rect y="540" width="300" height="80" fill="#121116"/>`;
  // HUD
  s+=`<rect x="16" y="22" width="150" height="8" rx="4" fill="none" stroke="#ffffff88" stroke-width="1.5"/><rect x="16" y="22" width="92" height="8" rx="4" fill="#e9e4d8"/><text x="16" y="48" font-family="Barlow" font-weight="600" font-size="12" fill="#e9e4d8">Abschnitt 3 / 5</text>`;

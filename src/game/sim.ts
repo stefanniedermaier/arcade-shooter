@@ -1,7 +1,7 @@
 import type { AvatarId } from './save';
 import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { createBoss, stepBoss } from './boss';
-import { BOTTLE_ARCS, ENEMY_DEFS, ENEMY_SHOT_RADIUS, lookOf, type EnemyKind, type ShotPattern } from './enemies';
+import { BOTTLE_GAPS, ENEMY_DEFS, ENEMY_SHOT_RADIUS, lookOf, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 
@@ -40,6 +40,10 @@ export interface Enemy {
   age: number;
   phase: number;
   fireCd: number;
+  /** Rest of a burst (plastic bottle): shots still to fire, seconds to the next one, and their direction. */
+  burstLeft?: number;
+  burstCd?: number;
+  burstAngle?: number;
   /** Countdown to the next spawned puff (smokestack). */
   spawnCd?: number;
   /** Seconds left of Thunderclap's stun: no movement, no shots. */
@@ -332,8 +336,8 @@ function stepExtras(w: World, dt: number): void {
   if (sf > 0 && due('snowFlurry', 1.6)) {
     for (let i = 0; i < 4 + 2 * (sf - 1); i++) {
       const a = (Math.random() - 0.5) * 1.4;
-      const v = 70 + Math.random() * 40;
-      w.shots.push({ x: px, y: py + 10, vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: 4, dmg: 0.5 * st.damage, pierce: 0, hit: new Set(), kind: 'flake', life: sf >= 3 ? 2.6 : 1.6, wet: true });
+      const v = 130 + Math.random() * 50;
+      w.shots.push({ x: px, y: py + 10, vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: 4, dmg: 0.5 * st.damage, pierce: 0, hit: new Set(), kind: 'flake', life: sf >= 3 ? 3.4 : 2.6, wet: true });
     }
   }
 
@@ -458,12 +462,32 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
   const slow = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * w.stats.enemyShotSpeed;
   const wild = (e.gust ?? 0) > 0 ? (Math.random() - 0.5) * 1.2 : 0; // Verweht: the aim is thrown off
   const base = (p.aimed ? Math.atan2(w.player.y - e.y, w.player.x - e.x) : e.age) + wild;
-  // the three bottle looks fan their caps differently
-  const arc = e.kind === 'plasticBottle' ? BOTTLE_ARCS[lookOf(e)] : p.arc;
+  if (p.burst) {
+    // a burst: the first shot goes now, the rest follow on the same line
+    e.burstAngle = base;
+    e.burstLeft = p.count;
+    e.burstCd = 0;
+    stepBurst(w, e, p, 0);
+    return;
+  }
+  const arc = p.arc;
   for (let i = 0; i < p.count; i++) {
     const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * arc : 0) : base + (i * arc) / p.count;
     w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: ENEMY_SHOT_RADIUS, cap: e.kind === 'plasticBottle' });
   }
+}
+
+/** Fires the next shot of a running burst when its time has come. */
+function stepBurst(w: World, e: Enemy, p: ShotPattern, dt: number): void {
+  if (!e.burstLeft) return;
+  e.burstCd = (e.burstCd ?? 0) - dt;
+  if (e.burstCd > 0) return;
+  const slow = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * w.stats.enemyShotSpeed;
+  const a = e.burstAngle ?? 0;
+  w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: ENEMY_SHOT_RADIUS, cap: e.kind === 'plasticBottle' });
+  e.burstLeft--;
+  // the three bottle looks shoot their caps at different gaps
+  e.burstCd = e.kind === 'plasticBottle' ? BOTTLE_GAPS[lookOf(e)] : (p.burst ?? 0.3);
 }
 
 /** A circle touches the cloud's elliptical hitbox (approximated by growing both axes by the radius). */
@@ -565,6 +589,7 @@ export function step(w: World, dt: number, input: Input): void {
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
     if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
 
+    if (def.pattern?.burst && e.hp > 0) stepBurst(w, e, def.pattern, dt * slowF);
     if (def.pattern && def.fireInterval > 0 && e.y < FIELD_H - 40 && e.hp > 0) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {

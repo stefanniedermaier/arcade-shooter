@@ -45,7 +45,7 @@ Every enemy has ember eye slits (plan 01 §3). HP is in "rain-spread hits" of th
 | Soot flake    | S1   | 1  | fast V or wave formations, sine path | none (contact only)        | swarm; satisfying to clear with spread shots |
 | Exhaust drone | S1   | 2  | rises, then hovers briefly (1.2 s at 400 units) | aimed fan of 3 embers every 2.1 s (1.6 s after playtest 2, eased again after playtest 7; first version: one every 2 s) | first real shooter, the most dangerous enemy |
 | Plastic bag   | S2   | 3  | erratic flutter, changes direction | none                         | hard to hit, easy to avoid; 3 variants (carrier bag, knotted bag, torn film) |
-| Plastic bottle | S3  | 5  | straight rise, tilts                | fan of 3 caps every 2.4 s (raised after playtest 3) | "shoots its cap"; 3 variants (water bottle, soda bottle, jug) fan 0.5 / 0.7 / 0.95 rad wide |
+| Plastic bottle | S3  | 5  | straight rise, tilts                | burst of 3 caps one after another every 2.4 s (raised after playtest 3; a burst, not a fan, since playtest 8) | "shoots its cap"; 3 variants (water bottle, soda bottle, jug) shoot their caps 0.26 / 0.34 / 0.44 s apart |
 | Smokestack    | S3   | 12 | ground object on the city's ground line | spits a smog puff upwards every 4 s | stationary; destroying it stops the spawns. The skyline and its ground line were raised above the control zone after playtest 7, so thumbs no longer cover them |
 | Oil drop (elite) | S2 | 30 | rises tail-down, wobbling         | ring of 8 slow embers every 3 s | after its death the offer of 3 cards (plan 02 §1) |
 

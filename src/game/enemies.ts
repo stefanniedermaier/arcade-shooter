@@ -6,6 +6,8 @@ export interface ShotPattern {
   arc: number;
   aimed: boolean;
   speed: number;
+  /** Seconds between the shots of a burst: they all fly the same way, one after another, instead of fanning out. */
+  burst?: number;
 }
 
 export interface EnemyDef {
@@ -34,8 +36,8 @@ export interface EnemyDef {
 
 /** Plastic bags and bottles come in three looks, picked from the spawn position. */
 export const lookOf = (e: { baseX: number }) => Math.floor(Math.abs(e.baseX)) % 3;
-/** Fan width of the three bottle looks (water bottle, soda bottle, jug), plan 03 §3. */
-export const BOTTLE_ARCS = [0.5, 0.7, 0.95];
+/** Seconds between the caps of a bottle's burst for the three looks (water bottle, soda bottle, jug), plan 03 §3. */
+export const BOTTLE_GAPS = [0.26, 0.34, 0.44];
 
 /** Matches the drawn ember diamond (the glow around it is harmless). */
 export const ENEMY_SHOT_RADIUS = 6;
@@ -46,7 +48,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   sootFlake: { hp: 10, r: 9, speed: 125, swayAmp: 20, swaySpeed: 2.4, fireInterval: 0 },
   exhaustDrone: { hp: 20, r: 13, speed: 42, swayAmp: 10, swaySpeed: 0.8, fireInterval: 2.1, pattern: { count: 3, arc: 0.45, aimed: true, speed: 105 }, hover: { y: 400, time: 1.2 } },
   plasticBag: { hp: 30, r: 14, speed: 55, swayAmp: 46, swaySpeed: 1.7, fireInterval: 0 },
-  plasticBottle: { hp: 50, r: 13, speed: 48, swayAmp: 6, swaySpeed: 0.7, fireInterval: 2.4, pattern: { count: 3, arc: 0.7, aimed: true, speed: 80 } },
+  plasticBottle: { hp: 50, r: 13, speed: 48, swayAmp: 6, swaySpeed: 0.7, fireInterval: 2.4, pattern: { count: 3, arc: 0, aimed: true, speed: 80, burst: 0.3 } },
   smokestack: { hp: 120, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4 },
   oilDrop: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true },
 };

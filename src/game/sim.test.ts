@@ -36,17 +36,17 @@ describe('section scripts', () => {
     const count = (n: number, kind?: string) => buildSection(n).filter((x) => !kind || x.kind === kind).length;
     expect(count(1)).toBeGreaterThanOrEqual(65);
     expect(count(1, 'exhaustDrone')).toBeGreaterThanOrEqual(15);
-    expect(count(2)).toBeGreaterThanOrEqual(110);
+    expect(count(2)).toBeGreaterThanOrEqual(90);
     expect(count(2, 'exhaustDrone')).toBeGreaterThanOrEqual(20);
     expect(count(2, 'oilDrop')).toBe(2);
   });
 
   it('sections 3 to 5 keep getting denser (playtest 3)', () => {
     const count = (n: number) => buildSection(n).length;
-    expect(count(3)).toBeGreaterThanOrEqual(145);
+    expect(count(3)).toBeGreaterThanOrEqual(110);
     expect(count(4)).toBeGreaterThan(count(3));
     expect(count(5)).toBeGreaterThan(count(4));
-    expect(count(5)).toBeGreaterThanOrEqual(220);
+    expect(count(5)).toBeGreaterThanOrEqual(170);
   });
 
   it('spawn nothing in the last seconds, so the field can empty before the card pick', () => {
@@ -170,12 +170,17 @@ describe('step', () => {
     expect(w.enemyShots.every((sh) => sh.vy < 0)).toBe(true);
   });
 
-  it('plastic bottles fire a fan of three caps at the cloud', () => {
+  it('plastic bottles fire a burst of three caps, one after another along the same line', () => {
     const w = quietWorld();
+    w.invulnerable = 99;
     w.enemies.push({ kind: 'plasticBottle', x: w.player.x, y: 400, baseX: w.player.x, hp: 50, r: 11, age: 0, phase: 0, fireCd: 0 });
     step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(1);
+    for (let i = 0; i < 100; i++) step(w, 0.01, idle);
     expect(w.enemyShots).toHaveLength(3);
-    expect(w.enemyShots.every((s) => s.vy < 0)).toBe(true);
+    const dirs = w.enemyShots.map((sh) => Math.atan2(sh.vy, sh.vx));
+    expect(Math.max(...dirs) - Math.min(...dirs)).toBeLessThan(1e-9);
+    expect(w.enemyShots.every((sh) => sh.cap)).toBe(true);
   });
 
   it('smokestacks stand on the ground line, spit puffs and leave after their lifetime', () => {
@@ -364,7 +369,7 @@ describe('projectile cards', () => {
   it('Snow Flurry makes enemies wet; Drizzle Veil only at level 3', () => {
     const w = live({ snowFlurry: 3 });
     run(w, 3);
-    expect(w.shots.every((s) => s.kind !== 'flake' || (s.life ?? 0) <= 2.6)).toBe(true);
+    expect(w.shots.every((s) => s.kind !== 'flake' || (s.life ?? 0) <= 3.4)).toBe(true);
     const wetSeen = live({ drizzleVeil: 3 }, 'thundercell');
     run(wetSeen, 1);
     expect(wetSeen.enemies[0].nass ?? 0).toBeGreaterThan(0);

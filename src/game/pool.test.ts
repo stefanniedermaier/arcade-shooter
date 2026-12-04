@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_DAMAGE, BASE_FIRE_INTERVAL, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
-import { BOTTLE_ARCS } from './enemies';
+import { BOTTLE_GAPS } from './enemies';
 import { HAZE_RANGE, activateSpecial, createWorld, step, type Enemy, type World } from './sim';
 
 const idle = { dx: 0, dy: 0 };
@@ -20,9 +20,9 @@ function enemy(x: number, y: number, hp = 20, kind: Enemy['kind'] = 'smogPuff'):
 }
 
 describe('special cards', () => {
-  it('Endless Rain doubles the fire rate and takes the special away', () => {
+  it('Endless Rain triples the fire rate and takes the special away', () => {
     const s = computeStats({ endlessRain: 1 });
-    expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 2);
+    expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 3);
     expect(s.specialCharges).toBe(0);
     const w = quiet({ endlessRain: 1 });
     w.special.charge = 1;
@@ -204,16 +204,19 @@ describe('City enemies (plan 03)', () => {
     expect(w.enemies[0].y).toBeLessThan(y);
   });
 
-  it('the three bottle looks fan their caps differently', () => {
-    const spread = (x: number) => {
+  it('the three bottle looks fire their caps at different gaps', () => {
+    const gap = (x: number) => {
       const w = quiet();
       w.invulnerable = 99;
       w.enemies.push({ kind: 'plasticBottle', x, y: 500, baseX: x, hp: 50, r: 13, age: 0, phase: 0, fireCd: 0 });
-      step(w, 0.001, idle);
-      const a = w.enemyShots.map((s) => Math.atan2(s.vy, s.vx));
-      return Math.max(...a) - Math.min(...a);
+      let t = 0;
+      while (w.enemyShots.length < 2 && t < 2) {
+        step(w, 0.01, idle);
+        t += 0.01;
+      }
+      return t;
     };
-    expect(spread(180)).toBeCloseTo(BOTTLE_ARCS[180 % 3], 1);
-    expect(spread(181)).toBeCloseTo(BOTTLE_ARCS[181 % 3], 1);
+    expect(gap(180)).toBeCloseTo(BOTTLE_GAPS[180 % 3], 1);
+    expect(gap(181)).toBeCloseTo(BOTTLE_GAPS[181 % 3], 1);
   });
 });

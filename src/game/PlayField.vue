@@ -12,12 +12,12 @@ import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld
 import { ENEMY_DEFS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
-const props = defineProps<{ avatar: AvatarId }>();
+const props = defineProps<{ avatar: AvatarId; bossTest?: boolean }>();
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
-const status = ref<Status>('playing');
+const status = ref<Status>(props.bossTest ? 'cleared' : 'playing');
 const kills = ref(0);
 /** `?section=N` starts at section N: a test aid for playing later sections directly. */
 const startSection = Math.min(Math.max(Number(new URLSearchParams(location.search).get('section')) || 1, 1), SECTION_COUNT + 1);
@@ -30,6 +30,30 @@ for (const part of (new URLSearchParams(location.search).get('cards') ?? '').spl
   if (def) startLevels[def.id] = Math.min(def.max, Number(lvl) || 1);
 }
 const offer = ref<CardDef[]>([]);
+/**
+ * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
+ * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
+ */
+const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = [
+  { section: 2 },
+  { guarantee: 'rare', section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
+  { section: 4 },
+  { guarantee: 'rare', section: 4 }, { guarantee: 'rare', section: 4 }, { section: 5 },
+  { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'epic', section: 5 },
+];
+const testStep = ref(0);
+let testLevels: Levels = { ...startLevels };
+function testOffer() {
+  const p = TEST_PICKS[testStep.value];
+  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, props.avatar, p.section);
+}
+/** A paused world that only shows the card pick of the boss test level. */
+function testPickWorld() {
+  const w = createWorld([], testLevels, 0, 1, 0, props.avatar);
+  w.status = 'cleared';
+  return w;
+}
+if (props.bossTest) testOffer();
 /** Boss health as a fraction, null outside the boss fight. */
 const bossHp = ref<number | null>(null);
 const newUnlock = ref(false);
@@ -61,12 +85,14 @@ function togglePause() {
   if (status.value === 'playing') paused.value = !paused.value;
 }
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
-const DROP_DRAW_SCALE = 0.8;
+const DROP_DRAW_SCALE = 0.6;
+/** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
+const CITY_H = 230;
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
+let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -154,6 +180,17 @@ function readInput(dt: number): Input {
 }
 
 function restart() {
+  if (props.bossTest) {
+    // the boss test level repeats the boss with the chosen cards
+    world = createBossWorld(testLevels, 0, 0, props.avatar);
+    status.value = 'playing';
+    paused.value = false;
+    kills.value = 0;
+    section.value = world.section;
+    bossHp.value = null;
+    charge.value = 0;
+    return;
+  }
   world = createWorld(buildSection(1), startLevels, 0, 1, 0, props.avatar);
   status.value = 'playing';
   paused.value = false;
@@ -167,6 +204,18 @@ function restart() {
 
 /** A pick after an elite resumes the section; a pick after a section starts the next one. */
 function pickCard(id: CardId) {
+  if (props.bossTest) {
+    testLevels = takeCard(testLevels, id);
+    if (++testStep.value < TEST_PICKS.length) {
+      world = testPickWorld();
+      testOffer();
+      return;
+    }
+    offer.value = [];
+    restart();
+    world.invulnerable = PICK_GRACE;
+    return;
+  }
   if (world.status === 'pick') {
     applyCard(world, id);
   } else if (world.section >= SECTION_COUNT) {
@@ -276,8 +325,7 @@ onMounted(async () => {
   const smog = new Sprite(textures.bgSmog[0]);
   const city = new Sprite(textures.bgCity[0]);
   city.position.set(0, GROUND_Y - 120);
-  // the skyline is drawn down to its own bottom edge; plain dark ground fills the rest below it
-  const ground = new Graphics().rect(0, GROUND_Y - 1, FIELD_W, FIELD_H - GROUND_Y + 1).fill('#17151c');
+  // the skyline sprite reaches down to the bottom edge of the field
   const bossLayer = new Container();
   const enemyLayer = new Container();
   const shotLayer = new Container();
@@ -303,7 +351,7 @@ onMounted(async () => {
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, city, ground, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -354,7 +402,7 @@ onMounted(async () => {
     marginCity.tileScale.set(fit.scale);
     marginCity.tilePosition.set(fit.x, 0);
     marginCity.width = sw;
-    marginCity.height = 120 * fit.scale;
+    marginCity.height = CITY_H * fit.scale;
     marginCity.position.set(0, fit.y + (GROUND_Y - 120) * fit.scale);
     marginShade.clear().rect(0, 0, sw, sh).fill({ color: 0x0b0a14, alpha: 0.6 });
     marginShade.rect(0, fit.y + GROUND_Y * fit.scale, sw, sh).fill({ color: 0x17151c, alpha: 1 });
@@ -376,7 +424,7 @@ onMounted(async () => {
       if (world.status === 'cleared') {
         offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar, world.section + 1);
       }
-      if (world.status === 'won') newUnlock.value = unlock('thundercell');
+      if (world.status === 'won' && !props.bossTest) newUnlock.value = unlock('thundercell');
     }
     if (world.kills !== kills.value) kills.value = world.kills;
     const c = Math.round(world.special.charge * 100) / 100;
@@ -481,10 +529,19 @@ onMounted(async () => {
       const dx = Math.cos(angle);
       const dy = Math.sin(angle);
       const colors = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
+      // the beam fades out smoothly along its length instead of ending abruptly
+      const SEGS = 14;
       colors.forEach((c, i) => {
         const o = (i - 2.5) * 2.6;
-        beamLayer.moveTo(world.player.x - dy * o, world.player.y + 6 + dx * o).lineTo(world.player.x + dx * len - dy * o, world.player.y + 6 + dy * len + dx * o);
-        beamLayer.stroke({ width: 2.8, color: c, alpha: 0.8, cap: 'round' });
+        const ox = -dy * o;
+        const oy = 6 + dx * o;
+        for (let k = 0; k < SEGS; k++) {
+          const t0 = k / SEGS;
+          const t1 = (k + 1) / SEGS;
+          const fade = 1 - (t0 + t1) / 2;
+          beamLayer.moveTo(world.player.x + dx * len * t0 + ox, world.player.y + dy * len * t0 + oy).lineTo(world.player.x + dx * len * t1 + ox, world.player.y + dy * len * t1 + oy);
+          beamLayer.stroke({ width: 2.8, color: c, alpha: 0.8 * fade * fade, cap: 'butt' });
+        }
       });
     }
     // Sunshower droplets: small dots in their rainbow colour with a soft halo
@@ -644,7 +701,12 @@ window.addEventListener('blur', onBlur);
       class="overlay"
       @pointerdown.stop
     >
-      <h2>{{ status === 'pick' ? t('elitePick') : section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}</h2>
+      <h2 v-if="props.bossTest">
+        {{ t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
+      </h2>
+      <h2 v-else>
+        {{ status === 'pick' ? t('elitePick') : section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}
+      </h2>
       <p>{{ t('pickCard') }}</p>
       <button
         v-for="card in offer"
