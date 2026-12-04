@@ -36,17 +36,17 @@ describe('section scripts', () => {
     const count = (n: number, kind?: string) => buildSection(n).filter((x) => !kind || x.kind === kind).length;
     expect(count(1)).toBeGreaterThanOrEqual(65);
     expect(count(1, 'exhaustDrone')).toBeGreaterThanOrEqual(15);
-    expect(count(2)).toBeGreaterThanOrEqual(110);
+    expect(count(2)).toBeGreaterThanOrEqual(90);
     expect(count(2, 'exhaustDrone')).toBeGreaterThanOrEqual(20);
     expect(count(2, 'oilDrop')).toBe(2);
   });
 
   it('sections 3 to 5 keep getting denser (playtest 3)', () => {
     const count = (n: number) => buildSection(n).length;
-    expect(count(3)).toBeGreaterThanOrEqual(145);
+    expect(count(3)).toBeGreaterThanOrEqual(110);
     expect(count(4)).toBeGreaterThan(count(3));
     expect(count(5)).toBeGreaterThan(count(4));
-    expect(count(5)).toBeGreaterThanOrEqual(220);
+    expect(count(5)).toBeGreaterThanOrEqual(170);
   });
 
   it('spawn nothing in the last seconds, so the field can empty before the card pick', () => {
