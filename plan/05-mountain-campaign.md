@@ -116,22 +116,41 @@ dragon's smoke in S5.
 
 ## 7. Boss – Der Rauchdrache / The Smoke Dragon
 
-A long dragon of grey-brown soot smoke rises out of the valley and coils across the lower half
-of the field, its body a chain of smoke segments. Inside it glow **three ember cores**
-(*Glutkerne*) – in the chest, the belly and the tail – the three separate targets (as the
-chimneys and the Clear-Cutter's arms). The head is invulnerable until all three are out. HP about
-40 / 40 / 40 (*proposal*). The body is **not** a hitbox for the player's shots or for contact –
-only the head and the cores are (*proposal*, keeps the coiling readable and fair).
+A classic dragon in silhouette – horned head with an open maw, two spread wings, a long tail
+with a spade tip – sitting on the summit ridge at the bottom of the field, half in the control
+zone (like the Factory Stack and the Clear-Cutter). Its **body is made of soot smoke**: hatched
+grey-brown with a billowing outline, faint ember veins glowing through, and **ember hearths**
+(*Glutherde*) burning inside. Revised after the owner's feedback of 2026-12-04 (first draft: a
+coiling smoke serpent with three cores).
+
+### Three zones
+
+| Zone | Hearth (target) | HP | Attacks |
+| ---- | --------------- | -- | ------- |
+| **Kopf / Maul** (head / maw) | in the throat | 40 | *Feueratem*: fan of 7 embers from the maw; later *Föhnvorhang*: a slow rising curtain of embers with two gaps that move sideways |
+| **Flügel** (wings) | one at each wing root; the zone counts as one target, 20 + 20 | 40 | *Flügelschlag*: a wave of slow embers from the wing tips; shakes off a burst of *Schwarzschnee* that rises in a V |
+| **Schwanz** (tail) | at the spade tip | 40 | *Schwanzschlag*: the spade slams the ridge, 2–3 soot snowballs roll up; an aimed burst of 3 embers from the spade |
+
+- The smoke itself is **no target** and shots pass through it; only the hearths take damage. The
+  dragon's outline is solid for the player's cloud (touching it ends the run, as with every
+  enemy), but it stays in the lower part of the field.
+- **Telegraph:** the zone that attacks next lights up 0.8 s before (its hearth flares, the smoke
+  around it glows orange).
+- **The player chooses the order.** A zone whose hearth goes out stops attacking; its smoke frays:
+  the wings hang down as thin wisps, the tail only smoulders, an extinguished head can still
+  turn but no longer breathes.
+
+### Phases: alternating, then combined
 
 | Phase | Trigger | Behaviour |
 | ----- | ------- | --------- |
-| 1 | start | the dragon weaves slowly left and right in a wide S; the head breathes fans of 7 embers every 2.4 s; the cores pulse and each fires a single aimed ember in turn |
-| 2 | first core out | **Föhn breath**: the head breathes a slow rising *curtain* of embers across the field with two gaps that move sideways; soot snowballs roll up from the valley in between |
-| 3 | second core out | the dragon dives, circles and comes up again; aimed bursts of 3 plus a slow ring of 8 from the last core; the snow on the slopes steams (visual only); **fresh white flakes fall into the safe lanes** as a hint where to fly |
-| End | last core out | the smoke tears apart, the soot falls as grey snow that turns white, the glacier shines turquoise, the cold returns: the rain freezes and falls as hail – the **hail cloud** is unlocked |
+| 1 | start | the zones attack **in turn**: maw → wings → tail, about every 2.4 s, one attack at a time |
+| 2 | first zone out | the two remaining zones attack **as a pair at the same time** (maw + wings, maw + tail or wings + tail), every 3 s; the maw switches to the *Föhnvorhang* |
+| 3 | second zone out | the last zone attacks **faster** (every 1.6 s), and the extinguished zones spit single sparks from their dead hearths; fresh white flakes fall into the safe lanes as a hint where to fly |
+| End | last hearth out | the smoke tears apart, the soot falls as grey snow that turns white, the glacier shines turquoise, the cold returns: the rain freezes and falls as hail – the **hail cloud** is unlocked |
 
-As everywhere, every pattern leaves safe lanes and can be passed without special cards. The
-curtain of phase 2 is the campaign's signature pattern: the gaps are at least 2.5 cloud widths
+Combined attacks are authored as fixed pairs so that the safe lanes of both parts overlap; every
+pattern can be passed without special cards. The curtain's gaps are at least 2.5 cloud widths
 wide and never move faster than the cloud can follow without cards.
 
 ## 8. Hail cloud – the unlocked avatar
@@ -171,7 +190,7 @@ Existing synergy that now has its natural avatar: *Hagelgewitter* (hailstones + 
 - Implementation as in plan 04 §8: a **theme** per campaign (paper, palette, outline rule,
   background layers, roster, timeline). New in code for this campaign: the ice shell as a
   second HP pool on an enemy, the sideways-moving gondola with its cable telegraph, the split of
-  the big snowball, the segmented dragon (head + 3 cores + non-colliding body), and the hail cloud
+  the big snowball, the three-zone dragon (hearths as targets inside a smoke body, zone telegraphs, paired attacks), and the hail cloud
   (pierce exists already for *Hagelschauer* in `sim.ts`).
 
 ## 10. Open items
@@ -182,8 +201,8 @@ Existing synergy that now has its natural avatar: *Hagelgewitter* (hailstones + 
    all? (Proposal: half, so the rain cloud is never stuck.)
 3. Frost weather: double weight for the cold cards – yes / no?
 4. *Eisregen* freezes into an ice shell – yes / no?
-5. Smoke Dragon body without hitbox – or should touching the body end the run (harder, more
-   dramatic, but the coils would then cover large parts of the field)?
+5. Smoke Dragon: should the wings count as one zone (two hearths, 20 + 20) or as two separate
+   zones? And which attack pairs are allowed in phase 2?
 6. Soot Yeti as the elite – or a less mythical figure (e.g. a snow groomer, *Pistenraupe*, as a
    ground elite)?
 7. Hail cloud numbers (rate 0.45 s, damage 3, pierce 2) – settled in playtests.
