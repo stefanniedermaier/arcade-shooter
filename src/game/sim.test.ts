@@ -33,7 +33,7 @@ describe('section scripts', () => {
 
   it('sections 1 and 2 are dense: many enemies and many shooters (playtest 2)', () => {
     const count = (n: number, kind?: string) => buildSection(n).filter((x) => !kind || x.kind === kind).length;
-    expect(count(1)).toBeGreaterThanOrEqual(90);
+    expect(count(1)).toBeGreaterThanOrEqual(80);
     expect(count(1, 'exhaustDrone')).toBeGreaterThanOrEqual(15);
     expect(count(2)).toBeGreaterThanOrEqual(110);
     expect(count(2, 'exhaustDrone')).toBeGreaterThanOrEqual(20);

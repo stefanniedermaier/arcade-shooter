@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js'
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
-import { SHELF_OFFSET, cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
+import { BASE_DROP_RADIUS, SHELF_OFFSET, cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
 import { unlock } from './save';
 import { applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
@@ -221,6 +221,9 @@ onMounted(async () => {
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
   world3.addChild(clip, sky, smog, bossLayer, enemyLayer, shotLayer, shelfSprite, cloudSprite);
+  // `?hitboxes=1` outlines every collision circle, to check them against the drawings
+  const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
+  if (debug) world3.addChild(debug);
   app.stage.addChild(world3);
 
   const bossBase = new Sprite(textures.base);
@@ -283,11 +286,20 @@ onMounted(async () => {
       });
       bossSmog.visible = boss.phase >= 2;
     }
+    if (debug) {
+      debug.clear();
+      const ring = (x: number, y: number, r: number) => debug.circle(x, y, Math.abs(r)).stroke({ color: '#ff3030', width: 1 });
+      ring(world.player.x, world.player.y, world.player.r);
+      for (const e of world.enemies) ring(e.x, e.y, e.r);
+      for (const sh of world.shots) ring(sh.x, sh.y, sh.r);
+      for (const sh of world.enemyShots) ring(sh.x, sh.y, sh.r);
+      for (const c of world.boss?.chimneys ?? []) if (c.hp > 0) ring(c.x, c.y, c.r);
+    }
     for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => sp.position.set(e.x, e.y));
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.scale.set(sh.r / 3);
+      s.scale.set(sh.r / BASE_DROP_RADIUS);
       s.rotation = Math.atan2(-sh.vx, sh.vy);
     });
   });

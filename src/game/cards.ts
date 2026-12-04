@@ -26,7 +26,8 @@ export type Levels = Partial<Record<CardId, number>>;
 
 export const BASE_FIRE_INTERVAL = 0.15;
 export const BASE_HITBOX = 3;
-export const BASE_DROP_RADIUS = 3;
+/** Matches the drawn drop (about 10 units wide). */
+export const BASE_DROP_RADIUS = 5;
 export const BASE_DROP_SPEED = 520;
 /** Widest gap between neighbouring drops of a volley. */
 export const DROP_SPACING = 18;
