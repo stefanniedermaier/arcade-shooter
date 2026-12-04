@@ -197,8 +197,6 @@ function phone(mode){seed=11;
  let s=sky(300,620,SKY_CITY(300,620));
  s+=`<g opacity=".8">`+pencil(circ([[40,300,60],[140,320,70],[250,290,60],[90,380,70],[220,400,70],[150,460,80]]),{c:'#857868',d:'#56493c',gap:3.2,base:[.2,.55],sh:[0,30]})+`</g>`;
  s+=pencil(`<path d="M0 560V500h30v-20h26v30h20v-46h30v40h18v-26h40v52h22v-34h28v18h30v-40h24v62h32V560z"/>`,{c:'#3a3546',d:'#211d29',ol:'#6c667c',gap:2.6,sh:[0,-20]});
- s+=stack(60,560,.9)+stack(232,560,1.1);
- s+=`<g opacity=".7">`+pencil(circ([[232,482,12],[240,466,16],[60,490,10],[66,474,13]]),{c:'#8a8072',gap:2.6,base:[.3,.6]})+`</g>`;
  s+=`<rect y="540" width="300" height="80" fill="#121116"/>`;
  // HUD
  s+=`<rect x="16" y="22" width="150" height="8" rx="4" fill="none" stroke="#ffffff88" stroke-width="1.5"/><rect x="16" y="22" width="92" height="8" rx="4" fill="#e9e4d8"/><text x="16" y="48" font-family="Barlow" font-weight="600" font-size="12" fill="#e9e4d8">Abschnitt 3 / 5</text>`;
