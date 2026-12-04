@@ -59,7 +59,7 @@ Readability rules:
 From section 3 on, some enemies come **frozen in an ice block**. The ice shell is a second
 health bar in front of the enemy:
 
-- Shell HP **4** (*proposal*). Drops, flakes and the rainbow beam do **half damage** to ice;
+- Shell HP **4**. Drops, flakes and the rainbow beam do **half damage** to ice (decided);
   **piercing** projectiles (hailstones, *Durchnässt* drops) and lightning do full damage.
 - The frozen enemy **does not shoot**, it only drifts up slowly. When the shell breaks, the
   enemy is free and stays *Unterkühlt* for 2 s (slower, its shots too).
@@ -73,11 +73,14 @@ health bar in front of the enemy:
 
 - **All unlocked avatars may play** (unlike the forest): rain cloud, thundercell, rainbow cloud,
   and after the unlock the hail cloud itself.
-- **Frost weather** (*proposal*): the cold cards #2 *Schneegestöber*, #4 *Hagelschauer* and #15
-  *Unterkühlt* are offered with **double weight** in this campaign. No card is removed.
-- *Proposal:* the *Eisregen* synergy (wet + chilled → frozen 1 s) also freezes an enemy into an
-  ice shell of 2 HP instead of a plain freeze – it ties the synergy to the campaign's look. Can be
-  dropped if it is too strong.
+- **Default card weights** (decided): no "frost weather", the cold cards are offered as often as
+  everywhere else, and no card is removed.
+- *Eisregen* (wet + chilled → frozen 1 s, `sim.ts`): an ice shell of 2 HP instead of the freeze was
+  considered and **advised against** – it would make the campaign harder, not easier: drops do half
+  damage to ice, so every frozen enemy would need about 4 extra drop hits (an enemy of 2 HP then
+  takes 6), more enemies would stay on screen, and a synergy the player picked would work against
+  them. Only the hail cloud and lightning would profit. *Proposal:* keep the 1 s freeze and only
+  draw it as a thin ice crust (no HP).
 
 ## 5. Enemy roster
 
@@ -231,14 +234,12 @@ Decided on 2026-12-04:
 - The **wings are one zone** (two hearths, 20 + 20 hits).
 - The **crouch is the only warning** for the hop on the wing beat; no extra marker on the field.
 
+- **Harbour and Ocean each get an unlock** (which avatars: see plan 01 §9).
+- Ice shell: drops, flakes and the beam do **half damage** to ice.
+- **Default card weights**: no extra weight for the cold cards.
+- The elite stays the **Soot Yeti**.
+
 Open:
 
-1. **Hail cloud unlock:** settled here (Mountains). Do Harbour and Ocean get an unlock, and
-   which? (Plan 01 §2 is updated accordingly.)
-2. Ice shell: 4 HP and half damage for non-piercing shots – or should drops not damage ice at
-   all? (Proposal: half, so the rain cloud is never stuck.)
-3. Frost weather: double weight for the cold cards – yes / no?
-4. *Eisregen* freezes into an ice shell – yes / no?
-5. Soot Yeti as the elite – or a less mythical figure (e.g. a snow groomer, *Pistenraupe*, as a
-   ground elite)?
-6. Hail cloud numbers (rate 0.45 s, damage 3, pierce 2) – settled in playtests.
+1. *Eisregen*: keep the 1 s freeze, drawn as an ice crust (recommended, §4) – or an ice shell?
+2. Hail cloud numbers (rate 0.45 s, damage 3, pierce 2) – settled in playtests.
