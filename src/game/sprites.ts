@@ -1,4 +1,4 @@
-import { CanvasSource, Texture } from 'pixi.js';
+import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 
 /** Hatching variants swap about every 150 ms: the lines "boil" like a hand-drawn animation (design sketches). */
 export const BOIL_MS = 150;
@@ -53,27 +53,92 @@ async function rasterise(img: HTMLImageElement, w: number, h: number): Promise<H
   return null;
 }
 
+/** Side length of one atlas page in pixels; small enough for every GPU. */
+const ATLAS = 2048;
+/** Transparent gap between packed sprites, so neighbours never bleed into each other. */
+const PAD = 2;
+
+interface Raster {
+  name: string;
+  variant: number;
+  cv: HTMLCanvasElement;
+}
+
+/**
+ * Pack the sprite canvases into as few atlas pages as possible (shelf packing, tallest first).
+ * With one texture per sprite there were 50+ textures in a frame, and some GPUs/drivers then
+ * sampled the wrong texture in a batch: the player cloud was invisible, smog puffs blinked and
+ * drops showed dark boxes. A handful of atlas pages avoids that and draws faster.
+ */
+function pack(items: Raster[], res: number, out: Sprites): void {
+  const sorted = [...items].sort((p, q) => q.cv.height - p.cv.height);
+  let page: HTMLCanvasElement | null = null;
+  let ctx: CanvasRenderingContext2D | null = null;
+  let placed: [Raster, number, number][] = [];
+  let x = 0;
+  let y = 0;
+  let rowH = 0;
+  const flush = () => {
+    if (!page) return;
+    const source = new CanvasSource({ resource: page, resolution: res });
+    for (const [it, px, py] of placed) {
+      const frame = new Rectangle(px / res, py / res, it.cv.width / res, it.cv.height / res);
+      (out[it.name] ??= [])[it.variant] = new Texture({ source, frame });
+    }
+    page = null;
+    placed = [];
+  };
+  for (const it of sorted) {
+    const w = Math.min(it.cv.width, ATLAS - PAD);
+    const h = Math.min(it.cv.height, ATLAS - PAD);
+    if (x + w + PAD > ATLAS) {
+      x = 0;
+      y += rowH;
+      rowH = 0;
+    }
+    if (!page || y + h + PAD > ATLAS) {
+      flush();
+      page = document.createElement('canvas');
+      page.width = ATLAS;
+      page.height = ATLAS;
+      ctx = page.getContext('2d')!;
+      x = 0;
+      y = 0;
+      rowH = 0;
+    }
+    ctx!.drawImage(it.cv, x + PAD, y + PAD);
+    placed.push([it, x + PAD, y + PAD]);
+    x += w + PAD;
+    rowH = Math.max(rowH, h + PAD);
+  }
+  flush();
+}
+
 /**
  * Rasterise every sprite SVG once, at `res` pixels per field unit (screen scale times device pixel
  * ratio), so lines stay sharp on high-DPI screens. Result: texture list per sprite, one per hatching variant.
+ * Game sprites are packed into shared atlas pages; the full-screen backgrounds keep their own textures.
  * A variant that cannot be drawn is replaced by another variant of the same sprite, so nothing blinks.
  */
 export async function loadSprites(res: number): Promise<Sprites> {
   const out: Sprites = {};
+  const sprites: Raster[] = [];
   await Promise.all(
     Object.entries(FILES).map(async ([path, url]) => {
       const m = /([^/]+)-(\d+)\.svg$/.exec(path);
       if (!m) return;
       const img = await loadImage(url);
+      const bg = m[1].startsWith('bg');
       // The backgrounds are soft hatching over a full screen: a lower resolution looks the same and
       // keeps the textures small (very large canvas textures were not shown on some GPUs).
-      const r = m[1].startsWith('bg') && m[1] !== 'bgCity' ? Math.min(res, BG_RES) : res;
+      const r = bg && m[1] !== 'bgCity' ? Math.min(res, BG_RES) : res;
       const cv = await rasterise(img, Math.ceil(img.naturalWidth * r), Math.ceil(img.naturalHeight * r));
       if (!cv) return;
-      const tex = new Texture({ source: new CanvasSource({ resource: cv, resolution: r }) });
-      (out[m[1]] ??= [])[Number(m[2])] = tex;
+      if (bg) (out[m[1]] ??= [])[Number(m[2])] = new Texture({ source: new CanvasSource({ resource: cv, resolution: r }) });
+      else sprites.push({ name: m[1], variant: Number(m[2]), cv });
     }),
   );
+  pack(sprites, res, out);
   // fill gaps: a missing variant uses one that did load
   for (const list of Object.values(out)) {
     const any = list.find(Boolean);
