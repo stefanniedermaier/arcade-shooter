@@ -114,7 +114,9 @@ None in the first release – no music, no sound effects. May be added in a late
 
 ## 7. First release
 
-One campaign (City, Factory Stack boss) and two avatars: the starting cloud and one unlock.
+~~One campaign (City, Factory Stack boss) and two avatars: the starting cloud and one unlock.~~
+Changed 2026-12-04 (tentative): all six campaigns (plans 03–08) are finished first; the release
+follows when they are done, with all seven clouds. See [plan 09 §11](09-app-shell-and-compliance.md#11-order-of-work).
 
 ## 8. Tech stack
 
@@ -127,19 +129,19 @@ Same tooling as Riddles, separate repository:
 | Build     | TypeScript, Vite, vite-plugin-pwa (offline via Workbox precache)        |
 | Quality   | Vitest, Playwright (+ axe), ESLint, knip, SonarQube Cloud              |
 | Delivery  | CI and GitHub Pages deploy on release tags, like Riddles                |
-| Languages | German and English (device language by default, switchable)           |
-| Data      | `localStorage` only (avatars, settings, statistics); export/import as JSON – *proposal* |
+| Languages | German and English (device language by default, English as fallback and for HTML / manifest / SEO, switchable) |
+| Data      | `localStorage` only (avatars, settings, high scores); export/import as JSON ([plan 09](09-app-shell-and-compliance.md)) |
 | Licence   | MIT; docs and code comments in English                                 |
 
 ## 9. Open items
 
 Decisions for the owner (nothing is waiting in code):
 
-1. Subtitle of the game (name and domain are decided, see §10).
+1. ~~Subtitle of the game~~ – decided 2026-12-04: **Clear Skies** ("Cumulo – Clear Skies", [plan 09 §9](09-app-shell-and-compliance.md#9-subtitle--decided-clear-skies)).
 2. Unlocks of the new campaigns (*proposal*): Ocean → *Wirbelwolke* ([plan 06](06-ocean-campaign.md)),
    open-pit mine → *Böenwolke* ([plan 07](07-open-pit-campaign.md)), starry night →
    *Polarlichtwolke* ([plan 08](08-starry-night-campaign.md)).
-3. Data export/import as JSON (§8, *proposal*); statistics in `localStorage` are not built yet either.
+3. Data export/import as JSON – decided 2026-12-04: import replaces everything; points, high scores and records are planned too. See [plan 09](09-app-shell-and-compliance.md) §2–3.
 4. Stress test on a weaker or older phone and an iPhone, and a run at lower render resolution (§11).
 
 Done:
@@ -161,7 +163,7 @@ Done:
 
 ## 10. Name and domain
 
-- Name: **Cumulo**, with a subtitle still to be chosen (same in German and English).
+- Name: **Cumulo – Clear Skies** (subtitle decided 2026-12-04, same in German and English).
 - Domain: **cumulo.niedermaier.bayern** (set up by the owner on 2026-12-03), the *custom
   domain* of GitHub Pages like Riddles: DNS `CNAME` record `cumulo` →
   `stefanniedermaier.github.io`, *Enforce HTTPS* and domain verification once DNS has
