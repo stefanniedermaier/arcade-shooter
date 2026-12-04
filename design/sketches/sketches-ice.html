@@ -47,6 +47,18 @@ p{margin:6px 0 10px;max-width:72ch}
 @media(max-width:1100px){.top{grid-template-columns:1fr 1fr}.top .notes{grid-column:1/-1}}
 @media(max-width:900px){.boss{grid-template-columns:1fr}}
 @media(max-width:620px){.top{grid-template-columns:1fr}.phone,.cap{margin-inline:auto}.card.wide{grid-column:auto}}
+/* Smoke Dragon: raises and swings its head, crouches and hops on the wing beat, sways its tail */
+.dr-hop,.dr-head,.dr-wingN,.dr-wingF,.dr-tail{transform-box:view-box}
+.dr-hop{animation:drHop 5s ease-in-out infinite}
+.dr-head{transform-origin:128px 112px;animation:drHead 5s ease-in-out infinite}
+.dr-wingN{transform-origin:184px 158px;animation:drWing 5s ease-in-out infinite}
+.dr-wingF{transform-origin:206px 160px;animation:drWing 5s ease-in-out infinite;animation-delay:.06s}
+.dr-tail{transform-origin:262px 236px;animation:drTail 2.5s ease-in-out infinite}
+@keyframes drHop{0%,40%{transform:translateY(0)}45%{transform:translateY(4px)}52%{transform:translateY(-16px)}60%{transform:translateY(2px)}64%,100%{transform:translateY(0)}}
+@keyframes drWing{0%,40%{transform:rotate(0)}46%{transform:rotate(-12deg)}53%{transform:rotate(30deg)}62%,100%{transform:rotate(0)}}
+@keyframes drHead{0%{transform:rotate(0)}12%{transform:rotate(16deg)}20%{transform:rotate(16deg)}28%{transform:rotate(-6deg)}36%{transform:rotate(0)}70%{transform:rotate(0)}78%{transform:rotate(-10deg) translateX(-3px)}86%{transform:rotate(8deg)}94%,100%{transform:rotate(0)}}
+@keyframes drTail{0%,100%{transform:rotate(0)}50%{transform:rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){.dr-hop,.dr-head,.dr-wingN,.dr-wingF,.dr-tail{animation:none}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -108,12 +120,19 @@ p{margin:6px 0 10px;max-width:72ch}
 <div class="boss">
  <div id="boss"></div>
  <ol class="phases">
-  <li><b>Drei Zonen.</b> Der Drache sitzt auf dem Gipfelgrat. Sein Körper ist aus Rauch, im Inneren leuchten Glutherde: einer in der Kehle, zwei an den Flügelansätzen, einer im Schwanz. Die Herde sind die Ziele der drei Zonen Kopf/Maul, Flügel und Schwanz (je 40 Treffer); der Rauch selbst ist kein Ziel. Die Zone, die gleich angreift, glüht 0,8 s vorher auf.</li>
-  <li><b>Maul:</b> Feueratem als Fächer aus sieben Glutstücken, später der Föhn-Vorhang mit zwei wandernden Lücken. <b>Flügel:</b> Ein Flügelschlag schickt eine Welle langsamer Glut von den Flügelspitzen und schüttelt Schwarzschnee ab. <b>Schwanz:</b> Die Schwanzspitze schlägt auf, Rußschneebälle rollen hoch, aus der Spitze kommt eine gezielte Dreiersalve.</li>
-  <li><b>Abwechselnd, dann kombiniert.</b> Phase 1: Maul, Flügel, Schwanz greifen der Reihe nach an. Phase 2 (eine Zone zerstört): die zwei übrigen greifen paarweise gleichzeitig an. Phase 3 (zwei zerstört): die letzte Zone greift schneller an, dazu Glutfunken aus den Wunden der zerstörten Zonen.</li>
-  <li class="mute">Wer welche Zone zuerst ausschaltet, wählt der Spieler. Ist der Herd einer Zone erloschen, zerfasert ihr Rauch: Flügel hängen als dünne Schwaden herab, der Schwanz qualmt nur noch. Ist die letzte Zone erloschen, zerfällt der Drache zu grauem Schnee, der weiß wird; der Regen gefriert und fällt als Hagel: Die Hagelwolke ist freigeschaltet.</li>
+  <li><b>Drei Zonen.</b> Der Drache sitzt auf dem Gipfelgrat. Sein Körper ist aus Rauch, im Inneren leuchten Glutherde: in der Kehle, an den beiden Flügelansätzen und in der Schwanzspitze. Die Herde sind die Ziele (je Zone 40 Treffer), der Rauch selbst nicht. Die Zone, die gleich angreift, glüht 0,8 s vorher auf.</li>
+  <li><b>Kopf zuletzt.</b> Der Herd in der Kehle liegt hinter einem Rauchschleier und ist erst verwundbar, wenn Flügel und Schwanz erloschen sind. Ob zuerst die Flügel oder der Schwanz fallen, entscheidet der Spieler.</li>
+  <li><b>Phase 1:</b> Maul, Flügel und Schwanz greifen abwechselnd an. <b>Phase 2</b> (Flügel oder Schwanz erloschen): die übrige Körperzone und das Maul greifen paarweise gleichzeitig an. <b>Phase 3</b> (nur noch der Kopf): der Schleier reißt auf, das Maul greift schneller an, aus den erloschenen Herden sprühen einzelne Funken.</li>
+  <li><b>Bewegung.</b> Der Drache hebt und schwenkt den Kopf, bevor er speit; beim Flügelschlag geht er in die Knie und hüpft hoch. Der Schwanz pendelt.</li>
+  <li class="mute">Ist ein Herd erloschen, zerfasert der Rauch seiner Zone. Ist der letzte erloschen, zerfällt der Drache zu grauem Schnee, der weiß wird; der Regen gefriert und fällt als Hagel: Die Hagelwolke ist freigeschaltet.</li>
  </ol>
 </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Geschosse des Drachen</h2>
+<p>Jede Zone hat ihr eigenes Geschoss, damit man schon an der Form erkennt, wer gerade angreift. Alle tragen den orangen Lichthof der Gegner: Orange heißt weiterhin Gefahr.</p>
+<div class="grid" id="dshots"></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -315,6 +334,15 @@ const IC=[
 ];
 document.getElementById('ice').innerHTML=IC.map(x=>{seed=29;return `<div class="card wide"><svg viewBox="0 0 400 200">${sky(400,200,SKY_FROST(400,200))}${x.f()}</svg><h3>${x.n}</h3><span class="tag">${x.t}</span><p>${x.d}</p></div>`}).join('');
 
+/* ---------- the dragon's projectiles: one shape per zone, all with the orange enemy halo ---------- */
+const smokeS=(x,y,s)=>circ([[x,y,7*s],[x-5*s,y+3*s,5*s],[x+5*s,y+2.5*s,5.5*s],[x+1*s,y-5*s,5*s]]);
+const smokeShot=(x,y,s=1)=>halo(smokeS(x,y,s),x,y,'#ff7a1a',.55,1.45)+pencil(smokeS(x,y,s),{...SMOKE,c:'#6a6056',d:'#2a241e',gap:1.3*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],over:1.5})+glow(x,y,4.5*s,'#ff7a1a',.8)+`<circle cx="${f(x)}" cy="${f(y)}" r="${f(2.2*s)}" fill="#ffb04a"/>`;
+const gustS=(x,y,s,r)=>`<path d="M${f(x-15*s)} ${f(y+3*s)}Q${f(x)} ${f(y-13*s)} ${f(x+15*s)} ${f(y+3*s)}Q${f(x)} ${f(y-5*s)} ${f(x-15*s)} ${f(y+3*s)}Z" transform="rotate(${r} ${f(x)} ${f(y)})"/>`;
+const gust=(x,y,s=1,r=0)=>halo(gustS(x,y,s,r),x,y,'#ff7a1a',.55,1.5)+pencil(gustS(x,y,s,r),{c:'#f6b070',d:'#c46a2a',ol:'#6a2a08',gap:1.1*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],bg:'#fde2c0',over:1.2})
+ +`<g transform="rotate(${r} ${f(x)} ${f(y)})" stroke="#c46a2a" stroke-width="${f(.9*s)}" fill="none" opacity=".7" stroke-linecap="round"><path d="M${f(x-10*s)} ${f(y+7*s)}q${f(10*s)} ${f(-7*s)} ${f(20*s)} 0"/><path d="M${f(x-6*s)} ${f(y+11*s)}q${f(6*s)} ${f(-4*s)} ${f(12*s)} 0"/></g>`;
+const spikeS=(x,y,s,r)=>`<path d="M${f(x)} ${f(y-13*s)}L${f(x+3.6*s)} ${f(y+7*s)}L${f(x)} ${f(y+4*s)}L${f(x-3.6*s)} ${f(y+7*s)}Z" transform="rotate(${r} ${f(x)} ${f(y)})"/>`;
+const spikeShot=(x,y,s=1,r=0)=>{const a=r*Math.PI/180,tx=x+Math.sin(a)*10*s,ty=y-Math.cos(a)*10*s;return halo(spikeS(x,y,s,r),x,y,'#ff7a1a',.55,1.6)+pencil(spikeS(x,y,s,r),{...SOOT,gap:1*Math.max(1,s/2),w:.9*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],over:1})+glow(tx,ty,4*s,'#ff7a1a',.9)+`<circle cx="${f(tx)}" cy="${f(ty)}" r="${f(1.6*s)}" fill="#ffd08a"/>`+`<path d="M${f(x-Math.sin(a)*9*s)} ${f(y+Math.cos(a)*9*s)}l${f(-Math.sin(a)*10*s)} ${f(Math.cos(a)*10*s)}" stroke="#8a8076" stroke-width="${f(1.2*s)}" opacity=".5"/>`};
+
 /* ---------- boss: the Smoke Dragon, three zones: head/maw, wings, tail ---------- */
 {seed=41;let s=sky(400,300,SKY_FOEHN(400,300));
  s+=`<g opacity=".5">`+peak(60,60,110,250,.35,true)+peak(330,40,120,250,.3,true)+`</g>`;
@@ -333,11 +361,14 @@ document.getElementById('ice').innerHTML=IC.map(x=>{seed=29;return `<div class="
   return `<g opacity="${dark?.8:1}">`+pencil(`<path d="${m}"/>`,dark?{...WING,c:'#8a8076',d:'#4a423a'}:WING)+`<path d="${bones}" stroke="#3a322a" stroke-width="${dark?2.2:3}" stroke-linecap="round" fill="none" filter="url(#rough)" opacity=".8"/><path d="${bones}" stroke="#ff9a3a" stroke-width="1" fill="none" opacity="${dark?.35:.6}"/><path d="M${W[0]} ${W[1]}l-6 -10" stroke="#3a322a" stroke-width="3" stroke-linecap="round"/></g>`};
  // ground: the summit ridge
  s+=pencil(`<path d="M0 262q80 -18 160 -10t240 -8V300H0z"/>`,{...DIRTY,gap:2.4,sh:[0,-14],base:[.35,.7]})+specks(0,262,400,38,26);
+ s+='<g class="dr-hop">';
  // far wing, tail, hind leg
- s+=wing([206,160],[254,56],[[322,46],[364,96],[350,146]],[262,178],true);
+ s+='<g class="dr-wingF">'+wing([206,160],[254,56],[[322,46],[364,96],[350,146]],[262,178],true)+'</g>';
  const tail=ribbon([[262,236],[312,268],[362,258],[374,206]],15,3);
+ s+='<g class="dr-tail">';
  s+=pencil(tail.d+puffs(edge(tail,3).map(q=>[q[0],q[1]-4]),9),HIDE);
  s+=pencil(`<path d="M362 210Q360 192 375 178Q386 194 384 210Q374 202 362 210Z"/>`,{...HIDE,sh:[4,4]})+hearth(372,216,7);
+ s+='</g>';
  s+=pencil(`<ellipse cx="244" cy="230" rx="28" ry="22"/><path d="M236 246L230 266L216 270L226 275L240 272L252 275L254 266L252 246Z"/>`,HIDE);
  // torso, belly plates, neck
  const neck=ribbon([[122,108],[142,130],[132,172],[168,192]],10,22);
@@ -348,23 +379,34 @@ document.getElementById('ice').innerHTML=IC.map(x=>{seed=29;return `<div class="
  const spikes=[...neck.c.filter((_,i)=>i%4===2).map(q=>[q[0]+12,q[1]-6]),[196,160],[218,158],[240,164],[262,176],...tail.c.filter((_,i)=>i%4===2&&i<22).map(q=>[q[0]+4,q[1]-12])];
  s+=pencil(spikes.map(([x,y])=>`<path d="M${f(x-5)} ${f(y+4)}L${f(x)} ${f(y-8)}L${f(x+5)} ${f(y+4)}Z"/>`).join(''),{...HORN,over:1});
  // near wing over the body
- s+=wing([184,158],[222,48],[[294,36],[340,86],[328,138]],[236,172],false);
- s+=hearth(222,64,8)+hearth(196,160,7);
+ s+='<g class="dr-wingN">'+wing([184,158],[222,48],[[294,36],[340,86],[328,138]],[236,172],false)+hearth(222,64,8)+'</g>';
+ s+=hearth(196,160,7);
  // front leg with claws
  s+=pencil(`<path d="M170 226Q160 250 150 262L136 266L144 271L156 268L160 274L170 267Q180 250 186 234Z"/>`,HIDE);
  // head: open maw facing left, horns back, smoke from the nostrils
+ s+='<g class="dr-head">';
  s+=pencil(`<path d="M112 86Q130 66 152 62Q136 74 122 94Z"/><path d="M104 82Q114 56 132 46Q122 64 114 86Z"/>`,HORN);
  s+=`<path d="M58 98L80 100L112 106L74 114Z" fill="#5a1408"/>`+glow(84,106,16,'#ff7a1a',.7);
  s+=pencil(`<path d="M122 98Q114 78 92 80L62 84Q50 86 54 96L80 99L112 106L124 112Z"/>`+puffs([[118,84],[124,98],[122,112]],8),HIDE)+pencil(`<path d="M112 106L74 114Q62 118 66 126L96 124Q116 122 124 112Z"/>`,HIDE);
  s+=`<path d="M60 96l3 5l3 -5M70 97l3 5l3 -5M82 99l3 5l3 -5M78 114l3 -5l3 5M90 112l3 -5l3 5" stroke="#f6f0e2" stroke-width="1.4" fill="#f6f0e2"/>`;
- s+=hearth(114,104,7)+`<path d="M90 87l12 3l-11 2z" fill="#ff8a2a" stroke="#7a2a08" stroke-width=".8"/>`+glow(96,89,8,'#ff6a1a',.5);
+ s+=hearth(114,104,7)+`<circle cx="114" cy="104" r="13" fill="none" stroke="#4a423a" stroke-width="2.4" stroke-dasharray="4 3" opacity=".85"/>`+`<path d="M90 87l12 3l-11 2z" fill="#ff8a2a" stroke="#7a2a08" stroke-width=".8"/>`+glow(96,89,8,'#ff6a1a',.5);
  s+=`<g stroke="#8a8076" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"><path d="M56 88q-8 -8 -2 -16q6 -8 -2 -16"/><path d="M64 84q-4 -10 4 -16"/></g>`;
+ s+='</g></g>';
  // attacks of the three zones
- s+=[[-150],[-130],[-110],[-90],[-70],[-50],[-30]].map(([a],i)=>{const r=i%2?62:48,an=a*Math.PI/180;return ember(70+Math.cos(an)*r,100+Math.sin(an)*r,.9)}).join('');
- s+=[[262,22],[300,18],[336,32],[364,54],[382,80]].map(([x,y])=>ember(x,y,.85)).join('');
- s+=ember(382,160,.85)+ember(370,146,.85)+ember(392,140,.85)+snowballOnly(318,284,.5)+snowballOnly(292,286,.45);
- s+=label(40,146,'Kopf / Maul','start')+label(260,12,'Flügel','start')+label(352,128,'Schwanz','start');
+ s+=[-150,-128,-106,-84,-62].map((a,i)=>{const an=a*Math.PI/180;return smokeShot(64+Math.cos(an)*56,100+Math.sin(an)*56,.8)}).join('');
+ s+=gust(276,22,.9,-20)+gust(312,14,.9,-8)+gust(352,26,.9,8)+gust(384,48,.8,20);
+ s+=spikeShot(372,150,.9,-8)+spikeShot(384,142,.9,4)+spikeShot(360,140,.9,-18)+snowballOnly(318,284,.5)+snowballOnly(292,286,.45);
+ s+=label(40,146,'Kopf / Maul (zuletzt)','start')+label(260,12,'Flügel','start')+label(352,128,'Schwanz','start');
  document.getElementById('boss').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="Boss Rauchdrache mit drei Zonen: Maul, Flügel, Schwanz">${s}</svg>`;}
+
+
+/* ---------- dragon projectile cards ---------- */
+const DP=[
+ {n:'Rauchballen',t:'Kopf / Maul · langsam, groß',d:'Dunkle Rauchballen mit glühendem Kern. Erst als Fächer aus fünf, ab Phase 2 als aufsteigender Vorhang mit zwei wandernden Lücken. Groß und langsam, dafür früh zu sehen.',f:()=>smokeShot(100,96,4)+[-150,-120,-90,-60,-30].map(a=>{const an=a*Math.PI/180;return smokeShot(100+Math.cos(an)*70,190+Math.sin(an)*70,.7)}).join('').replace(/^/,'')},
+ {n:'Windböe',t:'Flügel · schnell, in Wellen',d:'Sicheln aus heißer Luft, je Flügelschlag eine von jeder Flügelspitze. Sie fliegen schnell und schwingen in einer Welle seitlich. Sie schieben die Wolke nicht, sie sind normale Treffer.',f:()=>gust(100,90,4)+`<path d="M40 190q15 -20 30 0t30 0t30 0t30 0" stroke="#c46a2a" stroke-width="1" stroke-dasharray="3 4" fill="none"/>`+gust(55,180,.7,-15)+gust(115,180,.7,15)+gust(160,170,.7,-10)},
+ {n:'Stacheln',t:'Schwanz · dünn, gezielt',d:'Rußschwarze Stacheln mit glühender Spitze, gezielte Dreiersalven aus der Schwanzspitze. Am schnellsten von allen, aber schmal; sie zeigen immer in Flugrichtung.',f:()=>spikeShot(100,100,4.2)+spikeShot(40,180,.8,-20)+spikeShot(56,172,.8,-12)+spikeShot(72,166,.8,-4)}
+];
+document.getElementById('dshots').innerHTML=DP.map(x=>{seed=43;return `<div class="card"><svg viewBox="0 0 200 200">${sky(200,200,SKY_FOEHN(200,200))}${x.f()}</svg><h3>${x.n}</h3><span class="tag evil">${x.t}</span><p>${x.d}</p></div>`}).join('');
 
 /* ---------- hail cloud: weapon, special, cards ---------- */
 const HC=[

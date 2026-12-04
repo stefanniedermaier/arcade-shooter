@@ -123,35 +123,61 @@ grey-brown with a billowing outline, faint ember veins glowing through, and **em
 (*Glutherde*) burning inside. Revised after the owner's feedback of 2026-12-04 (first draft: a
 coiling smoke serpent with three cores).
 
-### Three zones
+### Three zones and their projectiles
 
-| Zone | Hearth (target) | HP | Attacks |
-| ---- | --------------- | -- | ------- |
-| **Kopf / Maul** (head / maw) | in the throat | 40 | *Feueratem*: fan of 7 embers from the maw; later *Föhnvorhang*: a slow rising curtain of embers with two gaps that move sideways |
-| **Flügel** (wings) | one at each wing root; the zone counts as one target, 20 + 20 | 40 | *Flügelschlag*: a wave of slow embers from the wing tips; shakes off a burst of *Schwarzschnee* that rises in a V |
-| **Schwanz** (tail) | at the spade tip | 40 | *Schwanzschlag*: the spade slams the ridge, 2–3 soot snowballs roll up; an aimed burst of 3 embers from the spade |
+Each zone has its **own projectile shape**, so the player reads from the shape which zone is
+attacking. All of them keep the orange enemy halo ([plan 01 §3](01-concept.md#3-art-style)):
+orange still means danger.
 
-- The smoke itself is **no target** and shots pass through it; only the hearths take damage. The
-  dragon's outline is solid for the player's cloud (touching it ends the run, as with every
-  enemy), but it stays in the lower part of the field.
+| Zone | Hearth (target) | HP | Projectile | Attacks |
+| ---- | --------------- | -- | ---------- | ------- |
+| **Kopf / Maul** (head / maw) | in the throat, behind a smoke veil | 40 | **Rauchballen** / smoke ball: a dark, puffy soot ball with a glowing core; large and slow (≈ 0.6× ember speed) | fan of 5 smoke balls; from phase 2 the *Föhnvorhang*: a slow rising curtain of smoke balls with two gaps that move sideways |
+| **Flügel** (wings) | one at each wing root; one zone, 20 + 20 | 40 | **Windböe** / gust: a sickle of hot air, pale orange with swirl lines; fast (≈ 1.3×), flies in a sideways wave | per wing beat one gust from each wing tip, plus a V of *Schwarzschnee* shaken off the wings. Gusts are normal hits – they **do not push** the cloud (control stays the player's) |
+| **Schwanz** (tail) | at the spade tip | 40 | **Stachel** / spike: a thin soot-black thorn with a glowing tip, always pointing where it flies; the fastest (≈ 1.5×) but narrow | aimed bursts of 3 spikes from the spade; the spade slams the ridge and 2–3 soot snowballs roll up |
+
+- The smoke itself is **no target**; shots pass through it, only the hearths take damage. The
+  dragon's outline is solid for the player's cloud (touching it ends the run), but it stays in
+  the lower part of the field.
 - **Telegraph:** the zone that attacks next lights up 0.8 s before (its hearth flares, the smoke
-  around it glows orange).
-- **The player chooses the order.** A zone whose hearth goes out stops attacking; its smoke frays:
-  the wings hang down as thin wisps, the tail only smoulders, an extinguished head can still
-  turn but no longer breathes.
+  around it glows orange) – and moves (see *Animation*).
+
+### Rule: the head comes last
+
+- The throat hearth sits behind a **smoke veil** (drawn as a dashed smoke ring) and is
+  **invulnerable until wings and tail are both out**. Shots that hit it fizzle visibly.
+- **Wings or tail first is the player's choice.** Taking the wings first removes the fast gusts
+  and the black-snow V; taking the tail first removes the aimed spikes and the snowballs.
+- A zone whose hearth goes out stops attacking; its smoke frays: the wings hang down as thin
+  wisps, the tail only smoulders.
 
 ### Phases: alternating, then combined
 
 | Phase | Trigger | Behaviour |
 | ----- | ------- | --------- |
-| 1 | start | the zones attack **in turn**: maw → wings → tail, about every 2.4 s, one attack at a time |
-| 2 | first zone out | the two remaining zones attack **as a pair at the same time** (maw + wings, maw + tail or wings + tail), every 3 s; the maw switches to the *Föhnvorhang* |
-| 3 | second zone out | the last zone attacks **faster** (every 1.6 s), and the extinguished zones spit single sparks from their dead hearths; fresh white flakes fall into the safe lanes as a hint where to fly |
-| End | last hearth out | the smoke tears apart, the soot falls as grey snow that turns white, the glacier shines turquoise, the cold returns: the rain freezes and falls as hail – the **hail cloud** is unlocked |
+| 1 | start | maw → wings → tail attack **in turn**, about every 2.4 s, one attack at a time; the head can be hit but takes no damage |
+| 2 | wings **or** tail out | the remaining body zone and the maw attack **as a pair at the same time**, every 3 s; the maw switches to the *Föhnvorhang* |
+| 3 | wings **and** tail out | the smoke veil tears, the throat hearth is open; the maw attacks **faster** (every 1.6 s, alternating fan and curtain), the dead hearths spit single sparks; fresh white flakes fall into the safe lanes as a hint where to fly |
+| End | throat hearth out | the smoke tears apart, the soot falls as grey snow that turns white, the glacier shines turquoise, the cold returns: the rain freezes and falls as hail – the **hail cloud** is unlocked |
 
-Combined attacks are authored as fixed pairs so that the safe lanes of both parts overlap; every
-pattern can be passed without special cards. The curtain's gaps are at least 2.5 cloud widths
-wide and never move faster than the cloud can follow without cards.
+Combined attacks are authored as fixed pairs (maw + wings, maw + tail) so that the safe lanes
+of both parts overlap; every pattern can be passed without special cards. The curtain's gaps are
+at least 2.5 cloud widths wide and never move faster than the cloud can follow without cards.
+
+### Animation
+
+The movement is the telegraph, so it is part of the design, not decoration:
+
+- **Head:** before the maw fires, the dragon **raises** its head (≈ 15° up, 0.4 s), holds it,
+  then **swings** it forward as it breathes; between attacks it slowly turns from side to side.
+  The fan of smoke balls follows the swing.
+- **Wing beat (hop):** the wings lift (≈ −12°), the dragon **crouches**, then the downstroke
+  (≈ +30°) lifts the whole dragon **off the ridge** (≈ a quarter of its height) and it lands
+  again; the gusts leave the wing tips at the top of the downstroke. The body's outline moves
+  with it, so the hop briefly narrows the space above the dragon.
+- **Tail:** sways slowly all the time; before a spike burst it pulls back and the spade glows.
+- In the game the parts are separate sprites (head, near wing, far wing, tail, body) rotated
+  around their joints; the sketch page shows the same motion with CSS (it stops with *reduced
+  motion*).
 
 ## 8. Hail cloud – the unlocked avatar
 
@@ -190,7 +216,7 @@ Existing synergy that now has its natural avatar: *Hagelgewitter* (hailstones + 
 - Implementation as in plan 04 §8: a **theme** per campaign (paper, palette, outline rule,
   background layers, roster, timeline). New in code for this campaign: the ice shell as a
   second HP pool on an enemy, the sideways-moving gondola with its cable telegraph, the split of
-  the big snowball, the three-zone dragon (hearths as targets inside a smoke body, zone telegraphs, paired attacks), and the hail cloud
+  the big snowball, the three-zone dragon (hearths as targets inside a smoke body, head last, zone telegraphs, paired attacks, three projectile shapes, jointed sprites for the head, wings and tail), and the hail cloud
   (pierce exists already for *Hagelschauer* in `sim.ts`).
 
 ## 10. Open items
@@ -202,7 +228,7 @@ Existing synergy that now has its natural avatar: *Hagelgewitter* (hailstones + 
 3. Frost weather: double weight for the cold cards – yes / no?
 4. *Eisregen* freezes into an ice shell – yes / no?
 5. Smoke Dragon: should the wings count as one zone (two hearths, 20 + 20) or as two separate
-   zones? And which attack pairs are allowed in phase 2?
+   zones? Does the hop on the wing beat need a warning on the field, or is the crouch enough?
 6. Soot Yeti as the elite – or a less mythical figure (e.g. a snow groomer, *Pistenraupe*, as a
    ground elite)?
 7. Hail cloud numbers (rate 0.45 s, damage 3, pierce 2) – settled in playtests.
