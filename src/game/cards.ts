@@ -28,14 +28,14 @@ export const CARDS: CardDef[] = [
   { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'fatDrops', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'downdraft', category: 'weapon', rarity: 'common', max: 2 },
-  { id: 'broadFront', avatar: 'rainCloud', category: 'weapon', rarity: 'epic', max: 2 },
+  { id: 'broadFront', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'soakedThrough', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'aftershower', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 1 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
   { id: 'quench', category: 'control', rarity: 'rare', max: 1, requires: hasDrops },
   { id: 'haze', category: 'control', rarity: 'rare', max: 1 },
-  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'epic', max: 2 },
+  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'humidAir', category: 'special', rarity: 'common', max: 3, requires: hasSpecial },
   { id: 'staticBuildup', category: 'special', rarity: 'common', max: 2, requires: hasSpecial },
   { id: 'afterglow', category: 'special', rarity: 'common', max: 1, requires: hasSpecial },
@@ -84,7 +84,7 @@ export const BASE_DROP_RADIUS = 5;
 export const BASE_DAMAGE = 10;
 export const BASE_DROP_SPEED = 520;
 /** Widest gap between neighbouring drops of a volley. */
-export const DROP_SPACING = 9;
+export const DROP_SPACING = 14;
 /** Width of the cloud drawing in field units. */
 export const CLOUD_WIDTH = 80; // texture width; drawn at CLOUD_DRAW_SCALE
 /** The flat rain layer under the cloud is at least this much wider than the cloud. */
@@ -156,6 +156,11 @@ export const SPECIAL_BASE_DURATION = 4;
 export const SPECIAL_FIRE_FACTOR = 2.5;
 export const SPECIAL_EXTRA_DROPS = 2;
 
+/** Each extra drop of a volley adds only this much of a drop's damage: a wider front hits more, it does not multiply the damage. */
+export const EXTRA_DROP_VALUE = 0.2;
+/** Damage share of each drop in a volley of `n`, so the whole volley deals 1 + 0.2 × (n − 1) drops' worth. */
+export const dropShare = (n: number) => (1 + EXTRA_DROP_VALUE * (n - 1)) / n;
+
 /** Derive all numbers from the owned cards; the formulas follow plan 02. */
 export function computeStats(levels: Levels): Stats {
   const L = (id: CardId) => levels[id] ?? 0;
@@ -166,7 +171,7 @@ export function computeStats(levels: Levels): Stats {
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? 3 : 1),
-    damage: BASE_DAMAGE * (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray') * 0.8 ** L('weatherFront'),
+    damage: BASE_DAMAGE * (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * dropShare(drops) * 0.8 ** L('weatherFront'),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
     pierce: L('soakedThrough'),

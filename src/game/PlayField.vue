@@ -61,7 +61,9 @@ function togglePause() {
   if (status.value === 'playing') paused.value = !paused.value;
 }
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
-const DROP_DRAW_SCALE = 0.8;
+const DROP_DRAW_SCALE = 0.6;
+/** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
+const CITY_H = 230;
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
@@ -276,8 +278,7 @@ onMounted(async () => {
   const smog = new Sprite(textures.bgSmog[0]);
   const city = new Sprite(textures.bgCity[0]);
   city.position.set(0, GROUND_Y - 120);
-  // the skyline is drawn down to its own bottom edge; plain dark ground fills the rest below it
-  const ground = new Graphics().rect(0, GROUND_Y - 1, FIELD_W, FIELD_H - GROUND_Y + 1).fill('#17151c');
+  // the skyline sprite reaches down to the bottom edge of the field
   const bossLayer = new Container();
   const enemyLayer = new Container();
   const shotLayer = new Container();
@@ -303,7 +304,7 @@ onMounted(async () => {
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, city, ground, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -354,7 +355,7 @@ onMounted(async () => {
     marginCity.tileScale.set(fit.scale);
     marginCity.tilePosition.set(fit.x, 0);
     marginCity.width = sw;
-    marginCity.height = 120 * fit.scale;
+    marginCity.height = CITY_H * fit.scale;
     marginCity.position.set(0, fit.y + (GROUND_Y - 120) * fit.scale);
     marginShade.clear().rect(0, 0, sw, sh).fill({ color: 0x0b0a14, alpha: 0.6 });
     marginShade.rect(0, fit.y + GROUND_Y * fit.scale, sw, sh).fill({ color: 0x17151c, alpha: 1 });

@@ -20,7 +20,7 @@ describe('computeStats', () => {
     const s = computeStats({ heavyRain: 1, broadFront: 1, spray: 1, compact: 1, soakedThrough: 2 });
     expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 1.2);
     expect(s.drops).toBe(4);
-    expect(s.damage).toBeCloseTo(8.5);
+    expect(s.damage).toBeCloseTo((BASE_DAMAGE * 1.6) / 4); // 4 drops deal 1.6 drops' worth together
     expect(s.hitbox).toBeCloseTo(BASE_HITBOX * 0.85);
     expect(s.pierce).toBe(2);
   });
@@ -94,10 +94,10 @@ describe('offerCards', () => {
     expect(count.epic / n).toBeLessThan(0.07);
   });
 
-  it('strong cards are rarer: the widest drop fronts are epic, minor tweaks are common', () => {
+  it('strong cards are rarer: drop fronts are rare, minor tweaks are common', () => {
     const rarity = (id: string) => CARDS.find((c) => c.id === id)!.rarity;
-    expect(rarity('spray')).toBe('epic');
-    expect(rarity('broadFront')).toBe('epic');
+    expect(rarity('spray')).toBe('rare');
+    expect(rarity('broadFront')).toBe('rare');
     expect(rarity('heavyRain')).toBe('common');
   });
 

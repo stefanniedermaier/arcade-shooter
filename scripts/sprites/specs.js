@@ -88,9 +88,9 @@ window.SPECS = [
   {
     name: 'bgCity',
     variants: 1,
-    box: [0, 520, 360, 120],
+    box: [0, 520, 360, 230],
     build: (A) =>
-      A.pencil('<path d="M0 640V588h36v-24h31v36h24v-55h36v48h22v-31h48v62h26v-41h34v22h36v-48h29v74h38V640z"/>', {
+      A.pencil('<path d="M0 750V588h36v-24h31v36h24v-55h36v48h22v-31h48v62h26v-41h34v22h36v-48h29v74h38V750z"/>', {
         c: '#3a3546', d: '#211d29', ol: '#6c667c', gap: 2.6, sh: [0, -20], bg: '#17151c',
       }) +
       A.stack(72, 640, 1.0) +
