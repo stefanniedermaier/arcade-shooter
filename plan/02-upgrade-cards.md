@@ -71,7 +71,7 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | #  | Name (DE / EN)                  | R | Projectile                                                      | Not for          | Max |
 | -- | ------------------------------- | - | --------------------------------------------------------------- | ---------------- | --- |
 | 1  | Wetterleuchten / Heat Lightning | R | every 1.2 s a small bolt at the nearest enemy, jumps once. L2: every 0.9 s · L3: jumps twice | Gewitterzelle | 3 |
-| 2  | Schneegestöber / Snow Flurry    | R | snowflakes drift down in a wide, slow cone and make enemies *Nass*. L2: more flakes · L3: flakes last longer | – | 3 |
+| 2  | Schneegestöber / Snow Flurry    | R | snowflakes drift down in a wide, slow cone and make enemies *Nass*. L2: more flakes · L3: flakes last longer; they fall far enough to reach enemies halfway down the field (playtest 8) | – | 3 |
 | 3  | Sonne im Rücken / Sun Behind    | R | a small sun appears behind the cloud and adds a short rainbow beam that sweeps left and right. L2: longer beam · L3: wider sweep | Regenbogenwolke | 3 |
 | 4  | Hagelschauer / Hail Shower      | R | every 2 s a burst of 3 hailstones that pierce. L2: 4 stones · L3: every 1.5 s | Hagelwolke | 3 |
 | 5  | Windhose / Whirlwind            | R | a small whirlwind circles the cloud, damages enemies it touches and makes them *Verweht*; it does not stop shots. L2: faster · L3: second whirlwind | – | 3 |
@@ -84,7 +84,7 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | 7  | Starkregen / Heavy Rain     | C | +20 % fire rate                                           | 3   |
 | 8  | Dicke Tropfen / Fat Drops   | C | +25 % damage, projectiles 15 % larger                     | 3   |
 | 9  | Fallwind / Downdraft        | C | projectiles 30 % faster, +10 % damage                     | 2   |
-| 10 | Breite Front / Broad Front  | R | base weapon: +1 projectile in the spread, +1 jump or +1 hailstone | 2 |
+| 10 | Breite Front / Broad Front  | E | base weapon: +1 projectile in the spread, +1 jump or +1 hailstone | 2 |
 | 11 | Durchnässt / Soaked Through | R | projectiles pierce 1 more enemy                           | 2   |
 | 12 | Nachregen / Aftershower     | R | every 5th base weapon shot splits into 3 droplets on hit  | 1   |
 
@@ -92,8 +92,8 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
-| 13 | Nässe / Wetness             | R | base weapon hits make enemies *Nass* for 3 s              | 1   |
-| 14 | Elektrisiert / Charged      | R | 15 % chance per hit (any projectile): a spark jumps to 1 nearby enemy | 2 |
+| 13 | Nässe / Wetness             | C | base weapon hits make enemies *Nass* for 3 s              | 1   |
+| 14 | Elektrisiert / Charged      | C | 15 % chance per hit (any projectile): a spark jumps to 1 nearby enemy | 2 |
 | 15 | Unterkühlt / Chilled        | R | hits make enemies *Unterkühlt* for 2 s                    | 1   |
 | 16 | Böen / Gusts                | R | hits make small enemies *Verweht*                         | 1   |
 
@@ -112,23 +112,23 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 21 | Feuchte Luft / Humid Air    | C | special charges 25 % faster                               | 3   |
 | 22 | Aufladung / Static Build-up | C | each kill adds 3 % special charge                         | 2   |
-| 23 | Nachhall / Afterglow        | R | for 3 s after the special: +50 % fire rate                | 1   |
-| 24 | Zweite Zelle / Second Cell  | E | the special stores 2 charges                              | 1   |
+| 23 | Nachhall / Afterglow        | C | for 3 s after the special: +50 % fire rate                | 1   |
+| 24 | Zweite Zelle / Second Cell  | R | the special stores 2 charges                              | 1   |
 
 ### Risk – strong, with a drawback (epic)
 
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 25 | Sturmfront / Storm Front    | E | +50 % damage, but the hitbox is 25 % larger               | 1   |
-| 26 | Dauerregen / Endless Rain   | E | fire rate ×2, but no special any more                     | 1   |
-| 27 | Hitzegewitter / Heat Storm  | E | enemies explode on death (area damage), but enemy projectiles are 15 % faster | 1 |
-| 28 | Großwetterlage / Weather Front | E | a third slot for an extra projectile type, but −20 % damage for all projectiles | 1 |
+| 26 | Dauerregen / Endless Rain   | E | fire rate ×3, but no special any more                     | 1   |
+| 27 | Hitzegewitter / Heat Storm  | R | enemies explode on death (area damage), but enemy projectiles are 15 % faster | 1 |
+| 28 | Großwetterlage / Weather Front | R | a third slot for an extra projectile type, but −20 % damage for all projectiles | 1 |
 
 ### Avatar: Regenwolke (rain cloud, start avatar)
 
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
-| 29 | Sprühregen / Spray          | C | +2 drops per volley, −15 % damage per drop                | 2   |
+| 29 | Sprühregen / Spray          | E | +2 drops per volley, −15 % damage per drop                | 2   |
 | 30 | Platzregen / Downpour       | R | *Wolkenbruch* lasts 50 % longer                           | 1   |
 | 31 | Pfützen / Puddles           | R | *Wolkenbruch* makes every enemy it hits *Nass*            | 1   |
 
@@ -183,4 +183,13 @@ Implemented (thundercell): bolt every 0.3 s (damage 2) hits the nearest visible 
 
 Implemented (statuses): *Nass* (bolts do +25 %, 3 s), *Unterkühlt* (it and its shots 20 % slower, 2 s) and *Verweht* (small enemies pushed back by 14 units, aim thrown off, 1 s) with cards 13 to 16 (Charged: a spark with half damage to the nearest enemy within 80 units); bosses are not affected. 
 
-Implemented (projectile cards 1 to 6 and Weather Front, card 28): every extra type fires on its own rhythm and Heavy Rain speeds it up; two slots, a third with Weather Front; once the slots are full only level-ups of owned types are offered. Heat Lightning (small bolt, jumps once or twice), Snow Flurry (4, 6, 8 flakes every 1.6 s, wet; 2.6 s lifetime at level 3), Sun Behind (rainbow beam, 110 / 170 units, wider sweep at level 3), Hail Shower (3 or 4 stones, pierce 2), Whirlwind (one, a second at level 3; 14 units contact range, Verweht), Drizzle Veil (a droplet every 0.05 s, wet at level 3; thundercell only). Synergies in the game: Gewitterregen (bolts +50 % on wet enemies and jump only between wet ones, up to 3 times), Eisregen (a wet enemy that gets chilled freezes for 1 s) and Wirbelregen (drops passing a whirlwind are flung sideways and pierce one more). Not yet: Sonnenregen, Hagelgewitter, Schneesturm, Löschzug, Hochspannung and the cards that need them (Quench, Aftershower, Haze).
+Implemented (projectile cards 1 to 6 and Weather Front, card 28): every extra type fires on its own rhythm and Heavy Rain speeds it up; two slots, a third with Weather Front; once the slots are full only level-ups of owned types are offered. Heat Lightning (small bolt, jumps once or twice), Snow Flurry (4, 6, 8 flakes every 1.6 s, wet; 2.6 s lifetime at level 3), Sun Behind (rainbow beam, 110 / 170 units, wider sweep at level 3), Hail Shower (3 or 4 stones, pierce 2), Whirlwind (one, a second at level 3; 14 units contact range, Verweht), Drizzle Veil (a droplet every 0.05 s, wet at level 3; thundercell only). Synergies in the game: Gewitterregen (bolts +50 % on wet enemies and jump only between wet ones, up to 3 times), Eisregen (a wet enemy that gets chilled freezes for 1 s) and Wirbelregen (drops passing a whirlwind are flung sideways and pierce one more).
+
+Implemented (2026-12-04, the rest of the pool and all synergies):
+
+- Cards: *Nachregen* (rain cloud: every 5th volley's drops split into 3 droplets of 40 % damage on hit), *Löschwasser* (drops – base, droplets, Drizzle Veil – put out soot balls; bottle caps are not soot; only offered when the cloud has drops), *Dunst* (enemy shots within 60 units of the cloud move 25 % slower), *Nachhall* (3 s of +50 % fire rate after the special), *Zweite Zelle* (the special stores 2 charges; the button shows ×2), *Pfützen* (Wolkenbruch drops make enemies wet), *Dauerregen* (fire interval halved, no special: the button disappears and special cards are no longer offered), *Hitzegewitter* (a defeated enemy explodes: 10 damage within 38 units plus both radii, drawn as an ember ring; enemy and boss shots 15 % faster).
+- Synergies: *Sonnenregen* (a base drop crossing the rainbow beam sheds a red and a yellow droplet of half damage), *Hagelgewitter* (a hailstone hit sends a spark of half its damage to the nearest enemy within 80 units), *Schneesturm* (whirlwind contact makes enemies wet; flakes it catches are flung outward and live 1 s longer), *Löschzug* (every quenched soot ball becomes a new drop), *Hochspannung* (a spark jumps on like chain lightning, 1 + Chain Reaction times, −20 % per jump unless Flashover).
+- Offer: a card that would complete a synergy shows "Synergy: …"; the rarity weights shift by 3 points per section from common to rare (70/25/5 in section 1, 58/37/5 before the boss).
+- Card look: level pips (●●○), rare cards with an inner line, epic cards with a glow, projectile cards show their projectile (Heat Lightning has no sprite, it is drawn in code). Still open: the hatched card background and a small symbol per category (needs art).
+
+Rebalanced (2026-12-04, rarity follows strength): measured as damage per second against one target, Spray (×2.55 / ×3.61) and Broad Front (×2 / ×3) were far above every other card, while Afterglow (about +6 %), Charged (+7.5 % per level) and Wetness (only with bolts) were weak; Second Cell, Heat Storm and Weather Front add little raw power. Epic is now Broad Front, Spray, Storm Front and Endless Rain (fire rate ×3, because ×2 only cancelled the lost special); Afterglow, Charged and Wetness are common; Second Cell, Heat Storm and Weather Front are rare. The rarity is rolled first (70 / 25 / 5, shifting by section), then a card of that rarity, so the shares no longer depend on how many cards a rarity has (before: about 55 / 43 / 3 for the rain cloud).

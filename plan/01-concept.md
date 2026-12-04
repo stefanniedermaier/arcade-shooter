@@ -55,8 +55,10 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   torn film; bottles: water bottle, ribbed soda bottle, handled jug).
 - Readability: hatching has less contrast than flat fills, so every projectile gets a soft
   halo (cold blue for the player, ember orange for enemies). UI controls stay clean, not hatched.
-- *Proposal:* two or three hatching variants per sprite, swapped about every 150 ms
-  ("boiling" lines like hand-drawn animation).
+- Two hatching variants per sprite, swapped every 150 ms ("boiling" lines like hand-drawn
+  animation) – implemented.
+- Implemented: lightning flickers inside the thundercell at irregular intervals (every 0.35–1.75 s
+  for about 0.1 s).
 - **Assets, mixed**: player clouds, enemies, bosses and backgrounds as SVG files, rasterised
   into texture atlases at load time (sharp on high-DPI screens). Projectiles, particles, glow
   and hit effects are drawn in code so upgrades can change colour, size and count.
@@ -67,15 +69,18 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 - **Inverted vertical layout:** the cloud moves in the upper part of the field and fires
   downwards; enemies enter from below.
 - **Control zone at the bottom**, overlaid semi-transparently on the lowest part of the field.
-  Only ground objects (smokestacks, buildings) live there; airborne enemies spawn above it, so
-  the thumb never hides an incoming threat.
+  Since playtest 7 nothing lives there: the skyline and the smokestacks stand on a ground line
+  above it, so the thumb hides neither threats nor the city.
+- Tablets and desktop: the dusk sky and the skyline continue dimmed in the side margins, with a
+  thin pencil line along the field's edges – implemented.
 - Input in the control zone, selectable in the settings:
   - **Touchpad** (default): relative dragging – the cloud moves by the finger's delta.
   - **Virtual joystick.**
 - **Fire:** continuous and automatic, no button and no finger needed (decided after the first
   playtest, 2026-12-03); a **special button** on the right of the control
   zone triggers the charged weather special.
-- Keyboard (desktop): arrow keys / WASD, Space for the special – *proposal*.
+- Keyboard (desktop): arrow keys / WASD, Space for the special, Escape or P to pause –
+  implemented. A pause button sits in the top right corner; leaving the window pauses too.
 
 ## 5. Runs and progression
 
@@ -124,18 +129,25 @@ Same tooling as Riddles, separate repository:
 
 ## 9. Open items
 
+Decisions for the owner (nothing is waiting in code):
+
 1. Subtitle of the game (name and domain are decided, see §10).
-2. ~~Which boss unlocks the hail cloud~~ – the Smoke Dragon of the Mountains campaign (owner's
-   brief 2026-12-04, [plan 05](05-mountain-campaign.md)); Harbour and Ocean
-   each get an unlock too (decided 2026-12-04); which avatars is open – ideas: a fog cloud
-   (*Nebelwolke*) for the Harbour, a waterspout (*Wasserhose*) for the Ocean.
-3. Exact weapons and specials; first card set drafted in [plan 02](02-upgrade-cards.md).
-4. Enemy roster of the City campaign – drafted in [plan 03](03-city-campaign.md) (sketched: smog puff, soot flake, exhaust drone, plastic bag,
-   plastic bottles that shoot their caps, oil drop rising tail-down as elite) and the Factory Stack
-   boss phases.
-5. Section length and difficulty curve – drafted in [plan 03](03-city-campaign.md).
-6. Glossy design sketches of cloud, enemies, boss and the play field (next step).
-7. ~~PixiJS stress test on the owner's phones~~ – done for one phone, see [§11](#11-stress-test-result).
+2. Which avatars Harbour and Ocean unlock – each gets one (decided 2026-12-04); ideas: a fog
+   cloud (*Nebelwolke*) for the Harbour, a waterspout (*Wasserhose*) for the Ocean.
+3. Data export/import as JSON (§8, *proposal*); statistics in `localStorage` are not built yet either.
+4. Stress test on a weaker or older phone and an iPhone, and a run at lower render resolution (§11).
+
+Done:
+
+- ~~Which boss unlocks the hail cloud~~ – the Smoke Dragon of the Mountains campaign (owner's
+  brief 2026-12-04, [plan 05](05-mountain-campaign.md)).
+- ~~Exact weapons and specials~~ – the whole card pool of [plan 02](02-upgrade-cards.md) for the
+  rain cloud and the thundercell is in the game.
+- ~~Enemy roster of the City campaign and the Factory Stack phases~~ – in the game, see
+  [plan 03](03-city-campaign.md).
+- ~~Section length and difficulty curve~~ – in the game, tuned in playtests ([plan 03](03-city-campaign.md)).
+- ~~Glossy design sketches~~ – done and approved, see [`design/sketches/`](../design/sketches/README.md).
+- ~~PixiJS stress test on the owner's phones~~ – done for one phone, see [§11](#11-stress-test-result).
 
 ## 10. Name and domain
 

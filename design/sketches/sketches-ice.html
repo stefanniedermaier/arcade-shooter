@@ -402,7 +402,7 @@ const spikeShot=(x,y,s=1,r=0)=>{const a=r*Math.PI/180,tx=x+Math.sin(a)*10*s,ty=y
 
 /* ---------- dragon projectile cards ---------- */
 const DP=[
- {n:'Rauchballen',t:'Kopf / Maul · langsam, groß',d:'Dunkle Rauchballen mit glühendem Kern. Erst als Fächer aus fünf, ab Phase 2 als aufsteigender Vorhang mit zwei wandernden Lücken. Groß und langsam, dafür früh zu sehen.',f:()=>smokeShot(100,96,4)+[-150,-120,-90,-60,-30].map(a=>{const an=a*Math.PI/180;return smokeShot(100+Math.cos(an)*70,190+Math.sin(an)*70,.7)}).join('').replace(/^/,'')},
+ {n:'Rauchballen',t:'Kopf / Maul · langsam, groß',d:'Dunkle Rauchballen mit glühendem Kern. Erst als Fächer aus fünf, ab Phase 2 als aufsteigender Vorhang mit zwei wandernden Lücken. Groß und langsam, dafür früh zu sehen.',f:()=>smokeShot(100,96,4)+[-150,-120,-90,-60,-30].map(a=>{const an=a*Math.PI/180;return smokeShot(100+Math.cos(an)*70,190+Math.sin(an)*70,.7)}).join('')},
  {n:'Windböe',t:'Flügel · schnell, in Wellen',d:'Sicheln aus heißer Luft, je Flügelschlag eine von jeder Flügelspitze. Sie fliegen schnell und schwingen in einer Welle seitlich. Sie schieben die Wolke nicht, sie sind normale Treffer.',f:()=>gust(100,90,4)+`<path d="M40 190q15 -20 30 0t30 0t30 0t30 0" stroke="#c46a2a" stroke-width="1" stroke-dasharray="3 4" fill="none"/>`+gust(55,180,.7,-15)+gust(115,180,.7,15)+gust(160,170,.7,-10)},
  {n:'Stacheln',t:'Schwanz · dünn, gezielt',d:'Rußschwarze Stacheln mit glühender Spitze, gezielte Dreiersalven aus der Schwanzspitze. Am schnellsten von allen, aber schmal; sie zeigen immer in Flugrichtung.',f:()=>spikeShot(100,100,4.2)+spikeShot(40,180,.8,-20)+spikeShot(56,172,.8,-12)+spikeShot(72,166,.8,-4)}
 ];
