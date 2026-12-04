@@ -21,9 +21,9 @@ cleaner as the player progresses.
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
 | 2 | Forest (rain cloud only, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
-| 3 | Harbour  | Oil Kraken        | Hail cloud (proposal) |
+| 3 | Harbour  | Oil Kraken        | – (open)            |
 | 4 | Ocean    | Garbage Maelstrom | – (open)            |
-| 5 | Mountains| Smoke Dragon      | –                   |
+| 5 | Mountains (snow and ice, [plan 05](05-mountain-campaign.md)) | Smoke Dragon | Hail cloud |
 
 All campaigns are **available from the start** (decided 2026-12-04); the numbers above are an
 order of development, not of unlocking. An **endless mode** is planned for a later release.
@@ -89,7 +89,8 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 - **Permanent progression: avatars only.** Each avatar has its own **base weapon and special**:
 
   The **rain cloud** is the starting avatar; the Factory Stack (City) unlocks the **thundercell**,
-  the Clear-Cutter (Forest, [plan 04](04-forest-campaign.md)) the **rainbow cloud**.
+  the Clear-Cutter (Forest, [plan 04](04-forest-campaign.md)) the **rainbow cloud**, the Smoke Dragon
+  (Mountains, [plan 05](05-mountain-campaign.md)) the **hail cloud**.
 
   | Avatar (proposal) | Base weapon              | Special (proposal) |
   | ----------------- | ------------------------ | ------------------ |
@@ -124,8 +125,8 @@ Same tooling as Riddles, separate repository:
 ## 9. Open items
 
 1. Subtitle of the game (name and domain are decided, see §10).
-2. Which boss unlocks the hail cloud (rain cloud starts, Factory Stack → thundercell and
-   Clear-Cutter (Forest) → rainbow cloud are decided).
+2. ~~Which boss unlocks the hail cloud~~ – the Smoke Dragon of the Mountains campaign (owner's
+   brief 2026-12-04, [plan 05](05-mountain-campaign.md)); Harbour and Ocean have no unlock yet.
 3. Exact weapons and specials; first card set drafted in [plan 02](02-upgrade-cards.md).
 4. Enemy roster of the City campaign – drafted in [plan 03](03-city-campaign.md) (sketched: smog puff, soot flake, exhaust drone, plastic bag,
    plastic bottles that shoot their caps, oil drop rising tail-down as elite) and the Factory Stack

@@ -1,0 +1,358 @@
+<title>Cumulo – Gebirgs-Kampagne (Schnee und Eis), Skizzen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: game art sheet, campaign 5 – mountains in snow and ice, unlocks the hail cloud
+   IDEA the same coloured-pencil sketchbook on cool pale paper: dark soot on white snow
+   PICTURE two play field mock-ups (föhn haze → clear frost), evil cast, ice shell, boss, hail cloud
+   COLOUR pale grey-blue paper, snow white, ice turquoise, slate, pine; soot as the dirt; ember orange only on evil things
+   TYPE Barlow Condensed + Barlow
+   LAYOUT phones + notes first; cards in rows; stack on phone */
+:root{color-scheme:light;--bg:#eef2f5;--card:#f8fafc;--ink:#26303a;--mute:#5f6b76;--line:#d6dee5;--acc:#2f7383;--evil:#c4561e}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:.005em}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:6px}
+h3{font-size:22px;font-weight:600}
+p{margin:6px 0 10px;max-width:72ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:22px;align-items:start;margin-top:18px}
+.phone{background:#26303a;border-radius:34px;padding:10px;max-width:340px}
+.phone svg{display:block;width:100%;aspect-ratio:300/620;border-radius:26px}
+.cap{text-align:center;font-weight:600;margin-top:8px;max-width:340px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.notes ul{padding-left:18px;margin:6px 0 0}
+.notes li{margin-bottom:7px}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pal span{display:flex;align-items:center;gap:6px;font-size:14px}
+.pal i{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid #0002}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px}
+.card svg{display:block;width:100%;aspect-ratio:1;border-radius:8px}
+.card.wide svg{aspect-ratio:2}
+.card.wide{grid-column:span 2}
+.card h3{margin-top:10px}
+.card p{font-size:15px;margin:4px 0 0}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:var(--acc)}
+.tag.evil{color:var(--evil)}
+.boss{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-top:16px;align-items:center}
+.boss svg{display:block;width:100%;aspect-ratio:4/3;border-radius:12px}
+.phases{list-style:none;padding:0;margin:0}
+.phases li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.phases b{font-family:'Barlow Condensed',sans-serif;font-size:19px}
+@media(max-width:1100px){.top{grid-template-columns:1fr 1fr}.top .notes{grid-column:1/-1}}
+@media(max-width:900px){.boss{grid-template-columns:1fr}}
+@media(max-width:620px){.top{grid-template-columns:1fr}.phone,.cap{margin-inline:auto}.card.wide{grid-column:auto}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -0.45" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>
+<filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="halo" x="-60%" y="-60%" width="220%" height="220%" primitiveUnits="objectBoundingBox"><feGaussianBlur stdDeviation=".08"/></filter>
+<filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .30  0 0 0 0 .36  0 0 0 0 .44  0 0 0 .5 -.12"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<linearGradient id="fadeIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".4" stop-color="#fff"/></linearGradient>
+<linearGradient id="fadeOut" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fadeBoth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+</defs></svg>
+
+<section class="band"><div class="wrap">
+<h1>Cumulo: Gebirgs-Kampagne, Schnee und Eis</h1>
+<p class="mute">Kampagne 5, erste Skizzen zu <a href="../../plan/05-mountain-campaign.md">Plan 05</a>. Gleiche Buntstift-Schraffur, jetzt auf kühlem, hellem Papier. Ein Gletscher schmilzt unter Ruß und warmem Föhndunst; die Wolke bringt die Kälte zurück. Wer den Rauchdrachen besiegt, schaltet die Hagelwolke frei: Regen und Frost ergeben Hagel.</p>
+<div class="top">
+ <div><div class="phone" id="ph1"></div><div class="cap">Abschnitt 2: Skipiste, Anfang (Föhndunst)</div></div>
+ <div><div class="phone" id="ph2"></div><div class="cap">Abschnitt 4: Gletscherzunge, klarer Frost (Hagelwolke, nach der Freischaltung)</div></div>
+ <div class="notes">
+  <h3>Spielfeld</h3>
+  <ul>
+   <li><b>Himmel als Fortschritt:</b> Am Anfang liegt schmutzig-gelber Föhndunst über grauem, rußgesprenkeltem Schnee. Im Lauf des Abschnitts klart der Himmel zu kaltem Frostblau auf, der Schnee an den Hängen wird weiß, im Hintergrund beginnt frischer Schnee zu fallen, der Gletscher leuchtet wieder türkis.</li>
+   <li><b>Weißer und schwarzer Schnee:</b> Helle Flocken gehören dem Spieler (Schneegestöber), der Schwarm <i>Schwarzschnee</i> ist rußschwarz. Hell heißt Freund, dunkel heißt Feind, und jeder Gegner hat glühende Augenschlitze.</li>
+   <li><b>Kalter Hintergrund, kalte Schüsse:</b> Damit Tropfen und Hagel nicht im Blau verschwinden, bleibt die Hintergrund-Schraffur blass und entsättigt. Spielergeschosse bekommen wie im Wald eine dünne dunkle Kontur; die Glut der Gegner leuchtet auf dem kalten Grund von selbst.</li>
+   <li><b>Eispanzer:</b> Ab Abschnitt 3 kommen manche Gegner in einem Eisblock. Er muss erst zerschlagen werden; durchschlagende Geschosse (Hagel) zählen voll, Tropfen halb.</li>
+   <li><b>Steuerzone</b> als durchscheinendes Schieferblau, Bedienelemente klar und unschraffiert.</li>
+  </ul>
+  <div class="pal">
+   <span><i style="background:#edf1f4"></i>Kühles Papier</span>
+   <span><i style="background:#fbfdfe"></i>Schnee</span>
+   <span><i style="background:#9fd8de"></i>Eis türkis</span>
+   <span><i style="background:#bcd6ea"></i>Frosthimmel</span>
+   <span><i style="background:#9aa4ae"></i>Schiefer</span>
+   <span><i style="background:#5e8a74"></i>Kiefer</span>
+   <span><i style="background:#d9cfae"></i>Föhndunst</span>
+   <span><i style="background:#4a423c"></i>Ruß</span>
+   <span><i style="background:#f08a2a"></i>nur Gegner</span>
+  </div>
+ </div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Gegner</h2>
+<p>Ruß, Wärme und Après-Ski-Müll bedrohen den Gletscher. Gegnerische Geschosse sind Glutstücke in Orange, wie in der Stadt.</p>
+<div class="grid" id="enemies"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Eispanzer</h2>
+<p>Die Mechanik dieser Kampagne: Ein eingefrorener Gegner schießt nicht und treibt nur langsam nach oben. Erst muss der Panzer (4 Treffer) brechen, dann ist der Gegner frei und 2 s lang unterkühlt.</p>
+<div class="grid" id="ice"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Boss: Der Rauchdrache</h2>
+<div class="boss">
+ <div id="boss"></div>
+ <ol class="phases">
+  <li><b>Phase 1: Atem.</b> Der Drache windet sich in einem weiten S hin und her. Der Kopf speit Fächer aus sieben Glutstücken, die drei Glutkerne feuern abwechselnd einzelne gezielte Schüsse.</li>
+  <li><b>Phase 2: Föhn.</b> Nach dem ersten Kern atmet er einen langsam aufsteigenden Vorhang aus Glut mit zwei Lücken, die seitlich wandern. Dazwischen rollen Rußschneebälle aus dem Tal herauf.</li>
+  <li><b>Phase 3: Sturzflug.</b> Der Drache taucht ab, kreist und kommt wieder hoch. Gezielte Dreiersalven und ein langsamer Achterring vom letzten Kern. Frische weiße Flocken fallen in die sicheren Gassen.</li>
+  <li class="mute">Ist der letzte Kern erloschen, zerreißt der Rauch, der Ruß fällt als grauer Schnee und wird weiß, die Kälte kehrt zurück. Der Regen gefriert in der Luft und fällt als Hagel: Die Hagelwolke ist freigeschaltet. Nur Kopf und Kerne sind Trefferflächen, der Rauchkörper nicht.</li>
+ </ol>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Hagelwolke: Waffe und Karten</h2>
+<p>Schwer und kalt: wenige, harte Hagelkörner, die Reihen und Eispanzer durchschlagen, aber gegen Schwärme langsam sind.</p>
+<div class="grid" id="hail"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Avatare</h2>
+<p>Anders als im Wald dürfen hier alle freigeschalteten Wolken spielen, nach der Freischaltung auch die Hagelwolke selbst.</p>
+<div class="grid" id="avatars"></div>
+</div></section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const probe=document.createElementNS(NS,'svg');probe.setAttribute('width','1');probe.setAttribute('height','1');probe.style.cssText='position:absolute;left:-9999px';document.body.appendChild(probe);
+function bbox(shape){probe.innerHTML='<g>'+shape+'</g>';const b=probe.firstChild.getBBox();return {x:b.x,y:b.y,w:b.width,h:b.height}}
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+let uid=0;const f=v=>v.toFixed(1);
+function lines(b,ang,gap,col,w,op){const a=ang*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;const cx=b.x+b.w/2,cy=b.y+b.h/2,R=Math.hypot(b.w,b.h)/2+6;let s='';
+ for(let t=-R;t<=R;t+=gap*(.7+rnd()*.6)){const px=cx+nx*t,py=cy+ny*t,j1=(rnd()-.5)*2.4,j2=(rnd()-.5)*2.4;
+  s+=`<path d="M${f(px-dx*R+nx*j1)} ${f(py-dy*R+ny*j1)}L${f(px+dx*R+nx*j2)} ${f(py+dy*R+ny*j2)}" stroke-opacity="${(op[0]+rnd()*(op[1]-op[0])).toFixed(2)}" stroke-width="${f(w*(.7+rnd()*.6))}"/>`}
+ return `<g stroke="${col}" stroke-linecap="round" fill="none">${s}</g>`}
+const dash=()=>Array.from({length:6},()=>f(3+rnd()*16)).join(' ');
+const BIG='x="-3000" y="-3000" width="7000" height="7000"';
+/* one coloured-pencil object; on light paper the outline (ol) is a DARKER tone of the object */
+function pencil(shape,o){const {c,d,ol,ang=-32,gap=1.9,w=1.5,sh=[6,6],base=[.6,1],over=3.4,bg}=o;const id='p'+(uid++);const b=bbox(shape);
+ let defs=`<mask id="${id}c" maskUnits="userSpaceOnUse" ${BIG}><g fill="#fff">${shape}</g>${over?`<g fill="none" stroke="#fff" stroke-width="${over}" stroke-dasharray="${dash()}" filter="url(#rough)">${shape}</g>`:''}</mask><mask id="${id}m" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000" transform="translate(${-sh[0]} ${-sh[1]})">${shape}</g></mask>`;
+ if(ol) defs+=`<mask id="${id}o" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000">${shape}</g></mask>`;
+ const body=lines(b,ang,gap,c,w,base)+lines(b,ang+9,gap*2,c,w*.8,[.25,.55])+(d?`<g mask="url(#${id}m)">${lines(b,ang+62,gap*.95,d,w,[.45,.9])}</g>`:'');
+ const out=ol?`<g mask="url(#${id}o)" fill="none" stroke="${ol}" stroke-width="2" stroke-opacity=".9" filter="url(#rough)">${shape}</g>`:'';
+ return `<defs>${defs}</defs>${bg?`<g fill="${bg}">${shape}</g>`:''}<g mask="url(#${id}c)" filter="url(#grain)">${body}</g>${out}`}
+const circ=(cs)=>cs.map(([x,y,r])=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`).join('');
+const glow=(x,y,r,c,op=.4)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}" opacity="${op}" filter="url(#blur)"/>`;
+/* evil eyes: the same ember slits as in the City, so the rule carries over */
+const eyes=(x,y,s)=>`${glow(x,y,10*s,'#ff6a1a',.45)}<path d="M${f(x-12*s)} ${f(y-3*s)}l${f(9*s)} ${f(3.2*s)}l${f(-8*s)} ${f(2*s)}zM${f(x+12*s)} ${f(y-3*s)}l${f(-9*s)} ${f(3.2*s)}l${f(8*s)} ${f(2*s)}z" fill="#ff8a2a" stroke="#7a2a08" stroke-width="${f(.8*s)}" stroke-linejoin="round"/>`;
+/* paper and sky: cool pale paper with pencil bands that fade into each other */
+function sky(w,h,bands){return `<rect width="${w}" height="${h}" fill="#edf1f4"/><rect width="${w}" height="${h}" filter="url(#paper)" fill="#fff"/>`+bands.map(([y,hh,c,d],i)=>{const m='sk'+(uid++);const band=pencil(`<rect x="0" y="${y}" width="${w}" height="${hh}"/>`,{c,d,ang:-26,gap:3,base:[.25,.6],sh:[0,hh*.35],over:0,w:1.3});return `<defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect x="0" y="${y}" width="${w}" height="${hh}" fill="url(#${i?(i===bands.length-1?'fadeIn':'fadeBoth'):'fadeOut'})"/></mask></defs><g mask="url(#${m})">${band}</g>`}).join('')}
+const SKY_MORNING=(w,h)=>[[0,h*.55,'#9fcbe6','#7fb0d4'],[h*.3,h*.45,'#e9d49a','#d6b874'],[h*.6,h*.4,'#a9cf8a','#7fae66']];
+const SKY_CLEAR=(w,h)=>[[0,h*.7,'#a8d4ee','#86bbdf'],[h*.55,h*.45,'#b9da98','#8fbb72']];
+const SKY_HAZE=(w,h)=>[[0,h*.6,'#e6d29c','#cdb072'],[h*.4,h*.6,'#c4d79a','#99b674']];
+/* projectiles: halo + dark outline for light paper */
+const halo=(shape,x,y,c,op,k)=>`<g opacity="${op}" filter="url(#halo)"><g fill="${c}" transform="translate(${f(x)} ${f(y)}) scale(${k}) translate(${f(-x)} ${f(-y)})">${shape}</g></g>`;
+const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-10*s)}q${f(6*s)} ${f(9*s)} ${f(5.5*s)} ${f(14*s)}a${f(5.5*s)} ${f(5.5*s)} 0 0 1 ${f(-11*s)} 0q${f(-.5*s)} ${f(-5*s)} ${f(5.5*s)} ${f(-14*s)}z"/>`;
+const drop=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#5fb0f0',.6,1.5)+pencil(dropS(x,y,s),{c:'#6fb8ee',d:'#2f6fa8',ol:'#1f4f80',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],bg:'#d8eeff'});
+const sparkS=(x,y,s)=>`<path d="M${f(x)} ${f(y-8*s)}l${f(3*s)} ${f(5*s)}l${f(5*s)} ${f(1*s)}l${f(-4*s)} ${f(4*s)}l${f(1*s)} ${f(6*s)}l${f(-5*s)} ${f(-3*s)}l${f(-5*s)} ${f(3*s)}l${f(1*s)} ${f(-6*s)}l${f(-4*s)} ${f(-4*s)}l${f(5*s)} ${f(-1*s)}z" stroke-linejoin="round"/>`;
+const spark=(x,y,s=1)=>halo(sparkS(x,y,s),x,y,'#ff7a1a',.7,1.7)+pencil(sparkS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#6a2406',gap:1.3*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffd08a'});
+/* clouds: opaque light base so nothing shows through */
+const CLOUD=[[-26,6,18],[-8,-8,22],[14,-4,20],[30,8,15],[0,10,22]];
+const cloudS=(x,y,s)=>circ(CLOUD.map(([a,b,r])=>[x+a*s,y+b*s,r*s]));
+const cloud=(x,y,s,c='#c6d6ea',d='#7d93b4',ol='#4f6688',bg='#f4f8fd')=>glow(x,y+6*s,40*s,'#8fa9c8',.22)+pencil(cloudS(x,y,s),{c,d,ol,gap:1.7,sh:[7*s,7*s],base:[.45,.9],bg});
+const rainLayer=(x,y,s)=>`<g opacity=".55">${pencil(`<ellipse cx="${f(x)}" cy="${f(y+22*s)}" rx="${f(48*s)}" ry="${f(7*s)}"/>`,{c:'#b9cde4',d:'#8aa3c4',gap:2.4,base:[.3,.6],sh:[0,3],over:0,bg:'#eef4fb'})}</g>`;
+/* rainbow arc: concentric pencil bands */
+const RB=['#e0524a','#e8963a','#e8cf48','#5fb46a','#4a8fd8','#7a62d0'];
+function rainbow(cx,cy,r,bw,clipY){const id='rb'+(uid++);return `<defs><clipPath id="${id}"><rect x="${cx-r-10}" y="${cy-r-10}" width="${2*r+20}" height="${clipY-(cy-r-10)}"/></clipPath></defs><g clip-path="url(#${id})" opacity=".9">`+RB.map((c,i)=>{const ro=r-i*bw,ri=ro-bw;return pencil(`<path d="M${f(cx-ro)} ${f(cy)}A${f(ro)} ${f(ro)} 0 0 1 ${f(cx+ro)} ${f(cy)}H${f(cx+ri)}A${f(ri)} ${f(ri)} 0 0 0 ${f(cx-ri)} ${f(cy)}Z"/>`,{c,gap:1.6,base:[.55,.95],ang:-60,over:0,w:1.3})}).join('')+`</g>`}
+function hailS(x,y,s){let p='';for(let i=0;i<9;i++){const a=i/9*Math.PI*2,r=(8+((i*37)%5)*.5)*s;p+=(i?'L':'M')+f(x+Math.cos(a)*r)+' '+f(y+Math.sin(a)*r)}return `<path d="${p}z" stroke-linejoin="round"/>`}
+const hail=(x,y,s=1)=>`<path d="M${f(x-3*s)} ${f(y-10*s)}v${f(-12*s)}M${f(x+3*s)} ${f(y-9*s)}v${f(-8*s)}" stroke="#cfe2f0" stroke-width="${f(1.4*s)}" stroke-linecap="round" opacity=".5"/>`+halo(hailS(x,y,s),x,y,'#9ec3dc',.55,1.4)+pencil(hailS(x,y,s),{c:'#a9c3d6',d:'#46637a',ol:'#1e2c3a',gap:1.5*Math.max(1,s/2),w:1.2*Math.max(1,s/2.5),base:[.75,1],sh:[3*s,3*s],bg:'#3a4a5a'})+`<path d="M${f(x-4*s)} ${f(y-3*s)}q${f(3*s)} ${f(-3*s)} ${f(6*s)} ${f(-1*s)}" stroke="#fff" stroke-width="${f(1.5*s)}" fill="none" opacity=".9"/><path d="M${f(x+4*s)} ${f(y+1*s)}a${f(4.5*s)} ${f(4.5*s)} 0 0 1 ${f(-6*s)} ${f(4*s)}" stroke="#e8f2fa" stroke-width="${f(.9*s)}" fill="none" opacity=".55"/>`;
+function arc(pts,w=1){let d='',br='';for(let i=0;i<pts.length-1;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1];const L=Math.hypot(bx-ax,by-ay),nx=-(by-ay)/L,ny=(bx-ax)/L,n=Math.max(4,Math.round(L/9)),side=rnd()<.5?-1:1;if(!i)d+=`M${f(ax)} ${f(ay)}`;
+ for(let k=1;k<=n;k++){const t=k/n,j=k===n?0:(rnd()-.5)*Math.min(12,L*.14),bow=Math.sin(Math.PI*t)*L*.07*side;const x=ax+(bx-ax)*t+nx*(j+bow),y=ay+(by-ay)*t+ny*(j+bow);d+=`L${f(x)} ${f(y)}`;
+  if(k<n&&rnd()<.25){const bl=6+rnd()*8,sg=rnd()<.5?-1:1;br+=`M${f(x)} ${f(y)}l${f((bx-ax)/L*bl+nx*bl*.8*sg)} ${f((by-ay)/L*bl+ny*bl*.8*sg)}`}}}
+ const [ex,ey]=pts[pts.length-1];let sp='';for(let i=0;i<6;i++){const a=i*Math.PI/3+rnd()*.5,r=5+rnd()*4;sp+=`M${f(ex)} ${f(ey)}l${f(Math.cos(a)*r*w)} ${f(Math.sin(a)*r*w)}`}
+ return `<g opacity=".75" filter="url(#blur)"><path d="${d}${br}" stroke="#ffcf3a" stroke-width="${f(7*w)}" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g>${glow(ex,ey,10*w,'#ffd84a',.6)}<path d="${d}" stroke="#ffd84a" stroke-width="${f(2.8*w)}" fill="none" stroke-linejoin="round" stroke-linecap="round" filter="url(#rough)"/><path d="${br}${sp}" stroke="#ffe27a" stroke-width="${f(1.3*w)}" fill="none" stroke-linecap="round" opacity=".85"/><path d="${d}" stroke="#fffbe6" stroke-width="${f(1.1*w)}" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`}
+function flakeD(x,y,s){let p='';for(let i=0;i<6;i++){const a=i*Math.PI/3+.26;const P=(r,o)=>[x+Math.cos(a+o)*r*s,y+Math.sin(a+o)*r*s];const [ex,ey]=P(10,0),[mx,my]=P(5.6,0),[ax,ay]=P(8.4,.42),[bx,by]=P(8.4,-.42);p+=`M${f(x)} ${f(y)}L${f(ex)} ${f(ey)}M${f(mx)} ${f(my)}L${f(ax)} ${f(ay)}M${f(mx)} ${f(my)}L${f(bx)} ${f(by)}`}return p}
+const flake=(x,y,s=1)=>{const d=flakeD(x,y,s);return `<g opacity=".7" filter="url(#halo)"><path d="${d}" stroke="#9fd4ff" stroke-width="${f(5*s)}" stroke-linecap="round" fill="none"/></g><path d="${d}" stroke="#6f93b0" stroke-width="${f(2.8*s)}" stroke-linecap="round" fill="none" filter="url(#rough)"/><path d="${d}" stroke="#eef8ff" stroke-width="${f(1.3*s)}" stroke-linecap="round" fill="none" filter="url(#grain)"/>`};
+
+/* ---------- campaign palette ---------- */
+const SNOW={c:'#e6edf2',d:'#9fb2c4',ol:'#4a5e72',bg:'#fbfdfe'};
+const DIRTY={c:'#cbc5bb',d:'#8a8276',ol:'#4e463c',bg:'#ece8e1'};
+const ROCK={c:'#9aa4ae',d:'#5c6670',ol:'#2e3640',bg:'#dde2e6'};
+const ICE={c:'#9fd8de',d:'#4f9aa6',ol:'#1f5a64',bg:'#e2f6f8'};
+const SOOT={c:'#5a5048',d:'#1e1a18',ol:'#0e0c0a',bg:'#8a827a'};
+const SMOKE={c:'#8a8076',d:'#4a423a',ol:'#2a241e',bg:'#cfc8be'};
+const EMBER={c:'#ff9a2a',d:'#c44a10',ol:'#6a2406',bg:'#ffd08a'};
+const SKY_FOEHN=(w,h)=>[[0,h*.6,'#ddd2ae','#bcae88'],[h*.45,h*.55,'#c6c2b8','#8f8a80']];
+const SKY_FROST=(w,h)=>[[0,h*.65,'#bfd8ec','#96b8d4'],[h*.5,h*.5,'#eef3f7','#b4c4d2']];
+const ember=spark;
+const specks=(x,y,w,h,n,c='#2a2420')=>{let p='';for(let i=0;i<n;i++)p+=`<circle cx="${f(x+rnd()*w)}" cy="${f(y+rnd()*h)}" r="${f(.6+rnd()*1.3)}"/>`;return `<g fill="${c}" opacity=".7">${p}</g>`};
+const label=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Barlow" font-weight="600" font-size="11" fill="#26303a">${t}</text>`;
+
+/* ---------- landscape ---------- */
+function peak(cx,top,hw,base,k,dirty){const sy=top+(base-top)*k,sw=hw*k;
+ let s=pencil(`<path d="M${f(cx-hw)} ${f(base)}L${f(cx)} ${f(top)}L${f(cx+hw)} ${f(base)}Z"/>`,{...ROCK,gap:2.2,sh:[hw*.5,0],base:[.4,.75]});
+ const cap=`<path d="M${f(cx)} ${f(top)}L${f(cx+sw)} ${f(sy)}L${f(cx+sw*.45)} ${f(sy-5)}L${f(cx+sw*.1)} ${f(sy+7)}L${f(cx-sw*.35)} ${f(sy-3)}L${f(cx-sw*.7)} ${f(sy+5)}L${f(cx-sw)} ${f(sy)}Z"/>`;
+ s+=pencil(cap,{...(dirty?DIRTY:SNOW),gap:2.2,sh:[sw*.6,0],base:[.35,.7]});
+ if(dirty)s+=specks(cx-sw*.6,top+(sy-top)*.35,sw*1.2,(sy-top)*.6,Math.round(sw/3));
+ return s}
+function pine(x,y,s,snowy){const tiers=[[0,18],[-12,14],[-22,10]];let p='',sn='';
+ tiers.forEach(([dy,w])=>{p+=`<path d="M${f(x-w*s)} ${f(y+(dy+6)*s)}L${f(x)} ${f(y+(dy-14)*s)}L${f(x+w*s)} ${f(y+(dy+6)*s)}Z"/>`;
+  sn+=`<path d="M${f(x-w*.55*s)} ${f(y+(dy-3)*s)}L${f(x)} ${f(y+(dy-14)*s)}L${f(x+w*.55*s)} ${f(y+(dy-3)*s)}q${f(-w*.55*s)} ${f(-3*s)} ${f(-w*1.1*s)} 0z"/>`});
+ return pencil(`<rect x="${f(x-2*s)}" y="${f(y+4*s)}" width="${f(4*s)}" height="${f(8*s)}"/>`,{c:'#8a6e54',d:'#4e3a28',ol:'#2e2214',gap:1.4,sh:[1,1],bg:'#c8b49c'})
+  +pencil(p,{c:'#5e8a74',d:'#2f5244',ol:'#1c3a2e',gap:1.6,sh:[4*s,4*s],bg:'#cfe0d6'})
+  +pencil(sn,{...(snowy?SNOW:DIRTY),gap:1.4,sh:[0,2],over:1.5})}
+const glacier=(x,y,w,h)=>pencil(`<path d="M${f(x)} ${f(y)}q${f(w*.5)} ${f(-h*.3)} ${f(w)} 0l${f(-w*.18)} ${f(h)}q${f(-w*.32)} ${f(h*.15)} ${f(-w*.64)} 0z"/>`,{...ICE,gap:2,sh:[w*.3,4],base:[.45,.85]})
+ +`<path d="M${f(x+w*.3)} ${f(y+h*.2)}l${f(w*.06)} ${f(h*.5)}M${f(x+w*.55)} ${f(y+h*.1)}l${f(-w*.04)} ${f(h*.6)}" stroke="#1f5a64" stroke-width="1.2" opacity=".6"/>`;
+const snowfall=(w,h,n)=>{let p='';for(let i=0;i<n;i++)p+=`<circle cx="${f(rnd()*w)}" cy="${f(rnd()*h)}" r="${f(.8+rnd()*1.4)}"/>`;return `<g fill="#fff" stroke="#9fb2c4" stroke-width=".5" opacity=".85">${p}</g>`};
+
+/* ---------- evil cast (ember eyes; soot, warmth, après-ski litter) ---------- */
+const E={
+ blackSnow:(x,y,s)=>{const d=flakeD(x,y,s*1.75);return `<path d="${d}" stroke="#0e0c0a" stroke-width="${f(3.4*s)}" stroke-linecap="round" fill="none" filter="url(#rough)"/><path d="${d}" stroke="#6a5e54" stroke-width="${f(1.3*s)}" stroke-linecap="round" fill="none"/>`
+  +pencil(`<path d="${Array.from({length:6},(_,i)=>{const a=i*Math.PI/3+.26;return (i?'L':'M')+f(x+Math.cos(a)*7*s)+' '+f(y+Math.sin(a)*7*s)}).join('')}z"/>`,{...SOOT,gap:1.2,sh:[2*s,2*s],over:1.5})+eyes(x,y+.5*s,s*.4)},
+ snowball:(x,y,s,big)=>{const r=(big?20:14)*s;return pencil(circ([[x,y,r]]),{...DIRTY,sh:[r*.45,r*.45],gap:1.7})
+  +specks(x-r*.7,y-r*.7,r*1.4,r*1.4,Math.round(r*.9))+`<path d="M${f(x-r*.55)} ${f(y+r*.5)}q${f(r*.6)} ${f(r*.35)} ${f(r*1.1)} ${f(-r*.1)}" stroke="#4e463c" stroke-width="${f(1.1*s)}" fill="none" opacity=".6"/>`+eyes(x,y-r*.1,s*(big?.75:.55))},
+ cup:(x,y,s)=>{let st='';for(let i=-1;i<=1;i++)st+=`<path d="M${f(x+i*6*s)} ${f(y-20*s)}q${f(-5*s)} ${f(-6*s)} 0 ${f(-12*s)}q${f(5*s)} ${f(-6*s)} 0 ${f(-12*s)}" stroke="#b8b0a4" stroke-width="${f(1.6*s)}" fill="none" opacity=".7" stroke-linecap="round"/>`;
+  return st+glow(x,y-18*s,14*s,'#ff8a2a',.25)+pencil(`<path d="M${f(x-13*s)} ${f(y-16*s)}h${f(26*s)}l${f(-4*s)} ${f(34*s)}h${f(-18*s)}z"/>`,{c:'#ece4d4',d:'#a8987e',ol:'#4e4230',sh:[4*s,4*s],bg:'#faf6ee'})
+  +pencil(`<path d="M${f(x-11.6*s)} ${f(y-4*s)}h${f(23.2*s)}l${f(-1.4*s)} ${f(12*s)}h${f(-20.4*s)}z"/>`,{c:'#9a5a3e',d:'#5e2e1a',ol:'#3a1a0c',gap:1.4,sh:[2*s,2*s],bg:'#d4a088'})
+  +pencil(`<rect x="${f(x-15*s)}" y="${f(y-20*s)}" width="${f(30*s)}" height="${f(5*s)}" rx="${f(2*s)}"/>`,{c:'#d8d2c6',d:'#8e877a',ol:'#4e4230',gap:1.2,sh:[1,1],bg:'#f4f0e8'})+eyes(x,y-9*s,s*.62)},
+ gondola:(x,y,s,chair)=>{const hang=`<path d="M${f(x)} ${f(y-34*s)}v${f(14*s)}" stroke="#2e3640" stroke-width="${f(2.2*s)}"/><circle cx="${f(x)}" cy="${f(y-34*s)}" r="${f(3*s)}" fill="#2e3640"/>`;
+  if(chair) return hang+pencil(`<path d="M${f(x-18*s)} ${f(y-2*s)}h${f(36*s)}v${f(5*s)}h${f(-36*s)}z M${f(x-18*s)} ${f(y-2*s)}v${f(-14*s)}h${f(4*s)}v${f(14*s)}z"/>`,{c:'#d24a3a',d:'#7a2418',ol:'#3a0e08',gap:1.4,sh:[2,2],bg:'#f0b0a4'})
+   +`<path d="M${f(x-16*s)} ${f(y+2*s)}v${f(-22*s)}h${f(32*s)}v${f(22*s)}" stroke="#2e3640" stroke-width="${f(1.6*s)}" fill="none"/>`+eyes(x,y-9*s,s*.5);
+  return hang+pencil(`<rect x="${f(x-17*s)}" y="${f(y-20*s)}" width="${f(34*s)}" height="${f(32*s)}" rx="${f(6*s)}"/>`,{c:'#d24a3a',d:'#7a2418',ol:'#3a0e08',sh:[5*s,5*s],bg:'#f0b0a4'})
+   +pencil(`<rect x="${f(x-12*s)}" y="${f(y-15*s)}" width="${f(24*s)}" height="${f(12*s)}" rx="${f(2*s)}"/>`,{c:'#4a5664',d:'#1e2630',ol:'#0e141a',gap:1.3,sh:[2,2],bg:'#3a4450'})+eyes(x,y-9*s,s*.55)},
+ cannon:(x,y,s)=>{const legs=`<path d="M${f(x)} ${f(y)}l${f(-16*s)} ${f(22*s)}M${f(x)} ${f(y)}l${f(16*s)} ${f(22*s)}M${f(x)} ${f(y)}v${f(22*s)}" stroke="#3a4046" stroke-width="${f(2.6*s)}" stroke-linecap="round"/>`;
+  const body=`<g transform="rotate(-38 ${f(x)} ${f(y)})"><rect x="${f(x-16*s)}" y="${f(y-14*s)}" width="${f(42*s)}" height="${f(28*s)}" rx="${f(6*s)}"/></g>`;
+  const muzzle=`<g transform="rotate(-38 ${f(x)} ${f(y)})"><ellipse cx="${f(x+26*s)}" cy="${f(y)}" rx="${f(5*s)}" ry="${f(15*s)}"/></g>`;
+  const mx=x+Math.cos(-38*Math.PI/180)*30*s,my=y+Math.sin(-38*Math.PI/180)*30*s;
+  return legs+pencil(body,{c:'#e8c84a',d:'#a8862a',ol:'#4e3e0c',sh:[6*s,6*s],bg:'#f8ecb8'})+pencil(muzzle,{c:'#6c7278',d:'#2e3238',ol:'#14181c',gap:1.4,sh:[2,2],bg:'#9aa0a6'})
+   +glow(mx+6*s,my-6*s,16*s,'#ff7a1a',.4)+ember(mx+10*s,my-12*s,.9*s)+ember(mx+18*s,my-4*s,.8*s)+ember(mx+2*s,my-20*s,.8*s)+eyes(x-2*s,y+1*s,s*.55)},
+ yeti:(x,y,s)=>{let fur='';for(let i=0;i<9;i++){const a=Math.PI*(.15+i*.0875),r=34*s;fur+=`<path d="M${f(x+Math.cos(a)*r)} ${f(y+Math.sin(a)*r*.95)}l${f(Math.cos(a)*6*s)} ${f(Math.sin(a)*7*s)}"/>`}
+  const body=`<path d="M${f(x-30*s)} ${f(y+30*s)}q${f(-8*s)} ${f(-40*s)} ${f(8*s)} ${f(-58*s)}q${f(22*s)} ${f(-18*s)} ${f(44*s)} 0q${f(16*s)} ${f(18*s)} ${f(8*s)} ${f(58*s)}q${f(-30*s)} ${f(10*s)} ${f(-60*s)} 0z"/>`;
+  const arms=`<path d="M${f(x-28*s)} ${f(y-8*s)}q${f(-22*s)} ${f(8*s)} ${f(-22*s)} ${f(30*s)}q${f(6*s)} ${f(4*s)} ${f(10*s)} 0q${f(0)} ${f(-14*s)} ${f(14*s)} ${f(-18*s)}z"/><path d="M${f(x+28*s)} ${f(y-8*s)}q${f(24*s)} ${f(-4*s)} ${f(26*s)} ${f(-28*s)}q${f(-6*s)} ${f(-5*s)} ${f(-10*s)} ${f(-1*s)}q${f(-2*s)} ${f(14*s)} ${f(-16*s)} ${f(16*s)}z"/>`;
+  return glow(x,y,46*s,'#ff7a1a',.18)+pencil(arms,{...DIRTY,c:'#a8a096',d:'#5e564c',sh:[5*s,5*s]})+pencil(body,{...DIRTY,c:'#a8a096',d:'#5e564c',ol:'#2e2820',sh:[10*s,8*s]})
+   +`<g stroke="#2e2820" stroke-width="${f(1.4*s)}" stroke-linecap="round" opacity=".7">${fur}</g>`+specks(x-24*s,y-20*s,48*s,44*s,Math.round(30*s))
+   +pencil(`<ellipse cx="${f(x)}" cy="${f(y-12*s)}" rx="${f(17*s)}" ry="${f(11*s)}"/>`,{...SOOT,gap:1.4,sh:[3,3]})+eyes(x,y-12*s,s*.95)
+   +snowballOnly(x+56*s,y-52*s,s*.6)}
+};
+function snowballOnly(x,y,s){const r=14*s;return pencil(circ([[x,y,r]]),{...DIRTY,sh:[r*.45,r*.45],gap:1.6})+specks(x-r*.7,y-r*.7,r*1.4,r*1.4,Math.round(r*.8))}
+/* ice shell: translucent turquoise block over an enemy, eyes glow through */
+const shell=(x,y,w,h,inner,ey)=>`<g opacity=".8">${inner}</g>`+`<g opacity=".72">`+pencil(`<path d="M${f(x-w/2)} ${f(y-h/2+6)}l${f(10)} ${f(-6)}h${f(w-18)}l${f(8)} ${f(8)}v${f(h-16)}l${f(-12)} ${f(8)}h${f(-w+22)}l${f(-6)} ${f(-8)}z"/>`,{...ICE,gap:2.1,sh:[w*.3,h*.3],base:[.35,.7]})+`</g>`
+ +`<path d="M${f(x-w/2+8)} ${f(y-h/2+12)}l${f(14)} ${f(-6)}M${f(x-w/2+8)} ${f(y-h/2+20)}l${f(24)} ${f(-10)}M${f(x+w/2-10)} ${f(y+h/2-18)}l${f(-10)} ${f(14)}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".95"/>`+(ey?`<g opacity=".9">${eyes(ey[0],ey[1],ey[2])}</g>`:'');
+const shards=(x,y,s)=>{let p='';[[-30,-18,0],[24,-22,40],[-26,20,-30],[30,16,70],[0,-34,15],[4,30,-50]].forEach(([dx,dy,r])=>{p+=`<path d="M${f(x+dx*s)} ${f(y+dy*s)}l${f(8*s)} ${f(-3*s)}l${f(-2*s)} ${f(10*s)}z" transform="rotate(${r} ${f(x+dx*s)} ${f(y+dy*s)})"/>`});return pencil(p,{...ICE,gap:1.3,sh:[1,1],over:1})};
+
+/* ---------- player side ---------- */
+const hailCloud=(x,y,s)=>glow(x,y+6*s,42*s,'#9fb4c8',.25)+pencil(`<ellipse cx="${f(x)}" cy="${f(y+16*s)}" rx="${f(40*s)}" ry="${f(9*s)}"/>`,{c:'#7f93a6',d:'#3e5266',ol:'#1e2c3a',gap:1.6,sh:[0,4],bg:'#b4c2d0'})
+ +pencil(cloudS(x,y,s),{c:'#dfe7ee',d:'#6f8496',ol:'#2e3e4e',gap:1.6,sh:[7*s,7*s],base:[.45,.9],bg:'#f6f9fb'})
+ +[[-24,22],[-10,26],[6,25],[20,22]].map(([a,b])=>pencil(hailS(x+a*s,y+b*s,.42*s),{c:'#a9c3d6',d:'#46637a',ol:'#1e2c3a',gap:1.2,sh:[1,1],bg:'#3a4a5a'})).join('');
+const rainCloud=(x,y,s)=>rainLayer(x,y,s)+cloud(x,y,s);
+const blizzardStreaks=(w,h,n)=>{let p='';for(let i=0;i<n;i++){const x=rnd()*w,y=rnd()*h,l=14+rnd()*26;p+=`M${f(x)} ${f(y)}l${f(l)} ${f(l*.18)}`}return `<path d="${p}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/><path d="${p}" stroke="#8fa6bc" stroke-width=".6" stroke-linecap="round" opacity=".7"/>`};
+const chilledEmber=(x,y,s)=>`<g opacity=".8">${ember(x,y,s)}</g>`+`<circle cx="${f(x)}" cy="${f(y)}" r="${f(9*s)}" fill="none" stroke="#e8f6fa" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+function hud(sec){return `<rect x="16" y="22" width="150" height="8" rx="4" fill="none" stroke="#26303a" stroke-width="1.5" opacity=".7"/><rect x="16" y="22" width="${sec===2?60:118}" height="8" rx="4" fill="#2f7383"/><text x="16" y="48" font-family="Barlow" font-weight="600" font-size="12" fill="#26303a">Abschnitt ${sec} / 5</text>`
+ +[0,1,2].map(i=>`<rect x="${226+i*22}" y="18" width="18" height="24" rx="3" fill="none" stroke="#26303a" stroke-width="1.5" opacity=".6"/>`).join('')}
+function zone(icon){return `<rect y="540" width="300" height="80" fill="#2e3e50" opacity=".6"/><path d="M0 540h300" stroke="#ffffffaa" stroke-width="1.5" stroke-dasharray="6 6"/>`
+ +`<rect x="18" y="552" width="186" height="56" rx="14" fill="#ffffff22" stroke="#ffffffcc" stroke-width="1.5"/><circle cx="104" cy="580" r="12" fill="#ffffff55" stroke="#fff" stroke-width="1.5"/><path d="M72 580h-18m86 0h18" stroke="#fff" stroke-width="1.5" opacity=".7" stroke-linecap="round"/>`
+ +`<circle cx="250" cy="580" r="28" fill="#26303a" stroke="#ffffff66" stroke-width="1.5"/><path d="M250 552a28 28 0 1 1 -26.6 36.6" stroke="#9fd4ff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="250" cy="580" r="20" fill="#3a5068" stroke="#ffffff77" stroke-width="1.5"/>`+icon}
+
+/* ---------- phone 1: ski slope in föhn haze, rain cloud ---------- */
+function phone1(){seed=11;let s=sky(300,620,SKY_FOEHN(300,620));
+ s+=`<g opacity=".6">`+peak(60,150,110,420,.32,true)+peak(230,110,120,430,.3,true)+peak(150,210,90,440,.25,true)+`</g>`;
+ s+=pencil(`<path d="M0 420q80 -30 150 -10t150 -20V620H0z"/>`,{...DIRTY,gap:2.4,sh:[0,-18],base:[.35,.7]})+specks(0,430,300,100,40);
+ s+=pine(24,470,1)+pine(52,488,.8)+pine(276,462,1.1)+pine(250,486,.8)+pine(140,500,.7);
+ // gondola cable across the field (its telegraph) and the gondola
+ s+=`<path d="M-10 300L310 240" stroke="#2e3640" stroke-width="1.6"/><path d="M-10 306L310 246" stroke="#2e3640" stroke-width=".8" opacity=".5"/>`+E.gondola(206,293,.62,false);
+ s+=hud(2);
+ // black snow V formation, soot snowballs, a cup
+ s+=[[70,380],[54,398],[86,398],[38,416],[102,416]].map(([x,y])=>E.blackSnow(x,y,.62)).join('');
+ s+=E.snowball(160,404,.85)+E.snowball(196,430,.7)+E.cup(240,372,.62);
+ s+=[[230,330],[244,318],[214,320],[200,282],[190,262]].map(([x,y])=>ember(x,y,.8)).join('');
+ s+=[[150,180],[150,222],[150,264],[136,300],[164,300]].map(([x,y])=>drop(x,y,.85)).join('');
+ s+=rainCloud(150,120,1.05);
+ s+=zone(drop(244,580,.6)+drop(256,584,.6));
+ return `<svg viewBox="0 0 300 620" role="img" aria-label="Spielfeld-Mockup: Skipiste im Föhndunst, Regenwolke">${s}</svg>`}
+
+/* ---------- phone 2: glacier tongue in clear frost, hail cloud ---------- */
+function phone2(){seed=17;let s=sky(300,620,SKY_FROST(300,620));
+ s+=`<g opacity=".6">`+peak(50,120,100,400,.55,false)+peak(240,90,120,410,.5,false)+peak(150,170,80,420,.45,false)+`</g>`;
+ s+=glacier(90,410,130,70);
+ s+=pencil(`<path d="M0 430q70 -20 140 -6t160 -16V620H0z"/>`,{...SNOW,gap:2.4,sh:[0,-18],base:[.35,.7]});
+ s+=pine(26,486,.9,true)+pine(272,478,1,true);
+ s+=snowfall(300,520,60)+hud(4);
+ // a row of black snow pierced by hailstones, an ice-shelled cup, a big snowball, a frozen gondola cable
+ s+=[[120,340],[150,344],[180,340]].map(([x,y])=>E.blackSnow(x,y,.62)).join('');
+ s+=shell(230,392,58,66,E.cup(230,398,.6),[230,392.6,.37])+E.snowball(80,420,.85,true)+E.snowball(196,470,.6);
+ s+=[[84,380],[100,360],[230,350],[244,330]].map(([x,y])=>ember(x,y,.8)).join('');
+ s+=hail(150,190,.85)+hail(150,260,.85)+hail(150,330,.85)+hail(138,236,.7);
+ s+=hailCloud(150,120,1.05);
+ s+=zone(pencil(hailS(250,580,.8),{c:'#a9c3d6',d:'#46637a',ol:'#e8f2fa',gap:1.2,sh:[1,1],bg:'#3a4a5a'}));
+ return `<svg viewBox="0 0 300 620" role="img" aria-label="Spielfeld-Mockup: Gletscherzunge im klaren Frost, Hagelwolke">${s}</svg>`}
+document.getElementById('ph1').innerHTML=phone1();
+document.getElementById('ph2').innerHTML=phone2();
+
+/* ---------- enemy cards ---------- */
+const EN=[
+ {n:'Schwarzschnee',t:'1 Treffer · Schwarm, ab Abschnitt 1',d:'Sechsarmige Rußkristalle in schnellen V- und Wellenformationen. Sie schaukeln wie fallender Schnee, nur nach oben. Gefährlich nur bei Berührung.',f:()=>E.blackSnow(100,100,2.6)},
+ {n:'Rußschneeball',t:'3 Treffer · Wand, ab Abschnitt 1',d:'Rollt langsam nach oben. Ab Abschnitt 4 als großer Ball (6 Treffer), der in zwei kleine zerfällt.',f:()=>E.snowball(70,118,1.9,true)+E.snowball(150,74,1.5)},
+ {n:'Einwegbecher',t:'2 Treffer · erster Schütze',d:'Glühwein-Müll von der Hütte. Steigt auf, dampft, schwebt kurz und wirft einen gezielten Fächer aus drei Glutstücken.',f:()=>E.cup(100,126,2.3)+ember(56,40,1.4)+ember(100,26,1.4)+ember(144,40,1.4)},
+ {n:'Gondel und Sessellift',t:'6 / 9 Treffer · fährt seitwärts',wide:1,d:'Zuerst wird das Seil quer über das Feld gezeichnet (Warnung, harmlos), 1 s später fährt die Gondel daran entlang und schießt einzelne gezielte Glutstücke. Sessellift schnell, Kabine langsam und zäher.',f:()=>`<path d="M-10 70L410 30" stroke="#2e3640" stroke-width="2.4"/><path d="M-10 78L410 38" stroke="#2e3640" stroke-width="1" opacity=".5"/><path d="M60 54l60 -6m-10 -6l10 6l-9 7" stroke="#c4561e" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`+E.gondola(260,96,1.7,false)+E.gondola(110,106,1.6,true)+ember(262,168,1.2)},
+ {n:'Schneekanone',t:'12 Treffer · Bodenobjekt',d:'Steht in der Steuerzone, dreht ihr Rohr und sprüht alle 3,5 s einen langsamen Bogen aus sechs Glutstücken. Zerstört bleibt ein Fleck sauberer Schnee.',f:()=>E.cannon(84,120,1.9)},
+ {n:'Rußyeti',t:'Elite · 30 Treffer',d:'Eine Gestalt aus schmutzigem Schnee, kein Tier. Steigt schwer schwankend auf, verschießt Ringe aus acht Glutstücken und wirft Rußschneebälle. Besiegt zerfällt er zu weißem Schnee; danach gibt es eine Karte.',f:()=>E.yeti(90,118,1.35)+[[22,44],[18,92],[40,170]].map(([x,y])=>ember(x,y,1.1)).join('')}
+];
+document.getElementById('enemies').innerHTML=EN.map(e=>{seed=31;const w=e.wide?400:200;return `<div class="card${e.wide?' wide':''}"><svg viewBox="0 0 ${w} 200">${sky(w,200,SKY_FOEHN(w,200))}${e.f()}</svg><h3>${e.n}</h3><span class="tag evil">${e.t}</span><p>${e.d}</p></div>`}).join('');
+
+/* ---------- ice shell: before / after ---------- */
+const arrow=`<path d="M184 100h32m-8 -7l8 7l-8 7" stroke="#5f6b76" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const IC=[
+ {n:'Eingefroren → befreit',t:'Panzer 4 Treffer · ab Abschnitt 3',d:'Im Eis schießt der Becher nicht. Hagel zählt voll, Tropfen halb. Bricht der Panzer, fliegen Splitter, und der Gegner ist 2 s lang unterkühlt (bläulicher Schimmer, langsamer).',f:()=>shell(100,104,88,100,E.cup(100,112,1.6),[100,97.6,.99])+hail(46,30,1.2)+`<path d="M40 44l18 30" stroke="#5f6b76" stroke-width="1" stroke-dasharray="3 3"/>`+arrow+shards(300,104,1.3)+E.cup(300,114,1.4)+`<g opacity=".35"><circle cx="300" cy="100" r="44" fill="#bfe6f0"/></g>`},
+ {n:'Hagel gegen Panzer',t:'warum Durchschlag zählt',d:'Ein Hagelkorn bricht den Panzer und trifft noch den Gegner dahinter. Mit der Hagelwolke wird die Kampagne beim zweiten Durchlauf ein anderes Spiel.',f:()=>`<path d="M200 10V190" stroke="#5f6b76" stroke-width="1" stroke-dasharray="4 5" opacity=".5"/>`+shell(100,100,70,80,E.snowball(100,104,1.2),[100,102,.66])+`<path d="M84 64l8 14l-6 8l10 10" stroke="#1f5a64" stroke-width="1.4" fill="none"/>`+drop(86,30,1)+drop(112,38,1)+E.blackSnow(100,168,1)
+ +E.snowball(300,104,1.2)+shards(300,100,1.1)+E.blackSnow(300,168,1)+hail(300,140,1.1)+`<path d="M300 20V126" stroke="#8fa6bc" stroke-width="1.2" stroke-dasharray="3 4"/>`+label(100,196,'Tropfen: halber Schaden am Eis')+label(300,196,'Hagel: bricht durch, trifft dahinter')}
+];
+document.getElementById('ice').innerHTML=IC.map(x=>{seed=29;return `<div class="card wide"><svg viewBox="0 0 400 200">${sky(400,200,SKY_FROST(400,200))}${x.f()}</svg><h3>${x.n}</h3><span class="tag">${x.t}</span><p>${x.d}</p></div>`}).join('');
+
+/* ---------- boss: the Smoke Dragon ---------- */
+{seed=41;let s=sky(400,300,SKY_FOEHN(400,300));
+ s+=`<g opacity=".55">`+peak(70,40,120,250,.35,true)+peak(330,20,130,250,.3,true)+peak(200,80,90,250,.3,true)+`</g>`;
+ s+=pencil(`<path d="M0 250q100 -14 200 -4t200 -6V300H0z"/>`,{...DIRTY,gap:2.4,sh:[0,-14],base:[.35,.7]})+specks(0,252,400,48,30);
+ // the coiling smoke body (no hitbox): a dense chain of billowing puffs, one pencil shape
+ const N=46,C=[];for(let i=0;i<=N;i++){const t=i/N;C.push([200+92*Math.sin(t*2.6*Math.PI+.35),150+t*130,22*(1-t)+5])}
+ let body='';C.forEach(([x,y,w],i)=>{const j=w*.25;body+=`<circle cx="${f(x+(rnd()-.5)*j)}" cy="${f(y+(rnd()-.5)*j)}" r="${f(w*(.85+rnd()*.4))}"/>`});
+ s+=pencil(body,{...SMOKE,gap:1.9,sh:[10,10],base:[.4,.85],over:3});
+ s+=`<g stroke="#6a6258" stroke-width="1.4" fill="none" opacity=".55" stroke-linecap="round">`+C.filter((_,i)=>i%8===4).map(([x,y,w])=>`<path d="M${f(x+w+2)} ${f(y)}q10 -6 18 -2q6 4 14 0"/>`).join('')+`</g>`;
+ // three ember cores
+ [[.22,'Brustkern'],[.52,'Bauchkern'],[.8,'Schwanzkern']].forEach(([t,lab])=>{const [x,y,w]=C[Math.round(t*N)];s+=glow(x,y,22,'#ff7a1a',.6)+pencil(circ([[x,y,Math.max(7,w*.5)]]),{...EMBER,gap:1.2,sh:[3,3]})+label(x+(x<200?-w-10:w+10),y+4,lab,x<200?'end':'start')});
+ // head: snout up toward the cloud, mouth open, horns swept back (drawn in a local frame)
+ const [hx,hy]=[C[0][0],C[0][1]+6],K=1.05,KX=1.6,T=(d)=>d.replace(/(-?\d+\.?\d*) (-?\d+\.?\d*)/g,(_,a,b)=>f(hx+a*KX)+' '+f(hy+b*K));const HEAD={...SMOKE,c:'#7a7066',d:'#3a322a',sh:[8,8],bg:'#bfb6aa'};
+ s+=pencil(`<path d="${T('M-12 -34 Q-36 -34 -44 -10 Q-30 -22 -10 -24 Z')}"/><path d="${T('M14 -30 Q36 -30 42 -6 Q30 -18 14 -20 Z')}"/>`,{...HEAD,c:'#5e564c',d:'#2a241e'});
+ s+=pencil(`<path d="${T('M-16 0 Q-22 -24 -12 -40 L-4 -66 Q2 -70 6 -64 L10 -46 L4 -30 L20 -54 Q26 -52 22 -42 Q18 -18 16 0 Z')}"/>`,HEAD);
+ s+=glow(hx+11*KX,hy-44*K,14,'#ff7a1a',.6)+`<path d="${T('M-2 -60 L1 -59')}" stroke="#ff8a2a" stroke-width="2.4" stroke-linecap="round"/>`+eyes(hx+2*KX,hy-22*K,.75);
+ s+=[[-60,-26],[-40,-38],[-20,-46],[0,-50],[20,-48],[40,-42],[60,-32]].map(([dx,dy])=>ember(hx+12*KX+dx,hy-44*K+dy,1)).join('');
+ s+=label(hx-66,hy-4,'Kopf: erst am Ende verwundbar','end');
+ document.getElementById('boss').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="Boss Rauchdrache">${s}</svg>`;}
+
+/* ---------- hail cloud: weapon, special, cards ---------- */
+const HC=[
+ {n:'Grundwaffe: Hagel',t:'1 Korn alle 0,45 s · Schaden 3 · durchschlägt 2',d:'Wenige, schwere Körner mit Fallstreifen. Stark gegen Reihen und Eispanzer, langsam gegen Schwärme.',f:()=>hailCloud(100,56,.95)+E.blackSnow(100,128,1)+E.blackSnow(100,170,1)+hail(100,104,.9)+hail(100,150,.9)},
+ {n:'Spezial: Blizzard',t:'4 s · alles 40 % langsamer · Hagel ×2',d:'Weißer Schnee treibt quer über das Feld. Gegner und alle gegnerischen Geschosse werden langsamer (Bosse selbst nicht), die Wolke hagelt doppelt so schnell.',f:()=>hailCloud(100,56,.95)+blizzardStreaks(200,200,22)+chilledEmber(52,150,1.2)+chilledEmber(140,166,1.2)+chilledEmber(96,184,1.2)+hail(82,110,.8)+hail(118,120,.8)},
+ {n:'Karte 38: Graupel',t:'C · max 2',d:'Jedes vierte Korn zerspringt beim letzten Treffer in vier kleine Eissplitter (Schaden 1). Stufe 2: jedes dritte.',f:()=>hailCloud(100,56,.95)+E.blackSnow(100,150,1.1)+shards(100,150,1.1)+hail(100,108,.9)},
+ {n:'Karte 39: Eiskern',t:'R · max 1',d:'Körner durchschlagen einen Gegner mehr und werden pro durchschlagenem Gegner um 20 % stärker.',f:()=>hailCloud(100,56,.95)+E.blackSnow(70,114,.8)+E.blackSnow(100,146,.8)+E.blackSnow(130,178,.8)+`<path d="M58 96L142 196" stroke="#6f8496" stroke-width="1" stroke-dasharray="3 4"/>`+hail(84,130,.7)+hail(116,162,.85)+hail(146,196,1)},
+ {n:'Karte 40: Weißer Sturm',t:'R · max 1',d:'Beim Start des Blizzards gefrieren alle Gegner auf dem Bildschirm für 1 s (außer Bossen).',f:()=>hailCloud(100,56,.95)+blizzardStreaks(200,200,14)+shell(60,150,46,52,E.cup(60,156,.75),[60,149.2,.47])+shell(144,150,46,52,E.blackSnow(144,150,.9),[144,150.5,.36])}
+];
+document.getElementById('hail').innerHTML=HC.map(x=>{seed=37;return `<div class="card"><svg viewBox="0 0 200 200">${sky(200,200,SKY_FROST(200,200))}${x.f()}</svg><h3>${x.n}</h3><span class="tag">${x.t}</span><p>${x.d}</p></div>`}).join('');
+
+/* ---------- avatars ---------- */
+const AV=[
+ {n:'Regenwolke',t:'spielbar',d:'Breiter Tropfenfächer. Tropfen zählen gegen Eispanzer nur halb, mit „Durchnässt“ voll.',draw:()=>drop(82,158,1.1)+drop(100,166,1.1)+drop(118,156,1.1)+rainCloud(100,92,1.25)},
+ {n:'Gewitterzelle',t:'spielbar',d:'Im kalten Gebirge erlaubt. Blitze zählen gegen Eispanzer voll.',draw:()=>cloud(100,92,1.25,'#8a86a8','#3a3658','#24203a','#4a4668')+arc([[100,124],[64,170],[140,182]],1)},
+ {n:'Regenbogenwolke',t:'spielbar, falls freigeschaltet',d:'Der Strahl zählt gegen Eispanzer halb.',draw:()=>rainbow(100,190,88,7,190)+cloud(100,92,1.25,'#e6d8ec','#a08aae','#5e4870','#fbf6fd')},
+ {n:'Hagelwolke',t:'freigeschaltet durch den Rauchdrachen',d:'Nach dem Boss kehrt die Kälte zurück: Der Regen gefriert in der Luft und fällt als Hagel. Grundwaffe Hagel, Spezial Blizzard. Darf danach auch diese Kampagne spielen.',draw:()=>snowfall(200,200,26)+hail(76,160,1)+hail(104,174,.9)+hail(128,156,.85)+hailCloud(100,88,1.25)}
+];
+document.getElementById('avatars').innerHTML=AV.map(a=>{seed=23;return `<div class="card"><svg viewBox="0 0 200 200">${sky(200,200,SKY_FROST(200,200))}${a.draw()}</svg><h3>${a.n}</h3><span class="tag">${a.t}</span><p>${a.d}</p></div>`}).join('');
+probe.remove();
+}
+</script>

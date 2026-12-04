@@ -1,0 +1,189 @@
+# Plan 05 – Mountain campaign: snow and ice (draft 1)
+
+Status: draft for review. Based on the owner's brief of 2026-12-04:
+
+- campaign 5 gets a **snow and ice** theme (it is the *Mountains* slot of
+  [plan 01 §2](01-concept.md#2-setting-and-campaigns));
+- beating it **unlocks the hail cloud** (*Hagelwolke*).
+
+This settles open item 2 of [plan 01 §9](01-concept.md#9-open-items) and of
+[plan 04 §9](04-forest-campaign.md#9-decisions-and-open-items): the hail cloud is no longer the
+Harbour's unlock. Everything marked *proposal* needs a decision ([§10](#10-open-items)). Numbers
+are starting values for playtests, in the units of [plan 03](03-city-campaign.md) (HP in hits of
+the base weapon). Design sketches: [`design/sketches/sketches-ice.html`](../design/sketches/sketches-ice.html).
+
+## 1. Idea
+
+High in the mountains a glacier is melting. Soot from snow cannons, snowmobiles and the
+après-ski huts settles on the snow, turns it grey and lets the sun eat into it; warm exhaust
+pushes a dirty föhn haze up the valley. On the summit coils the **Smoke Dragon** (*Rauchdrache*,
+already named in plan 01), a beast of warm soot smoke whose breath thaws the ice.
+
+The cloud brings back the cold. The further a section goes, the whiter the snow, the clearer
+the frost sky. When the dragon falls, the cold returns all at once: the rain freezes in the air
+and falls as **hail** – that frozen rain cloud becomes the new avatar, the **Hagelwolke**.
+
+The story explains the unlock in one picture: rain + frost = hail (as the forest's rain + sun =
+rainbow).
+
+## 2. Look: cold paper, dirty snow turning white
+
+The pencil technique of [plan 01 §3](01-concept.md#3-art-style) stays. The forest showed that
+the technique works on light paper; the mountains use that rule set with a cold palette:
+
+| Element | City | Forest | Mountains |
+| ------- | ---- | ------ | --------- |
+| Paper | dark charcoal | warm cream | **cool pale grey-blue** ("cold-pressed" paper) |
+| Outlines | lighter tone | darker tone | **darker** tone of the object's colour (light paper) |
+| Sky at the start | dusk indigo over smog | ochre heat haze | **föhn haze**: dirty yellow-grey over grey, soot-speckled snow |
+| Sky as progress | indigo replaces smog | haze clears to sky blue | the haze clears to a **crisp frost blue**; the snow on the slopes turns from grey to white, fresh snow starts to fall in the background, the glacier shows turquoise again |
+| Palette | indigo, smog brown, ember | leaf green, sky blue, blossom | snow white, ice turquoise, glacier blue, slate grey, pine green; **soot black-brown** as the dirt; ember orange **only** on evil things |
+| Mood | dark, serious | brighter, threatened | **clear and cold, quiet**; the threat is dark soot on white snow – high contrast, easy to read |
+
+Readability rules:
+
+- **Eyes mean danger** (as everywhere): every enemy has the ember eye slits.
+- **White vs. black snow:** snowflakes of the player (*Schneegestöber*) are white with a dark
+  blue core line; the swarm enemy *Schwarzschnee* is soot-black. Light = friend, dark = foe.
+- **Cold palette vs. player shots:** the player's shots are cold blue, the background is cold
+  too. So the background hatching stays **desaturated and pale** (greys, very light blue), never
+  the saturated blue of drops and hail halos. Every player projectile gets the forest's thin
+  **dark outline** (deep blue).
+- Enemy shots are **glowing embers** (*Glut*), the City shape – they pop on the cold background.
+- Snow on white paper needs its dark outline; white objects (snowballs, glacier) get a
+  slate-blue shadow hatching, never pure white areas.
+- The control zone is a dark slate-blue translucent band; UI stays clean.
+
+## 3. Campaign mechanic: ice shells (*Eispanzer*)
+
+From section 3 on, some enemies come **frozen in an ice block**. The ice shell is a second
+health bar in front of the enemy:
+
+- Shell HP **4** (*proposal*). Drops, flakes and the rainbow beam do **half damage** to ice;
+  **piercing** projectiles (hailstones, *Durchnässt* drops) and lightning do full damage.
+- The frozen enemy **does not shoot**, it only drifts up slowly. When the shell breaks, the
+  enemy is free and stays *Unterkühlt* for 2 s (slower, its shots too).
+- Visual: a translucent turquoise block with crossed white highlight strokes, the enemy dimly
+  visible inside, its eyes glowing through.
+- Why: it gives the campaign its own feel without a new control, it teaches "pierce matters",
+  and it makes the hail cloud the natural pick when a player replays the campaign after the
+  unlock (all campaigns stay open from the start, plan 04 §8).
+
+## 4. Avatars and cards in this campaign
+
+- **All unlocked avatars may play** (unlike the forest): rain cloud, thundercell, rainbow cloud,
+  and after the unlock the hail cloud itself.
+- **Frost weather** (*proposal*): the cold cards #2 *Schneegestöber*, #4 *Hagelschauer* and #15
+  *Unterkühlt* are offered with **double weight** in this campaign. No card is removed.
+- *Proposal:* the *Eisregen* synergy (wet + chilled → frozen 1 s) also freezes an enemy into an
+  ice shell of 2 HP instead of a plain freeze – it ties the synergy to the campaign's look. Can be
+  dropped if it is too strong.
+
+## 5. Enemy roster
+
+Every enemy has ember eye slits and carries the **soot / warmth / après-ski litter** theme.
+
+| Enemy (DE / EN) | From | HP | Movement | Attack | Notes |
+| --------------- | ---- | -- | -------- | ------ | ----- |
+| Schwarzschnee / Black Snow | S1 | 1 | fast V and wave formations, sways like falling snow, but upwards | none (contact only) | the swarm (soot flake's role); a six-armed soot crystal, black-brown, tiny eyes |
+| Rußschneeball / Soot Snowball | S1 | 3 | rolls upwards slowly, turning | none (contact only) | the wall (smog puff's role). Big variant from S4: HP 6, splits into 2 small ones |
+| Einwegbecher / Disposable Cup | S1 | 2 | rises, hovers, steams | aimed fan of 3 embers every 1.6 s | the first shooter (exhaust drone's role); a litter cup of mulled wine, the steam forms the eye slits |
+| Gondel / Gondola | S2 | 6 | runs **sideways** along a cable that is drawn across the field 1 s before it appears | a single aimed ember every 1.2 s while it runs | new movement: horizontal; the cable line is its telegraph and never hurts. 2 variants: open chair lift (fast), closed cabin (slow, HP 9) |
+| Schneekanone / Snow Cannon | S3 | 12 | ground object in the control zone, turns its barrel | sprays a slow **sweeping arc** of 6 embers every 3.5 s | stationary (smokestack's role); destroyed, it leaves a patch of clean snow |
+| Rußyeti / Soot Yeti (elite) | S2 | 30 | rises slowly with a heavy sway, pauses to throw | ring of 8 slow embers every 3 s; every second pause it throws a soot snowball upward | a figure of dirty snow, not an animal; when it falls it crumbles into **white** snow; card offer afterwards ([plan 02 §1](02-upgrade-cards.md#1-rules)) |
+
+Ice shells (§3) appear on Black Snow (rarely, HP 1 + shell), Disposable Cup and Soot Snowball
+from S3, and on everything mixed in S5. Rules from [plan 03 §3](03-city-campaign.md#3-enemy-roster)
+carry over: airborne enemies never spawn inside the control zone, no aimed shot from closer than a
+fixed distance, enemy shot budget about 60 / 120 / 200.
+
+## 6. Run structure
+
+One run = **5 sections + boss**, 45–60 s per section, one hit ends the run.
+
+| Section | Length | Theme | New in this section | Pick after |
+| ------- | ------ | ----- | ------------------- | ---------- |
+| 1 | ~45 s | Valley station at dawn | black snow, soot snowball, disposable cup | cards |
+| 2 | ~50 s | Ski slope | gondola (cable lines); soot yeti (elite, once) | cards, plus one after the elite |
+| 3 | ~55 s | Snow-cannon slope | snow cannon; **ice shells** | cards |
+| 4 | ~60 s | Glacier tongue | big snowballs that split; everything mixed, yeti twice | cards, plus one per elite |
+| 5 | ~60 s | Summit ridge | denser mixes, crossing gondola cables, many shells; no new enemy | cards, at least one epic |
+| Boss | 90–120 s | Smoke Dragon | – | unlock |
+
+Difficulty rises by density, speed and mixing (plan 03 §5). The background scrolls up the
+mountain: valley houses and pines in S1, bare rock and the glacier from S4, the summit and the
+dragon's smoke in S5.
+
+## 7. Boss – Der Rauchdrache / The Smoke Dragon
+
+A long dragon of grey-brown soot smoke rises out of the valley and coils across the lower half
+of the field, its body a chain of smoke segments. Inside it glow **three ember cores**
+(*Glutkerne*) – in the chest, the belly and the tail – the three separate targets (as the
+chimneys and the Clear-Cutter's arms). The head is invulnerable until all three are out. HP about
+40 / 40 / 40 (*proposal*). The body is **not** a hitbox for the player's shots or for contact –
+only the head and the cores are (*proposal*, keeps the coiling readable and fair).
+
+| Phase | Trigger | Behaviour |
+| ----- | ------- | --------- |
+| 1 | start | the dragon weaves slowly left and right in a wide S; the head breathes fans of 7 embers every 2.4 s; the cores pulse and each fires a single aimed ember in turn |
+| 2 | first core out | **Föhn breath**: the head breathes a slow rising *curtain* of embers across the field with two gaps that move sideways; soot snowballs roll up from the valley in between |
+| 3 | second core out | the dragon dives, circles and comes up again; aimed bursts of 3 plus a slow ring of 8 from the last core; the snow on the slopes steams (visual only); **fresh white flakes fall into the safe lanes** as a hint where to fly |
+| End | last core out | the smoke tears apart, the soot falls as grey snow that turns white, the glacier shines turquoise, the cold returns: the rain freezes and falls as hail – the **hail cloud** is unlocked |
+
+As everywhere, every pattern leaves safe lanes and can be passed without special cards. The
+curtain of phase 2 is the campaign's signature pattern: the gaps are at least 2.5 cloud widths
+wide and never move faster than the cloud can follow without cards.
+
+## 8. Hail cloud – the unlocked avatar
+
+The hail cloud already has its frame in [plan 01 §5](01-concept.md#5-runs-and-progression) and
+[plan 02 §2](02-upgrade-cards.md#2-avatars-and-projectile-types) (hailstones pierce, special
+*Blizzard*, cannot take *Hagelschauer*). Draft of the numbers:
+
+| | Rain cloud (for comparison) | **Hail cloud** |
+| - | -------------------------- | -------------- |
+| Base weapon | 1 drop every 0.15 s, damage 1, speed 520 (`cards.ts`) | **1 hailstone every 0.45 s, damage 3, pierces 2 enemies**, speed ≈ 420, ±3° scatter |
+| Drop front cards | *Breite Front*, *Sprühregen* | *Breite Front* adds +1 hailstone (as plan 02 #10 says); *Sprühregen* is **not** offered |
+| Special | *Wolkenbruch* | ***Blizzard***: 4 s; all non-boss enemies and **all enemy shots** move 40 % slower, hail fire rate ×2, white snow drives across the field |
+| Look | light blue-grey cloud | heavy, cold **white-grey cloud with a slate-blue underside**, hailstones hanging in its lower edge like a fringe; no face |
+
+Damage per second equals the rain cloud's on a single target (both ≈ 6.7), but the hail cloud
+is strong against **rows and ice shells** and weak against **swarms** (low rate). That
+gives it its own role next to the rain cloud (wide), the thundercell (chains) and the rainbow
+cloud (beam).
+
+### Hail cloud – avatar cards (numbering continues plan 04 §7)
+
+| # | Name (DE / EN) | R | Effect | Max |
+| - | -------------- | - | ------ | --- |
+| 38 | Graupel / Graupel | C | every 4th hailstone shatters on its last hit into 4 small ice splinters (damage 1). L2: every 3rd | 2 |
+| 39 | Eiskern / Ice Core | R | hailstones pierce +1 and gain +20 % damage for every enemy they have passed | 1 |
+| 40 | Weißer Sturm / Whiteout | R | *Blizzard* freezes every non-boss enemy on screen for 1 s when it starts | 1 |
+
+Existing synergy that now has its natural avatar: *Hagelgewitter* (hailstones + bolts,
+[plan 02 §5](02-upgrade-cards.md#5-synergies)).
+
+## 9. Unlock and progression
+
+- Beating the Smoke Dragon unlocks the **Hagelwolke** (stored in `localStorage` like the
+  thundercell and the rainbow cloud).
+- Unlike the forest, the hail cloud can play its own campaign afterwards.
+- Implementation as in plan 04 §8: a **theme** per campaign (paper, palette, outline rule,
+  background layers, roster, timeline). New in code for this campaign: the ice shell as a
+  second HP pool on an enemy, the sideways-moving gondola with its cable telegraph, the split of
+  the big snowball, the segmented dragon (head + 3 cores + non-colliding body), and the hail cloud
+  (pierce exists already for *Hagelschauer* in `sim.ts`).
+
+## 10. Open items
+
+1. **Hail cloud unlock:** settled here (Mountains). Do Harbour and Ocean get an unlock, and
+   which? (Plan 01 §2 is updated accordingly.)
+2. Ice shell: 4 HP and half damage for non-piercing shots – or should drops not damage ice at
+   all? (Proposal: half, so the rain cloud is never stuck.)
+3. Frost weather: double weight for the cold cards – yes / no?
+4. *Eisregen* freezes into an ice shell – yes / no?
+5. Smoke Dragon body without hitbox – or should touching the body end the run (harder, more
+   dramatic, but the coils would then cover large parts of the field)?
+6. Soot Yeti as the elite – or a less mythical figure (e.g. a snow groomer, *Pistenraupe*, as a
+   ground elite)?
+7. Hail cloud numbers (rate 0.45 s, damage 3, pierce 2) – settled in playtests.

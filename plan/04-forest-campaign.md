@@ -183,4 +183,5 @@ Open:
 
 1. **Score:** how many points per bloom and per enemy, where the score is shown, and whether it
    is stored (best run per campaign, later the endless mode).
-2. Which campaign unlocks the hail cloud, and does the Ocean campaign keep an unlock?
+2. ~~Which campaign unlocks the hail cloud~~ – the Mountains, see [plan 05](05-mountain-campaign.md).
+   Does the Ocean campaign keep an unlock?
