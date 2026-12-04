@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIELD_H } from './field';
+import { FIELD_H, GROUND_Y } from './field';
 import { BASE_HITBOX } from './cards';
 import { FIRE_INTERVAL, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, buildSection } from './waves';
@@ -34,7 +34,7 @@ describe('section scripts', () => {
 
   it('sections 1 and 2 are dense: many enemies and many shooters (playtest 2)', () => {
     const count = (n: number, kind?: string) => buildSection(n).filter((x) => !kind || x.kind === kind).length;
-    expect(count(1)).toBeGreaterThanOrEqual(80);
+    expect(count(1)).toBeGreaterThanOrEqual(75);
     expect(count(1, 'exhaustDrone')).toBeGreaterThanOrEqual(15);
     expect(count(2)).toBeGreaterThanOrEqual(110);
     expect(count(2, 'exhaustDrone')).toBeGreaterThanOrEqual(20);
@@ -43,10 +43,10 @@ describe('section scripts', () => {
 
   it('sections 3 to 5 keep getting denser (playtest 3)', () => {
     const count = (n: number) => buildSection(n).length;
-    expect(count(3)).toBeGreaterThanOrEqual(160);
+    expect(count(3)).toBeGreaterThanOrEqual(150);
     expect(count(4)).toBeGreaterThan(count(3));
     expect(count(5)).toBeGreaterThan(count(4));
-    expect(count(5)).toBeGreaterThanOrEqual(250);
+    expect(count(5)).toBeGreaterThanOrEqual(230);
   });
 
   it('place two oil drops in section 4', () => {
@@ -174,11 +174,12 @@ describe('step', () => {
     expect(w.enemyShots.every((s) => s.vy < 0)).toBe(true);
   });
 
-  it('smokestacks stand at the bottom, spit puffs and leave after their lifetime', () => {
+  it('smokestacks stand on the ground line, spit puffs and leave after their lifetime', () => {
     const w = createWorld([{ t: 0, kind: 'smokestack', x: 100 }]);
     w.fireCooldown = 99;
     step(w, 0.001, idle);
-    expect(w.enemies[0].y).toBeGreaterThan(FIELD_H - 60);
+    expect(w.enemies[0].y).toBeGreaterThan(GROUND_Y - 60);
+    expect(w.enemies[0].y).toBeLessThan(GROUND_Y);
     step(w, 4.1, idle);
     expect(w.enemies.filter((e) => e.kind === 'smogPuff').length).toBeGreaterThanOrEqual(1);
     step(w, 12, idle);

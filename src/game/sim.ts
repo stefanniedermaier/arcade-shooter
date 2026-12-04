@@ -2,7 +2,7 @@ import type { AvatarId } from './save';
 import { BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
 import { createBoss, stepBoss } from './boss';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
-import { FIELD_H, FIELD_W } from './field';
+import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 
 export interface Shot {
@@ -402,7 +402,7 @@ export function step(w: World, dt: number, input: Input): void {
   while (w.nextSpawn < w.script.length && w.script[w.nextSpawn].t <= w.time) {
     const s = w.script[w.nextSpawn++];
     const def = ENEMY_DEFS[s.kind];
-    w.enemies.push(makeEnemy(s.kind, s.x, def.ground ? FIELD_H - def.r - 6 : FIELD_H + def.r + 4));
+    w.enemies.push(makeEnemy(s.kind, s.x, def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4));
   }
 
   const whirls = lv(w, 'whirlwind') > 0 && synergy(w, 'rainSwirl') ? whirlPositions(w) : [];

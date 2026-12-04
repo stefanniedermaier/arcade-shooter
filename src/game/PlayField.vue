@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js'
 import { BOIL_MS, boltPath, loadSprites } from './sprites';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { FIELD_H, FIELD_W, fitField } from './field';
+import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
 import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
@@ -43,6 +43,13 @@ const knob = computed(() => {
   return { x: dx * k, y: dy * k };
 });
 const stormActive = ref(false);
+/** Paused by the player (Escape / P / pause button) or because the window lost focus. */
+const paused = ref(false);
+function togglePause() {
+  if (status.value === 'playing') paused.value = !paused.value;
+}
+/** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
+const DROP_DRAW_SCALE = 0.8;
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
@@ -67,7 +74,7 @@ const MOVE_KEYS: Record<string, [number, number]> = {
 };
 
 function onPointerDown(e: PointerEvent) {
-  if (pointerId !== null) return;
+  if (pointerId !== null || paused.value) return;
   pointerId = e.pointerId;
   lastX = e.clientX;
   lastY = e.clientY;
@@ -93,7 +100,12 @@ function onPointerEnd(e: PointerEvent) {
 }
 function onKeyDown(e: KeyboardEvent) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (k === ' ') {
+  if (k === 'Escape' || k === 'p') {
+    togglePause();
+    e.preventDefault();
+  } else if (paused.value) {
+    return;
+  } else if (k === ' ') {
     activateSpecial(world);
     e.preventDefault();
   } else if (k in MOVE_KEYS) {
@@ -106,6 +118,7 @@ function onKeyUp(e: KeyboardEvent) {
 }
 
 function onBlur() {
+  if (status.value === 'playing') paused.value = true;
   keys.clear();
   pointerId = null;
   joy.value = null;
@@ -115,6 +128,7 @@ function readInput(dt: number): Input {
   let dx = pendingDx;
   let dy = pendingDy;
   pendingDx = pendingDy = 0;
+  if (paused.value) return { dx: 0, dy: 0 };
   if (joy.value) {
     const m = joystickMove(joy.value.x - joy.value.ox, joy.value.y - joy.value.oy, dt);
     dx += m.dx;
@@ -130,6 +144,7 @@ function readInput(dt: number): Input {
 function restart() {
   world = createWorld(buildSection(1), startLevels, 0, 1, 0, props.avatar);
   status.value = 'playing';
+  paused.value = false;
   kills.value = 0;
   section.value = 1;
   offer.value = [];
@@ -243,7 +258,9 @@ onMounted(async () => {
   // the smog on top thins out during a section, so the indigo underneath takes over (visual only)
   const smog = new Sprite(textures.bgSmog[0]);
   const city = new Sprite(textures.bgCity[0]);
-  city.position.set(0, FIELD_H - 120);
+  city.position.set(0, GROUND_Y - 120);
+  // the skyline is drawn down to its own bottom edge; plain dark ground fills the rest below it
+  const ground = new Graphics().rect(0, GROUND_Y - 1, FIELD_W, FIELD_H - GROUND_Y + 1).fill('#17151c');
   const bossLayer = new Container();
   const enemyLayer = new Container();
   const shotLayer = new Container();
@@ -267,7 +284,7 @@ onMounted(async () => {
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite);
+  world3.addChild(clip, sky, smog, city, ground, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -302,6 +319,7 @@ onMounted(async () => {
   layout();
 
   app.ticker.add((ticker) => {
+    if (paused.value) return;
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
@@ -372,7 +390,7 @@ onMounted(async () => {
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.scale.set(sh.kind ? 1 : sh.r / BASE_DROP_RADIUS);
+      s.scale.set(sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
       s.rotation = sh.kind === 'flake' ? world.time * 2 + sh.x : Math.atan2(-sh.vx, sh.vy);
     });
     whirls.sync(whirlPositions(world), (s, p) => {
@@ -437,7 +455,17 @@ window.addEventListener('blur', onBlur);
       />
     </div>
     <button
-      v-if="status === 'playing'"
+      v-if="status === 'playing' && !paused"
+      class="pause"
+      type="button"
+      :aria-label="t('pause')"
+      @pointerdown.stop
+      @click="togglePause"
+    >
+      ❚❚
+    </button>
+    <button
+      v-if="status === 'playing' && !paused"
       class="special"
       :class="{ ready: charge >= 1, active: stormActive }"
       type="button"
@@ -458,7 +486,27 @@ window.addEventListener('blur', onBlur);
       />
     </div>
     <div
-      v-if="status === 'dead'"
+      v-if="paused && status === 'playing'"
+      class="overlay"
+      @pointerdown.stop
+    >
+      <h2>{{ t('paused') }}</h2>
+      <button
+        class="primary"
+        type="button"
+        @click="paused = false"
+      >
+        {{ t('resume') }}
+      </button>
+      <button
+        type="button"
+        @click="emit('exit')"
+      >
+        {{ t('back') }}
+      </button>
+    </div>
+    <div
+      v-else-if="status === 'dead'"
       class="overlay"
       @pointerdown.stop
     >
@@ -528,6 +576,7 @@ window.addEventListener('blur', onBlur);
 <style scoped>
 .playfield { position: absolute; inset: 0; touch-action: none; user-select: none; }
 .playfield :deep(canvas) { display: block; }
+.pause { position: absolute; top: 4px; right: 8px; z-index: 1; min-width: 44px; min-height: 40px; padding: 0 10px; opacity: .8; }
 .hud { position: absolute; top: 8px; left: 12px; z-index: 1; pointer-events: none; font-weight: bold; }
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }

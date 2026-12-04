@@ -1,6 +1,11 @@
 /** Logical play field (portrait). All game logic runs in these units. */
 export const FIELD_W = 360;
 export const FIELD_H = 640;
+/**
+ * Ground line of the city: raised above the control zone (lowest fifth), where fingers would cover
+ * the skyline and the ground enemies on a phone. Below it is plain dark ground.
+ */
+export const GROUND_Y = FIELD_H - 110;
 
 export interface FieldFit {
   scale: number;
