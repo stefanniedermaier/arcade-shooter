@@ -44,8 +44,10 @@ weapon.
   both slots are full, no further projectile cards are offered, only their level-ups. This
   keeps the screen readable.
 - **Drop front:** the rain cloud starts with **one drop** per volley; *Breite Front* (+1, max 2)
-  and *Sprühregen* (+2, max 1) widen it to at most five. The front is never wider than the cloud
-  itself (decided after playtest 4); drops move closer together if the cloud is shrunk.
+  and *Sprühregen* (+2, max 1) widen it to at most five. The front may be wider than the cloud
+  (decided after playtest 5): a flat, lighter and translucent **rain layer** is drawn behind and
+  below the avatar, about 1.5× the cloud's width and much lower than the cloud; it grows with the
+  drop front so the drops always seem to fall from it.
 - *Weapon* cards (§4) apply to **all** projectile types the cloud fires, unless the card says
   "base weapon".
 

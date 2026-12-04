@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js'
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
-import { cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
+import { SHELF_OFFSET, cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
 import { unlock } from './save';
 import { applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
@@ -117,6 +117,9 @@ function pickCard(id: CardId) {
 function makeTextures(a: Application) {
   const tex = (g: Graphics): Texture => a.renderer.generateTexture({ target: g, resolution: 2, antialias: true });
 
+  const shelf = new Graphics().ellipse(60, 8, 60, 8).fill({ color: '#c9d2f0', alpha: 0.3 });
+  shelf.ellipse(60, 8, 60, 8).stroke({ color: '#e6ebff', width: 1, alpha: 0.25 });
+
   const cloud = new Graphics();
   for (const [x, y, r] of [[26, 30, 16], [44, 22, 20], [64, 28, 17], [78, 34, 11], [48, 36, 18]]) cloud.circle(x, y, r);
   cloud.fill('#8f9bc4');
@@ -161,6 +164,7 @@ function makeTextures(a: Application) {
   base.fill('#ff7a2a');
 
   return {
+    shelf: tex(shelf),
     chimney: tex(chimney), stump: tex(stump), base: tex(base),
     cloud: tex(cloud), drop: tex(drop), ember: tex(ember),
     smogPuff: tex(puff), sootFlake: tex(flake), exhaustDrone: tex(drone),
@@ -210,11 +214,13 @@ onMounted(async () => {
   const bossLayer = new Container();
   const enemyLayer = new Container();
   const shotLayer = new Container();
+  const shelfSprite = new Sprite(textures.shelf);
+  shelfSprite.anchor.set(0.5);
   const cloudSprite = new Sprite(textures.cloud);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, bossLayer, enemyLayer, shotLayer, cloudSprite);
+  world3.addChild(clip, sky, smog, bossLayer, enemyLayer, shotLayer, shelfSprite, cloudSprite);
   app.stage.addChild(world3);
 
   const bossBase = new Sprite(textures.base);
@@ -258,6 +264,11 @@ onMounted(async () => {
     cloudSprite.position.set(world.player.x, world.player.y);
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
+    // flat, translucent rain layer under the cloud; wider than the cloud and growing with the drop front
+    shelfSprite.position.set(world.player.x, world.player.y + SHELF_OFFSET * cloudScale(world.player.r));
+    shelfSprite.width = world.stats.shelfWidth;
+    shelfSprite.height = 16 * cloudScale(world.player.r);
+    shelfSprite.alpha = world.status === 'dead' ? 0.15 : 1;
     const boss = world.boss;
     bossLayer.visible = !!boss;
     const hp = boss ? bossHealth(boss) : null;

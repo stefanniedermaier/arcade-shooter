@@ -29,9 +29,15 @@ export const BASE_HITBOX = 3;
 export const BASE_DROP_RADIUS = 3;
 export const BASE_DROP_SPEED = 520;
 /** Widest gap between neighbouring drops of a volley. */
-export const DROP_SPACING = 12;
-/** Width of the cloud drawing in field units; the drop front never gets wider than this. */
+export const DROP_SPACING = 18;
+/** Width of the cloud drawing in field units. */
 export const CLOUD_WIDTH = 80;
+/** The flat rain layer under the cloud is at least this much wider than the cloud. */
+export const SHELF_MIN_FACTOR = 1.5;
+/** Extra width of the rain layer on each side beyond the outermost drops. */
+export const SHELF_MARGIN = 14;
+/** Vertical offset of the rain layer (and the drops' start) below the cloud's centre, at normal size. */
+export const SHELF_OFFSET = 20;
 
 export interface Stats {
   fireInterval: number;
@@ -46,8 +52,10 @@ export interface Stats {
   move: number;
   /** Drops per volley, side by side. */
   drops: number;
-  /** Gap between neighbouring drops; shrinks so the whole front stays within the cloud's width. */
+  /** Gap between neighbouring drops. */
   dropSpacing: number;
+  /** Width of the flat rain layer under the cloud; it grows with the drop front. */
+  shelfWidth: number;
 }
 
 /** Derive all numbers from the owned cards; the formulas follow plan 02. */
@@ -56,7 +64,8 @@ export function computeStats(levels: Levels): Stats {
   const hitbox = BASE_HITBOX * 0.85 ** L('compact') * 1.25 ** L('stormFront');
   const dropRadius = BASE_DROP_RADIUS * (1 + 0.15 * L('fatDrops'));
   const drops = 1 + L('broadFront') + 2 * L('spray');
-  const fit = (CLOUD_WIDTH * cloudScale(hitbox) - 2 * dropRadius) / Math.max(1, drops - 1);
+  const dropSpacing = drops > 1 ? DROP_SPACING : 0;
+  const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')),
     damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray'),
@@ -66,7 +75,8 @@ export function computeStats(levels: Levels): Stats {
     hitbox,
     move: 1 + 0.15 * L('updraft'),
     drops,
-    dropSpacing: drops > 1 ? Math.max(0, Math.min(DROP_SPACING, fit)) : 0,
+    dropSpacing,
+    shelfWidth: Math.max(CLOUD_WIDTH * cloudScale(hitbox) * SHELF_MIN_FACTOR, front + 2 * SHELF_MARGIN),
   };
 }
 
