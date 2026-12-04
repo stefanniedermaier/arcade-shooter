@@ -53,17 +53,17 @@ This is the only campaign about a pollution you cannot touch: **light**.
 - **Searchlight beams** sweep across the field (from the ground object *Skybeamer*, §5, and in the
   boss fight).
 - **Being spotted takes a moment** (owner's idea, 2026-12-04): while the cloud is inside a beam,
-  a **light-red rim** grows around its **whole outline**, getting stronger over **0.8 s**
-  (*proposal*). At full strength the cloud is *seen* (*erkannt*): the rim **blinks** (about 3 times a
-  second) and shooters fire **aimed** shots at it.
+  the **whole cloud turns light red** – its hatching and its rim – getting stronger over **0.8 s**
+  (*proposal*). Fully red, the cloud is *seen* (*erkannt*): it **blinks red** (about 3 times a second)
+  and shooters fire **aimed** shots at it.
 - A beam that only sweeps across the cloud therefore does not spot it at once – a quick dodge out
-  of the cone resets the rim, which fades back over 0.8 s.
-- After leaving the beam the cloud stays *seen* for **0.5 s** (the rim keeps blinking, then fades);
+  of the cone resets the colour, which fades back over 0.8 s.
+- After leaving the beam the cloud stays *seen* for **0.5 s** (it keeps blinking, then the red fades);
   after that it is *unseen*: shooters fire at its **last seen position** (or straight up if they
   never saw it). The cloud is never invisible and never safe – it just rewards staying in the dark.
-- **Colour rule:** the light red (about `#ff6a6a`) is used **only** for this marker on the player's
+- **Colour rule:** the light red (about `#ff6a6a`) is used **only** for this colouring of the player's
   cloud, never for enemies or shots, and stays clearly apart from ember orange. With reduced motion
-  the blinking becomes a steady, thicker rim.
+  the blinking becomes a steady, stronger red.
 - Beams are drawn as soft cold-white cones; they never hurt.
 
 ### Moths – harmless
@@ -155,7 +155,7 @@ No face.
 
 - Beating the Light Eater unlocks the **Polarlichtwolke** (stored in `localStorage`).
 - New in code: the star layer and constellations (stars tied to enemies), the searchlight system
-  (cone hit-test for the cloud, a spotting meter with the red rim, *seen / unseen* aim per shooter,
+  (cone hit-test for the cloud, a spotting meter that tints the cloud red, *seen / unseen* aim per shooter,
   last seen position), a boss screen
   that renders previews of its own patterns, the curtain weapon (an area that follows the cloud with
   a little lag), and an avatar ban list (rainbow cloud) as data (as for forest and ocean).
@@ -171,5 +171,5 @@ Decided (owner, 2026-12-04):
 
 - ~~Rainbow cloud at night?~~ – **locked**, and #3 *Sonne im Rücken* is not offered (§4).
 - ~~Thundercell at night?~~ – **allowed** (§4).
-- ~~Marker for *seen*?~~ – a **light-red rim** on the whole cloud that grows until the cloud is
-  spotted and then blinks (§3).
+- ~~Marker for *seen*?~~ – the **whole cloud** (hatching and rim) turns increasingly **light red**
+  until it is spotted, then blinks (§3).
