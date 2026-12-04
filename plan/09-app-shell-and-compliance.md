@@ -1,10 +1,10 @@
-# Plan 09 – App shell: UI, save data, PWA, privacy, imprint, SEO, accessibility (draft 2)
+# Plan 09 – App shell: UI, save data, PWA, privacy, imprint, SEO, accessibility (draft 3)
 
-Status: draft 2, 2026-12-04 – the owner's decisions of 2026-12-04 are applied (see
-[§10](#10-decisions-and-open-items)). Covers everything around the play field: menus, points and
+Status: draft 3, 2026-12-04 – the owner's decisions of 2026-12-04 are applied (see
+[§10](#10-decisions-and-open-items)); wireframes of the main screens in [§12](#12-wireframes). Covers everything around the play field: menus, points and
 high scores, save data and its export / import ([plan 01 §9](01-concept.md#9-open-items), open
 item 3), the PWA, the legal pages (privacy notice, imprint), SEO, accessibility and proposals
-for the subtitle. Everything still marked *proposal* needs a decision.
+for the subtitle (decided: **Clear Skies**). Everything still marked *proposal* needs a decision.
 
 The legal pages follow **Riddles** (decided): same provider data, same structure, same way of
 publishing. **Not legal advice** – the texts describe the usual reading of German law for a
@@ -26,9 +26,11 @@ free hobby site as of December 2026.
 
 ### 1.1 Screen map
 
+Wireframes of these screens: [§12](#12-wireframes).
+
 ```
 Start ──┬── Play ──► Campaign choice* ──► Avatar choice ──► Run (HUD, pause, cards, end)
-        ├── Records (points, high scores, campaigns, avatars – §2)
+        ├── Records (points, high scores, unlocked avatars – §2)
         ├── Settings ──┬── Controls (touchpad / joystick, key help)
         │              ├── Language
         │              ├── Accessibility (§8.3)
@@ -72,10 +74,10 @@ Start ──┬── Play ──► Campaign choice* ──► Avatar choice �
 
 ## 2. Points, high scores and records
 
-Decided: the records screen shows **points, high scores, completed campaigns and unlocked
-avatars**.
+Decided: the records screen shows **points, high scores and unlocked avatars** (clouds).
+Campaigns are not unlocked – all are playable from the start (plan 01 §2).
 
-### 2.1 Points (*proposal*, numbers for playtests)
+### 2.1 Points (accepted as starting values for playtests)
 
 | Source | Points |
 | ------ | ------ |
@@ -101,9 +103,6 @@ avatars**.
 ### 2.3 Records screen
 
 - **High scores** per campaign, switchable by avatar.
-- **Campaigns:** all campaigns are playable from the start (plan 01 §2, decided 2026-12-04), so
-  the screen shows which campaigns were **completed** (boss defeated) and with which avatars –
-  see open item 1 in §10.2.
 - **Avatars:** unlocked ones with the boss that unlocked them and the date; locked ones greyed
   with the hint where to get them ("Defeat the Factory Stack").
 - Small totals: runs played, bosses defeated, total points.
@@ -119,7 +118,6 @@ Replace the three loose keys by **one** key `cumulo.save` holding:
   "app": "cumulo",
   "version": 1,                         // schema version, for migrations
   "unlocked": { "thundercell": "2026-12-04" },   // rain cloud is implicit; value = unlock date
-  "completed": { "city": ["rainCloud"] },        // campaign → avatars that beat its boss
   "selected": { "avatar": "thundercell", "campaign": "city" },
   "settings": { "input": "touchpad", "locale": "en", "a11y": { /* §8.3 */ } },
   "highscores": { "city": { "rainCloud": [ { "points": 48210, "date": "2026-12-04",
@@ -131,8 +129,7 @@ Replace the three loose keys by **one** key `cumulo.save` holding:
 - `src/game/save.ts` becomes the only module that touches `localStorage`: `load()`,
   `save(patch)`, `migrate(raw)`, `validate(raw)`. `settings.ts` keeps the joystick maths only.
 - **Migration v0 → v1:** on first load, read the old keys, write `cumulo.save`, delete the old
-  keys. A thundercell unlocked before v1 also counts as City completed with the rain cloud.
-  Unit-tested.
+  keys (an avatar unlocked before v1 gets the migration date as unlock date). Unit-tested.
 - All values are **whitelisted** on load (known avatar and campaign ids, known input modes,
   numbers ≥ 0 and capped, lists cut to 10). Unknown fields are dropped. A broken save falls back
   to defaults and never crashes.
@@ -154,7 +151,7 @@ Replace the three loose keys by **one** key `cumulo.save` holding:
   text* field as fallback (clipboard from another device).
 - Steps: size limit (64 KB) → `JSON.parse` → `app === "cumulo"` → `migrate` (older versions;
   a **newer** version than the app knows is refused with "please update the app") →
-  `validate` → **preview** ("2 avatars unlocked, City completed, best 48 210 points") →
+  `validate` → **preview** ("2 clouds unlocked, best 51 340 points (City)") →
   confirmation "This replaces all data on this device" → **complete replacement** of the save,
   settings included; the language switches to the imported one at once.
 - Nothing is merged. As a safety net, the replaced save is kept under `cumulo.save.backup` until
@@ -272,7 +269,7 @@ download and import via file chooser on the built app.
 | Processing | Who | Data | Legal basis |
 | ---------- | --- | ---- | ----------- |
 | Hosting | GitHub Inc. (GitHub Pages), USA | IP address, time, URL, user agent in server logs | Art. 6 (1) (f) GDPR; transfer under the EU–US Data Privacy Framework and the standard contractual clauses (Art. 45, 46 GDPR) – same wording as Riddles |
-| Save data | the player's device only | unlocks, completed campaigns, high scores, settings in `localStorage`; app files in the service-worker cache | § 25 (2) No. 2 TDDDG (strictly necessary for the service the player asked for) – **no consent banner** |
+| Save data | the player's device only | unlocked avatars, high scores, settings in `localStorage`; app files in the service-worker cache | § 25 (2) No. 2 TDDDG (strictly necessary for the service the player asked for) – **no consent banner** |
 | Export file | the player | the JSON file stays wherever the player saves or shares it | – |
 | E-mail contact | the provider | sender address, content | Art. 6 (1) (b) / (f) GDPR |
 
@@ -284,7 +281,7 @@ download and import via file chooser on the built app.
 
 1. **In short** (highlighted box): Cumulo collects no personal data; no accounts, ads,
    analytics, tracking or cookies.
-2. **What is stored – only on your device:** unlocked avatars, completed campaigns, high scores
+2. **What is stored – only on your device:** unlocked avatars, high scores
    and totals, settings (control, language, accessibility), the last app version; app files
    cached for offline use; § 25 (2) No. 2 TDDDG; stays until deleted.
 3. **Hosting:** GitHub Pages text from Riddles, with link to the GitHub Privacy Statement.
@@ -307,7 +304,7 @@ legal pages are indexable. The play field is a canvas; there is little text to r
 is fine. Default language **English** (decided); German only on the legal pages (*proposal*: a
 German home page `/de/` like Riddles' phase 7 later, if Search Console shows German searches).
 
-- `index.html`: `lang="en"`, `title` "Cumulo – <subtitle>" (§9), `meta description`
+- `index.html`: `lang="en"`, `title` "Cumulo – Clear Skies" (§9), `meta description`
   (~150 characters, English), `link rel="canonical" href="https://cumulo.niedermaier.bayern/"`.
 - **Open Graph / Twitter:** `og:title`, `og:description`, `og:url`, `og:type=website`,
   `og:locale=en_US` + `og:locale:alternate=de_DE`, `og:image` (1200×630 PNG with hatched key
@@ -390,7 +387,7 @@ everyone, so high scores stay comparable.
 - Manual before each release: keyboard-only run from start to card pick; TalkBack (Android)
   and VoiceOver (iOS) through menus, records and import / export; 200 % zoom on the start screen.
 
-## 9. Subtitle – proposals
+## 9. Subtitle – decided: Clear Skies
 
 Plan 01 §10 asks for a subtitle that is the same in German and English. It should fit **all six
 campaigns** – smog over the City, clear-cutting in the Forest, soot and ski crowds in the
@@ -408,8 +405,8 @@ cleaner").
 | 5 | **Smog Front** | Pun on *weather front* (and the card *Weather Front*). | Smog fits City, Mountains, mine – not Forest, Ocean, starry night. |
 | 6 | **Rainmaker** | One word, active, about the starting cloud. | Thundercell, hail, rainbow, gust and aurora clouds are not rain; existing games and films share the title. |
 
-Recommendation: **Cumulo – Clear Skies**, with *Weather Strikes Back* as an alternative
-tagline on the start screen and in the meta description if the owner wants both.
+**Decided (2026-12-04): Cumulo – Clear Skies.** The full name appears in the title tag, the
+manifest (`name`; `short_name` stays "Cumulo"), the OG image, the start screen and About.
 
 ## 10. Decisions and open items
 
@@ -420,33 +417,504 @@ tagline on the start screen and in the meta description if the owner wants both.
 3. **Portrait only**; WCAG 1.3.4 deliberately not met.
 4. **No game-speed option.**
 5. **Import replaces everything** (no merge).
-6. **Records screen:** points, high scores, completed campaigns and unlocked avatars.
-7. Subtitle: proposals in §9.
+6. **Records screen:** points, high scores and unlocked avatars ("unlocked campaigns" meant the
+   clouds; campaigns stay open from the start).
+7. **Subtitle: Clear Skies** (§9).
 8. **Legal pages bilingual** (English and German).
+9. **Points:** the numbers in §2.1 are accepted as starting values for playtests.
 
 ### 10.2 Open
 
-1. **"Unlocked campaigns":** plan 01 §2 says all campaigns are available from the start
-   (decided 2026-12-04). This plan therefore shows campaigns as *completed* (boss defeated, with
-   which avatars). Should campaigns be unlocked one after another instead? That would change
-   plan 01.
-2. **Points:** the numbers in §2.1 (HP × 10, boss 5000, section bonus, chain multiplier up to
-   ×2.0) – accept as starting values for playtests?
-3. **Subtitle:** pick one from §9 (recommended: *Clear Skies*).
-4. German home page `/de/` for search (§7) – later, depending on Search Console?
+1. German home page `/de/` for search (§7) – later, depending on Search Console?
 
 ## 11. Order of work
 
 | Step | Content | Depends on |
 | ---- | ------- | ---------- |
 | 1 | Versioned save module + migration, remember language, `html lang`, zoom unlocked, boss test behind `?debug` | – |
-| 2 | Points in the simulation, high scores, records screen, HUD points | 1, §10.2 items 1–2 |
+| 2 | Points in the simulation, high scores, records screen, HUD points | 1 |
 | 3 | Screen structure (Start / Records / Settings / About), focus ring, overlays as dialogs, live region | 1 |
 | 4 | `src/legal.ts`, imprint + privacy notice (in-app, en + de), prerendered static pages, footer links, *delete all data*, `docs/privacy.md` | 3 |
 | 5 | Export / import (replace, preview, undo), `storage.persist()` | 1, 3 |
 | 6 | PWA: prompt updates, version display, icons / maskable / Apple meta, install button, offline test | 3 |
-| 7 | SEO: meta, OG image, JSON-LD, static start content, robots / sitemap, stress test `noindex`, lazy PixiJS, `check-dist` | 4, subtitle |
+| 7 | SEO: meta, OG image, JSON-LD, static start content, robots / sitemap, stress test `noindex`, lazy PixiJS, `check-dist` | 4 |
 | 8 | Accessibility options (§8.3), flash audit, axe in CI, accessibility section in About | 3 |
 
 Steps 1, 3 and 4 should land before the first public release (`v0.1.0`): the legal pages are
 needed as soon as the site is public.
+
+## 12. Wireframes
+
+Portrait phone, about 360 × 800 CSS px (frame = 38 characters wide). Structure only – colours,
+hatching and exact spacing come from the CSS tokens (§1.1) and the design sketches. Texts in
+English (default language); the German UI uses the same layout. `(…)` = picture or note,
+`→` = opens a sub-screen, `↗` = external link. Every screen respects the safe areas, and every
+control is at least 44 px high.
+
+### 12.1 Start screen
+
+```text
+┌──────────────────────────────────────┐
+│                                      │
+│             C U M U L O              │
+│             Clear Skies              │
+│                                      │
+│    (hatched rain cloud, drifting     │
+│    over the dusk sky and skyline)    │
+│                                      │
+│   ┌──────────────────────────────┐   │
+│   │             PLAY             │   │
+│   └──────────────────────────────┘   │
+│   ┌──────────────────────────────┐   │
+│   │           Records            │   │
+│   └──────────────────────────────┘   │
+│   ┌──────────────────────────────┐   │
+│   │           Settings           │   │
+│   └──────────────────────────────┘   │
+│   ┌──────────────────────────────┐   │
+│   │            About             │   │
+│   └──────────────────────────────┘   │
+│                                      │
+│   Best run: 48 210 · 2 of 2 clouds   │
+│                                      │
+│ ┌──────────────────────────────────┐ │
+│ │ New version available   Reload × │ │
+│ └──────────────────────────────────┘ │
+│      Imprint · Privacy · v0.2.0      │
+└──────────────────────────────────────┘
+```
+
+- The title area is the only decorated part: the hatched rain cloud (or the last chosen cloud)
+  drifts slowly over the dusk sky; with *reduce motion* it stands still.
+- **PLAY** is the primary button and gets the initial focus; Enter starts it.
+- The summary line shows the best run and the unlocked clouds; it is hidden before the first run.
+- The update toast appears only here and on the other menu screens (§4.2); the install hint
+  (§4.3) uses the same toast after the first finished run.
+- Footer: imprint and privacy are always visible (§5.3); the version links to About.
+
+### 12.2 Avatar choice (after PLAY)
+
+```text
+┌──────────────────────────────────────┐
+│ ← Back   Choose your cloud           │
+│       City · change campaign ▾       │
+├──────────────────────────────────────┤
+│                                      │
+│ ┌────────────────┐ ┌────────────────┐│
+│ │  (rain cloud)  │ │ (thundercell)  ││
+│ │   Rain cloud   │ │  Thundercell   ││
+│ │  ══selected══  │ │                ││
+│ └────────────────┘ └────────────────┘│
+│ ┌────────────────┐ ┌────────────────┐│
+│ │  (grey, dim)   │ │  (grey, dim)   ││
+│ │ Rainbow cloud  │ │   Hail cloud   ││
+│ │ Locked: beat   │ │ Locked: beat   ││
+│ │ Clear-Cutter   │ │ Smoke Dragon   ││
+│ └────────────────┘ └────────────────┘│
+├──────────────────────────────────────┤
+│ Rain cloud                           │
+│ Weapon   single drop stream,         │
+│          widened by cards            │
+│ Special  Cloudburst – faster and     │
+│          wider fire for 4 s          │
+│ Your best here   48 210              │
+│                                      │
+│   ┌──────────────────────────────┐   │
+│   │          START RUN           │   │
+│   └──────────────────────────────┘   │
+└──────────────────────────────────────┘
+```
+
+- A 2-column grid of cloud cards with the cloud's sprite; the selected one has a light frame and
+  glow (today's `.avatar.selected`), `aria-pressed="true"`.
+- Locked clouds are greyed with the boss that unlocks them. Only clouds whose campaign is in the
+  build are shown (first release: rain cloud and thundercell).
+- In a campaign that limits the clouds (Forest: rain cloud only, plan 04), the others show
+  "Not in this campaign" and cannot be selected.
+- The detail panel shows base weapon, special and the best score with this cloud in this
+  campaign; **START RUN** starts the run. The choice is remembered (`selected.avatar`).
+- The campaign line appears from the second campaign on and opens §12.3.
+
+### 12.3 Campaign choice (from the second campaign on)
+
+```text
+┌──────────────────────────────────────┐
+│ ← Back   Choose a campaign           │
+├──────────────────────────────────────┤
+│                                      │
+│ ┌──────────────────────────────────┐ │
+│ │ (dusk skyline)                   │ │
+│ │ City                    48 210   │ │
+│ │ Boss: Factory Stack              │ │
+│ └──────────────────────────────────┘ │
+│ ┌──────────────────────────────────┐ │
+│ │ (cream paper, trees)             │ │
+│ │ Forest                       –   │ │
+│ │ Boss: Clear-Cutter               │ │
+│ │ Rain cloud only                  │ │
+│ └──────────────────────────────────┘ │
+│  … Ocean, Mountains, Open-pit mine,  │
+│        Starry night (scroll)         │
+│                                      │
+└──────────────────────────────────────┘
+```
+
+- All campaigns are open from the start (plan 01 §2). Each card shows a small picture of the
+  campaign's sky, the boss and the best score; restrictions ("Rain cloud only") are named.
+- Until a second campaign exists, PLAY goes straight to §12.2 with the City preset.
+
+### 12.4 In the run – HUD
+
+```text
+┌──────────────────────────────────────┐
+│ 48 210  ×1.4      Section 3   [ II ] │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░│░░░░░░│░░░░░░   │
+│        (boss bar, boss only)         │
+│                                      │
+│             (rain cloud)             │
+│                · · ·                 │
+│                                      │
+│                                      │
+│     (play field: smog, enemies,      │
+│      enemy shots ember orange,       │
+│         own shots cold blue)         │
+│                                      │
+│                                      │
+│                                      │
+│ ─ ─ ─ ─ ─ ─ ─ (ground line) ─ ─ ─ ─ ─│
+├──────────────────────────────────────┤
+│       control zone (darkened)        │
+│       drag anywhere / joystick       │
+│                      ┌────────────┐  │
+│                      │ Cloudburst │  │
+│                      │ ████░░ 60% │  │
+│                      └────────────┘  │
+└──────────────────────────────────────┘
+```
+
+- Top left: points and the chain multiplier (§2.1; hidden at ×1.0); top right: section and
+  pause button. The HUD text has a dark backing plate for contrast over the canvas.
+- The boss bar with the phase marks (today's `.bossbar`) appears only in the boss fight.
+- The control zone at the bottom stays as today; the special button shows its charge as a fill
+  and as text for screen readers ("Cloudburst, 60 % charged").
+
+### 12.5 Pause
+
+```text
+┌──────────────────────────────────────┐
+│      (play field dimmed behind)      │
+│                                      │
+│ ┌──────────────────────────────────┐ │
+│ │              Paused              │ │
+│ │   City · Section 3 · 21 740      │ │
+│ │                                  │ │
+│ │  ┌────────────────────────────┐  │ │
+│ │  │          RESUME            │  │ │
+│ │  └────────────────────────────┘  │ │
+│ │  ┌────────────────────────────┐  │ │
+│ │  │        Restart run         │  │ │
+│ │  └────────────────────────────┘  │ │
+│ │  ┌────────────────────────────┐  │ │
+│ │  │        Quit to menu        │  │ │
+│ │  └────────────────────────────┘  │ │
+│ │                                  │ │
+│ │  Your cards                      │ │
+│ │  Heavy Rain ●●○  Broad Front ●○  │ │
+│ │  Chilled ●       Sun Behind ●    │ │
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+```
+
+- A modal dialog: focus on **RESUME**, Esc / P resumes. *Restart run* and *Quit to menu* ask
+  for nothing – a run is short – but quitting never saves a high score.
+- *Your cards* lists the cards taken so far with their level pips, so the player can plan the
+  next picks.
+
+### 12.6 Card offer (after a section or an elite)
+
+```text
+┌──────────────────────────────────────┐
+│           Section cleared            │
+│             Pick a card              │
+│                                      │
+│ ┌──────────────────────────────────┐ │
+│ │ (pic) Heavy Rain                 │ │
+│ │       +20 % fire rate            │ │
+│ │       ●●○ level 2/3 · common     │ │
+│ └──────────────────────────────────┘ │
+│ ┌──────────────────────────────────┐ │
+│ │ (pic) Chilled                    │ │
+│ │       hits chill: enemies slower │ │
+│ │       ●○ level 1/2 · rare        │ │
+│ │       Completes synergy:         │ │
+│ │       Freezing Rain              │ │
+│ └──────────────────────────────────┘ │
+│ ┌──────────────────────────────────┐ │
+│ │ (pic) Hail Shower                │ │
+│ │       extra shot: hailstones     │ │
+│ │       ● level 1/1 · epic         │ │
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+```
+
+- Three full-width card buttons, stacked (they fit in portrait at 200 % text with scrolling).
+  Rarity shows as the frame colour **and** as text; a completed synergy as an extra line.
+- Focus starts on the first card; arrow keys move between cards, Enter picks.
+
+### 12.7 End of run (lost or boss defeated)
+
+```text
+┌──────────────────────────────────────┐
+│                                      │
+│        Factory Stack defeated        │
+│                                      │
+│              5 1 3 4 0               │
+│                points                │
+│                                      │
+│     New high score – #1 with the     │
+│        rain cloud in the City        │
+│                                      │
+│ Reached                         Boss │
+│ Kills                            412 │
+│ Cards                             11 │
+│                                      │
+│ ┌──────────────────────────────────┐ │
+│ │ New cloud unlocked: Thundercell  │ │
+│ │ (thundercell sprite)             │ │
+│ └──────────────────────────────────┘ │
+│                                      │
+│   ┌──────────────────────────────┐   │
+│   │          PLAY AGAIN          │   │
+│   └──────────────────────────────┘   │
+│   ┌──────────────────────────────┐   │
+│   │         Choose cloud         │   │
+│   └──────────────────────────────┘   │
+│   ┌──────────────────────────────┐   │
+│   │             Menu             │   │
+│   └──────────────────────────────┘   │
+└──────────────────────────────────────┘
+```
+
+- Lost: title "Run over", the section reached instead of "Boss". Won: the boss name.
+- The points count up (instantly with *reduce motion*); the high-score line names the rank in the
+  list of this campaign and cloud (§2.2) and is announced in the live region.
+- The unlock box appears only when a new cloud was unlocked.
+- **PLAY AGAIN** keeps campaign and cloud; *Choose cloud* opens §12.2.
+
+### 12.8 Settings
+
+```text
+┌──────────────────────────────────────┐
+│ ← Back        Settings               │
+├──────────────────────────────────────┤
+│ CONTROLS                             │
+│ (•) Touchpad – drag anywhere         │
+│ ( ) Virtual joystick                 │
+│ Keyboard: arrows / WASD move,        │
+│ Space special, Esc / P pause         │
+│                                      │
+│ LANGUAGE                             │
+│ ┌──────────────────────────────┐     │
+│ │ English                    ▾ │     │
+│ └──────────────────────────────┘     │
+│                                      │
+│ ACCESSIBILITY                        │
+│ Reduce flashing              [ on  ] │
+│ Reduce motion                [ off ] │
+│ Stronger contrast            [ off ] │
+│ Status markers               [ off ] │
+│ What works and known limits    →     │
+│                                      │
+│ YOUR DATA                            │
+│ Export, import, delete all     →     │
+└──────────────────────────────────────┘
+```
+
+- One scrolling page with four groups instead of sub-pages, so every option is one tap away;
+  only *Your data* (§12.9) and the accessibility statement are sub-screens.
+- Controls: radio group (today's fieldset), plus the keyboard help as text.
+- Language: a native `<select>`; the change applies at once and sets `<html lang>`.
+- Accessibility toggles are real switches (`role="switch"`, `aria-checked`), defaults from
+  `prefers-reduced-motion` (§8.3).
+- Settings are not reachable from the pause dialog (*proposal*): a run keeps its input mode,
+  which keeps the run simple.
+
+### 12.9 Your data
+
+```text
+┌──────────────────────────────────────┐
+│ ← Back       Your data               │
+├──────────────────────────────────────┤
+│ Everything stays on this device.     │
+│ Cumulo sends no data.                │
+│                                      │
+│ Storage kept permanently         yes │
+│                                      │
+│ Browsers (e.g. Safari) may delete    │
+│ website data after 7 days without    │
+│ a visit. Export a backup now and     │
+│ then, or install the app.            │
+│                                      │
+│   ┌──────────────────────────────┐   │
+│   │         Export save          │   │
+│   └──────────────────────────────┘   │
+│   ┌──────────────────────────────┐   │
+│   │         Import save          │   │
+│   └──────────────────────────────┘   │
+│   ┌──────────────────────────────┐   │
+│   │         Undo import          │   │
+│   └──────────────────────────────┘   │
+│   (only until the next run starts)   │
+│                                      │
+│   ┌──────────────────────────────┐   │
+│   │       Delete all data        │   │
+│   └──────────────────────────────┘   │
+│      (red outline, asks first)       │
+└──────────────────────────────────────┘
+```
+
+- The privacy promise in one sentence at the top, then the persistence status (§3.4).
+- *Undo import* is only shown while a backup from the last import exists (§3.3).
+- *Delete all data* has a red outline and opens a confirmation dialog like §12.10.
+
+### 12.10 Import preview
+
+```text
+┌──────────────────────────────────────┐
+│      (Your data dimmed behind)       │
+│                                      │
+│ ┌──────────────────────────────────┐ │
+│ │ Import save?                     │ │
+│ │                                  │ │
+│ │ cumulo-save-2026-12-04.json      │ │
+│ │ exported 4 Dec 2026, v0.2.0      │ │
+│ │                                  │ │
+│ │ • Clouds: Rain cloud, Thundercell│ │
+│ │ • Best: 51 340 (City)            │ │
+│ │ • 12 runs · language German      │ │
+│ │                                  │ │
+│ │ This replaces ALL data on this   │ │
+│ │ device: clouds, high scores and  │ │
+│ │ settings.                        │ │
+│ │                                  │ │
+│ │  ┌────────────┐  ┌────────────┐  │ │
+│ │  │  Cancel    │  │  Replace   │  │ │
+│ │  └────────────┘  └────────────┘  │ │
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+```
+
+- Opens after the file (or pasted text) passed validation (§3.3). A file that fails shows the
+  reason instead ("Not a Cumulo save", "Made by a newer version – please update").
+- Focus starts on **Cancel**; *Replace* replaces everything at once and closes the dialog with
+  a short confirmation in the live region.
+
+### 12.11 Records
+
+```text
+┌──────────────────────────────────────┐
+│ ← Back        Records                │
+├──────────────────────────────────────┤
+│ ┌──────────┐                         │
+│ │ City   ▾ │  campaign               │
+│ └──────────┘                         │
+│ [Rain cloud] [Thundercell]           │
+│                                      │
+│  #   Points  Reached  Date           │
+│  1   51 340  Boss     04.12.2026     │
+│  2   48 210  Boss     04.12.2026     │
+│  3   31 990  S5       03.12.2026     │
+│  …   (top 10)                        │
+├──────────────────────────────────────┤
+│ CLOUDS                               │
+│ Rain cloud     from the start        │
+│ Thundercell    Factory Stack,        │
+│                04.12.2026            │
+│ Rainbow cloud  locked – beat the     │
+│                Clear-Cutter          │
+├──────────────────────────────────────┤
+│ TOTALS                               │
+│ Runs 12 · Bosses 1 · 301 550 pts     │
+└──────────────────────────────────────┘
+```
+
+- Campaign picker (only from the second campaign on) and avatar tabs (`role="tablist"`) above a
+  real `<table>` of the top 10 (§2.2); tapping a row shows the cards of that run.
+- *Clouds*: unlocked with boss and date, locked with the boss that unlocks them – the same
+  wording as on the avatar choice.
+- Empty state before the first run: "No runs yet – your best runs will appear here."
+
+### 12.12 About
+
+```text
+┌──────────────────────────────────────┐
+│ ← Back         About                 │
+├──────────────────────────────────────┤
+│                                      │
+│         Cumulo – Clear Skies         │
+│            Version 0.2.0             │
+│                                      │
+│ A small cloud fights pollution with  │
+│ weather. Free, no ads, no tracking,  │
+│ works offline.                       │
+│                                      │
+│   ┌──────────────────────────────┐   │
+│   │         Install app          │   │
+│   └──────────────────────────────┘   │
+│     (hidden when installed; iOS:     │
+│    "Share → Add to Home Screen")     │
+│                                      │
+│ Accessibility                  →     │
+│ Imprint                        →     │
+│ Privacy                        →     │
+│ Licences                       →     │
+│ Source code on GitHub          ↗     │
+│ Riddles – puzzles, same author ↗     │
+└──────────────────────────────────────┘
+```
+
+- *Install app* appears only when the browser offers installation (§4.3) and the app is not
+  installed; on iOS it opens the short instructions instead.
+- *Accessibility* opens the short statement (§8.1): what works, the known limits (portrait only,
+  reaction game).
+- *Licences*: MIT for Cumulo plus the licences of PixiJS, Vue and vue-i18n.
+
+### 12.13 Legal pages (privacy notice; imprint likewise)
+
+```text
+┌──────────────────────────────────────┐
+│ ← Back        Privacy                │
+├──────────────────────────────────────┤
+│ ┃ In short                           │
+│ ┃ Cumulo collects no personal data.  │
+│ ┃ No accounts, ads, analytics,       │
+│ ┃ tracking or cookies.               │
+│                                      │
+│ WHAT IS STORED – ONLY ON YOUR DEVICE │
+│ Clouds, high scores, settings …      │
+│                                      │
+│ HOSTING                              │
+│ GitHub Pages (GitHub, Inc., USA) …   │
+│ GitHub Privacy Statement ↗           │
+│                                      │
+│ BACKUP FILES · YOUR CONTROL ·        │
+│ YOUR RIGHTS                          │
+│                                      │
+│ ┌──────────────────────────────────┐ │
+│ │ Right to object (Art. 21 GDPR)   │ │
+│ │ …                                │ │
+│ └──────────────────────────────────┘ │
+│                                      │
+│ RESPONSIBLE                          │
+│ Name · street · city · Germany       │
+│ e-mail                (src/legal.ts) │
+├──────────────────────────────────────┤
+│ Deutsch · Imprint · Back to game     │
+└──────────────────────────────────────┘
+```
+
+- In the app a sub-screen with the back link; as a static page (§5.3) the same body with a small
+  header "Cumulo – Clear Skies" and a link back to the game instead of *Back*.
+- Section order and the framed *right to object* box as in Riddles (§6.2). The imprint has the
+  sections *Provider* (address block from `src/legal.ts`) and *Contact*.
+- Footer: the other language (`hreflang`), the other legal page, back to the game.

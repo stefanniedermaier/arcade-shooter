@@ -135,7 +135,7 @@ Same tooling as Riddles, separate repository:
 
 Decisions for the owner (nothing is waiting in code):
 
-1. Subtitle of the game (name and domain are decided, see §10); proposals in [plan 09 §9](09-app-shell-and-compliance.md#9-subtitle--proposals), recommended: *Clear Skies*.
+1. ~~Subtitle of the game~~ – decided 2026-12-04: **Clear Skies** ("Cumulo – Clear Skies", [plan 09 §9](09-app-shell-and-compliance.md#9-subtitle--decided-clear-skies)).
 2. Unlocks of the new campaigns (*proposal*): Ocean → *Wirbelwolke* ([plan 06](06-ocean-campaign.md)),
    open-pit mine → *Böenwolke* ([plan 07](07-open-pit-campaign.md)), starry night →
    *Polarlichtwolke* ([plan 08](08-starry-night-campaign.md)).
@@ -161,7 +161,7 @@ Done:
 
 ## 10. Name and domain
 
-- Name: **Cumulo**, with a subtitle still to be chosen (same in German and English).
+- Name: **Cumulo – Clear Skies** (subtitle decided 2026-12-04, same in German and English).
 - Domain: **cumulo.niedermaier.bayern** (set up by the owner on 2026-12-03), the *custom
   domain* of GitHub Pages like Riddles: DNS `CNAME` record `cumulo` →
   `stefanniedermaier.github.io`, *Enforce HTTPS* and domain verification once DNS has
