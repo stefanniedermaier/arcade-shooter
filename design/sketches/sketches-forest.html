@@ -1,0 +1,284 @@
+<title>Cumulo – Wald-Kampagne, Skizzen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: game art sheet, friendly forest campaign
+   IDEA the same coloured-pencil sketchbook, now on warm cream paper
+   PICTURE the play field mock-up, flowers before/after blooming, evil cast, boss, unlock
+   COLOUR cream paper, leaf green, sky blue, blossom pink/violet; ember orange only on evil things
+   TYPE Barlow Condensed + Barlow
+   LAYOUT phone + notes first; cards in rows; stack on phone */
+:root{color-scheme:light;--bg:#f4ecda;--card:#fbf6ea;--ink:#2d3326;--mute:#6b6a58;--line:#e0d5bb;--acc:#3f7d4a;--evil:#c4561e}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:.005em}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:6px}
+h3{font-size:22px;font-weight:600}
+p{margin:6px 0 10px;max-width:70ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:26px;align-items:start;margin-top:18px}
+.phone{background:#2d3326;border-radius:34px;padding:10px;max-width:380px}
+.phone svg{display:block;width:100%;aspect-ratio:300/620;border-radius:26px}
+.cap{text-align:center;font-weight:600;margin-top:8px;max-width:380px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.notes ul{padding-left:18px;margin:6px 0 0}
+.notes li{margin-bottom:7px}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pal span{display:flex;align-items:center;gap:6px;font-size:14px}
+.pal i{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid #0002}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px;margin-top:16px}
+#flowers{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px}
+.card svg{display:block;width:100%;aspect-ratio:1;border-radius:8px}
+.card.wide svg{aspect-ratio:2}
+.card h3{margin-top:10px}
+.card p{font-size:15px;margin:4px 0 0}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:var(--acc)}
+.tag.evil{color:var(--evil)}
+.boss{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-top:16px;align-items:center}
+.boss svg{display:block;width:100%;aspect-ratio:4/3;border-radius:12px}
+.phases{list-style:none;padding:0;margin:0}
+.phases li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.phases b{font-family:'Barlow Condensed',sans-serif;font-size:19px}
+@media(max-width:900px){.top{grid-template-columns:1fr}.phone,.cap{margin-inline:auto}.boss{grid-template-columns:1fr}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -0.45" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>
+<filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="halo" x="-60%" y="-60%" width="220%" height="220%" primitiveUnits="objectBoundingBox"><feGaussianBlur stdDeviation=".08"/></filter>
+<filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .25  0 0 0 .5 -.12"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<linearGradient id="fadeIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".4" stop-color="#fff"/></linearGradient>
+<linearGradient id="fadeOut" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fadeBoth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+</defs></svg>
+
+<section class="band"><div class="wrap">
+<h1>Cumulo: Wald-Kampagne, erste Skizzen</h1>
+<p class="mute">Gleiche Buntstift-Schraffur wie die Stadt, aber auf warmem Cremepapier, mit dunkleren Konturen und einer hellen, freundlichen Palette. Nur die Regenwolke darf hier fliegen. Plan: <code>plan/04-forest-campaign.md</code>. Alle Figuren und Namen sind Entwürfe zur Diskussion.</p>
+<div class="top">
+ <div><div class="phone" id="ph1"></div><div class="cap">Abschnitt 2: Lichtung</div></div>
+ <div class="notes">
+  <h3>Spielfeld</h3>
+  <ul>
+   <li><b>Himmel als Fortschritt:</b> Am Anfang liegt ockerfarbener Hitzedunst über dem Wald. Mit jeder aufgeblühten Blume klart der Himmel zu hellem Himmelblau auf, Sonnenstrahlen fallen durch das Blätterdach, und die Wiese am Rand füllt sich mit Blüten.</li>
+   <li><b>Blumen statt Smog:</b> Durstige Knospen steigen vom Waldboden auf und schlucken Tropfen. Sind sie gegossen, blühen sie auf statt zu zerplatzen. Sie sind ungefährlich und geben etwas Ladung für den Wolkenbruch.</li>
+   <li><b>Augen heißt Gefahr:</b> Jeder böse Gegner hat glühende Augenschlitze, keine Blume hat Augen. Blüten sind nie orange oder rot, denn diese Farben gehören den Funken der Gegner.</li>
+   <li><b>Lesbarkeit auf hellem Papier:</b> Konturen sind dunkler als die Fläche. Geschosse behalten ihren Lichthof und bekommen zusätzlich eine dünne dunkle Kontur.</li>
+   <li><b>Steuerzone</b> als durchscheinendes Moosgrün, die Bedienelemente bleiben klar und unschraffiert.</li>
+  </ul>
+  <div class="pal">
+   <span><i style="background:#f4ecda"></i>Cremepapier</span>
+   <span><i style="background:#cfe6f2"></i>Himmel</span>
+   <span><i style="background:#7fb069"></i>Blattgrün</span>
+   <span><i style="background:#4f7a45"></i>Moos</span>
+   <span><i style="background:#e98bb4"></i>Blüte rosa</span>
+   <span><i style="background:#a98bd8"></i>Blüte violett</span>
+   <span><i style="background:#f3ead0"></i>Birke</span>
+   <span><i style="background:#f08a2a"></i>nur Gegner</span>
+  </div>
+ </div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Blumen: vorher und nachher</h2>
+<p>Blumen nehmen den Platz der Smogwölkchen ein: Sie stehen als lebendige Wand zwischen Wolke und Gegnern. Wer sie gießt, macht die Schusslinie frei, und sie blühen auf, statt zu zerplatzen.</p>
+<div class="grid" id="flowers"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Böse Gegner</h2>
+<p>Feuer und Müll bedrohen den Wald. Kein böser Gegner ist eine Pflanze, damit gilt immer: Blume ist Freund. Gegnerische Geschosse sind Funken in Glut-Orange.</p>
+<div class="grid" id="enemies"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Boss: Der Kahlschläger</h2>
+<div class="boss">
+ <div id="boss"></div>
+ <ol class="phases">
+  <li><b>Phase 1: Sägen.</b> Die beiden Sägearme schwingen abwechselnd hoch und werfen Fächer aus Sägefunken. Die Maschine rollt langsam hin und her.</li>
+  <li><b>Phase 2: Brenner.</b> Nach dem ersten Arm zündet der Brenner das Unterholz an: Reihen von Glutfunken steigen auf, der zweite Arm wirft schneller.</li>
+  <li><b>Phase 3: Hitze.</b> Hitzeflimmern über dem Feld (nur Optik), gezielte Salven und ein langsamer Funkenring. Knospen sprießen in den sicheren Gassen als Hinweis.</li>
+  <li class="mute">Ist der letzte Teil zerstört, löscht der Regen jede Glut, alle Blumen blühen zugleich auf, die Sonne bricht durch, und ein Regenbogen entsteht: Die Regenbogenwolke ist freigeschaltet.</li>
+ </ol>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Avatare</h2>
+<div class="grid" id="avatars"></div>
+</div></section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const probe=document.createElementNS(NS,'svg');probe.setAttribute('width','1');probe.setAttribute('height','1');probe.style.cssText='position:absolute;left:-9999px';document.body.appendChild(probe);
+function bbox(shape){probe.innerHTML='<g>'+shape+'</g>';const b=probe.firstChild.getBBox();return {x:b.x,y:b.y,w:b.width,h:b.height}}
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+let uid=0;const f=v=>v.toFixed(1);
+function lines(b,ang,gap,col,w,op){const a=ang*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;const cx=b.x+b.w/2,cy=b.y+b.h/2,R=Math.hypot(b.w,b.h)/2+6;let s='';
+ for(let t=-R;t<=R;t+=gap*(.7+rnd()*.6)){const px=cx+nx*t,py=cy+ny*t,j1=(rnd()-.5)*2.4,j2=(rnd()-.5)*2.4;
+  s+=`<path d="M${f(px-dx*R+nx*j1)} ${f(py-dy*R+ny*j1)}L${f(px+dx*R+nx*j2)} ${f(py+dy*R+ny*j2)}" stroke-opacity="${(op[0]+rnd()*(op[1]-op[0])).toFixed(2)}" stroke-width="${f(w*(.7+rnd()*.6))}"/>`}
+ return `<g stroke="${col}" stroke-linecap="round" fill="none">${s}</g>`}
+const dash=()=>Array.from({length:6},()=>f(3+rnd()*16)).join(' ');
+const BIG='x="-3000" y="-3000" width="7000" height="7000"';
+/* one coloured-pencil object; in the forest the outline (ol) is a DARKER tone of the object */
+function pencil(shape,o){const {c,d,ol,ang=-32,gap=1.9,w=1.5,sh=[6,6],base=[.6,1],over=3.4,bg}=o;const id='p'+(uid++);const b=bbox(shape);
+ let defs=`<mask id="${id}c" maskUnits="userSpaceOnUse" ${BIG}><g fill="#fff">${shape}</g>${over?`<g fill="none" stroke="#fff" stroke-width="${over}" stroke-dasharray="${dash()}" filter="url(#rough)">${shape}</g>`:''}</mask><mask id="${id}m" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000" transform="translate(${-sh[0]} ${-sh[1]})">${shape}</g></mask>`;
+ if(ol) defs+=`<mask id="${id}o" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000">${shape}</g></mask>`;
+ const body=lines(b,ang,gap,c,w,base)+lines(b,ang+9,gap*2,c,w*.8,[.25,.55])+(d?`<g mask="url(#${id}m)">${lines(b,ang+62,gap*.95,d,w,[.45,.9])}</g>`:'');
+ const out=ol?`<g mask="url(#${id}o)" fill="none" stroke="${ol}" stroke-width="2" stroke-opacity=".9" filter="url(#rough)">${shape}</g>`:'';
+ return `<defs>${defs}</defs>${bg?`<g fill="${bg}">${shape}</g>`:''}<g mask="url(#${id}c)" filter="url(#grain)">${body}</g>${out}`}
+const circ=(cs)=>cs.map(([x,y,r])=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`).join('');
+const glow=(x,y,r,c,op=.4)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}" opacity="${op}" filter="url(#blur)"/>`;
+/* evil eyes: the same ember slits as in the City, so the rule carries over */
+const eyes=(x,y,s)=>`${glow(x,y,10*s,'#ff6a1a',.45)}<path d="M${f(x-12*s)} ${f(y-3*s)}l${f(9*s)} ${f(3.2*s)}l${f(-8*s)} ${f(2*s)}zM${f(x+12*s)} ${f(y-3*s)}l${f(-9*s)} ${f(3.2*s)}l${f(8*s)} ${f(2*s)}z" fill="#ff8a2a" stroke="#7a2a08" stroke-width="${f(.8*s)}" stroke-linejoin="round"/>`;
+/* paper and sky: cream paper with pencil bands that fade into each other */
+function sky(w,h,bands){return `<rect width="${w}" height="${h}" fill="#f6efdc"/><rect width="${w}" height="${h}" filter="url(#paper)" fill="#fff"/>`+bands.map(([y,hh,c,d],i)=>{const m='sk'+(uid++);const band=pencil(`<rect x="0" y="${y}" width="${w}" height="${hh}"/>`,{c,d,ang:-26,gap:3,base:[.25,.6],sh:[0,hh*.35],over:0,w:1.3});return `<defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect x="0" y="${y}" width="${w}" height="${hh}" fill="url(#${i?(i===bands.length-1?'fadeIn':'fadeBoth'):'fadeOut'})"/></mask></defs><g mask="url(#${m})">${band}</g>`}).join('')}
+const SKY_MORNING=(w,h)=>[[0,h*.55,'#9fcbe6','#7fb0d4'],[h*.3,h*.45,'#e9d49a','#d6b874'],[h*.6,h*.4,'#a9cf8a','#7fae66']];
+const SKY_CLEAR=(w,h)=>[[0,h*.7,'#a8d4ee','#86bbdf'],[h*.55,h*.45,'#b9da98','#8fbb72']];
+const SKY_HAZE=(w,h)=>[[0,h*.6,'#e6d29c','#cdb072'],[h*.4,h*.6,'#c4d79a','#99b674']];
+/* projectiles: halo + dark outline for light paper */
+const halo=(shape,x,y,c,op,k)=>`<g opacity="${op}" filter="url(#halo)"><g fill="${c}" transform="translate(${f(x)} ${f(y)}) scale(${k}) translate(${f(-x)} ${f(-y)})">${shape}</g></g>`;
+const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-10*s)}q${f(6*s)} ${f(9*s)} ${f(5.5*s)} ${f(14*s)}a${f(5.5*s)} ${f(5.5*s)} 0 0 1 ${f(-11*s)} 0q${f(-.5*s)} ${f(-5*s)} ${f(5.5*s)} ${f(-14*s)}z"/>`;
+const drop=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#5fb0f0',.6,1.5)+pencil(dropS(x,y,s),{c:'#6fb8ee',d:'#2f6fa8',ol:'#1f4f80',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],bg:'#d8eeff'});
+const sparkS=(x,y,s)=>`<path d="M${f(x)} ${f(y-8*s)}l${f(3*s)} ${f(5*s)}l${f(5*s)} ${f(1*s)}l${f(-4*s)} ${f(4*s)}l${f(1*s)} ${f(6*s)}l${f(-5*s)} ${f(-3*s)}l${f(-5*s)} ${f(3*s)}l${f(1*s)} ${f(-6*s)}l${f(-4*s)} ${f(-4*s)}l${f(5*s)} ${f(-1*s)}z" stroke-linejoin="round"/>`;
+const spark=(x,y,s=1)=>halo(sparkS(x,y,s),x,y,'#ff7a1a',.7,1.7)+pencil(sparkS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#6a2406',gap:1.3*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffd08a'});
+/* clouds: opaque light base so nothing shows through */
+const CLOUD=[[-26,6,18],[-8,-8,22],[14,-4,20],[30,8,15],[0,10,22]];
+const cloudS=(x,y,s)=>circ(CLOUD.map(([a,b,r])=>[x+a*s,y+b*s,r*s]));
+const cloud=(x,y,s,c='#c6d6ea',d='#7d93b4',ol='#4f6688',bg='#f4f8fd')=>glow(x,y+6*s,40*s,'#8fa9c8',.22)+pencil(cloudS(x,y,s),{c,d,ol,gap:1.7,sh:[7*s,7*s],base:[.45,.9],bg});
+const rainLayer=(x,y,s)=>`<g opacity=".55">${pencil(`<ellipse cx="${f(x)}" cy="${f(y+22*s)}" rx="${f(48*s)}" ry="${f(7*s)}"/>`,{c:'#b9cde4',d:'#8aa3c4',gap:2.4,base:[.3,.6],sh:[0,3],over:0,bg:'#eef4fb'})}</g>`;
+/* rainbow arc: concentric pencil bands */
+const RB=['#e0524a','#e8963a','#e8cf48','#5fb46a','#4a8fd8','#7a62d0'];
+function rainbow(cx,cy,r,bw,clipY){const id='rb'+(uid++);return `<defs><clipPath id="${id}"><rect x="${cx-r-10}" y="${cy-r-10}" width="${2*r+20}" height="${clipY-(cy-r-10)}"/></clipPath></defs><g clip-path="url(#${id})" opacity=".9">`+RB.map((c,i)=>{const ro=r-i*bw,ri=ro-bw;return pencil(`<path d="M${f(cx-ro)} ${f(cy)}A${f(ro)} ${f(ro)} 0 0 1 ${f(cx+ro)} ${f(cy)}H${f(cx+ri)}A${f(ri)} ${f(ri)} 0 0 0 ${f(cx-ri)} ${f(cy)}Z"/>`,{c,gap:1.6,base:[.55,.95],ang:-60,over:0,w:1.3})}).join('')+`</g>`}
+
+/* ---------- flowers (no eyes, never orange) ---------- */
+const stem=(x,y,len,s,lean=0)=>pencil(`<path d="M${f(x-1.6*s)} ${f(y)}q${f(lean*s)} ${f(len*.5*s)} ${f(-lean*.4*s)} ${f(len*s)}h${f(3.2*s)}q${f(lean*.4*s+1)} ${f(-len*.5*s)} ${f(-lean*s+1)} ${f(-len*s)}z"/><path d="M${f(x)} ${f(y+len*.55*s)}q${f(12*s)} ${f(-4*s)} ${f(16*s)} ${f(4*s)}q${f(-10*s)} ${f(4*s)} ${f(-16*s)} ${f(-4*s)}z"/>`,{c:'#7fb069',d:'#4f7a45',ol:'#365a2e',gap:1.6,sh:[2*s,2*s],bg:'#d9ebc8'});
+const F={
+ bud:(x,y,s,open,col=0)=>{const P=[['#e98bb4','#b8507e','#7a2a50','#fbe0ec'],['#a98bd8','#7558a8','#43306e','#ebe2fa'],['#f1eef6','#b9b2c8','#6e6884','#ffffff']][col];
+  if(!open) return stem(x,y+8*s,34,s,3)+pencil(`<path d="M${f(x)} ${f(y-14*s)}q${f(10*s)} ${f(10*s)} ${f(8*s)} ${f(20*s)}q${f(-8*s)} ${f(6*s)} ${f(-16*s)} 0q${f(-2*s)} ${f(-10*s)} ${f(8*s)} ${f(-20*s)}z"/>`,{c:P[0],d:P[1],ol:P[2],sh:[3*s,3*s],bg:P[3]})+pencil(`<path d="M${f(x-9*s)} ${f(y+2*s)}q${f(4*s)} ${f(10*s)} ${f(9*s)} ${f(8*s)}q${f(5*s)} ${f(2*s)} ${f(9*s)} ${f(-8*s)}q${f(-4*s)} ${f(4*s)} ${f(-9*s)} ${f(3*s)}q${f(-5*s)} ${f(1*s)} ${f(-9*s)} ${f(-3*s)}z"/>`,{c:'#7fb069',d:'#4f7a45',ol:'#365a2e',gap:1.4,sh:[2*s,2*s],bg:'#d9ebc8'});
+  let pet='';for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;pet+=`<ellipse cx="${f(x+Math.cos(a)*11*s)}" cy="${f(y+Math.sin(a)*11*s)}" rx="${f(9*s)}" ry="${f(6.5*s)}" transform="rotate(${f(a*180/Math.PI)} ${f(x+Math.cos(a)*11*s)} ${f(y+Math.sin(a)*11*s)})"/>`}
+  return stem(x,y+8*s,34,s,1)+pencil(pet,{c:P[0],d:P[1],ol:P[2],sh:[3*s,3*s],bg:P[3]})+pencil(circ([[x,y,5.5*s]]),{c:'#f2e28a',d:'#c9ac48',ol:'#7a6420',gap:1.3,sh:[1.5*s,1.5*s],bg:'#fff6c8'})},
+ vine:(x,y,s,open)=>{let v=pencil(`<path d="M${f(x-46*s)} ${f(y+8*s)}q${f(46*s)} ${f(-22*s)} ${f(92*s)} 0v${f(3*s)}q${f(-46*s)} ${f(-21*s)} ${f(-92*s)} 0z"/>`,{c:'#7fb069',d:'#4f7a45',ol:'#365a2e',gap:1.5,sh:[2,2],bg:'#d9ebc8'});
+  [[-32,1],[0,-3.5],[32,1]].forEach(([dx,dy])=>{const bx=x+dx*s,by=y+dy*s;v+=`<path d="M${f(bx)} ${f(by)}v${f(6*s)}" stroke="#4f7a45" stroke-width="${f(1.4*s)}"/>`;
+   v+=open?pencil(`<path d="M${f(bx-5*s)} ${f(by+6*s)}q${f(-1*s)} ${f(9*s)} ${f(-7*s)} ${f(14*s)}q${f(12*s)} ${f(3*s)} ${f(24*s)} 0q${f(-6*s)} ${f(-5*s)} ${f(-7*s)} ${f(-14*s)}z"/>`,{c:'#a98bd8',d:'#7558a8',ol:'#43306e',gap:1.4,sh:[2*s,2*s],bg:'#ebe2fa'})
+   :pencil(`<path d="M${f(bx)} ${f(by+5*s)}q${f(6*s)} ${f(6*s)} ${f(4*s)} ${f(15*s)}q${f(-4*s)} ${f(3*s)} ${f(-8*s)} 0q${f(-2*s)} ${f(-9*s)} ${f(4*s)} ${f(-15*s)}z"/>`,{c:'#9fb87a',d:'#6a8a52',ol:'#3c5a2e',gap:1.4,sh:[2*s,2*s],bg:'#e6efd4'})});return v},
+ dandelion:(x,y,s,open)=>{let l='';const n=open?0:22;for(let i=0;i<n;i++){const a=i*Math.PI*2/n;l+=`M${f(x)} ${f(y)}l${f(Math.cos(a)*13*s)} ${f(Math.sin(a)*13*s)}`}
+  if(!open) return stem(x,y+4*s,36,s,2)+glow(x,y,16*s,'#ffffff',.7)+`<path d="${l}" stroke="#8a8f80" stroke-width="${f(.9*s)}" opacity=".8"/>`+pencil(circ([[x,y,13*s]]),{c:'#e4e6dc',d:'#a8ad9a',ol:'#5c6250',gap:1.5,base:[.3,.6],sh:[3*s,3*s],over:0})+pencil(circ([[x,y,3*s]]),{c:'#b8a25a',gap:1});
+  let seeds='';for(let i=0;i<9;i++){const sx=x-26*s+rnd()*52*s,sy=y-34*s+rnd()*40*s;seeds+=`<path d="M${f(sx)} ${f(sy+6*s)}v${f(-6*s)}m0 0l${f(-4*s)} ${f(-3*s)}m${f(4*s)} ${f(3*s)}l${f(4*s)} ${f(-3*s)}m${f(-4*s)} ${f(3*s)}v${f(-5*s)}" stroke="#6e7462" stroke-width="${f(.9*s)}" fill="none" stroke-linecap="round"/>`}
+  return stem(x,y+4*s,36,s,2)+pencil(circ([[x,y,3.2*s]]),{c:'#9ca07a',ol:'#5c6250',gap:1})+seeds},
+ sunflower:(x,y,s,open)=>{const st=pencil(`<path d="M${f(x-3*s)} ${f(y+16*s)}v${f(60*s)}h${f(6*s)}v${f(-60*s)}z"/><path d="M${f(x)} ${f(y+48*s)}q${f(-22*s)} ${f(-12*s)} ${f(-28*s)} ${f(2*s)}q${f(16*s)} ${f(8*s)} ${f(28*s)} ${f(-2*s)}zM${f(x)} ${f(y+36*s)}q${f(22*s)} ${f(-12*s)} ${f(28*s)} ${f(2*s)}q${f(-16*s)} ${f(8*s)} ${f(-28*s)} ${f(-2*s)}z"/>`,{c:'#7fb069',d:'#4f7a45',ol:'#365a2e',gap:1.7,sh:[3*s,3*s],bg:'#d9ebc8'});
+  if(!open) return st+pencil(`<ellipse cx="${f(x+4*s)}" cy="${f(y+6*s)}" rx="${f(18*s)}" ry="${f(14*s)}" transform="rotate(30 ${f(x+4*s)} ${f(y+6*s)})"/>`,{c:'#8fb66c',d:'#5a8446',ol:'#365a2e',sh:[4*s,4*s],bg:'#dcecc8'})+`<path d="M${f(x-10*s)} ${f(y+2*s)}l${f(-4*s)} ${f(-6*s)}M${f(x-4*s)} ${f(y-6*s)}l${f(-2*s)} ${f(-7*s)}M${f(x+6*s)} ${f(y-8*s)}l${f(2*s)} ${f(-7*s)}" stroke="#4f7a45" stroke-width="${f(1.6*s)}" stroke-linecap="round"/>`;
+  let pet='';for(let i=0;i<14;i++){const a=i*Math.PI*2/14,px=x+Math.cos(a)*21*s,py=y+Math.sin(a)*21*s;pet+=`<ellipse cx="${f(px)}" cy="${f(py)}" rx="${f(10*s)}" ry="${f(4.5*s)}" transform="rotate(${f(a*180/Math.PI)} ${f(px)} ${f(py)})"/>`}
+  return st+pencil(pet,{c:'#f0e27a',d:'#c9b43e',ol:'#6e6214',gap:1.5,sh:[3*s,3*s],bg:'#fff8cc'})+pencil(circ([[x,y,13*s]]),{c:'#8a6a3e',d:'#4e3a1e',ol:'#3a2a12',gap:1.4,sh:[3*s,3*s],bg:'#c8ae86'})}
+};
+
+/* ---------- evil enemies (ember eyes, fire and litter) ---------- */
+const E={
+ beetle:(x,y,s)=>{let legs='';for(let i=-1;i<=1;i++){legs+=`M${f(x-12*s)} ${f(y+i*7*s)}l${f(-9*s)} ${f(i*4*s-2*s)}M${f(x+12*s)} ${f(y+i*7*s)}l${f(9*s)} ${f(i*4*s-2*s)}`}
+  return `<path d="${legs}" stroke="#3a2a1e" stroke-width="${f(2*s)}" stroke-linecap="round"/>`+pencil(`<ellipse cx="${f(x)}" cy="${f(y+3*s)}" rx="${f(14*s)}" ry="${f(17*s)}"/><ellipse cx="${f(x)}" cy="${f(y-15*s)}" rx="${f(9*s)}" ry="${f(6*s)}"/>`,{c:'#6a4a32',d:'#2e1e12',ol:'#1e140a',sh:[4*s,4*s],bg:'#a88a6c'})+`<path d="M${f(x)} ${f(y-10*s)}v${f(30*s)}" stroke="#1e140a" stroke-width="${f(1.4*s)}"/><path d="M${f(x-4*s)} ${f(y-20*s)}l${f(-5*s)} ${f(-7*s)}M${f(x+4*s)} ${f(y-20*s)}l${f(5*s)} ${f(-7*s)}" stroke="#3a2a1e" stroke-width="${f(1.6*s)}" stroke-linecap="round"/>`+eyes(x,y-15*s,s*.55)},
+ sprite:(x,y,s)=>glow(x,y,26*s,'#ff8a2a',.35)+pencil(`<path d="M${f(x)} ${f(y-30*s)}q${f(6*s)} ${f(12*s)} ${f(14*s)} ${f(16*s)}q${f(8*s)} ${f(10*s)} ${f(4*s)} ${f(22*s)}q${f(-6*s)} ${f(14*s)} ${f(-18*s)} ${f(14*s)}q${f(-12*s)} 0 ${f(-18*s)} ${f(-14*s)}q${f(-4*s)} ${f(-12*s)} ${f(6*s)} ${f(-20*s)}q${f(-2*s)} ${f(8*s)} ${f(4*s)} ${f(10*s)}q${f(-2*s)} ${f(-16*s)} ${f(8*s)} ${f(-28*s)}z"/>`,{c:'#f6862a',d:'#c4401a',ol:'#7a2206',sh:[4*s,4*s],bg:'#ffc46a'})+pencil(`<ellipse cx="${f(x)}" cy="${f(y+8*s)}" rx="${f(9*s)}" ry="${f(11*s)}"/>`,{c:'#ffd86a',ol:'#c4701a',gap:1.4,over:0,bg:'#fff0b0'})+eyes(x,y+6*s,s*.6),
+ match:(x,y,s,v=0)=>{const one=(mx,my,rot,burnt)=>`<g transform="rotate(${rot} ${f(mx)} ${f(my)})">`+pencil(`<rect x="${f(mx-3.5*s)}" y="${f(my-14*s)}" width="${f(7*s)}" height="${f(46*s)}" rx="${f(1*s)}"/>`,{c:burnt?'#6a5a4a':'#e6c88e',d:burnt?'#3a2e24':'#b08a52',ol:burnt?'#2a2018':'#6e5228',gap:1.6,sh:[2*s,2*s],bg:burnt?'#8a7a6a':'#f6e6c4'})+pencil(`<ellipse cx="${f(mx)}" cy="${f(my-17*s)}" rx="${f(6.5*s)}" ry="${f(9*s)}"/>`,{c:burnt?'#3a302a':'#c8402f',d:burnt?'#1a1410':'#7a2418',ol:burnt?'#140e0a':'#4a1408',gap:1.4,sh:[2*s,2*s],bg:burnt?'#5a504a':'#e88a7a'})+(burnt?`<path d="M${f(mx-2*s)} ${f(my-26*s)}q${f(-4*s)} ${f(-8*s)} ${f(2*s)} ${f(-14*s)}" stroke="#9a9488" stroke-width="${f(1.2*s)}" fill="none" opacity=".7"/>`:glow(mx,my-30*s,9*s,'#ff9a2a',.6)+pencil(`<path d="M${f(mx)} ${f(my-38*s)}q${f(5*s)} ${f(6*s)} ${f(3*s)} ${f(11*s)}q${f(-3*s)} ${f(3*s)} ${f(-6*s)} 0q${f(-2*s)} ${f(-5*s)} ${f(3*s)} ${f(-11*s)}z"/>`,{c:'#ffa83a',ol:'#a8460e',gap:1.2,over:0,bg:'#ffe08a'}))+eyes(mx,my-16*s,s*.42)+`</g>`;
+  return v===0?one(x,y,-8,false):v===1?one(x-9*s,y,-20,false)+one(x+9*s,y,20,false):one(x,y,10,true)},
+ grill:(x,y,s)=>{let grate='';for(let i=-3;i<=3;i++)grate+=`M${f(x+i*7*s)} ${f(y-9*s)}v${f(16*s)}`;
+  return pencil(`<path d="M${f(x-28*s)} ${f(y-8*s)}h${f(56*s)}l${f(-5*s)} ${f(18*s)}h${f(-46*s)}z"/>`,{c:'#b8bcc2',d:'#6c7278',ol:'#3c4248',sh:[4*s,4*s],bg:'#e4e6ea'})+glow(x,y-6*s,22*s,'#ff6a1a',.5)+pencil(circ([[x-14*s,y-8*s,5*s],[x-4*s,y-10*s,6*s],[x+8*s,y-9*s,5.5*s],[x+18*s,y-8*s,4*s]]),{c:'#e8641e',d:'#8a2a0a',ol:'#4a1404',gap:1.3,sh:[2*s,2*s],bg:'#ffb070'})+`<path d="${grate}M${f(x-26*s)} ${f(y-9*s)}h${f(52*s)}" stroke="#4a5058" stroke-width="${f(1.4*s)}"/>`+`<path d="M${f(x-18*s)} ${f(y+10*s)}l${f(-6*s)} ${f(10*s)}M${f(x+18*s)} ${f(y+10*s)}l${f(6*s)} ${f(10*s)}" stroke="#4a5058" stroke-width="${f(2*s)}" stroke-linecap="round"/>`+eyes(x,y+3*s,s*.6)},
+ shard:(x,y,s)=>pencil(`<path d="M${f(x-6*s)} ${f(y-26*s)}l${f(20*s)} ${f(10*s)}l${f(4*s)} ${f(24*s)}l${f(-14*s)} ${f(18*s)}l${f(-18*s)} ${f(-14*s)}l${f(-2*s)} ${f(-20*s)}z"/>`,{c:'#8fc4b4',d:'#4a8474',ol:'#24504a',sh:[4*s,4*s],base:[.35,.7],bg:'#e2f4ee'})+`<path d="M${f(x-4*s)} ${f(y-18*s)}l${f(8*s)} ${f(26*s)}M${f(x+6*s)} ${f(y-16*s)}l${f(4*s)} ${f(12*s)}" stroke="#ffffff" stroke-width="${f(2*s)}" opacity=".9" stroke-linecap="round"/>`+eyes(x,y+4*s,s*.5)+`<path d="M${f(x+2*s)} ${f(y+20*s)}L${f(x+18*s)} ${f(y+80*s)}" stroke="#ff8a2a" stroke-width="${f(1.4*s)}" stroke-dasharray="${f(4*s)} ${f(4*s)}" opacity=".85"/>`,
+ cone:(x,y,s)=>{let sc='';for(let r=0;r<5;r++){const n=r%2?3:2;for(let i=0;i<n;i++){const sx=x+(i-(n-1)/2)*10*s,sy=y-16*s+r*8*s;sc+=`<path d="M${f(sx-6*s)} ${f(sy)}q${f(6*s)} ${f(9*s)} ${f(12*s)} 0q${f(-6*s)} ${f(3*s)} ${f(-12*s)} 0z"/>`}}
+  return glow(x,y,34*s,'#ff7a1a',.38)+pencil(`<path d="M${f(x)} ${f(y+30*s)}q${f(18*s)} ${f(-16*s)} ${f(16*s)} ${f(-34*s)}q${f(-2*s)} ${f(-14*s)} ${f(-16*s)} ${f(-16*s)}q${f(-14*s)} ${f(2*s)} ${f(-16*s)} ${f(16*s)}q${f(-2*s)} ${f(18*s)} ${f(16*s)} ${f(34*s)}z"/>`,{c:'#8a5a32',d:'#4a2a14',ol:'#2a1406',sh:[5*s,5*s],bg:'#c8986a'})+pencil(sc,{c:'#e8762a',d:'#a8400e',ol:'#5a1e04',gap:1.3,sh:[2*s,2*s],base:[.55,.95]})+`<path d="M${f(x)} ${f(y-30*s)}v${f(-8*s)}" stroke="#4a2a14" stroke-width="${f(2.4*s)}" stroke-linecap="round"/>`+eyes(x,y-2*s,s*.6)}
+};
+
+/* ---------- phone mock-up ---------- */
+const tree=(x,y,s,c='#6fa35a',d='#3f6e36')=>pencil(`<rect x="${f(x-4*s)}" y="${f(y-6*s)}" width="${f(8*s)}" height="${f(30*s)}"/>`,{c:'#9a7a5a',d:'#5a4030',ol:'#3a2a1a',gap:1.8,sh:[2,2],bg:'#d8c4a8'})+pencil(circ([[x,y-24*s,20*s],[x-14*s,y-8*s,15*s],[x+14*s,y-8*s,15*s]]),{c,d,ol:'#2e5226',gap:2,sh:[6*s,6*s],base:[.45,.85],bg:'#cfe4bc'});
+const birch=(x,y,s)=>pencil(`<rect x="${f(x-5*s)}" y="${f(y-70*s)}" width="${f(10*s)}" height="${f(70*s)}"/>`,{c:'#ece4cc',d:'#b8ac90',ol:'#5a5444',gap:2,sh:[3,0],bg:'#faf6ea'})+`<path d="M${f(x-5*s)} ${f(y-56*s)}h${f(5*s)}M${f(x)} ${f(y-38*s)}h${f(5*s)}M${f(x-5*s)} ${f(y-20*s)}h${f(4*s)}" stroke="#3a3a30" stroke-width="${f(2*s)}"/>`;
+function phone(){seed=11;
+ let s=sky(300,620,SKY_MORNING(300,620));
+ // sunbeams through the canopy
+ s+=`<g opacity=".35">`+[[40,0,90,300],[150,0,190,320],[230,0,280,280]].map(([a,b,c,d])=>`<path d="M${a} ${b}L${a+22} ${b}L${c+30} ${d}L${c} ${d}z" fill="#fff6c8"/>`).join('')+`</g>`;
+ // canopy at the sides
+ s+=pencil(circ([[-10,40,46],[14,100,34],[-6,170,40],[310,60,44],[290,130,32],[312,200,42]]),{c:'#7fb069',d:'#4f7a45',ol:'#365a2e',gap:2.2,sh:[8,8],base:[.45,.8],bg:'#d4e8c0'});
+ // forest floor
+ s+=tree(28,520,1.1,'#7fb069','#4f7a45')+tree(270,510,1.2)+birch(70,540,1)+birch(232,536,.9)+tree(160,530,.9,'#8cbc72','#56824a');
+ s+=pencil(`<path d="M0 500q60 -18 120 -6t110 -8t70 10V620H0z"/>`,{c:'#9bc77c',d:'#6a9a56',ol:'#3c6230',gap:2.4,sh:[0,-18],base:[.4,.75],bg:'#dcecc6'});
+ // the bloom meadow at the edges (visual progress)
+ s+=[[14,508,0],[34,514,1],[262,506,2],[284,512,0],[248,514,1]].map(([x,y,c])=>F.bud(x,y,.42,true,c)).join('');
+ // HUD
+ s+=`<rect x="16" y="22" width="150" height="8" rx="4" fill="none" stroke="#2d3326" stroke-width="1.5" opacity=".7"/><rect x="16" y="22" width="92" height="8" rx="4" fill="#4f7a45"/><text x="16" y="48" font-family="Barlow" font-weight="600" font-size="12" fill="#2d3326">Abschnitt 2 / 5</text>`;
+ s+=[0,1,2].map(i=>`<rect x="${226+i*22}" y="18" width="18" height="24" rx="3" fill="none" stroke="#2d3326" stroke-width="1.5" opacity=".6"/>`).join('');
+ // drops
+ s+=[[150,180],[150,222],[150,264],[136,300],[164,300]].map(([x,y])=>drop(x,y,.85)).join('');
+ // flowers: a bed of buds, one just watered and blooming
+ s+=F.bud(120,346,.75,false,0)+F.bud(150,330,.8,true,0)+F.bud(182,350,.75,false,1)+F.vine(96,420,.7,false)+F.bud(232,380,.6,false,2)+F.dandelion(60,300,.6,false);
+ s+=`<g opacity=".8">`+[[144,318],[158,322],[150,312]].map(([x,y])=>`<ellipse cx="${x}" cy="${y-10}" rx="3" ry="2" fill="#f2e28a"/>`).join('')+`</g>`;
+ // evil ones and their sparks
+ s+=E.sprite(222,300,.6)+E.match(196,446,.62,0)+E.beetle(70,384,.55)+E.beetle(46,404,.5)+E.beetle(94,406,.5);
+ s+=[[214,262],[202,240],[232,240],[188,396],[176,372],[208,384]].map(([x,y])=>spark(x,y,.8)).join('');
+ // the rain cloud
+ s+=rainLayer(150,120,1.05)+cloud(150,120,1.05);
+ // control zone
+ s+=`<rect y="540" width="300" height="80" fill="#3c5a34" opacity=".55"/><path d="M0 540h300" stroke="#ffffffaa" stroke-width="1.5" stroke-dasharray="6 6"/>`;
+ s+=`<rect x="18" y="552" width="186" height="56" rx="14" fill="#ffffff22" stroke="#ffffffcc" stroke-width="1.5"/><circle cx="104" cy="580" r="12" fill="#ffffff55" stroke="#fff" stroke-width="1.5"/><path d="M72 580h-18m86 0h18" stroke="#fff" stroke-width="1.5" opacity=".7" stroke-linecap="round"/>`;
+ s+=`<circle cx="250" cy="580" r="28" fill="#2d3326" stroke="#ffffff66" stroke-width="1.5"/><path d="M250 552a28 28 0 1 1 -26.6 36.6" stroke="#6fb8ee" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="250" cy="580" r="20" fill="#3a5a7a" stroke="#ffffff77" stroke-width="1.5"/>`+drop(244,580,.6)+drop(256,584,.6);
+ return `<svg viewBox="0 0 300 620" role="img" aria-label="Spielfeld-Mockup der Wald-Kampagne">${s}</svg>`}
+document.getElementById('ph1').innerHTML=phone();
+
+/* ---------- flower cards: before / after ---------- */
+const arrow=`<path d="M184 100h32m-8 -7l8 7l-8 7" stroke="#6b6a58" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const FL=[
+ {n:'Durstige Knospe',t:'2 Treffer · ab Abschnitt 1',d:'Die Grundform. Steigt langsam auf, ist rosa, violett oder weiß und öffnet sich zu einer fünfblättrigen Blüte.',a:()=>F.bud(100,92,1.9,false,0)+drop(56,40,1.2),b:()=>F.bud(300,92,1.9,true,0)},
+ {n:'Glockenblumen-Ranke',t:'3 × 3 Treffer · ab Abschnitt 2',d:'Ein waagrechter Zaun aus drei Glocken, die einzeln aufgehen.',a:()=>F.vine(100,92,1.6,false),b:()=>F.vine(300,92,1.6,true)},
+ {n:'Pusteblume',t:'1 Treffer · ab Abschnitt 3',d:'Treibt seitwärts. Ein Tropfen genügt, dann fliegen die Schirmchen davon.',a:()=>F.dandelion(100,86,2,false),b:()=>F.dandelion(300,86,2,true)},
+ {n:'Sonnenblume',t:'8 Treffer · ab Abschnitt 4',d:'Große, langsame Wand, hinter der sich Gegner verstecken. Öffnet sich zu einer hellen Zitronenscheibe, nie orange.',a:()=>F.sunflower(100,64,1.3,false),b:()=>F.sunflower(300,64,1.3,true)}
+];
+document.getElementById('flowers').innerHTML=FL.map(x=>{seed=29;return `<div class="card wide"><svg viewBox="0 0 400 200">${sky(400,200,SKY_CLEAR(400,200))}${x.a()}${arrow}${x.b()}</svg><h3>${x.n}</h3><span class="tag">${x.t}</span><p>${x.d}</p></div>`}).join('');
+
+/* ---------- enemy cards ---------- */
+const EN=[
+ {n:'Borkenkäfer',t:'1 Treffer · Schwarm',d:'Fliegt in schnellen V- und Wellenformationen mit kurzen, geraden Vorstößen. Nur Berührung ist gefährlich.',f:()=>E.beetle(100,104,2.2)},
+ {n:'Glutfunke',t:'2 Treffer · erster Schütze',d:'Steigt auf, schwebt kurz und wirft einen gezielten Fächer aus drei Funken.',f:()=>E.sprite(100,108,2)+spark(56,40,1.4)+spark(100,28,1.4)+spark(144,40,1.4)},
+ {n:'Zündholz',t:'3 Treffer · 3 Varianten',d:'Einzelnes Streichholz, gekreuztes Paar, abgebranntes Holz. Der Kopf flammt vor jedem Schuss auf, die Variante bestimmt die Breite des Fächers.',wide:1,f:()=>E.match(80,118,1.6,0)+E.match(200,118,1.6,1)+E.match(320,118,1.6,2)},
+ {n:'Einweggrill',t:'12 Treffer · Bodenobjekt',d:'Steht in der Steuerzone und lässt alle 4 s einen Glutfunken aufsteigen. Wo er gelöscht wird, entsteht eine Pfütze, aus der Knospen sprießen.',f:()=>E.grill(100,120,2.3)},
+ {n:'Glasscherbe',t:'4 Treffer · Warnlinie',d:'Bündelt Sonnenlicht: Eine gestrichelte Linie warnt 0,8 s lang, dann fliegt eine schnelle Reihe aus fünf Funken entlang der Linie.',f:()=>E.shard(90,72,1.5)},
+ {n:'Glutzapfen',t:'Elite · 30 Treffer',d:'Steigt glühend und wackelnd auf und verschießt Ringe aus acht Funken. Gelöscht lässt er drei Samen fallen, aus denen Knospen wachsen. Danach gibt es eine Karte zur Auswahl.',f:()=>E.cone(100,104,2.1)}
+];
+document.getElementById('enemies').innerHTML=EN.map(e=>{seed=31;const w=e.wide?400:200;return `<div class="card${e.wide?' wide':''}" style="${e.wide?'grid-column:span 2':''}"><svg viewBox="0 0 ${w} 200">${sky(w,200,SKY_HAZE(w,200))}${e.f()}</svg><h3>${e.n}</h3><span class="tag evil">${e.t}</span><p>${e.d}</p></div>`}).join('');
+
+/* ---------- boss ---------- */
+{seed=41;let s=sky(400,300,SKY_HAZE(400,300));
+ s+=tree(30,210,1.3)+tree(372,200,1.4)+birch(64,230,1.1)+birch(340,228,1);
+ s+=pencil(`<path d="M0 240q100 -14 200 -4t200 -6V300H0z"/>`,{c:'#b8c98a',d:'#8a9e62',ol:'#4a5a2e',gap:2.4,sh:[0,-14],base:[.4,.75],bg:'#e4ecc8'});
+ // stumps left behind
+ s+=[[110,250],[300,254]].map(([x,y])=>pencil(`<rect x="${x-10}" y="${y-12}" width="20" height="14"/><ellipse cx="${x}" cy="${y-12}" rx="10" ry="4"/>`,{c:'#b08a5a',d:'#6a4a2a',ol:'#3a2a14',gap:1.6,sh:[3,3],bg:'#e4ccaa'})).join('');
+ // tracks and body
+ s+=pencil(`<rect x="110" y="232" width="180" height="34" rx="17"/>`,{c:'#4e5250',d:'#262a28',ol:'#141614',sh:[6,6],bg:'#8a8e8a'})+circ([[130,249,9],[170,249,9],[230,249,9],[270,249,9]]).replace(/<circle/g,'<circle fill="#2a2e2c" stroke="#9a9e9a" stroke-width="2"');
+ s+=pencil(`<path d="M120 232V176q0 -10 10 -10h140q10 0 10 10V232z"/>`,{c:'#6e8a4a',d:'#3e5428',ol:'#22300e',sh:[10,8],bg:'#bcd0a0'});
+ s+=pencil(`<path d="M168 166V124q0 -6 6 -6h52q6 0 6 6V166z"/>`,{c:'#6e8a4a',d:'#3e5428',ol:'#22300e',sh:[6,6],bg:'#bcd0a0'})+pencil(`<rect x="176" y="126" width="48" height="28" rx="3"/>`,{c:'#3a4440',d:'#1a201e',ol:'#0e1210',gap:1.6,sh:[3,3],bg:'#5a6460'})+eyes(200,141,1.15);
+ s+=`<path d="M120 196h160" stroke="#e8c84a" stroke-width="6" stroke-dasharray="12 10" opacity=".9"/>`;
+ // saw arms
+ const blade=(x,y,r)=>{let t='';for(let i=0;i<16;i++){const a=i*Math.PI/8;t+=(i?'L':'M')+f(x+Math.cos(a)*r)+' '+f(y+Math.sin(a)*r)+'L'+f(x+Math.cos(a+.2)*(r+6))+' '+f(y+Math.sin(a+.2)*(r+6))}return pencil(`<path d="${t}z"/>`,{c:'#c8ccd2',d:'#7c8288',ol:'#3a4046',gap:1.5,sh:[3,3],bg:'#eef0f2'})+`<circle cx="${x}" cy="${y}" r="5" fill="#3a4046"/>`};
+ s+=pencil(`<path d="M126 180L72 112l12 -10l58 64z"/><path d="M274 180L328 112l-12 -10l-58 64z"/>`,{c:'#5e7a3e',d:'#344a20',ol:'#1e2c0c',sh:[4,4],bg:'#b4c89a'});
+ s+=blade(74,100,24)+blade(326,100,24);
+ s+=[[52,64],[74,52],[96,62],[304,62],[326,50],[348,64]].map(([x,y])=>spark(x,y,1)).join('');
+ // burner on the back
+ s+=pencil(`<rect x="246" y="140" width="22" height="28" rx="3"/>`,{c:'#8a8e92',d:'#4a4e52',ol:'#22262a',sh:[3,3],bg:'#d4d6d8'})+glow(257,128,20,'#ff7a1a',.55)+pencil(`<path d="M257 100q10 14 8 26q-4 10 -8 12q-6 -2 -9 -12q-2 -12 9 -26z"/>`,{c:'#ffa83a',d:'#d4501a',ol:'#7a2206',gap:1.3,sh:[2,2],bg:'#ffe08a'});
+ s+=`<text x="74" y="146" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="11" fill="#2d3326">Sägearm</text><text x="326" y="146" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="11" fill="#2d3326">Sägearm</text><text x="257" y="92" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="11" fill="#2d3326">Brenner</text>`;
+ document.getElementById('boss').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="Boss Kahlschläger">${s}</svg>`;}
+
+/* ---------- avatars ---------- */
+const AV=[
+ {n:'Regenwolke',t:'als einzige Wolke spielbar',d:'Der Wald braucht Wasser. Im Wald bekommt die Wolke Ladung für den Wolkenbruch auch durch aufgeblühte Blumen.',draw:()=>rainLayer(100,92,1.25)+drop(82,158,1.1)+drop(100,166,1.1)+drop(118,156,1.1)+cloud(100,92,1.25)+F.bud(56,196,.7,true,0)+F.bud(150,198,.7,true,1)},
+ {n:'Gewitterzelle',t:'gesperrt: kein Blitz im trockenen Wald',d:'In der Avatar-Auswahl ausgegraut, mit kurzem Hinweis. In allen anderen Kampagnen spielbar.',draw:()=>`<g opacity=".38" style="filter:grayscale(1)">${cloud(100,92,1.25,'#8a86a8','#4a4668','#2a2644','#d8d6e4')}</g><path d="M86 140h28M100 126v28" stroke="#6b6a58" stroke-width="0"/>`+`<g transform="translate(100 150)"><rect x="-11" y="-2" width="22" height="18" rx="3" fill="#6b6a58"/><path d="M-7 -2v-6a7 7 0 0 1 14 0v6" stroke="#6b6a58" stroke-width="3.5" fill="none"/></g>`},
+ {n:'Regenbogenwolke',t:'freigeschaltet durch den Kahlschläger',d:'Nach dem Boss treffen Regen und Sonne zusammen, über dem Wald entsteht ein Regenbogen. Grundwaffe Dauerstrahl, Spezial Prisma.',draw:()=>rainbow(100,190,88,7,190)+tree(26,196,.8)+tree(176,194,.9)+cloud(100,92,1.25,'#e6d8ec','#a08aae','#5e4870','#fbf6fd')}
+];
+document.getElementById('avatars').innerHTML=AV.map(a=>{seed=23;return `<div class="card"><svg viewBox="0 0 200 200">${sky(200,200,SKY_CLEAR(200,200))}${a.draw()}</svg><h3>${a.n}</h3><span class="tag">${a.t}</span><p>${a.d}</p></div>`}).join('');
+probe.remove();
+}
+</script>

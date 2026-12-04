@@ -140,7 +140,8 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | 33 | Überschlag / Flashover      | R | jumps keep full damage (default −20 % per jump)           | 1   |
 | 34 | Donnerschlag / Thunderclap  | R | *Unwetter* stuns all enemies on screen for 1 s            | 1   |
 
-Hagelwolke and Regenbogenwolke get three avatar cards each with their campaigns.
+Hagelwolke and Regenbogenwolke get three avatar cards each with their campaigns; the
+Regenbogenwolke cards (#35–37) are drafted in [plan 04 §7](04-forest-campaign.md#7-cards).
 
 ## 5. Synergies
 
