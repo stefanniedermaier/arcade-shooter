@@ -1,0 +1,290 @@
+<title>Cumulo – Tagebau-Kampagne, Skizzen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:dark;--bg:#211c18;--card:#2c2520;--ink:#f0e6d6;--mute:#bcae98;--line:#41372e;--acc:#e8c48a;--evil:#ff9a4a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;margin:0;overflow-x:clip}
+a{color:var(--acc)}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:.005em}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:6px}
+h3{font-size:22px;font-weight:600}
+p{margin:6px 0 10px;max-width:72ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:26px;align-items:start;margin-top:18px}
+.phone{background:#0c0c0c;border-radius:34px;padding:10px;max-width:380px}
+.phone svg{display:block;width:100%;aspect-ratio:300/620;border-radius:26px}
+.cap{text-align:center;font-weight:600;margin-top:8px;max-width:380px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.notes ul{padding-left:18px;margin:6px 0 0}
+.notes li{margin-bottom:7px}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pal span{display:flex;align-items:center;gap:6px;font-size:14px}
+.pal i{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid #fff3}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px;margin-top:16px}
+.grid.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px}
+.card svg{display:block;width:100%;aspect-ratio:1;border-radius:8px}
+.card.wide svg{aspect-ratio:2}
+.card h3{margin-top:10px}
+.card p{font-size:15px;margin:4px 0 0}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:var(--acc)}
+.tag.evil{color:var(--evil)}
+.boss{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-top:16px;align-items:center}
+.boss svg{display:block;width:100%;aspect-ratio:4/3;border-radius:12px}
+.phases{list-style:none;padding:0;margin:0}
+.phases li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.phases b{font-family:'Barlow Condensed',sans-serif;font-size:19px}
+
+@media(max-width:900px){.top{grid-template-columns:1fr}.phone,.cap{margin-inline:auto}.boss{grid-template-columns:1fr}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -0.45" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>
+<filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="halo" x="-60%" y="-60%" width="220%" height="220%" primitiveUnits="objectBoundingBox"><feGaussianBlur stdDeviation=".08"/></filter>
+<filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .85  0 0 0 0 .78  0 0 0 0 .66  0 0 0 .35 -.1"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<linearGradient id="fadeIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".4" stop-color="#fff"/></linearGradient>
+<linearGradient id="fadeOut" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fadeBoth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+</defs></svg>
+
+<section class="band"><div class="wrap">
+<h1>Cumulo: Tagebau-Kampagne, erste Skizzen</h1>
+<p class="mute">Skizzen zu <a href="../../plan/07-open-pit-campaign.md">Plan 07</a>. Querschnitt durch eine Braunkohlegrube: Die Wolke schwebt über dem Rand, die Terrassen stufen sich an beiden Seiten in die Tiefe, ganz unten das Kohleflöz. Braungraues Papier mit hellen Konturen. Wer den Schaufelradbagger stoppt, schaltet die Böenwolke frei.</p>
+<div class="top">
+ <div><div class="phone" id="ph1"></div><div class="cap">Abschnitt 3: Förderband-Hang, während einer Böe nach rechts</div></div>
+ <div class="notes">
+  <h3>Spielfeld</h3>
+  <ul>
+   <li><b>Grube als Fortschritt:</b> Am Anfang Staubdunst über nackten Terrassen. Abschnitt für Abschnitt wachsen Gras und junge Birken auf den oberen Stufen, unten sammelt sich Wasser zu einem See; nach Abschnitt 5 klarer Himmel über einer grünen Grube.</li>
+   <li><b>Grubenböen:</b> Heiße Luft steigt in Stößen auf. Ein Windsack am Rand und Staubschlieren warnen 1 s vorher. 2,5 s lang treiben alle Geschosse seitlich, die eigenen und die der Gegner; die Wolke selbst nicht. Blitze treibt es nicht, Hagel nur halb.</li>
+   <li><b>Kohlebrocken fliegen im Bogen:</b> Sie steigen auf, werden langsamer und fallen zurück. Gestrichelte Bahnen zeigen in der Skizze den Weg.</li>
+   <li><b>Lesbarkeit:</b> Kohle ist schwarz mit heller Kontur und grauem Glanz, damit sie vor dem dunklen Flöz nicht verschwindet. Die blauen Spielerschüsse stehen auf Braun von selbst.</li>
+  </ul>
+  <div class="pal">
+   <span><i style="background:#3a3430"></i>Braungraues Papier</span>
+   <span><i style="background:#c8a46a"></i>Terrasse Ocker</span>
+   <span><i style="background:#8a6a4a"></i>Erde</span>
+   <span><i style="background:#1a1816"></i>Kohle</span>
+   <span><i style="background:#d8c8a8"></i>Staub</span>
+   <span><i style="background:#7fae66"></i>Gras (Fortschritt)</span>
+   <span><i style="background:#f08a2a"></i>nur Gegner</span>
+  </div>
+ </div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Gegner</h2>
+<p>Kohle, Staub und Maschinen. Schwelende Kohle ist hier böse und trägt deshalb den Glut-Look.</p>
+<div class="grid" id="enemies"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Boss: Der Schaufelradbagger</h2>
+<div class="boss">
+ <div id="boss"></div>
+ <ol class="phases">
+  <li><b>Drei Zonen.</b> Das Schaufelrad links wirft Kohlebrocken in Bögen, der Abwurfausleger rechts schüttet eine Linie Brocken entlang seines Bandes, das Führerhaus feuert gezielte Dreiersalven. Der Bagger rollt langsam hin und her.</li>
+  <li><b>Führerhaus zuletzt.</b> Bis Rad und Ausleger stehen, liegt das Führerhaus hinter einem Staubschleier. Welcher Arm zuerst fällt, entscheidet der Spieler.</li>
+  <li><b>Phase 1:</b> Rad, Ausleger, Führerhaus greifen abwechselnd an, Böen alle 10 s. <b>Phase 2:</b> der übrige Arm und das Führerhaus paarweise, Böen alle 7 s. <b>Phase 3:</b> nur noch das Führerhaus, schneller; die kaputten Arme sprühen Funken.</li>
+  <li class="mute">Steht der Bagger, gehen seine Lichter aus, der Staub legt sich, Wasser läuft in die Grube, Gras breitet sich aus. Der Wind, der immer aus der Grube blies, sammelt sich über dem Rand: Die Böenwolke ist freigeschaltet.</li>
+ </ol>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Böenwolke: Fertigkeiten</h2>
+<p>Eine zerrissene, langgezogene Wolke, deren Ränder wie im Sturm zu Schlieren ausfransen. Rolle: kurze bis mittlere Reichweite mit Rückstoß; die Grubenböen lenken ihre Böen nicht ab.</p>
+<div class="grid" id="skills"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Avatare</h2>
+<p>Keine Wolke ist gesperrt; die Besonderheit dieser Kampagne ist der Wind.</p>
+<div class="grid" id="avatars"></div>
+</div></section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const probe=document.createElementNS(NS,'svg');probe.setAttribute('width','1');probe.setAttribute('height','1');probe.style.cssText='position:absolute;left:-9999px';document.body.appendChild(probe);
+function bbox(shape){probe.innerHTML='<g>'+shape+'</g>';const b=probe.firstChild.getBBox();return {x:b.x,y:b.y,w:b.width,h:b.height}}
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+let uid=0;const f=v=>v.toFixed(1);
+function lines(b,ang,gap,col,w,op){const a=ang*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;const cx=b.x+b.w/2,cy=b.y+b.h/2,R=Math.hypot(b.w,b.h)/2+6;let s='';
+ for(let t=-R;t<=R;t+=gap*(.7+rnd()*.6)){const px=cx+nx*t,py=cy+ny*t,j1=(rnd()-.5)*2.4,j2=(rnd()-.5)*2.4;
+  s+=`<path d="M${f(px-dx*R+nx*j1)} ${f(py-dy*R+ny*j1)}L${f(px+dx*R+nx*j2)} ${f(py+dy*R+ny*j2)}" stroke-opacity="${(op[0]+rnd()*(op[1]-op[0])).toFixed(2)}" stroke-width="${f(w*(.7+rnd()*.6))}"/>`}
+ return `<g stroke="${col}" stroke-linecap="round" fill="none">${s}</g>`}
+const dash=()=>Array.from({length:6},()=>f(3+rnd()*16)).join(' ');
+const BIG='x="-3000" y="-3000" width="7000" height="7000"';
+/* one coloured-pencil object; in the forest the outline (ol) is a DARKER tone of the object */
+function pencil(shape,o){const {c,d,ol,ang=-32,gap=1.9,w=1.5,sh=[6,6],base=[.6,1],over=3.4,bg}=o;const id='p'+(uid++);const b=bbox(shape);
+ let defs=`<mask id="${id}c" maskUnits="userSpaceOnUse" ${BIG}><g fill="#fff">${shape}</g>${over?`<g fill="none" stroke="#fff" stroke-width="${over}" stroke-dasharray="${dash()}" filter="url(#rough)">${shape}</g>`:''}</mask><mask id="${id}m" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000" transform="translate(${-sh[0]} ${-sh[1]})">${shape}</g></mask>`;
+ if(ol) defs+=`<mask id="${id}o" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000">${shape}</g></mask>`;
+ const body=lines(b,ang,gap,c,w,base)+lines(b,ang+9,gap*2,c,w*.8,[.25,.55])+(d?`<g mask="url(#${id}m)">${lines(b,ang+62,gap*.95,d,w,[.45,.9])}</g>`:'');
+ const out=ol?`<g mask="url(#${id}o)" fill="none" stroke="${ol}" stroke-width="2" stroke-opacity=".9" filter="url(#rough)">${shape}</g>`:'';
+ return `<defs>${defs}</defs>${bg?`<g fill="${bg}">${shape}</g>`:''}<g mask="url(#${id}c)" filter="url(#grain)">${body}</g>${out}`}
+const circ=(cs)=>cs.map(([x,y,r])=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`).join('');
+const glow=(x,y,r,c,op=.4)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}" opacity="${op}" filter="url(#blur)"/>`;
+/* evil eyes: the same ember slits as in the City, so the rule carries over */
+const eyes=(x,y,s)=>`${glow(x,y,10*s,'#ff6a1a',.45)}<path d="M${f(x-12*s)} ${f(y-3*s)}l${f(9*s)} ${f(3.2*s)}l${f(-8*s)} ${f(2*s)}zM${f(x+12*s)} ${f(y-3*s)}l${f(-9*s)} ${f(3.2*s)}l${f(8*s)} ${f(2*s)}z" fill="#ff8a2a" stroke="#7a2a08" stroke-width="${f(.8*s)}" stroke-linejoin="round"/>`;
+/* paper and sea: deep sea-green paper with pencil bands that fade into each other */
+function sky(w,h,bands){return `<rect width="${w}" height="${h}" fill="#3a3430"/><rect width="${w}" height="${h}" filter="url(#paper)" fill="#fff"/>`+bands.map(([y,hh,c,d],i)=>{const m='sk'+(uid++);const band=pencil(`<rect x="0" y="${y}" width="${w}" height="${hh}"/>`,{c,d,ang:-26,gap:3,base:[.25,.6],sh:[0,hh*.35],over:0,w:1.3});return `<defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect x="0" y="${y}" width="${w}" height="${hh}" fill="url(#${i?(i===bands.length-1?'fadeIn':'fadeBoth'):'fadeOut'})"/></mask></defs><g mask="url(#${m})">${band}</g>`}).join('')}
+const SKY_MORNING=(w,h)=>[[0,h*.55,'#9fcbe6','#7fb0d4'],[h*.3,h*.45,'#e9d49a','#d6b874'],[h*.6,h*.4,'#a9cf8a','#7fae66']];
+const SKY_CLEAR=(w,h)=>[[0,h*.7,'#a8d4ee','#86bbdf'],[h*.55,h*.45,'#b9da98','#8fbb72']];
+const SKY_HAZE=(w,h)=>[[0,h*.6,'#e6d29c','#cdb072'],[h*.4,h*.6,'#c4d79a','#99b674']];
+/* projectiles: halo + dark outline for light paper */
+const halo=(shape,x,y,c,op,k)=>`<g opacity="${op}" filter="url(#halo)"><g fill="${c}" transform="translate(${f(x)} ${f(y)}) scale(${k}) translate(${f(-x)} ${f(-y)})">${shape}</g></g>`;
+const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-10*s)}q${f(6*s)} ${f(9*s)} ${f(5.5*s)} ${f(14*s)}a${f(5.5*s)} ${f(5.5*s)} 0 0 1 ${f(-11*s)} 0q${f(-.5*s)} ${f(-5*s)} ${f(5.5*s)} ${f(-14*s)}z"/>`;
+const drop=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#5fb0f0',.6,1.5)+pencil(dropS(x,y,s),{c:'#6fb8ee',d:'#2f6fa8',ol:'#1f4f80',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],bg:'#d8eeff'});
+const sparkS=(x,y,s)=>`<path d="M${f(x)} ${f(y-8*s)}l${f(3*s)} ${f(5*s)}l${f(5*s)} ${f(1*s)}l${f(-4*s)} ${f(4*s)}l${f(1*s)} ${f(6*s)}l${f(-5*s)} ${f(-3*s)}l${f(-5*s)} ${f(3*s)}l${f(1*s)} ${f(-6*s)}l${f(-4*s)} ${f(-4*s)}l${f(5*s)} ${f(-1*s)}z" stroke-linejoin="round"/>`;
+const spark=(x,y,s=1)=>halo(sparkS(x,y,s),x,y,'#ff7a1a',.7,1.7)+pencil(sparkS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#6a2406',gap:1.3*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffd08a'});
+/* clouds: opaque light base so nothing shows through */
+const CLOUD=[[-26,6,18],[-8,-8,22],[14,-4,20],[30,8,15],[0,10,22]];
+const cloudS=(x,y,s)=>circ(CLOUD.map(([a,b,r])=>[x+a*s,y+b*s,r*s]));
+const cloud=(x,y,s,c='#c6d6ea',d='#7d93b4',ol='#4f6688',bg='#f4f8fd')=>glow(x,y+6*s,40*s,'#8fa9c8',.22)+pencil(cloudS(x,y,s),{c,d,ol,gap:1.7,sh:[7*s,7*s],base:[.45,.9],bg});
+const rainLayer=(x,y,s)=>`<g opacity=".55">${pencil(`<ellipse cx="${f(x)}" cy="${f(y+22*s)}" rx="${f(48*s)}" ry="${f(7*s)}"/>`,{c:'#b9cde4',d:'#8aa3c4',gap:2.4,base:[.3,.6],sh:[0,3],over:0,bg:'#eef4fb'})}</g>`;
+/* rainbow arc: concentric pencil bands */
+const RB=['#e0524a','#e8963a','#e8cf48','#5fb46a','#4a8fd8','#7a62d0'];
+function rainbow(cx,cy,r,bw,clipY){const id='rb'+(uid++);return `<defs><clipPath id="${id}"><rect x="${cx-r-10}" y="${cy-r-10}" width="${2*r+20}" height="${clipY-(cy-r-10)}"/></clipPath></defs><g clip-path="url(#${id})" opacity=".9">`+RB.map((c,i)=>{const ro=r-i*bw,ri=ro-bw;return pencil(`<path d="M${f(cx-ro)} ${f(cy)}A${f(ro)} ${f(ro)} 0 0 1 ${f(cx+ro)} ${f(cy)}H${f(cx+ri)}A${f(ri)} ${f(ri)} 0 0 0 ${f(cx-ri)} ${f(cy)}Z"/>`,{c,gap:1.6,base:[.55,.95],ang:-60,over:0,w:1.3})}).join('')+`</g>`}
+function hailS(x,y,s){let p='';for(let i=0;i<9;i++){const a=i/9*Math.PI*2,r=(8+((i*37)%5)*.5)*s;p+=(i?'L':'M')+f(x+Math.cos(a)*r)+' '+f(y+Math.sin(a)*r)}return `<path d="${p}z" stroke-linejoin="round"/>`}
+const hail=(x,y,s=1)=>`<path d="M${f(x-3*s)} ${f(y-10*s)}v${f(-12*s)}M${f(x+3*s)} ${f(y-9*s)}v${f(-8*s)}" stroke="#cfe2f0" stroke-width="${f(1.4*s)}" stroke-linecap="round" opacity=".5"/>`+halo(hailS(x,y,s),x,y,'#9ec3dc',.55,1.4)+pencil(hailS(x,y,s),{c:'#a9c3d6',d:'#46637a',ol:'#e8f2fa',gap:1.5*Math.max(1,s/2),w:1.2*Math.max(1,s/2.5),base:[.75,1],sh:[3*s,3*s],bg:'#3a4a5a'})+`<path d="M${f(x-4*s)} ${f(y-3*s)}q${f(3*s)} ${f(-3*s)} ${f(6*s)} ${f(-1*s)}" stroke="#fff" stroke-width="${f(1.5*s)}" fill="none" opacity=".9"/><path d="M${f(x+4*s)} ${f(y+1*s)}a${f(4.5*s)} ${f(4.5*s)} 0 0 1 ${f(-6*s)} ${f(4*s)}" stroke="#e8f2fa" stroke-width="${f(.9*s)}" fill="none" opacity=".55"/>`;
+const sun=(x,y,r)=>{let rays='';for(let i=0;i<12;i++){const a=i*Math.PI/6,b=.13;rays+=`<path d="M${f(x+Math.cos(a-b)*r*1.1)} ${f(y+Math.sin(a-b)*r*1.1)}L${f(x+Math.cos(a)*r*1.6)} ${f(y+Math.sin(a)*r*1.6)}L${f(x+Math.cos(a+b)*r*1.1)} ${f(y+Math.sin(a+b)*r*1.1)}z"/>`}return glow(x,y,r*2.2,'#ffb347',.35)+pencil(rays,{c:'#f0a540',d:'#b8641e',ol:'#ffd58a',gap:1.6,sh:[2,2]})+pencil(circ([[x,y,r]]),{c:'#f6c04e',d:'#c77a24',ol:'#ffe3a0',sh:[r*.3,r*.3]})};
+const yt=q=>104.5+Math.sqrt(756.25-(q-100)**2);
+
+
+/* ---------- shared: labels, player shots with white core, embers with light outline ---------- */
+const FOAM='#eef6f4';
+const specks=(x,y,w,h,n,c='#2a2420')=>{let p='';for(let i=0;i<n;i++)p+=`<circle cx="${f(x+rnd()*w)}" cy="${f(y+rnd()*h)}" r="${f(.6+rnd()*1.3)}"/>`;return `<g fill="${c}" opacity=".6">${p}</g>`};
+const label=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Barlow" font-weight="600" font-size="11" fill="#e4efe9">${t}</text>`;
+/* wave hatching on top of the sea */
+const waves=(w,h,n,op=.5,c='#d8ece6')=>{let p='';for(let i=0;i<n;i++){const x=rnd()*w,y=rnd()*h,l=10+rnd()*16;p+=`M${f(x)} ${f(y)}q${f(l/4)} ${f(-3)} ${f(l/2)} 0t${f(l/2)} 0`}return `<path d="${p}" stroke="${c}" stroke-width="1.1" fill="none" opacity="${op}" stroke-linecap="round"/>`};
+/* player shots on the sea: white core, light outline */
+const dropW=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#7fc8ff',.6,1.6)+pencil(dropS(x,y,s),{c:'#9fd6ff',d:'#3f7fb8',ol:'#f4faff',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],bg:'#e8f6ff'})+`<ellipse cx="${f(x-1.2*s)}" cy="${f(y+1*s)}" rx="${f(1.6*s)}" ry="${f(3*s)}" fill="#fff" opacity=".9"/>`;
+const ember=(x,y,s=1)=>halo(sparkS(x,y,s),x,y,'#ff7a1a',.75,1.7)+pencil(sparkS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#ffe0b0',gap:1.3*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffd08a'});
+const shadow=(x,y,rx,ry)=>`<ellipse cx="${f(x+8)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="#06120f" opacity=".38" filter="url(#blur)"/>`;
+const dot=(x,y,s)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.7*s)}" fill="#14201c"/><circle cx="${f(x-.5*s)}" cy="${f(y-.5*s)}" r="${f(.5*s)}" fill="#fff"/>`;
+const gustS=(x,y,s,r)=>`<path d="M${f(x-15*s)} ${f(y-3*s)}Q${f(x)} ${f(y+13*s)} ${f(x+15*s)} ${f(y-3*s)}Q${f(x)} ${f(y+5*s)} ${f(x-15*s)} ${f(y-3*s)}Z" transform="rotate(${r} ${f(x)} ${f(y)})"/>`;
+const gustP=(x,y,s=1,r=0)=>halo(gustS(x,y,s,r),x,y,'#7fc8ff',.6,1.6)+pencil(gustS(x,y,s,r),{c:'#cfe6f6',d:'#5f8fb8',ol:'#f4faff',gap:1.1*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],bg:'#eef6fc',over:1.2})
+ +`<g transform="rotate(${r} ${f(x)} ${f(y)})" stroke="#f4faff" stroke-width="${f(.9*s)}" fill="none" opacity=".7" stroke-linecap="round"><path d="M${f(x-9*s)} ${f(y-8*s)}q${f(9*s)} ${f(6*s)} ${f(18*s)} 0"/></g>`;
+const arcPath=(p)=>`<path d="M${p[0].join(' ')} Q ${p[1].join(' ')} ${p[2].join(' ')}" stroke="#e4d8c4" stroke-width="1" stroke-dasharray="3 4" fill="none" opacity=".7"/>`;
+const AH=`<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6z" fill="#e4d8c4"/></marker></defs>`;
+const rainCloud=(x,y,s)=>rainLayer(x,y,s)+cloud(x,y,s,'#c6d6ea','#7d93b4','#eef4fb','#e6eef8');
+const hailCloudL=(x,y,s)=>hail(x-18*s,y+64*s,1)+hail(x+4*s,y+76*s,.9)+hail(x+24*s,y+60*s,.85)+cloud(x,y,s,'#dfe9f0','#7f98ab','#ffffff','#e8eef3');
+const thunderL=(x,y,s,locked)=>`<g ${locked?'opacity=".38" style="filter:grayscale(1)"':''}>${cloud(x,y,s,'#8a86a8','#4a4668','#d8d6e4','#3a3858')}</g>`;
+const lock=(x,y,c='#c8c0b0')=>`<g transform="translate(${x} ${y})"><rect x="-11" y="-2" width="22" height="18" rx="3" fill="${c}"/><path d="M-7 -2v-6a7 7 0 0 1 14 0v6" stroke="${c}" stroke-width="3.5" fill="none"/></g>`;
+function zone(icon,band){return `<rect y="540" width="300" height="80" fill="${band}" opacity=".65"/><path d="M0 540h300" stroke="#ffffffaa" stroke-width="1.5" stroke-dasharray="6 6"/>`
+ +`<rect x="18" y="552" width="186" height="56" rx="14" fill="#ffffff22" stroke="#ffffffcc" stroke-width="1.5"/><circle cx="104" cy="580" r="12" fill="#ffffff55" stroke="#fff" stroke-width="1.5"/><path d="M72 580h-18m86 0h18" stroke="#fff" stroke-width="1.5" opacity=".7" stroke-linecap="round"/>`
+ +`<circle cx="250" cy="580" r="28" fill="#141210" stroke="#ffffff66" stroke-width="1.5"/><path d="M250 552a28 28 0 1 1 -26.6 36.6" stroke="#9fd4ff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="250" cy="580" r="20" fill="#2a4058" stroke="#ffffff77" stroke-width="1.5"/>`+icon}
+const hud=(sec,fill,ink)=>`<rect x="16" y="22" width="150" height="8" rx="4" fill="none" stroke="${ink}" stroke-width="1.5" opacity=".7"/><rect x="16" y="22" width="${sec*24}" height="8" rx="4" fill="${fill}"/><text x="16" y="48" font-family="Barlow" font-weight="600" font-size="12" fill="${ink}">Abschnitt ${sec} / 5</text>`+[0,1,2].map(i=>`<rect x="${226+i*22}" y="18" width="18" height="24" rx="3" fill="none" stroke="${ink}" stroke-width="1.5" opacity=".6"/>`).join('');
+const cardGrid=(id,items,w,bg,tagcls='')=>{document.getElementById(id).innerHTML=items.map(x=>{seed=31;const W=x.wide?400:200;return `<div class="card${x.wide?' wide':''}"><svg viewBox="0 0 ${W} 200">${bg(W)}${x.f()}</svg><h3>${x.n}</h3><span class="tag ${x.evil?'evil':''}">${x.t}</span><p>${x.d}</p></div>`}).join('')};
+
+/* ---------- open-pit mine: brown-grey paper, light outlines ---------- */
+const SKY_DUST=(w,h)=>[[0,h*.55,'#c8b48a','#9a8460'],[h*.4,h*.6,'#8a7458','#5a4a38']];
+const SKY_PIT=(w,h)=>[[0,h*.5,'#b8a888','#8a7a60'],[h*.35,h*.65,'#6a5a48','#3e342a']];
+const EARTH={c:'#a88a62',d:'#5e4a32',ol:'#f0e2c8',gap:2.2,sh:[0,-10],base:[.4,.75],bg:'#6e5a42'};
+const COAL={c:'#3a3634',d:'#0e0c0c',ol:'#d8d4cc',gap:1.4,sh:[3,3],bg:'#1a1816'};
+const STEEL={c:'#8a8e92',d:'#3e4246',ol:'#eef0f2',gap:1.6,sh:[4,4],bg:'#4e5256'};
+const YEL={c:'#e8c048',d:'#9a7a18',ol:'#fff4c8',gap:1.5,sh:[4,4],bg:'#c8a030'};
+/* terraces stepping down at both sides */
+function terraces(w,h,top,steps,grass){let L='',R='';const sw=w*.075;for(let i=0;i<steps;i++){const y=top+i*(h-top)/steps;L+=`<rect x="0" y="${f(y)}" width="${f(sw*(i+1))}" height="${f((h-top)/steps+2)}"/>`;R+=`<rect x="${f(w-sw*(i+1))}" y="${f(y)}" width="${f(sw*(i+1))}" height="${f((h-top)/steps+2)}"/>`}
+ let s=pencil(L+R,EARTH);
+ for(let i=0;i<steps;i++){const y=top+i*(h-top)/steps;s+=`<path d="M0 ${f(y)}h${f(sw*(i+1))}M${f(w)} ${f(y)}h${f(-sw*(i+1))}" stroke="${grass&&i<2?'#7fae66':'#e8d4a8'}" stroke-width="${grass&&i<2?3:1.4}" opacity=".85"/>`}
+ return s}
+const lump=(x,y,s=1)=>pencil(`<path d="M${f(x-8*s)} ${f(y-2*s)}l${f(5*s)} ${f(-6*s)}l${f(8*s)} ${f(1*s)}l${f(4*s)} ${f(7*s)}l${f(-6*s)} ${f(6*s)}l${f(-9*s)} ${f(-2*s)}z"/>`,COAL)+`<path d="M${f(x-3*s)} ${f(y-5*s)}l${f(5*s)} ${f(1*s)}" stroke="#c8c4bc" stroke-width="${f(1.2*s)}" opacity=".8"/>`;
+const E={
+ lump:(x,y,s)=>lump(x,y,s)+eyes(x,y,s*.38),
+ plume:(x,y,s)=>`<g opacity=".9">`+pencil(circ([[x-14*s,y+6*s,13*s],[x,y-4*s,17*s],[x+15*s,y+4*s,12*s],[x+4*s,y+12*s,11*s]]),{c:'#d8c8a8',d:'#8a7a5a',ol:'#f8f0e0',gap:2,sh:[6*s,6*s],base:[.3,.7],bg:'#b8a888'})+`</g>`+specks(x-20*s,y-14*s,40*s,30*s,Math.round(18*s),'#3a3028')+eyes(x,y,s*.6),
+ brik:(x,y,s)=>glow(x,y,20*s,'#ff7a1a',.45)+pencil(`<rect x="${f(x-14*s)}" y="${f(y-10*s)}" width="${f(28*s)}" height="${f(20*s)}" rx="${f(5*s)}"/>`,COAL)+`<path d="M${f(x-10*s)} ${f(y+4*s)}q${f(5*s)} ${f(-4*s)} ${f(10*s)} 0t${f(10*s)} 0" stroke="#ff8a2a" stroke-width="${f(1.6*s)}" fill="none"/>`+eyes(x,y-2*s,s*.55),
+ truck:(x,y,s)=>pencil(`<path d="M${f(x-30*s)} ${f(y-16*s)}l${f(40*s)} ${f(-8*s)}l${f(2*s)} ${f(20*s)}h${f(-44*s)}z"/>`,YEL)+pencil(`<rect x="${f(x+12*s)}" y="${f(y-14*s)}" width="${f(18*s)}" height="${f(18*s)}" rx="${f(2*s)}"/>`,YEL)+pencil(`<path d="M${f(x-26*s)} ${f(y-18*s)}l${f(8*s)} ${f(-8*s)}l${f(10*s)} ${f(4*s)}l${f(10*s)} ${f(-6*s)}l${f(8*s)} ${f(6*s)}l${f(-2*s)} ${f(6*s)}z"/>`,COAL)
+  +[x-20*s,x+2*s,x+22*s].map(cx=>pencil(circ([[cx,y+6*s,7*s]]),{...COAL,ol:'#c8c4bc'})).join('')+`<rect x="${f(x+15*s)}" y="${f(y-11*s)}" width="${f(12*s)}" height="${f(7*s)}" fill="#2a3440"/>`+eyes(x+21*s,y-7.5*s,s*.32),
+ charge:(x,y,s,lit)=>(lit?glow(x,y,26*s,'#ff7a1a',.5)+`<circle cx="${f(x)}" cy="${f(y)}" r="${f(22*s)}" fill="none" stroke="#ff9a3a" stroke-width="2" stroke-dasharray="5 4"/>`:'')+pencil(`<rect x="${f(x-10*s)}" y="${f(y-6*s)}" width="${f(20*s)}" height="${f(12*s)}" rx="${f(2*s)}"/><rect x="${f(x-6*s)}" y="${f(y-10*s)}" width="${f(12*s)}" height="${f(4*s)}"/>`,{c:'#b84a3a',d:'#5e1a12',ol:'#f8d8d0',gap:1.3,sh:[2,2],bg:'#8a2a1e'})+`<path d="M${f(x+6*s)} ${f(y-10*s)}q${f(6*s)} ${f(-8*s)} ${f(12*s)} ${f(-4*s)}" stroke="#e8e0c8" stroke-width="${f(1.2*s)}" fill="none"/>`+eyes(x,y,s*.4),
+ belt:(x1,y1,x2,y2)=>{const a=Math.atan2(y2-y1,x2-x1)*180/Math.PI,L=Math.hypot(x2-x1,y2-y1);return `<g transform="rotate(${f(a)} ${x1} ${y1})">`+pencil(`<rect x="${x1}" y="${y1-5}" width="${f(L)}" height="10" rx="5"/>`,STEEL)+`<path d="M${x1+6} ${y1}h${f(L-12)}" stroke="#2a2e32" stroke-width="2" stroke-dasharray="6 5"/>`+[...Array(Math.floor(L/40)).keys()].map(i=>lump(x1+20+i*40,y1-10,.7)).join('')+`</g>`},
+ seam:(x,y,s)=>glow(x,y,40*s,'#ff7a1a',.4)+pencil(`<path d="M${f(x-30*s)} ${f(y-18*s)}l${f(24*s)} ${f(-8*s)}l${f(34*s)} ${f(6*s)}l${f(4*s)} ${f(30*s)}l${f(-20*s)} ${f(14*s)}l${f(-38*s)} ${f(-4*s)}z"/>`,COAL)+`<path d="M${f(x-24*s)} ${f(y-6*s)}l${f(14*s)} ${f(6*s)}l${f(10*s)} ${f(-10*s)}l${f(16*s)} ${f(12*s)}M${f(x-10*s)} ${f(y)}l${f(-4*s)} ${f(14*s)}M${f(x+16*s)} ${f(y+2*s)}l${f(6*s)} ${f(12*s)}" stroke="#ff8a2a" stroke-width="${f(2*s)}" fill="none" filter="url(#rough)"/>`+eyes(x,y-6*s,s*.85)
+};
+const windsock=(x,y,dir)=>`<path d="M${x} ${y}v-30" stroke="#e8e0c8" stroke-width="2"/>`+pencil(`<path d="M${x} ${y-30}l${dir*26} 3v8l${-dir*26} 3z"/>`,{c:'#e8e0d0',d:'#a84a2a',ol:'#fff',gap:1.3,sh:[2,2],bg:'#f0e8d8'})+`<path d="M${x+dir*8} ${y-29}v10M${x+dir*17} ${y-28}v8" stroke="#c84a2a" stroke-width="3"/>`;
+const streaks=(x,y,w,n,dir)=>{let p='';for(let i=0;i<n;i++){const yy=y+rnd()*w,xx=x+rnd()*200,l=20+rnd()*30;p+=`M${f(xx)} ${f(yy)}l${f(dir*l)} ${f(-2)}`}return `<path d="${p}" stroke="#f0e4c8" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>`};
+
+/* ---------- phone ---------- */
+function phone(){seed=11;let s=sky(300,620,SKY_PIT(300,620));
+ s+=terraces(300,540,170,6,true);
+ s+=pencil(`<rect x="0" y="512" width="300" height="40"/>`,{...COAL,sh:[0,-6],gap:1.8,base:[.5,.9]});
+ s+=windsock(30,170,1)+streaks(40,200,260,14,1)+hud(3,'#c8a46a','#f0e4c8');
+ s+=E.belt(40,420,240,330);
+ s+=E.truck(170,528,.8);
+ s+=arcPath([[120,520],[90,300],[60,470]])+arcPath([[150,520],[150,320],[180,480]]);
+ s+=E.lump(84,330,.9)+E.lump(110,360,.8)+E.lump(160,350,.9)+E.lump(170,390,.8);
+ s+=E.plume(220,420,.8)+E.brik(90,250,.8);
+ s+=[[96,210],[80,214],[112,214],[230,300]].map(([x,y])=>ember(x,y,.8)).join('');
+ // drops drifting right in the gust
+ s+=[[150,180],[156,222],[164,264],[150,300],[178,300]].map(([x,y])=>dropW(x,y,.85)).join('')+`<path d="M146 186q4 30 14 76" stroke="#9fd4ff" stroke-width="1" stroke-dasharray="3 4" fill="none" opacity=".7"/>`;
+ s+=rainCloud(150,120,1.05);
+ s+=zone(dropW(244,580,.6)+dropW(256,584,.6),'#1a1410');
+ return `<svg viewBox="0 0 300 620" role="img" aria-label="Spielfeld-Mockup der Tagebau-Kampagne">${s}</svg>`}
+document.getElementById('ph1').innerHTML=phone();
+
+/* ---------- enemies ---------- */
+const bgD=W=>sky(W,200,SKY_DUST(W,200));
+cardGrid('enemies',[
+ {n:'Kohlebrocken',t:'1 Treffer · Schwarm, fliegt im Bogen',evil:1,d:'Wird in Salven aus der Tiefe geschleudert, steigt auf, wird langsamer und fällt zurück. Nur Berührung ist gefährlich.',f:()=>arcPath([[30,196],[100,-40],[170,196]])+E.lump(70,70,1.6)+E.lump(100,46,1.6)+E.lump(132,76,1.6)},
+ {n:'Staubfahne',t:'2 Treffer · Wand',evil:1,d:'Steigt langsam auf und zieht sich in Böen in die Länge. Nur Berührung ist gefährlich.',f:()=>E.plume(100,100,2.2)},
+ {n:'Glutbrikett',t:'2 Treffer · erster Schütze',evil:1,d:'Ein glühendes Brikett, schwebt kurz und wirft einen gezielten Fächer aus drei Glutstücken.',f:()=>E.brik(100,120,2.4)+ember(56,40,1.3)+ember(100,28,1.3)+ember(144,40,1.3)},
+ {n:'Muldenkipper',t:'10 Treffer · fahrendes Bodenobjekt',evil:1,d:'Fährt auf der untersten Terrasse hin und her und kippt alle 4 s seine Ladung als Salve Kohlebrocken nach oben.',f:()=>E.truck(100,140,2)+E.lump(70,60,1.2)+E.lump(96,40,1.2)+`<path d="M40 180h120" stroke="#e8d4a8" stroke-width="2"/>`},
+ {n:'Sprengladung',t:'3 Treffer · Warnung',evil:1,d:'Wird auf einer Terrasse abgelegt, der Fleck glüht 1 s. Dann ein Ring aus sechs Glutstücken und vier Brocken. Wer sie vorher trifft, entschärft sie.',f:()=>E.charge(100,110,2.2,true)},
+ {n:'Förderband',t:'Gefahrenbahn · kein Ziel',evil:1,wide:1,d:'Läuft für eine Welle schräg zwischen zwei Terrassen über das Feld und lässt am Ende Kohlebrocken fallen. Das Band selbst ist harmlos, nur die Brocken treffen.',f:()=>E.belt(20,160,380,60)+E.lump(380,90,1)+E.lump(366,120,1)},
+ {n:'Glutflöz',t:'Elite · 30 Treffer',evil:1,d:'Ein brennender Block aus dem Kohleflöz, rissig und glühend. Achterringe und Brocken-Salven. Gelöscht wird er grauer Fels mit einem Grasbüschel. Danach eine Karte.',f:()=>E.seam(100,106,2)}
+],200,bgD);
+
+/* ---------- boss: the bucket-wheel excavator ---------- */
+{seed=41;let s=sky(400,300,SKY_PIT(400,300))+terraces(400,300,150,3,false);
+ // crawlers and superstructure
+ s+=pencil(`<rect x="110" y="262" width="190" height="26" rx="12"/>`,{...COAL,ol:'#c8c4bc'})+circ([[130,275,7],[170,275,7],[210,275,7],[250,275,7],[280,275,7]]).replace(/<circle/g,'<circle fill="#5a5650"');
+ s+=pencil(`<path d="M140 262V214h120v48z"/><path d="M170 214l20 -60h20l20 60z"/>`,STEEL);
+ s+=`<path d="M200 154L60 120M200 154L360 110M200 154L60 160M200 154L360 150" stroke="#d8dce0" stroke-width="1.6" opacity=".8"/>`;
+ // bucket-wheel boom (left)
+ s+=pencil(`<path d="M150 230L70 150l10 -12l84 80z"/>`,YEL);
+ let buckets='',mouths='';for(let i=0;i<8;i++){const a=i*45;buckets+=`<g transform="rotate(${a} 72 142)"><path d="M62 98h20l-3 -14h-14z"/></g>`;mouths+=`<g transform="rotate(${a} 72 142)"><path d="M65 88h14" stroke="#1a1816" stroke-width="4" stroke-linecap="round"/><path d="M64 98l-2 -3M80 98l2 -3" stroke="#fff4c8" stroke-width="1.2"/></g>`}
+s+=pencil(buckets,YEL)+mouths+pencil(circ([[72,142,40]]),YEL)+pencil(circ([[72,142,26]]),{...STEEL})+`<circle cx="72" cy="142" r="6" fill="#2a2e32"/>`;
+ // discharge boom with belt (right)
+ s+=pencil(`<path d="M250 226L360 168l6 12l-108 58z"/>`,YEL)+`<path d="M256 228L362 172" stroke="#2a2e32" stroke-width="3" stroke-dasharray="6 5"/>`+lump(300,192,.7)+lump(330,176,.7);
+ // cab with dust screen
+ s+=pencil(`<rect x="182" y="226" width="36" height="22" rx="3"/>`,YEL)+`<rect x="187" y="230" width="26" height="10" fill="#2a3440"/>`+eyes(200,235,.4)+`<circle cx="200" cy="237" r="22" fill="#d8c8a8" opacity=".35" filter="url(#blur)"/><circle cx="200" cy="237" r="20" fill="none" stroke="#e8d8b8" stroke-width="2" stroke-dasharray="4 3"/>`;
+ // attacks
+ s+=arcPath([[72,100],[110,10],[150,90]])+lump(96,46,.9)+lump(124,40,.9)+arcPath([[60,100],[20,30],[10,120]])+lump(26,60,.9);
+ s+=[[340,140],[352,120],[364,100],[376,80]].map(([x,y])=>lump(x,y,.8)).join('');
+ s+=ember(200,190,1)+ember(188,170,1)+ember(212,172,1);
+ s+=label(72,206,'Schaufelrad')+label(330,214,'Abwurfausleger')+label(200,214,'Führerhaus (zuletzt)');
+ document.getElementById('boss').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="Boss Schaufelradbagger">${s}</svg>`;}
+
+/* ---------- Böenwolke ---------- */
+const gustCloud=(x,y,s)=>pencil(circ([[x-30*s,y+4*s,13*s],[x-12*s,y-4*s,16*s],[x+8*s,y-6*s,17*s],[x+28*s,y,13*s],[x,y+6*s,16*s]])+`<path d="M${f(x+36*s)} ${f(y-6*s)}h${f(30*s)}l${f(-6*s)} ${f(5*s)}h${f(-24*s)}zM${f(x+34*s)} ${f(y+6*s)}h${f(22*s)}l${f(-5*s)} ${f(4*s)}h${f(-17*s)}z"/>`,{c:'#d8d0c0',d:'#8a7e68',ol:'#f8f4ea',gap:1.6,sh:[6*s,6*s],base:[.45,.9],bg:'#ece6da'})
+ +`<path d="M${f(x-44*s)} ${f(y-2*s)}h${f(-18*s)}M${f(x-42*s)} ${f(y+8*s)}h${f(-12*s)}" stroke="#f8f4ea" stroke-width="${f(1.6*s)}" stroke-linecap="round" opacity=".8"/>`;
+const bgP=W=>sky(W,200,SKY_PIT(W,200));
+cardGrid('skills',[
+ {n:'Grundwaffe: Böenfächer',t:'alle 0,35 s · 3 Böen · halbe Reichweite',d:'Kurze, schnelle Windsicheln mit begrenzter Reichweite, danach verwehen sie. Treffer stoßen kleine Gegner zurück. Grubenböen lenken sie nicht ab.',f:()=>gustCloud(100,50,.9)+gustP(76,104,.8,20)+gustP(100,110,.8,0)+gustP(124,104,.8,-20)+gustP(72,144,.6,20)+gustP(100,150,.6,0)+gustP(128,144,.6,-20)+`<path d="M20 172h160" stroke="#e8d8b8" stroke-dasharray="4 4" opacity=".7"/>`+label(100,188,'Reichweite')},
+ {n:'Spezial: Orkan',t:'4 s · Fächer aus 7 · volle Reichweite',d:'Der Fächer wird breiter und reicht über das ganze Feld; alle Gegner (außer Bossen) werden langsam nach unten in die Grube gedrückt.',f:()=>AH+gustCloud(100,50,.9)+[-45,-30,-15,0,15,30,45].map(a=>{const r=a*Math.PI/180;return gustP(100+Math.sin(r)*60,90+Math.cos(r)*40,.7,-a)}).join('')+E.lump(50,170,1)+E.plume(150,170,.7)+`<path d="M50 150v14M150 146v14" stroke="#e4d8c4" stroke-width="1.4" marker-end="url(#ah)"/>`},
+ {n:'Karte 44: Fallböe',t:'C · max 2',d:'Böen fliegen 25 % weiter. Stufe 2: +50 %.',f:()=>gustCloud(100,50,.9)+gustP(100,110,.8)+gustP(100,170,.8)},
+ {n:'Karte 45: Windschatten',t:'R · max 1',d:'Gegnerische Geschosse direkt unter der Wolke (in ihrer Breite) fliegen 25 % langsamer.',f:()=>gustCloud(100,50,.9)+`<rect x="62" y="70" width="76" height="120" fill="#f0e4c8" opacity=".12"/>`+ember(100,120,1.1)+ember(92,160,1.1)+ember(40,140,1.1)+label(100,196,'−25 %')},
+ {n:'Karte 46: Sturmwarnung',t:'R · max 1',d:'Ein zurückgestoßener Gegner, der einen anderen trifft, macht beiden 3 Schaden.',f:()=>AH+gustCloud(100,50,.9)+gustP(80,100,.8)+E.lump(80,130,1.3)+E.lump(110,170,1.3)+`<path d="M86 140l14 18" stroke="#e4d8c4" stroke-width="1.6" marker-end="url(#ah)"/>`+label(150,170,'−3 / −3')}
+],200,bgP);
+
+/* ---------- avatars ---------- */
+cardGrid('avatars',[
+ {n:'Regenwolke',t:'spielbar',d:'Tropfen treiben in Böen seitlich: vorhalten.',f:()=>dropW(82,158,1.1)+dropW(100,166,1.1)+dropW(118,156,1.1)+rainCloud(100,92,1.25)},
+ {n:'Gewitterzelle',t:'spielbar',d:'Blitze treibt der Wind nicht ab, ein kleiner Vorteil hier.',f:()=>thunderL(100,92,1.25,false)},
+ {n:'Regenbogenwolke',t:'spielbar, falls freigeschaltet',d:'Der Strahl ist keine fliegende Kugel, der Wind lenkt ihn nicht ab.',f:()=>rainbow(100,190,88,7,190)+cloud(100,92,1.25,'#e6d8ec','#a08aae','#fbf6fd','#efe4f4')},
+ {n:'Hagelwolke',t:'spielbar, falls freigeschaltet',d:'Schwerer Hagel treibt nur halb so stark ab.',f:()=>hailCloudL(100,80,1.25)},
+ {n:'Böenwolke',t:'freigeschaltet durch den Schaufelradbagger',d:'Der Wind aus der Grube sammelt sich über dem Rand. Grundwaffe Böenfächer, Spezial Orkan.',f:()=>streaks(0,40,120,10,1)+gustCloud(100,92,1.2)}
+],200,bgP);
+probe.remove();
+}
+</script>

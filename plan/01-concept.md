@@ -21,9 +21,11 @@ cleaner as the player progresses.
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
 | 2 | Forest (rain cloud only, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
-| 3 | Harbour  | Oil Kraken        | an avatar (decided; which is open) |
+| 3 | Harbour (in question: too close to Ocean and City, see §9) | Oil Kraken | an avatar (decided; which is open) |
 | 4 | Ocean (no lightning, [plan 06](06-ocean-campaign.md)) | Garbage Maelstrom | Wirbelwolke (proposal) |
 | 5 | Mountains (snow and ice, [plan 05](05-mountain-campaign.md)) | Smoke Dragon | Hail cloud |
+| 6 | Open-pit mine (gusts, [plan 07](07-open-pit-campaign.md)) | Bucket-Wheel Excavator | Böenwolke (proposal) |
+| 7 | Starry night (light pollution, no rainbow, [plan 08](08-starry-night-campaign.md)) | Light Eater | Polarlichtwolke (proposal) |
 
 All campaigns are **available from the start** (decided 2026-12-04); the numbers above are an
 order of development, not of unlocking. An **endless mode** is planned for a later release.
@@ -104,6 +106,8 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   | Hail cloud        | hailstones pierce        | blizzard (slows)   |
   | Rainbow cloud     | continuous beam          | prism burst        |
   | Wirbelwolke (proposal, [plan 06](06-ocean-campaign.md)) | swirl rings that pull small enemies | waterspout |
+  | Böenwolke (proposal, [plan 07](07-open-pit-campaign.md)) | short-range gust fan with knockback | hurricane |
+  | Polarlichtwolke (proposal, [plan 08](08-starry-night-campaign.md)) | light curtain: area damage around the cloud | solar storm |
 
 ## 6. Sound
 
@@ -136,6 +140,10 @@ Decisions for the owner (nothing is waiting in code):
 2. Which avatars Harbour and Ocean unlock – each gets one (decided 2026-12-04). Ocean: the
    *Wirbelwolke* (waterspout cloud) is drafted in [plan 06](06-ocean-campaign.md); Harbour: open
    (idea: a fog cloud, *Nebelwolke*).
+   The Harbour itself is **in question** (owner, 2026-12-04: too close to Ocean and City). Two new
+   settings were chosen from ten proposals and drafted: the open-pit mine ([plan 07](07-open-pit-campaign.md))
+   and the starry night ([plan 08](08-starry-night-campaign.md)). Open: does the mine replace the Harbour,
+   or do both stay?
 3. Data export/import as JSON (§8, *proposal*); statistics in `localStorage` are not built yet either.
 4. Stress test on a weaker or older phone and an iPhone, and a run at lower render resolution (§11).
 

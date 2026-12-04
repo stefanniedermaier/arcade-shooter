@@ -38,6 +38,8 @@ weapon.
 | Hagelwolke    | hailstones, pierce            | Blizzard      | Hagelschauer         |
 | Regenbogenwolke | continuous beam             | Prisma        | Sonne im Rücken      |
 | Wirbelwolke (proposal) | swirl rings, pull small enemies | Wasserhose | Windhose |
+| Böenwolke (proposal) | gust fan, short range, knockback | Orkan | Böen |
+| Polarlichtwolke (proposal) | light curtain, area damage | Sonnensturm | Sonne im Rücken |
 
 - An extra projectile type looks the same on every avatar (small bolts are always small
   bolts), so the player learns one visual language.
@@ -144,7 +146,9 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 Hagelwolke and Regenbogenwolke get three avatar cards each with their campaigns; the
 Regenbogenwolke cards (#35–37) are drafted in [plan 04 §7](04-forest-campaign.md#7-cards), the Hagelwolke
 cards (#38–40) in [plan 05 §8](05-mountain-campaign.md#8-hail-cloud--the-unlocked-avatar), the Wirbelwolke cards
-(#41–43) in [plan 06 §8](06-ocean-campaign.md#8-wirbelwolke--the-unlocked-avatar).
+(#41–43) in [plan 06 §8](06-ocean-campaign.md#8-wirbelwolke--the-unlocked-avatar), the Böenwolke cards (#44–46) in
+[plan 07 §8](07-open-pit-campaign.md#8-böenwolke--the-unlocked-avatar), the Polarlichtwolke cards (#47–49) in
+[plan 08 §8](08-starry-night-campaign.md#8-polarlichtwolke--the-unlocked-avatar).
 
 ## 5. Synergies
 

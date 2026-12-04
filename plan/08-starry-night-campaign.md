@@ -1,0 +1,161 @@
+# Plan 08 – Starry night campaign: light pollution (draft 1)
+
+Status: draft for review. Based on the owner's choice of 2026-12-04 from ten new settings:
+**a starry night over a village with an observatory, drowned by light pollution**. Everything
+marked *proposal* needs a decision ([§10](#10-open-items)). Numbers are starting values for
+playtests, in the units of [plan 03](03-city-campaign.md). Design sketches:
+[`design/sketches/sketches-night.html`](../design/sketches/sketches-night.html).
+
+## 1. Idea
+
+A small village on a hill, an old observatory with a dome – and nobody has seen a star there for
+years. Floodlights, giant LED billboards, searchlights for a club, light-show drones and sky
+lanterns bleach the night into an orange-grey **dome of light**. Moths circle the lamps until
+they drop.
+
+The cloud switches the lights off. With every light that goes out, **a star comes back**; at the
+end of the campaign the Milky Way stands over the hill. When the boss goes dark, the sky is so
+clear that an **aurora** appears – it becomes the new avatar, the **Polarlichtwolke**.
+
+This is the only campaign about a pollution you cannot touch: **light**.
+
+## 2. Look: night on dark-blue paper
+
+- **Side view** like the City: the hill with the village and the observatory at the bottom, the
+  sky above.
+- **Paper:** deep **night-blue paper**, light outlines (City rule).
+- **At the start:** a dirty orange-grey **light dome** over the horizon, no stars, the hatching
+  washed out by glare.
+- **Progress (visual only):** the dome sinks and fades with every light put out; **stars appear
+  one by one** at fixed places (see §3); in section 5 the Milky Way band shows; after the boss the
+  aurora.
+- **Palette:** night blue, ink, star white, cold LED white, neon magenta and cyan for the
+  enemies' lights; ember orange **only** for enemy shots.
+- **Readability rule:** enemy lights are **cold white, magenta or cyan – never orange or warm
+  yellow**, so "orange = shot" stays true in a campaign full of lights. Every enemy also has the
+  ember eye slits. The player's cold blue shots get a **white core** (as in the ocean) so they read
+  on dark blue.
+
+## 3. Campaign mechanics
+
+### Constellations (*Sternbilder*)
+
+- Every enemy that **carries a light** (all except the moths) leaves a **star** at a fixed place
+  in the sky when it goes out.
+- Each section has one **constellation** of 5 stars drawn faintly as a dotted outline. When all
+  five are lit, the constellation **connects with lines** and gives **15 % special charge** plus
+  bonus points (*proposal*).
+- The stars a section needs come from specific enemies (marked with a small star glint), so the
+  constellation is a small optional goal, never a requirement.
+
+### Searchlights (*gesehen / ungesehen*)
+
+- **Searchlight beams** sweep across the field (from the ground object *Skybeamer*, §5, and in the
+  boss fight).
+- While the cloud is **inside a beam**, it is *seen*: shooters fire **aimed** shots at it.
+- Outside the beams it is *unseen*: shooters fire at the cloud's **last seen position** (or
+  straight up if they never saw it). The cloud is never invisible and never safe – it just
+  rewards staying in the dark.
+- Beams are drawn as soft cold-white cones; they never hurt.
+
+### Moths – harmless
+
+- **Nachtfalter** (moths) circle some lamps. They have no contact damage and shots pass through
+  them. When their lamp goes out, they **fly off free**: points and **3 % special charge**.
+
+## 4. Avatars and cards in this campaign
+
+- **No rainbow at night** (decided with the brief's spirit, *proposal*): the **rainbow cloud
+  cannot play** here – a rainbow needs the sun. The avatar choice shows it greyed out with *"Kein
+  Regenbogen ohne Sonne"* / *"No rainbow without the sun"*.
+- For the same reason card **#3 *Sonne im Rücken*** is **not offered** (and so no *Sonnenregen*
+  synergy).
+- All other unlocked avatars may play, including the Polarlichtwolke after the unlock.
+
+## 5. Enemy roster
+
+All enemies carry a light (cold white, magenta, cyan) and ember eye slits.
+
+| Enemy (DE / EN) | From | HP | Movement | Attack | Notes |
+| --------------- | ---- | -- | -------- | ------ | ----- |
+| Showdrohne / Show Drone | S1 | 1 | swarms that **form shapes** (arrow, ring, line) before they dash | none (contact only) | the swarm; a small dark drone with a coloured LED |
+| Himmelslaterne / Sky Lantern | S1 | 2 | rises slowly, sways | none (contact only) | the wall (smog puff's role); paper lantern with a cold flame – litter and a fire hazard |
+| Reklamedrohne / Ad Drone | S1 | 2 | rises, hovers, its small screen flickers | fan of 3 embers every 1.6 s (aimed only when the cloud is *seen*) | the first shooter |
+| Blitzlicht / Flash Camera | S2 | 4 | rises, turns towards the cloud | charges for 0.8 s (a growing white glow), then a **flash**: a fast line of 5 embers | the telegraph enemy |
+| Skybeamer / Searchlight | S2 | 12 | ground object in the control zone | its **beam sweeps** the field (§3); every 4 s a short burst of 3 embers along the beam | the searchlight mechanic's source; destroyed, its beam dies and a star appears |
+| Diskokugel / Mirror Ball (elite) | S2 | 30 | rises, spinning | a **rotating ring** of 8 embers every 2.5 s, the ring turns with the ball | glitters in all colours; once broken it leaves 3 stars at once; card offer afterwards |
+
+Moths (§3) appear from S1 around ad drones and lanterns, from S3 also around the searchlight.
+
+## 6. Run structure
+
+| Section | Length | Theme | New in this section | Pick after |
+| ------- | ------ | ----- | ------------------- | ---------- |
+| 1 | ~45 s | Village square | show drone, sky lantern, ad drone; moths; constellation *Kleiner Wagen* | cards |
+| 2 | ~50 s | Main road with billboards | flash camera, searchlight; mirror ball (elite, once) | cards, plus one after the elite |
+| 3 | ~55 s | Football ground | floodlight masts at the sides (scenery that dims as the section goes on) | cards |
+| 4 | ~60 s | Hill below the observatory | everything mixed, mirror ball twice, two searchlights at once | cards, plus one per elite |
+| 5 | ~60 s | Observatory | denser mixes, no new enemy; the Milky Way appears | cards, at least one epic |
+| Boss | 90–120 s | The Light Eater | – | unlock |
+
+## 7. Boss – Der Lichtfresser / The Light Eater
+
+A giant **LED billboard tower** next to a stadium, as wide as the field: a big **central screen**
+between two **floodlight wings** on the left and right. It stands in the control zone.
+
+### Three zones
+
+| Zone | HP | Attacks |
+| ---- | -- | ------- |
+| **Linker Flutlichtflügel** (left floodlight wing) | 40 | its searchlight sweeps; while the cloud is *seen*, aimed bursts of 3 |
+| **Rechter Flutlichtflügel** (right floodlight wing) | 40 | the same, mirrored; both wings together form crossing beams |
+| **Leinwand** (central screen) | 40 | **the screen shows the next attack as a preview** – arrows, a ring, a curtain – 1 s before it comes (a telegraph you can read like a picture); the attacks are rings, curtains with gaps and fans |
+
+- **The screen is the last zone** (the same rule as dragon and excavator): its glass is protected
+  until both wings are dark.
+- Every zone that goes dark makes **a group of stars** appear above it.
+
+| Phase | Trigger | Behaviour |
+| ----- | ------- | --------- |
+| 1 | start | the wings sweep their beams and fire when they see the cloud; the screen plays an advert in between and fires a simple fan every 4 s |
+| 2 | first wing dark | the remaining wing and the screen attack as a pair; the screen's previews get faster |
+| 3 | both wings dark | the screen alone, all previews, every 1.8 s; between them it shows static and the stars behind it already shine through |
+| End | screen dark | every light goes out, the Milky Way stands over the hill, and a green **aurora** unfolds – the **Polarlichtwolke** is unlocked |
+
+## 8. Polarlichtwolke – the unlocked avatar
+
+A thin, high cloud with **light curtains** hanging from it in green and violet, waving slowly.
+No face.
+
+| | **Polarlichtwolke** |
+| - | ------------------- |
+| Base weapon | ***Lichtvorhang* / Light Curtain**: a waving curtain of light hangs below the cloud, about **1.5 cloud widths wide** and **40 % of the field long**; every enemy inside takes 1 damage every 0.25 s. It moves with the cloud and trails behind a little when the cloud moves fast |
+| Special | ***Sonnensturm* / Solar Storm**: 4 s; the curtain reaches the bottom of the field and widens to 2.5 cloud widths; enemies in it are *dazzled*: their aim is thrown off (as *Verweht*, without the push) |
+| Cannot take as extra | #3 *Sonne im Rücken* (a second beam of light) |
+| Role | **close-range area denial**: constant damage to everything near the cloud, no reach – the opposite of the rainbow cloud's long single beam |
+
+### Polarlichtwolke – avatar cards (numbering continues plan 07 §8)
+
+| # | Name (DE / EN) | R | Effect | Max |
+| - | -------------- | - | ------ | --- |
+| 47 | Korona / Corona | C | the curtain is 20 % wider. L2: +40 % | 2 |
+| 48 | Sternenstaub / Stardust | R | an enemy defeated inside the curtain adds 2 % special charge | 1 |
+| 49 | Magnetsturm / Magnetic Storm | R | the curtain is 30 % longer, and enemies inside move 15 % slower | 1 |
+
+## 9. Unlock and progression
+
+- Beating the Light Eater unlocks the **Polarlichtwolke** (stored in `localStorage`).
+- New in code: the star layer and constellations (stars tied to enemies), the searchlight system
+  (cone hit-test for the cloud, *seen / unseen* aim per shooter, last seen position), a boss screen
+  that renders previews of its own patterns, the curtain weapon (an area that follows the cloud with
+  a little lag), and an avatar ban list (rainbow cloud) as data (as for forest and ocean).
+
+## 10. Open items
+
+1. Rainbow cloud locked at night (*proposal*) – yes / no? And should the thundercell be allowed
+   (lightning lights up the night – thematically odd, but fun)?
+2. Constellations: 15 % special charge and bonus points per finished constellation – settled in
+   playtests.
+3. Searchlights: is the *seen / unseen* aim readable enough, or should *seen* get a visible
+   marker on the cloud (a white rim)?
+4. Polarlichtwolke numbers (curtain 1.5 × 40 %, 1 damage per 0.25 s) – settled in playtests.
