@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, CLOUD_WIDTH, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
+import { BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, CLOUD_DRAW_SCALE, CLOUD_WIDTH, SHELF_MARGIN, SHELF_MIN_FACTOR, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
 import de from '../i18n/de';
 import en from '../i18n/en';
 import { createWorld, step } from './sim';
@@ -32,32 +32,37 @@ describe('computeStats', () => {
   });
 });
 
-describe('drop front', () => {
-  it('is never wider than the cloud, whatever cards are owned', () => {
+describe('drop front and rain layer', () => {
+  it('may be wider than the cloud, and the rain layer always covers it with a margin', () => {
+    let widerThanCloud = false;
     for (const broadFront of [0, 1, 2]) {
-      for (const spray of [0, 1]) {
-        for (const compact of [0, 1, 2]) {
+      for (const spray of [0, 1, 2]) {
+        for (const compact of [0, 2]) {
           for (const fatDrops of [0, 3]) {
             const s = computeStats({ broadFront, spray, compact, fatDrops });
-            const width = (s.drops - 1) * s.dropSpacing + 2 * s.dropRadius;
-            expect(width).toBeLessThanOrEqual(CLOUD_WIDTH * cloudScale(s.hitbox) + 1e-9);
+            const front = (s.drops - 1) * s.dropSpacing + 2 * s.dropRadius;
+            if (front > CLOUD_WIDTH * cloudScale(s.hitbox)) widerThanCloud = true;
+            expect(s.shelfWidth).toBeGreaterThanOrEqual(front + 2 * SHELF_MARGIN - 1e-9);
+            expect(s.shelfWidth).toBeGreaterThanOrEqual(CLOUD_WIDTH * cloudScale(s.hitbox) * SHELF_MIN_FACTOR - 1e-9);
           }
         }
       }
     }
+    expect(widerThanCloud).toBe(true);
   });
 
-  it('starts at one drop and caps at five', () => {
+  it('starts at one drop and caps at seven; the rain layer grows with the front', () => {
     expect(computeStats({}).drops).toBe(1);
-    expect(computeStats({ broadFront: 2, spray: 1 }).drops).toBe(5);
+    expect(computeStats({ broadFront: 2, spray: 2 }).drops).toBe(7);
+    expect(computeStats({ broadFront: 2, spray: 2, compact: 2 }).shelfWidth).toBeGreaterThan(computeStats({ compact: 2 }).shelfWidth);
   });
 });
 
 describe('cloudScale', () => {
   it('draws the cloud in proportion to its hitbox', () => {
-    expect(cloudScale(computeStats({}).hitbox)).toBe(1);
-    expect(cloudScale(computeStats({ compact: 2 }).hitbox)).toBeCloseTo(0.7225);
-    expect(cloudScale(computeStats({ stormFront: 1 }).hitbox)).toBeCloseTo(1.25);
+    expect(cloudScale(computeStats({}).hitbox)).toBeCloseTo(CLOUD_DRAW_SCALE);
+    expect(cloudScale(computeStats({ compact: 2 }).hitbox)).toBeCloseTo(CLOUD_DRAW_SCALE * 0.7225);
+    expect(cloudScale(computeStats({ stormFront: 1 }).hitbox)).toBeCloseTo(CLOUD_DRAW_SCALE * 1.25);
   });
 });
 

@@ -25,7 +25,7 @@ export const CARDS: CardDef[] = [
   { id: 'soakedThrough', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
-  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'common', max: 1 },
+  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'common', max: 2 },
   { id: 'humidAir', category: 'special', rarity: 'common', max: 3 },
   { id: 'staticBuildup', category: 'special', rarity: 'common', max: 2 },
   { id: 'downpour', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud' },
@@ -56,13 +56,26 @@ export const NASS_BOLT_BONUS = 1.25;
 export const CHILL_SLOW = 0.8;
 
 export const BASE_FIRE_INTERVAL = 0.15;
-export const BASE_HITBOX = 3;
-export const BASE_DROP_RADIUS = 3;
+/**
+ * The cloud's hitbox is its drawn shape: an ellipse with this half-width (field units) and the
+ * aspect ratio below. The cloud is drawn at one third of the texture size (playtest 6).
+ */
+export const BASE_HITBOX = 13;
+export const HIT_ASPECT = 9 / 13;
+export const CLOUD_DRAW_SCALE = 1 / 3;
+/** Matches the drawn drop (about 10 units wide). */
+export const BASE_DROP_RADIUS = 5;
 export const BASE_DROP_SPEED = 520;
 /** Widest gap between neighbouring drops of a volley. */
-export const DROP_SPACING = 12;
-/** Width of the cloud drawing in field units; the drop front never gets wider than this. */
-export const CLOUD_WIDTH = 80;
+export const DROP_SPACING = 9;
+/** Width of the cloud drawing in field units. */
+export const CLOUD_WIDTH = 80; // texture width; drawn at CLOUD_DRAW_SCALE
+/** The flat rain layer under the cloud is at least this much wider than the cloud. */
+export const SHELF_MIN_FACTOR = 1.5;
+/** Extra width of the rain layer on each side beyond the outermost drops. */
+export const SHELF_MARGIN = 14;
+/** Vertical offset of the rain layer (and the drops' start) below the cloud's centre, at normal size. */
+export const SHELF_OFFSET = 20;
 
 export interface Stats {
   fireInterval: number;
@@ -77,8 +90,10 @@ export interface Stats {
   move: number;
   /** Drops per volley, side by side. */
   drops: number;
-  /** Gap between neighbouring drops; shrinks so the whole front stays within the cloud's width. */
+  /** Gap between neighbouring drops. */
   dropSpacing: number;
+  /** Width of the flat rain layer under the cloud; it grows with the drop front. */
+  shelfWidth: number;
   /** Multiplier on the special's charge rate (Humid Air). */
   chargeRate: number;
   /** Charge added per kill, as a fraction of a full special (Static Build-up). */
@@ -114,7 +129,8 @@ export function computeStats(levels: Levels): Stats {
   const hitbox = BASE_HITBOX * 0.85 ** L('compact') * 1.25 ** L('stormFront');
   const dropRadius = BASE_DROP_RADIUS * (1 + 0.15 * L('fatDrops'));
   const drops = 1 + L('broadFront') + 2 * L('spray');
-  const fit = (CLOUD_WIDTH * cloudScale(hitbox) - 2 * dropRadius) / Math.max(1, drops - 1);
+  const dropSpacing = drops > 1 ? DROP_SPACING : 0;
+  const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')),
     damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray') * 0.8 ** L('weatherFront'),
@@ -124,7 +140,8 @@ export function computeStats(levels: Levels): Stats {
     hitbox,
     move: 1 + 0.15 * L('updraft'),
     drops,
-    dropSpacing: drops > 1 ? Math.max(0, Math.min(DROP_SPACING, fit)) : 0,
+    dropSpacing,
+    shelfWidth: Math.max(CLOUD_WIDTH * cloudScale(hitbox) * SHELF_MIN_FACTOR, front + 2 * SHELF_MARGIN),
     chargeRate: 1 + 0.25 * L('humidAir'),
     killCharge: 0.03 * L('staticBuildup'),
     chainJumps: BASE_CHAIN_JUMPS + L('chainReaction'),
@@ -138,9 +155,9 @@ export function computeStats(levels: Levels): Stats {
   };
 }
 
-/** The cloud is drawn in proportion to its hitbox: Compact shrinks it, Storm Front enlarges it. */
+/** The cloud is drawn in proportion to its hitbox (a third of the texture at normal size): Compact shrinks it, Storm Front enlarges it. */
 export function cloudScale(hitbox: number): number {
-  return hitbox / BASE_HITBOX;
+  return (CLOUD_DRAW_SCALE * hitbox) / BASE_HITBOX;
 }
 
 /** At most 2 extra projectile types per run, a third with Weather Front (plan 02 §2). */

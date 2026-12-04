@@ -4,7 +4,7 @@ import { BOIL_MS, boltPath, loadSprites } from './sprites';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
-import { CARDS, cloudScale, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { unlock, type AvatarId } from './save';
@@ -225,11 +225,19 @@ onMounted(async () => {
   const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill({ color: 0x0a090c, alpha: 0.5 });
   for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
   zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
+  // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
+  const shelfShape = new Graphics().ellipse(60, 8, 60, 8).fill({ color: '#c9d2f0', alpha: 0.3 });
+  shelfShape.ellipse(60, 8, 60, 8).stroke({ color: '#e6ebff', width: 1, alpha: 0.25 });
+  const shelfSprite = new Sprite(created.renderer.generateTexture(shelfShape));
+  shelfSprite.anchor.set(0.5);
   const cloudSprite = new Sprite(textures.cloud[0]);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, sunSprite, cloudSprite);
+  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite);
+  // `?hitboxes=1` outlines every collision circle, to check them against the drawings
+  const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
+  if (debug) world3.addChild(debug);
   app.stage.addChild(world3);
 
   const bossBase = new Sprite(textures.bossBase[0]);
@@ -295,6 +303,11 @@ onMounted(async () => {
     cloudSprite.position.set(world.player.x, world.player.y);
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
+    // flat, translucent rain layer under the cloud; wider than the cloud and growing with the drop front
+    shelfSprite.position.set(world.player.x, world.player.y + SHELF_OFFSET * cloudScale(world.player.r));
+    shelfSprite.width = world.stats.shelfWidth;
+    shelfSprite.height = 16 * cloudScale(world.player.r);
+    shelfSprite.alpha = world.status === 'dead' ? 0.15 : 1;
     const boss = world.boss;
     bossLayer.visible = !!boss;
     const hp = boss ? bossHealth(boss) : null;
@@ -309,6 +322,15 @@ onMounted(async () => {
       });
       bossSmog.visible = boss.phase >= 2;
     }
+    if (debug) {
+      debug.clear();
+      const ring = (x: number, y: number, r: number) => debug.circle(x, y, Math.abs(r)).stroke({ color: '#ff3030', width: 1 });
+      debug.ellipse(world.player.x, world.player.y, world.player.r, world.player.r * HIT_ASPECT).stroke({ color: '#ff3030', width: 1 });
+      for (const e of world.enemies) ring(e.x, e.y, e.r);
+      for (const sh of world.shots) ring(sh.x, sh.y, sh.r);
+      for (const sh of world.enemyShots) ring(sh.x, sh.y, sh.r);
+      for (const c of world.boss?.chimneys ?? []) if (c.hp > 0) ring(c.x, c.y, c.r);
+    }
     for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => {
       sp.position.set(e.x, e.y);
       // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3)
@@ -317,7 +339,7 @@ onMounted(async () => {
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.scale.set(sh.kind ? 1 : sh.r / 3);
+      s.scale.set(sh.kind ? 1 : sh.r / BASE_DROP_RADIUS);
       s.rotation = sh.kind === 'flake' ? world.time * 2 + sh.x : Math.atan2(-sh.vx, sh.vy);
     });
     whirls.sync(whirlPositions(world), (s, p) => {
@@ -328,6 +350,7 @@ onMounted(async () => {
     sunSprite.visible = !!world.beam;
     sunSprite.position.set(world.player.x + 22 * cloudScale(world.player.r), world.player.y - 16 * cloudScale(world.player.r));
     sunSprite.texture = textures.sun[boil];
+    sunSprite.scale.set(cloudScale(world.player.r));
     beamLayer.clear();
     if (world.beam) {
       const { angle, len } = world.beam;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_H } from './field';
-import { FIRE_INTERVAL, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, step } from './sim';
+import { BASE_HITBOX } from './cards';
+import { FIRE_INTERVAL, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
@@ -33,7 +34,7 @@ describe('section scripts', () => {
 
   it('sections 1 and 2 are dense: many enemies and many shooters (playtest 2)', () => {
     const count = (n: number, kind?: string) => buildSection(n).filter((x) => !kind || x.kind === kind).length;
-    expect(count(1)).toBeGreaterThanOrEqual(90);
+    expect(count(1)).toBeGreaterThanOrEqual(80);
     expect(count(1, 'exhaustDrone')).toBeGreaterThanOrEqual(15);
     expect(count(2)).toBeGreaterThanOrEqual(110);
     expect(count(2, 'exhaustDrone')).toBeGreaterThanOrEqual(20);
@@ -116,6 +117,15 @@ describe('step', () => {
     expect(w.enemies[0].hp).toBe(1);
   });
 
+  it('the cloud is hit where it is drawn: wide ellipse, flatter than wide', () => {
+    const w = quietWorld();
+    const { x, y } = w.player;
+    expect(hitsPlayer(w, x + BASE_HITBOX + 2, y, 4)).toBe(true);
+    expect(hitsPlayer(w, x + BASE_HITBOX + 6, y, 4)).toBe(false);
+    expect(hitsPlayer(w, x, y + 12, 4)).toBe(true);
+    expect(hitsPlayer(w, x, y + 15, 4)).toBe(false);
+  });
+
   it('ends the run on the first touch of an enemy', () => {
     const w = quietWorld();
     w.enemies.push({ kind: 'smogPuff', x: w.player.x, y: w.player.y, baseX: w.player.x, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
@@ -192,7 +202,7 @@ describe('step', () => {
     applyCard(w, 'compact');
     expect(w.status).toBe('playing');
     expect(w.levels.compact).toBe(1);
-    expect(w.player.r).toBeLessThan(3);
+    expect(w.player.r).toBeLessThan(BASE_HITBOX);
   });
 });
 

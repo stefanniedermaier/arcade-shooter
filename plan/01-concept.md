@@ -20,9 +20,13 @@ cleaner as the player progresses.
 | # | Campaign | Boss              | Unlocks             |
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
-| 2 | Harbour  | Oil Kraken        | Hail cloud (proposal) |
-| 3 | Ocean    | Garbage Maelstrom | Rainbow cloud (proposal) |
-| 4 | Mountains| Smoke Dragon      | –                   |
+| 2 | Forest (rain cloud only, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
+| 3 | Harbour  | Oil Kraken        | Hail cloud (proposal) |
+| 4 | Ocean    | Garbage Maelstrom | – (open)            |
+| 5 | Mountains| Smoke Dragon      | –                   |
+
+All campaigns are **available from the start** (decided 2026-12-04); the numbers above are an
+order of development, not of unlocking. An **endless mode** is planned for a later release.
 
 Rejected alternatives (decision template, 10 settings): deep sea, insects, microcosm, dragons,
 witch, origami, dandelion, dream guardian and a rhythm-based "sound world". The sound world
@@ -35,7 +39,8 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   than a cartoon look: dense diagonal pencil hatching, a crossed darker hatching on the shadow
   side, paper grain, thin slightly uneven outlines in a lighter tone of the object's colour.
 - Mood: dusk indigo above a brown smog layer; the indigo hatching replaces the smog as the
-  cloud cleans a section.
+  cloud cleans a section. Exception: the **Forest** campaign is drawn on warm cream paper with
+  darker outlines, in a lighter palette – friendlier than the City, not cute ([plan 04 §2](04-forest-campaign.md#2-look-lighter-but-still-a-threat)).
 - Hatching may slightly overshoot an object's outline in places, like real pencil work.
 - No faces on the player clouds; every enemy has evil, glowing ember eye slits.
 - A projectile's halo has the projectile's own shape (a blurred, enlarged copy), not a circle.
@@ -75,13 +80,16 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 ## 5. Runs and progression
 
 - **Run-based campaigns:** one campaign = one run of 5 sections + boss. Dying restarts the run.
-- **One hit ends the run** (small hitbox, bullet-hell style). No checkpoints, no shield
+- **One hit ends the run.** The cloud is drawn at a third of its first size and its hitbox is
+  its drawn shape, a flat ellipse (decided after playtest 6; the first version had a tiny
+  bullet-hell hitbox). No checkpoints, no shield
   cushioning by design – balancing happens in playtests.
 - **Roguelike upgrades:** after every section and after elite enemies, pick **one of three
   cards**. Cards combine into synergies (e.g. rain + lightning = conductive drops).
 - **Permanent progression: avatars only.** Each avatar has its own **base weapon and special**:
 
-  The **rain cloud** is the starting avatar; the Factory Stack (City) unlocks the **thundercell**.
+  The **rain cloud** is the starting avatar; the Factory Stack (City) unlocks the **thundercell**,
+  the Clear-Cutter (Forest, [plan 04](04-forest-campaign.md)) the **rainbow cloud**.
 
   | Avatar (proposal) | Base weapon              | Special (proposal) |
   | ----------------- | ------------------------ | ------------------ |
@@ -116,8 +124,8 @@ Same tooling as Riddles, separate repository:
 ## 9. Open items
 
 1. Subtitle of the game (name and domain are decided, see §10).
-2. Which bosses unlock the hail and the rainbow cloud (rain cloud starts, Factory Stack →
-   thundercell are decided).
+2. Which boss unlocks the hail cloud (rain cloud starts, Factory Stack → thundercell and
+   Clear-Cutter (Forest) → rainbow cloud are decided).
 3. Exact weapons and specials; first card set drafted in [plan 02](02-upgrade-cards.md).
 4. Enemy roster of the City campaign – drafted in [plan 03](03-city-campaign.md) (sketched: smog puff, soot flake, exhaust drone, plastic bag,
    plastic bottles that shoot their caps, oil drop rising tail-down as elite) and the Factory Stack

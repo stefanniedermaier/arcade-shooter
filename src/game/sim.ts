@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, CLOUD_WIDTH, DROP_SPACING, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import { BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
 import { createBoss, stepBoss } from './boss';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
@@ -358,6 +358,13 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
   }
 }
 
+/** A circle touches the cloud's elliptical hitbox (approximated by growing both axes by the radius). */
+export function hitsPlayer(w: World, x: number, y: number, r: number): boolean {
+  const rx = w.player.r + r;
+  const ry = w.player.r * HIT_ASPECT + r;
+  return ((w.player.x - x) / rx) ** 2 + ((w.player.y - y) / ry) ** 2 <= 1;
+}
+
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function step(w: World, dt: number, input: Input): void {
@@ -381,11 +388,10 @@ export function step(w: World, dt: number, input: Input): void {
     if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
     else {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
-    // The wider front still has to fit the cloud's width.
-    const spacing = storm ? Math.min(DROP_SPACING, (CLOUD_WIDTH * cloudScale(st.hitbox) - 2 * st.dropRadius) / (drops - 1)) : st.dropSpacing;
+    const spacing = drops > 1 ? DROP_SPACING : 0;
     for (let i = 0; i < drops; i++) {
       const off = (i - (drops - 1) / 2) * spacing;
-      w.shots.push({ x: w.player.x + off, y: w.player.y + 14, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set() });
+      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set() });
     }
     }
   }
@@ -494,8 +500,7 @@ export function step(w: World, dt: number, input: Input): void {
   // One hit ends the run.
   for (const e of w.enemies) {
     if (e.hp <= 0) continue;
-    const rr = e.r + w.player.r;
-    if ((w.player.x - e.x) ** 2 + (w.player.y - e.y) ** 2 <= rr * rr) {
+    if (hitsPlayer(w, e.x, e.y, e.r)) {
       w.status = 'dead';
       break;
     }
@@ -503,8 +508,7 @@ export function step(w: World, dt: number, input: Input): void {
 
   for (const es of w.enemyShots) {
     if (es.r <= 0) continue;
-    const rr = es.r + w.player.r;
-    if ((w.player.x - es.x) ** 2 + (w.player.y - es.y) ** 2 <= rr * rr) w.status = 'dead';
+    if (hitsPlayer(w, es.x, es.y, es.r)) w.status = 'dead';
   }
 
   const inField = (s: Shot) => s.y > -10 && s.y < FIELD_H + 10 && s.x > -10 && s.x < FIELD_W + 10;
