@@ -16,7 +16,7 @@ the base weapon). Design sketches: [`design/sketches/sketches-ice.html`](../desi
 
 High in the mountains a glacier is melting. Soot from snow cannons, snowmobiles and the
 après-ski huts settles on the snow, turns it grey and lets the sun eat into it; warm exhaust
-pushes a dirty föhn haze up the valley. On the summit coils the **Smoke Dragon** (*Rauchdrache*,
+pushes a dirty föhn haze up the valley. On the summit sits the **Smoke Dragon** (*Rauchdrache*,
 already named in plan 01), a beast of warm soot smoke whose breath thaws the ice.
 
 The cloud brings back the cold. The further a section goes, the whiter the snow, the clearer
