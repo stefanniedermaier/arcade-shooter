@@ -3,7 +3,7 @@ import { FIELD_H, FIELD_W } from './field';
 import type { Boss, Chimney, World } from './sim';
 
 /** Plan 03 §4 starting values: three chimneys of about 40 hits each. */
-export const CHIMNEY_HP = 40;
+export const CHIMNEY_HP = 400;
 export const CHIMNEY_R = 26;
 export const CHIMNEY_Y = FIELD_H - 120;
 const OFFSETS = [-110, 0, 110];

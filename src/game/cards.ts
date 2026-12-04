@@ -65,6 +65,8 @@ export const HIT_ASPECT = 9 / 13;
 export const CLOUD_DRAW_SCALE = 1 / 3;
 /** Matches the drawn drop (about 10 units wide). */
 export const BASE_DROP_RADIUS = 5;
+/** Damage of a plain drop. Hit points and damage use a ×10 scale, so values stay whole numbers. */
+export const BASE_DAMAGE = 10;
 export const BASE_DROP_SPEED = 520;
 /** Widest gap between neighbouring drops of a volley. */
 export const DROP_SPACING = 9;
@@ -116,6 +118,7 @@ export interface Stats {
 export const SPECIAL_CHARGE_TIME = 25;
 /** Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. */
 export const BOLT_INTERVAL_FACTOR = 2;
+/** Bolt damage as a multiple of the drop damage. */
 export const BOLT_DAMAGE = 2;
 export const BASE_CHAIN_JUMPS = 2;
 export const SPECIAL_BASE_DURATION = 4;
@@ -133,7 +136,7 @@ export function computeStats(levels: Levels): Stats {
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')),
-    damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray') * 0.8 ** L('weatherFront'),
+    damage: BASE_DAMAGE * (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray') * 0.8 ** L('weatherFront'),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
     pierce: L('soakedThrough'),

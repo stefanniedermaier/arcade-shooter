@@ -37,7 +37,7 @@ adjusted by wave density, not by enemy hit points.
 
 ## 3. Enemy roster
 
-Every enemy has ember eye slits (plan 01 §3). HP is in "rain-spread hits" of the base weapon.
+Every enemy has ember eye slits (plan 01 §3). HP is in "rain-spread hits" of the base weapon (in code ×10: a plain drop does 10 damage, fractions of a hit are rolled as a chance of one more hit).
 
 | Enemy         | From | HP | Movement                          | Attack                        | Notes |
 | ------------- | ---- | -- | --------------------------------- | ----------------------------- | ----- |

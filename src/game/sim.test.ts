@@ -91,13 +91,13 @@ describe('step', () => {
 
   it('kills a soot flake with one hit and a smog puff with two', () => {
     const w = quietWorld();
-    w.enemies.push({ kind: 'sootFlake', x: 180, y: 120, baseX: 180, hp: 1, r: 9, age: 0, phase: 0, fireCd: 0 });
+    w.enemies.push({ kind: 'sootFlake', x: 180, y: 120, baseX: 180, hp: 10, r: 9, age: 0, phase: 0, fireCd: 0 });
     w.shots.push({ x: 180, y: 120, vx: 0, vy: 0, r: 3 });
     step(w, 0.001, idle);
     expect(w.enemies).toHaveLength(0);
     expect(w.kills).toBe(1);
 
-    w.enemies.push({ kind: 'smogPuff', x: 180, y: 120, baseX: 180, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
+    w.enemies.push({ kind: 'smogPuff', x: 180, y: 120, baseX: 180, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
     w.shots.push({ x: 180, y: 120, vx: 0, vy: 0, r: 3 });
     step(w, 0.001, idle);
     expect(w.enemies).toHaveLength(1);
@@ -106,15 +106,15 @@ describe('step', () => {
 
   it('cannot hit enemies that are still below the visible field', () => {
     const w = quietWorld();
-    w.enemies.push({ kind: 'smogPuff', x: 180, y: FIELD_H + 25, baseX: 180, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
+    w.enemies.push({ kind: 'smogPuff', x: 180, y: FIELD_H + 25, baseX: 180, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
     w.shots.push({ x: 180, y: FIELD_H + 5, vx: 0, vy: 0, r: 3 });
     step(w, 0.001, idle);
-    expect(w.enemies[0].hp).toBe(2);
+    expect(w.enemies[0].hp).toBe(20);
     // Once a part of the enemy is inside the field it can be hit.
     w.enemies[0].y = FIELD_H + 10;
     w.shots[0].y = FIELD_H - 2;
     step(w, 0.001, idle);
-    expect(w.enemies[0].hp).toBe(1);
+    expect(w.enemies[0].hp).toBe(10);
   });
 
   it('the cloud is hit where it is drawn: wide ellipse, flatter than wide', () => {
@@ -128,7 +128,7 @@ describe('step', () => {
 
   it('ends the run on the first touch of an enemy', () => {
     const w = quietWorld();
-    w.enemies.push({ kind: 'smogPuff', x: w.player.x, y: w.player.y, baseX: w.player.x, hp: 2, r: 17, age: 0, phase: 0, fireCd: 0 });
+    w.enemies.push({ kind: 'smogPuff', x: w.player.x, y: w.player.y, baseX: w.player.x, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
     step(w, 0.001, idle);
     expect(w.status).toBe('dead');
     const t = w.time;
@@ -160,7 +160,7 @@ describe('step', () => {
 
   it('makes an exhaust drone fire an aimed fan of three at the cloud', () => {
     const w = quietWorld();
-    w.enemies.push({ kind: 'exhaustDrone', x: w.player.x, y: 400, baseX: w.player.x, hp: 2, r: 12, age: 0, phase: 0, fireCd: 0 });
+    w.enemies.push({ kind: 'exhaustDrone', x: w.player.x, y: 400, baseX: w.player.x, hp: 20, r: 12, age: 0, phase: 0, fireCd: 0 });
     step(w, 0.001, idle);
     expect(w.enemyShots).toHaveLength(3);
     expect(w.enemyShots.every((sh) => sh.vy < 0)).toBe(true);
@@ -168,7 +168,7 @@ describe('step', () => {
 
   it('plastic bottles fire a fan of three caps at the cloud', () => {
     const w = quietWorld();
-    w.enemies.push({ kind: 'plasticBottle', x: w.player.x, y: 400, baseX: w.player.x, hp: 5, r: 11, age: 0, phase: 0, fireCd: 0 });
+    w.enemies.push({ kind: 'plasticBottle', x: w.player.x, y: 400, baseX: w.player.x, hp: 50, r: 11, age: 0, phase: 0, fireCd: 0 });
     step(w, 0.001, idle);
     expect(w.enemyShots).toHaveLength(3);
     expect(w.enemyShots.every((s) => s.vy < 0)).toBe(true);
@@ -189,12 +189,12 @@ describe('step', () => {
 
   it('an oil drop fires a ring of eight, and defeating it pauses for a card pick', () => {
     const w = quietWorld();
-    w.enemies.push({ kind: 'oilDrop', x: 300, y: 400, baseX: 300, hp: 30, r: 20, age: 0, phase: 0, fireCd: 0 });
+    w.enemies.push({ kind: 'oilDrop', x: 300, y: 400, baseX: 300, hp: 300, r: 20, age: 0, phase: 0, fireCd: 0 });
     step(w, 0.001, idle);
     expect(w.enemyShots).toHaveLength(8);
     w.player.x = 30;
-    w.enemies[0].hp = 1;
-    w.shots.push({ x: 300, y: 400, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set() });
+    w.enemies[0].hp = 10;
+    w.shots.push({ x: 300, y: 400, vx: 0, vy: 0, r: 3, dmg: 10, pierce: 0, hit: new Set() });
     step(w, 0.001, idle);
     expect(w.status).toBe('pick');
     const t = w.time;
@@ -259,8 +259,8 @@ describe('thundercell', () => {
     w.fireCooldown = 0;
     step(w, 0.001, idle);
     expect(w.shots.length).toBe(0);
-    // 4 targets, 3 are struck (the first and two jumps): all three smog puffs (2 hp) die from 2, 1.6 and 1.28 damage or are hurt
-    expect(w.enemies.filter((e) => e.hp === 2).length).toBe(1);
+    // 4 targets, 3 are struck (the first and two jumps): all three smog puffs (20 hp) die from 20, 16 and 12.8 damage or are hurt
+    expect(w.enemies.filter((e) => e.hp === 20).length).toBe(1);
     expect(w.arcs.length).toBe(1);
   });
 
@@ -268,7 +268,7 @@ describe('thundercell', () => {
     const w = world({ chainReaction: 1, flashover: 1 }, 6);
     w.fireCooldown = 0;
     step(w, 0.001, idle);
-    // 3 jumps + the first target = 4 struck at full damage 2: all dead, 2 untouched
+    // 3 jumps + the first target = 4 struck at full damage 20: all dead, 2 untouched
     expect(w.kills).toBe(4);
     expect(w.enemies.length).toBe(2);
   });
@@ -291,7 +291,7 @@ describe('statuses (Element cards)', () => {
     w.fireCooldown = 99;
     return w;
   };
-  const drop = (w: ReturnType<typeof createWorld>) => w.shots.push({ x: w.enemies[0].x, y: w.enemies[0].y, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set() });
+  const drop = (w: ReturnType<typeof createWorld>) => w.shots.push({ x: w.enemies[0].x, y: w.enemies[0].y, vx: 0, vy: 0, r: 3, dmg: 10, pierce: 0, hit: new Set() });
 
   it('Wetness makes the hit enemy wet, Chilled slows it, Gusts push small enemies back', () => {
     const w = field({ wetness: 1, chilled: 1 });
@@ -306,26 +306,26 @@ describe('statuses (Element cards)', () => {
     step(g, 0.001, idle);
     g.enemies[0].y = 300;
     g.fireCooldown = 99;
-    g.shots.push({ x: g.enemies[0].x, y: 300, vx: 0, vy: 0, r: 3, dmg: 0.1, pierce: 0, hit: new Set() });
+    g.rand = () => 1; // the chip of damage never rolls up to a whole hit
+    g.shots.push({ x: g.enemies[0].x, y: 300, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set() });
     step(g, 0.001, idle);
     expect(g.enemies[0].y).toBeGreaterThan(310);
   });
 
-  it('bolts do 25 % more to wet enemies', () => {
-    const base = createWorld([{ t: 0, kind: 'oilDrop', x: 180 }], {}, 0, 1, 0, 'thundercell');
-    const wet = createWorld([{ t: 0, kind: 'oilDrop', x: 180 }], {}, 0, 1, 0, 'thundercell');
-    for (const w of [base, wet]) {
+  it('bolts do 25 % more to wet enemies: 25 instead of 20, a 50 % chance of a third hit', () => {
+    const lost = (nass: number, roll: number) => {
+      const w = createWorld([{ t: 0, kind: 'oilDrop', x: 180 }], {}, 0, 1, 0, 'thundercell');
       step(w, 0.001, idle);
       w.enemies[0].y = 300;
-    }
-    wet.enemies[0].nass = 3;
-    for (const w of [base, wet]) {
+      w.enemies[0].nass = nass;
+      w.rand = () => roll;
       w.fireCooldown = 0;
       step(w, 0.001, idle);
-    }
-    const lostBase = 30 - base.enemies[0].hp;
-    const lostWet = 30 - wet.enemies[0].hp;
-    expect(lostWet / lostBase).toBeCloseTo(1.25, 2);
+      return 300 - w.enemies[0].hp;
+    };
+    expect(lost(0, 0)).toBe(20);
+    expect(lost(3, 0.4)).toBe(30);
+    expect(lost(3, 0.6)).toBe(20);
   });
 });
 
@@ -347,8 +347,8 @@ describe('projectile cards', () => {
   it('Heat Lightning strikes on its own rhythm, Hail Shower fires piercing stones', () => {
     const w = live({ heatLightning: 1 });
     run(w, 1.5);
-    expect(w.arcs.length + (30 - w.enemies[0].hp > 0 ? 1 : 0)).toBeGreaterThan(0);
-    expect(w.enemies[0].hp).toBeLessThan(30);
+    expect(w.arcs.length + (300 - w.enemies[0].hp > 0 ? 1 : 0)).toBeGreaterThan(0);
+    expect(w.enemies[0].hp).toBeLessThan(300);
     const h = live({ hailShower: 2 });
     h.extraCd.hailShower = 0;
     step(h, 0.05, idle);

@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
+import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats } from './cards';
 import { createBoss, stepBoss } from './boss';
 import { ENEMY_DEFS, ENEMY_SHOT_RADIUS, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
@@ -98,6 +98,8 @@ export interface World {
   whirlTick: number;
   /** Lightning drawn this frame and a little after: polyline of points and the seconds left. */
   arcs: { pts: [number, number][]; life: number; seed: number }[];
+  /** Random source for damage rolls; tests replace it to get fixed results. */
+  rand: () => number;
 }
 
 export interface Input {
@@ -135,7 +137,21 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     beamTick: 0,
     whirlTick: 0,
     arcs: [],
+    rand: Math.random,
   };
+}
+
+/**
+ * Damage actually dealt, in whole hits of BASE_DAMAGE: the fraction of a hit becomes the chance of one
+ * more hit. 11 damage = one hit plus a 10 % chance of a second; 8.5 = an 85 % chance of a hit.
+ * Without this, +10 % damage changed nothing against enemies that die after 1 to 3 hits, and a
+ * small penalty (Spray: ×0.85) cost a whole extra hit on every soot flake. The average is unchanged.
+ */
+export function rollDamage(dmg: number, rand: () => number): number {
+  const hits = dmg / BASE_DAMAGE;
+  // the epsilon keeps float noise (1.9999…) from costing a whole hit
+  const whole = Math.floor(hits + 1e-9);
+  return BASE_DAMAGE * (whole + (rand() < hits - whole ? 1 : 0));
 }
 
 /** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
@@ -199,7 +215,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
       hurt(w, t.e, d, true);
     } else {
       const c = w.boss!.chimneys.find((ch) => ch.x === t.x && ch.y === t.y);
-      if (c) c.hp -= d;
+      if (c) c.hp -= rollDamage(d, w.rand);
     }
   }
 }
@@ -281,7 +297,7 @@ function stepExtras(w: World, dt: number): void {
         return (px + dx * t - x) ** 2 + (py + dy * t - y) ** 2 <= (r + 4) ** 2;
       };
       for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H && near(e.x, e.y, e.r)) hurt(w, e, 0.8 * st.damage, false);
-      if (w.boss) for (const c of w.boss.chimneys) if (c.hp > 0 && near(c.x, c.y, c.r)) c.hp -= 0.8 * st.damage;
+      if (w.boss) for (const c of w.boss.chimneys) if (c.hp > 0 && near(c.x, c.y, c.r)) c.hp -= rollDamage(0.8 * st.damage, w.rand);
     }
   } else {
     w.beam = null;
@@ -309,7 +325,7 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true): voi
   const st = w.stats;
   const wasChilled = (e.chill ?? 0) > 0;
   // Thundershower: bolts do 50 % instead of 25 % more to wet enemies
-  e.hp -= bolt && (e.nass ?? 0) > 0 ? dmg * (synergy(w, 'thundershower') ? 1.5 : NASS_BOLT_BONUS) : dmg;
+  e.hp -= rollDamage(bolt && (e.nass ?? 0) > 0 ? dmg * (synergy(w, 'thundershower') ? 1.5 : NASS_BOLT_BONUS) : dmg, w.rand);
   if (st.wet) e.nass = NASS_TIME;
   if (st.chill) e.chill = CHILL_TIME;
   // Freezing Rain: a wet enemy that gets chilled freezes for 1 s
@@ -463,7 +479,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e)) continue;
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
-        hurt(w, e, sh.dmg ?? 1, false);
+        hurt(w, e, sh.dmg ?? BASE_DAMAGE, false);
         if (sh.wet && e.hp > 0) e.nass = NASS_TIME;
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
@@ -484,7 +500,7 @@ export function step(w: World, dt: number, input: Input): void {
         if (c.hp <= 0 || sh.hit?.has(c)) continue;
         const rr = sh.r + c.r;
         if ((sh.x - c.x) ** 2 + (sh.y - c.y) ** 2 > rr * rr) continue;
-        c.hp -= sh.dmg ?? 1;
+        c.hp -= rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand);
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(c);

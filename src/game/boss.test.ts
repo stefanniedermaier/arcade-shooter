@@ -30,8 +30,8 @@ describe('Factory Stack', () => {
   it('shots damage a chimney; a destroyed chimney starts phase 2 with bottle lines', () => {
     const w = quietBoss();
     const c = w.boss!.chimneys[0];
-    c.hp = 1;
-    w.shots.push({ x: c.x, y: c.y, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set() });
+    c.hp = 10;
+    w.shots.push({ x: c.x, y: c.y, vx: 0, vy: 0, r: 3, dmg: 10, pierce: 0, hit: new Set() });
     step(w, 0.001, idle);
     expect(c.hp).toBe(0);
     step(w, 3, idle);
