@@ -369,7 +369,7 @@ describe('projectile cards', () => {
   it('Snow Flurry makes enemies wet; Drizzle Veil only at level 3', () => {
     const w = live({ snowFlurry: 3 });
     run(w, 3);
-    expect(w.shots.every((s) => s.kind !== 'flake' || (s.life ?? 0) <= 2.6)).toBe(true);
+    expect(w.shots.every((s) => s.kind !== 'flake' || (s.life ?? 0) <= 3.4)).toBe(true);
     const wetSeen = live({ drizzleVeil: 3 }, 'thundercell');
     run(wetSeen, 1);
     expect(wetSeen.enemies[0].nass ?? 0).toBeGreaterThan(0);

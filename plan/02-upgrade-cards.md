@@ -71,7 +71,7 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | #  | Name (DE / EN)                  | R | Projectile                                                      | Not for          | Max |
 | -- | ------------------------------- | - | --------------------------------------------------------------- | ---------------- | --- |
 | 1  | Wetterleuchten / Heat Lightning | R | every 1.2 s a small bolt at the nearest enemy, jumps once. L2: every 0.9 s · L3: jumps twice | Gewitterzelle | 3 |
-| 2  | Schneegestöber / Snow Flurry    | R | snowflakes drift down in a wide, slow cone and make enemies *Nass*. L2: more flakes · L3: flakes last longer | – | 3 |
+| 2  | Schneegestöber / Snow Flurry    | R | snowflakes drift down in a wide, slow cone and make enemies *Nass*. L2: more flakes · L3: flakes last longer; they fall far enough to reach enemies halfway down the field (playtest 8) | – | 3 |
 | 3  | Sonne im Rücken / Sun Behind    | R | a small sun appears behind the cloud and adds a short rainbow beam that sweeps left and right. L2: longer beam · L3: wider sweep | Regenbogenwolke | 3 |
 | 4  | Hagelschauer / Hail Shower      | R | every 2 s a burst of 3 hailstones that pierce. L2: 4 stones · L3: every 1.5 s | Hagelwolke | 3 |
 | 5  | Windhose / Whirlwind            | R | a small whirlwind circles the cloud, damages enemies it touches and makes them *Verweht*; it does not stop shots. L2: faster · L3: second whirlwind | – | 3 |

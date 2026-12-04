@@ -336,8 +336,8 @@ function stepExtras(w: World, dt: number): void {
   if (sf > 0 && due('snowFlurry', 1.6)) {
     for (let i = 0; i < 4 + 2 * (sf - 1); i++) {
       const a = (Math.random() - 0.5) * 1.4;
-      const v = 70 + Math.random() * 40;
-      w.shots.push({ x: px, y: py + 10, vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: 4, dmg: 0.5 * st.damage, pierce: 0, hit: new Set(), kind: 'flake', life: sf >= 3 ? 2.6 : 1.6, wet: true });
+      const v = 130 + Math.random() * 50;
+      w.shots.push({ x: px, y: py + 10, vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: 4, dmg: 0.5 * st.damage, pierce: 0, hit: new Set(), kind: 'flake', life: sf >= 3 ? 3.4 : 2.6, wet: true });
     }
   }
 
