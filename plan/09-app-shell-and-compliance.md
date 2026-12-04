@@ -14,7 +14,7 @@ free hobby site as of December 2026.
 
 | Area | Today | Gap |
 | ---- | ----- | --- |
-| Screens | One start screen (`App.vue`): avatar choice, Start, Boss test, settings toggle (input mode), language select. In the run: HUD (section, kills), pause, card offer, end overlays (`PlayField.vue`). | No campaign choice, no statistics, no about / legal links; the boss test level is visible to every player. |
+| Screens | One start screen (`App.vue`): avatar choice, Start, Boss test, settings toggle (input mode), language select. In the run: HUD (section, kills), pause, card offer, end overlays (`PlayField.vue`). | No campaign choice (decided order: Play → Choose campaign → Choose your cloud), no statistics, no about / legal links; the boss test level is visible to every player. |
 | Score | Kills only. | No points, no high scores. |
 | Save data | Three loose `localStorage` keys: `cumulo.unlocked`, `cumulo.avatar`, `cumulo.input` (`save.ts`, `settings.ts`). | No version, no export / import. The chosen **language is not remembered** (detected again on every start). |
 | PWA | `vite-plugin-pwa`, `autoUpdate`, Workbox precache of js/css/html/svg/png, manifest with 192/512 icons, `display: fullscreen`, `orientation: portrait`. | Same PNG used as `any` and `maskable`; no Apple touch icon; no install button; an update can take over in the middle of a run; storage is not marked persistent. |
@@ -29,7 +29,7 @@ free hobby site as of December 2026.
 Wireframes of these screens: [§12](#12-wireframes).
 
 ```
-Start ──┬── Play ──► Campaign choice* ──► Avatar choice ──► Run (HUD, pause, cards, end)
+Start ──┬── Play ──► Choose campaign ──► Choose your cloud ──► Run (HUD, pause, cards, end)
         ├── Records (points, high scores, unlocked avatars – §2)
         ├── Settings ──┬── Controls (touchpad / joystick, key help)
         │              ├── Language
@@ -38,7 +38,6 @@ Start ──┬── Play ──► Campaign choice* ──► Avatar choice �
         └── About ─────┬── Version, "install app" (§4.3), link to Riddles
                        ├── Imprint · Privacy (§5, §6)
                        └── Licences (MIT + third-party)
-* only once a second campaign exists
 ```
 
 - **No router dependency** (*proposal*): screens stay a small state machine in `App.vue`
@@ -63,7 +62,7 @@ Start ──┬── Play ──► Campaign choice* ──► Avatar choice �
 
 ### 1.2 Work items
 
-1. Split `App.vue` into `StartScreen`, `RecordsScreen`, `SettingsScreen`, `AboutScreen`,
+1. Split `App.vue` into `StartScreen`, `CampaignScreen`, `CloudScreen`, `RecordsScreen`, `SettingsScreen`, `AboutScreen`,
    `LegalScreen` components; keep `PlayField.vue` as is.
 2. Remember the language (`settings.locale`, default: device language, fallback English) and
    set `document.documentElement.lang` on every change (also an a11y and SEO item).
@@ -422,6 +421,8 @@ manifest (`name`; `short_name` stays "Cumulo"), the OG image, the start screen a
 7. **Subtitle: Clear Skies** (§9).
 8. **Legal pages bilingual** (English and German).
 9. **Points:** the numbers in §2.1 are accepted as starting values for playtests.
+10. **Order after PLAY:** Choose campaign → Choose your cloud → run; the campaign choice is
+    always shown, also with only one campaign (§12.2).
 
 ### 10.2 Open
 
@@ -492,12 +493,51 @@ control is at least 44 px high.
   (§4.3) uses the same toast after the first finished run.
 - Footer: imprint and privacy are always visible (§5.3); the version links to About.
 
-### 12.2 Avatar choice (after PLAY)
+### 12.2 Campaign choice (after PLAY)
+
+```text
+┌──────────────────────────────────────┐
+│ ← Back    Choose campaign            │
+├──────────────────────────────────────┤
+│                                      │
+│ ┌──────────────────────────────────┐ │
+│ │ (dusk skyline, smog)             │ │
+│ │ City                 last played │ │
+│ │ Boss: Factory Stack              │ │
+│ │ Best 51 340                      │ │
+│ └──────────────────────────────────┘ │
+│ ┌──────────────────────────────────┐ │
+│ │ (cream paper, trees)             │ │
+│ │ Forest                           │ │
+│ │ Boss: Clear-Cutter               │ │
+│ │ Rain cloud only · no runs yet    │ │
+│ └──────────────────────────────────┘ │
+│ ┌──────────────────────────────────┐ │
+│ │ (grey, dim)                      │ │
+│ │ Ocean – coming later             │ │
+│ └──────────────────────────────────┘ │
+│     … Mountains, Open-pit mine,      │
+│        Starry night (scroll)         │
+│                                      │
+│ Tap a campaign to choose your cloud  │
+└──────────────────────────────────────┘
+```
+
+- Always the first step after **PLAY** (decided 2026-12-04: *Play → Choose campaign → Choose
+  your cloud*), also while only the City exists.
+- All released campaigns are open from the start (plan 01 §2). Each card shows a small picture
+  of the campaign's sky, the boss and the best score in it; restrictions ("Rain cloud only")
+  are named. The campaign played last is marked and gets the initial focus.
+- Tapping a card goes straight on to the cloud choice (§12.3) – no extra *Next* button.
+- Campaigns that are planned but not in the build appear greyed as "coming later"
+  (*proposal*; alternative: hide them until released).
+
+### 12.3 Cloud choice (after the campaign)
 
 ```text
 ┌──────────────────────────────────────┐
 │ ← Back   Choose your cloud           │
-│       City · change campaign ▾       │
+│         City · Factory Stack         │
 ├──────────────────────────────────────┤
 │                                      │
 │ ┌────────────────┐ ┌────────────────┐│
@@ -525,43 +565,17 @@ control is at least 44 px high.
 └──────────────────────────────────────┘
 ```
 
+- The line under the title names the chosen campaign and its boss; *Back* returns to the
+  campaign choice (§12.2).
 - A 2-column grid of cloud cards with the cloud's sprite; the selected one has a light frame and
   glow (today's `.avatar.selected`), `aria-pressed="true"`.
 - Locked clouds are greyed with the boss that unlocks them. Only clouds whose campaign is in the
   build are shown (first release: rain cloud and thundercell).
 - In a campaign that limits the clouds (Forest: rain cloud only, plan 04), the others show
-  "Not in this campaign" and cannot be selected.
+  "Not in this campaign" and cannot be selected; the allowed cloud is preselected.
 - The detail panel shows base weapon, special and the best score with this cloud in this
-  campaign; **START RUN** starts the run. The choice is remembered (`selected.avatar`).
-- The campaign line appears from the second campaign on and opens §12.3.
-
-### 12.3 Campaign choice (from the second campaign on)
-
-```text
-┌──────────────────────────────────────┐
-│ ← Back   Choose a campaign           │
-├──────────────────────────────────────┤
-│                                      │
-│ ┌──────────────────────────────────┐ │
-│ │ (dusk skyline)                   │ │
-│ │ City                    48 210   │ │
-│ │ Boss: Factory Stack              │ │
-│ └──────────────────────────────────┘ │
-│ ┌──────────────────────────────────┐ │
-│ │ (cream paper, trees)             │ │
-│ │ Forest                       –   │ │
-│ │ Boss: Clear-Cutter               │ │
-│ │ Rain cloud only                  │ │
-│ └──────────────────────────────────┘ │
-│  … Ocean, Mountains, Open-pit mine,  │
-│        Starry night (scroll)         │
-│                                      │
-└──────────────────────────────────────┘
-```
-
-- All campaigns are open from the start (plan 01 §2). Each card shows a small picture of the
-  campaign's sky, the boss and the best score; restrictions ("Rain cloud only") are named.
-- Until a second campaign exists, PLAY goes straight to §12.2 with the City preset.
+  campaign; **START RUN** starts the run. Campaign and cloud are remembered
+  (`selected.campaign`, `selected.avatar`) and preselected next time.
 
 ### 12.4 In the run – HUD
 
@@ -699,7 +713,8 @@ control is at least 44 px high.
 - The points count up (instantly with *reduce motion*); the high-score line names the rank in the
   list of this campaign and cloud (§2.2) and is announced in the live region.
 - The unlock box appears only when a new cloud was unlocked.
-- **PLAY AGAIN** keeps campaign and cloud; *Choose cloud* opens §12.2.
+- **PLAY AGAIN** keeps campaign and cloud; *Choose cloud* opens §12.3 for the same campaign;
+  *Menu* returns to the start screen.
 
 ### 12.8 Settings
 
