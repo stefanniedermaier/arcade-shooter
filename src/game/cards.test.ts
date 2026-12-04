@@ -176,7 +176,7 @@ describe('cards in the simulation', () => {
 describe('projectile slots', () => {
   it('stop offering new projectile types when two are owned (three with Weather Front)', () => {
     const full: Levels = { snowFlurry: 1, hailShower: 1 };
-    const ids = (lv: Levels, avatar: 'rainCloud' | 'thundercell' = 'rainCloud') => new Set(Array.from({ length: 80 }, () => offerCards(lv, Math.random, 3, undefined, avatar)).flat().map((c) => c.id));
+    const ids = (lv: Levels, avatar: 'rainCloud' | 'thundercell' = 'rainCloud') => new Set(Array.from({ length: 600 }, () => offerCards(lv, Math.random, 3, undefined, avatar)).flat().map((c) => c.id));
     const o = ids(full);
     expect(o.has('whirlwind')).toBe(false);
     expect(o.has('snowFlurry')).toBe(true);

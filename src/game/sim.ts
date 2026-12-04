@@ -1,7 +1,7 @@
 import type { AvatarId } from './save';
 import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { createBoss, stepBoss } from './boss';
-import { BOTTLE_ARCS, ENEMY_DEFS, ENEMY_SHOT_RADIUS, lookOf, type EnemyKind, type ShotPattern } from './enemies';
+import { BOTTLE_GAPS, ENEMY_DEFS, ENEMY_SHOT_RADIUS, lookOf, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 
@@ -40,7 +40,7 @@ export interface Enemy {
   age: number;
   phase: number;
   fireCd: number;
-  /** Rest of a burst (exhaust drone): shots still to fire, seconds to the next one, and their direction. */
+  /** Rest of a burst (plastic bottle): shots still to fire, seconds to the next one, and their direction. */
   burstLeft?: number;
   burstCd?: number;
   burstAngle?: number;
@@ -470,8 +470,7 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
     stepBurst(w, e, p, 0);
     return;
   }
-  // the three bottle looks fan their caps differently
-  const arc = e.kind === 'plasticBottle' ? BOTTLE_ARCS[lookOf(e)] : p.arc;
+  const arc = p.arc;
   for (let i = 0; i < p.count; i++) {
     const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * arc : 0) : base + (i * arc) / p.count;
     w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: ENEMY_SHOT_RADIUS, cap: e.kind === 'plasticBottle' });
@@ -485,9 +484,10 @@ function stepBurst(w: World, e: Enemy, p: ShotPattern, dt: number): void {
   if (e.burstCd > 0) return;
   const slow = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * w.stats.enemyShotSpeed;
   const a = e.burstAngle ?? 0;
-  w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: ENEMY_SHOT_RADIUS });
+  w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: ENEMY_SHOT_RADIUS, cap: e.kind === 'plasticBottle' });
   e.burstLeft--;
-  e.burstCd = p.burst ?? 0.18;
+  // the three bottle looks shoot their caps at different gaps
+  e.burstCd = e.kind === 'plasticBottle' ? BOTTLE_GAPS[lookOf(e)] : (p.burst ?? 0.3);
 }
 
 /** A circle touches the cloud's elliptical hitbox (approximated by growing both axes by the radius). */
