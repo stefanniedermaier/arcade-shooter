@@ -12,12 +12,12 @@ import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld
 import { ENEMY_DEFS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
-const props = defineProps<{ avatar: AvatarId }>();
+const props = defineProps<{ avatar: AvatarId; bossTest?: boolean }>();
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
-const status = ref<Status>('playing');
+const status = ref<Status>(props.bossTest ? 'cleared' : 'playing');
 const kills = ref(0);
 /** `?section=N` starts at section N: a test aid for playing later sections directly. */
 const startSection = Math.min(Math.max(Number(new URLSearchParams(location.search).get('section')) || 1, 1), SECTION_COUNT + 1);
@@ -30,6 +30,30 @@ for (const part of (new URLSearchParams(location.search).get('cards') ?? '').spl
   if (def) startLevels[def.id] = Math.min(def.max, Number(lvl) || 1);
 }
 const offer = ref<CardDef[]>([]);
+/**
+ * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
+ * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
+ */
+const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = [
+  { section: 2 },
+  { guarantee: 'rare', section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
+  { section: 4 },
+  { guarantee: 'rare', section: 4 }, { guarantee: 'rare', section: 4 }, { section: 5 },
+  { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'epic', section: 5 },
+];
+const testStep = ref(0);
+let testLevels: Levels = { ...startLevels };
+function testOffer() {
+  const p = TEST_PICKS[testStep.value];
+  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, props.avatar, p.section);
+}
+/** A paused world that only shows the card pick of the boss test level. */
+function testPickWorld() {
+  const w = createWorld([], testLevels, 0, 1, 0, props.avatar);
+  w.status = 'cleared';
+  return w;
+}
+if (props.bossTest) testOffer();
 /** Boss health as a fraction, null outside the boss fight. */
 const bossHp = ref<number | null>(null);
 const newUnlock = ref(false);
@@ -68,7 +92,7 @@ const CITY_H = 230;
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
+let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -156,6 +180,17 @@ function readInput(dt: number): Input {
 }
 
 function restart() {
+  if (props.bossTest) {
+    // the boss test level repeats the boss with the chosen cards
+    world = createBossWorld(testLevels, 0, 0, props.avatar);
+    status.value = 'playing';
+    paused.value = false;
+    kills.value = 0;
+    section.value = world.section;
+    bossHp.value = null;
+    charge.value = 0;
+    return;
+  }
   world = createWorld(buildSection(1), startLevels, 0, 1, 0, props.avatar);
   status.value = 'playing';
   paused.value = false;
@@ -169,6 +204,18 @@ function restart() {
 
 /** A pick after an elite resumes the section; a pick after a section starts the next one. */
 function pickCard(id: CardId) {
+  if (props.bossTest) {
+    testLevels = takeCard(testLevels, id);
+    if (++testStep.value < TEST_PICKS.length) {
+      world = testPickWorld();
+      testOffer();
+      return;
+    }
+    offer.value = [];
+    restart();
+    world.invulnerable = PICK_GRACE;
+    return;
+  }
   if (world.status === 'pick') {
     applyCard(world, id);
   } else if (world.section >= SECTION_COUNT) {
@@ -377,7 +424,7 @@ onMounted(async () => {
       if (world.status === 'cleared') {
         offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar, world.section + 1);
       }
-      if (world.status === 'won') newUnlock.value = unlock('thundercell');
+      if (world.status === 'won' && !props.bossTest) newUnlock.value = unlock('thundercell');
     }
     if (world.kills !== kills.value) kills.value = world.kills;
     const c = Math.round(world.special.charge * 100) / 100;
@@ -654,7 +701,12 @@ window.addEventListener('blur', onBlur);
       class="overlay"
       @pointerdown.stop
     >
-      <h2>{{ status === 'pick' ? t('elitePick') : section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}</h2>
+      <h2 v-if="props.bossTest">
+        {{ t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
+      </h2>
+      <h2 v-else>
+        {{ status === 'pick' ? t('elitePick') : section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}
+      </h2>
       <p>{{ t('pickCard') }}</p>
       <button
         v-for="card in offer"

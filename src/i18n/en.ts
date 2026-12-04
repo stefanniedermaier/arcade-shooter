@@ -13,6 +13,8 @@ export default {
   pause: 'Pause',
   elitePick: 'Elite defeated',
   boss: 'Boss',
+  bossTest: 'Boss test level',
+  bossTestPick: 'Boss test: pick {n} of {total}',
   bossAhead: 'The Factory Stack awaits',
   bossDefeated: 'Factory Stack defeated',
   thundercellUnlocked: 'Thundercell unlocked!',

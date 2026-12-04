@@ -8,6 +8,8 @@ import { LOCALES, type Locale } from './i18n';
 
 const { t, locale } = useI18n();
 const playing = ref(false);
+/** Boss test level: pick cards first, then fight only the boss. */
+const bossTest = ref(false);
 const showSettings = ref(false);
 const inputMode = ref<InputMode>(loadInputMode());
 const MODES: InputMode[] = ['touchpad', 'joystick'];
@@ -38,6 +40,7 @@ function exit() {
       v-if="playing"
       :key="inputMode"
       :avatar="avatar"
+      :boss-test="bossTest"
       @exit="exit"
     />
     <template v-if="!playing">
@@ -65,9 +68,15 @@ function exit() {
       <button
         class="primary"
         type="button"
-        @click="playing = true"
+        @click="bossTest = false; playing = true"
       >
         {{ t('start') }}
+      </button>
+      <button
+        type="button"
+        @click="bossTest = true; playing = true"
+      >
+        {{ t('bossTest') }}
       </button>
       <button
         type="button"

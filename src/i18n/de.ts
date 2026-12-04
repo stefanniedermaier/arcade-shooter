@@ -15,6 +15,8 @@ const de: typeof en = {
   pause: 'Pausieren',
   elitePick: 'Elite besiegt',
   boss: 'Boss',
+  bossTest: 'Boss-Testlevel',
+  bossTestPick: 'Boss-Test: Karte {n} von {total}',
   bossAhead: 'Der Fabrikschlot wartet',
   bossDefeated: 'Fabrikschlot besiegt',
   thundercellUnlocked: 'Gewitterzelle freigeschaltet!',
