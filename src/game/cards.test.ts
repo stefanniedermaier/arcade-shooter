@@ -128,3 +128,22 @@ describe('cards in the simulation', () => {
     expect(w.stats.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 1.4);
   });
 });
+
+describe('projectile slots', () => {
+  it('stop offering new projectile types when two are owned (three with Weather Front)', () => {
+    const full: Levels = { snowFlurry: 1, hailShower: 1 };
+    const ids = (lv: Levels, avatar: 'rainCloud' | 'thundercell' = 'rainCloud') => new Set(Array.from({ length: 80 }, () => offerCards(lv, Math.random, 3, undefined, avatar)).flat().map((c) => c.id));
+    const o = ids(full);
+    expect(o.has('whirlwind')).toBe(false);
+    expect(o.has('snowFlurry')).toBe(true);
+    expect(ids({ ...full, weatherFront: 1 }).has('whirlwind')).toBe(true);
+  });
+
+  it('keeps Heat Lightning from the thundercell and Drizzle Veil from the rain cloud', () => {
+    const rain = new Set(CARDS.filter((c) => c.not !== 'rainCloud').map((c) => c.id));
+    expect(rain.has('drizzleVeil')).toBe(false);
+    const all = (avatar: 'rainCloud' | 'thundercell') => new Set(Array.from({ length: 200 }, () => offerCards({}, Math.random, 3, undefined, avatar)).flat().map((c) => c.id));
+    expect(all('thundercell').has('heatLightning')).toBe(false);
+    expect(all('rainCloud').has('drizzleVeil')).toBe(false);
+  });
+});

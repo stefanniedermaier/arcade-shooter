@@ -24,3 +24,23 @@ export function unlock(id: AvatarId): boolean {
   }
   return true;
 }
+
+const SELECTED = 'cumulo.avatar';
+
+/** The avatar chosen last, if it is still unlocked. */
+export function loadSelected(): AvatarId {
+  try {
+    const id = localStorage.getItem(SELECTED);
+    return id === 'thundercell' && loadUnlocked().includes(id) ? id : 'rainCloud';
+  } catch {
+    return 'rainCloud';
+  }
+}
+
+export function saveSelected(id: AvatarId): void {
+  try {
+    localStorage.setItem(SELECTED, id);
+  } catch {
+    /* not remembered */
+  }
+}

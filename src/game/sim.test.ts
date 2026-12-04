@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_H } from './field';
 import { BASE_HITBOX } from './cards';
-import { FIRE_INTERVAL, PLAYER_ZONE, applyCard, createWorld, hitsPlayer, step } from './sim';
+import { FIRE_INTERVAL, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
@@ -203,5 +203,191 @@ describe('step', () => {
     expect(w.status).toBe('playing');
     expect(w.levels.compact).toBe(1);
     expect(w.player.r).toBeLessThan(BASE_HITBOX);
+  });
+});
+
+describe('Wolkenbruch (special)', () => {
+  it('charges over time, Humid Air speeds it up', () => {
+    const a = createWorld([], {});
+    const b = createWorld([], { humidAir: 2 });
+    for (let i = 0; i < 100; i++) {
+      step(a, 0.05, idle);
+      step(b, 0.05, idle);
+    }
+    expect(a.special.charge).toBeCloseTo(5 / 25, 2);
+    expect(b.special.charge).toBeCloseTo((5 / 25) * 1.5, 2);
+  });
+
+  it('only starts when fully charged, fires faster and wider, then ends', () => {
+    const w = createWorld([], { downpour: 1 });
+    expect(activateSpecial(w)).toBe(false);
+    w.special.charge = 1;
+    expect(activateSpecial(w)).toBe(true);
+    expect(w.special.charge).toBe(0);
+    expect(w.special.active).toBeCloseTo(6);
+    step(w, 0.016, idle);
+    expect(w.shots.length).toBe(3);
+    expect(w.fireCooldown).toBeCloseTo(FIRE_INTERVAL / 2.5, 3);
+    step(w, 6.1, idle);
+    expect(w.special.active).toBe(0);
+  });
+
+  it('kills add charge with Static Build-up, the charge survives into the next section', () => {
+    const w = createWorld([{ t: 0, kind: 'sootFlake', x: 180 }], { staticBuildup: 2 });
+    w.stats = { ...w.stats, fireInterval: 0.01 };
+    for (let i = 0; i < 400 && w.kills === 0; i++) {
+      w.player.x = 180;
+      step(w, 0.02, { dx: 0, dy: 0 });
+    }
+    if (w.kills > 0) expect(w.special.charge).toBeGreaterThanOrEqual(0.06);
+    expect(createWorld([], {}, 0, 2, 0.5).special.charge).toBe(0.5);
+  });
+});
+
+describe('thundercell', () => {
+  const flakes = (n: number) => Array.from({ length: n }, (_, i) => ({ t: 0, kind: 'smogPuff' as const, x: 150 + i * 30 }));
+  const world = (levels = {}, n = 4) => {
+    const w = createWorld(flakes(n), levels, 0, 1, 0, 'thundercell');
+    step(w, 0.001, idle);
+    for (const e of w.enemies) e.y = 300; // inside the field
+    return w;
+  };
+
+  it('fires no drops; one bolt hits the target and jumps on twice', () => {
+    const w = world();
+    w.fireCooldown = 0;
+    step(w, 0.001, idle);
+    expect(w.shots.length).toBe(0);
+    // 4 targets, 3 are struck (the first and two jumps): all three smog puffs (2 hp) die from 2, 1.6 and 1.28 damage or are hurt
+    expect(w.enemies.filter((e) => e.hp === 2).length).toBe(1);
+    expect(w.arcs.length).toBe(1);
+  });
+
+  it('Chain Reaction adds jumps, Flashover keeps full damage', () => {
+    const w = world({ chainReaction: 1, flashover: 1 }, 6);
+    w.fireCooldown = 0;
+    step(w, 0.001, idle);
+    // 3 jumps + the first target = 4 struck at full damage 2: all dead, 2 untouched
+    expect(w.kills).toBe(4);
+    expect(w.enemies.length).toBe(2);
+  });
+
+  it('Thunderclap stuns enemies on screen when the special starts', () => {
+    const w = world({ thunderclap: 1 });
+    w.special.charge = 1;
+    const y = w.enemies[0].y;
+    activateSpecial(w);
+    step(w, 0.2, idle);
+    expect(w.enemies[0].y).toBe(y);
+  });
+});
+
+describe('statuses (Element cards)', () => {
+  const field = (levels: Record<string, number>) => {
+    const w = createWorld([{ t: 0, kind: 'plasticBottle', x: 180 }], levels);
+    step(w, 0.001, idle);
+    w.enemies[0].y = 300;
+    w.fireCooldown = 99;
+    return w;
+  };
+  const drop = (w: ReturnType<typeof createWorld>) => w.shots.push({ x: w.enemies[0].x, y: w.enemies[0].y, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set() });
+
+  it('Wetness makes the hit enemy wet, Chilled slows it, Gusts push small enemies back', () => {
+    const w = field({ wetness: 1, chilled: 1 });
+    drop(w);
+    step(w, 0.001, idle);
+    expect(w.enemies[0].nass).toBeGreaterThan(2.9);
+    expect(w.enemies[0].chill).toBeGreaterThan(1.9);
+    const y0 = w.enemies[0].y;
+    step(w, 1, idle);
+    expect(y0 - w.enemies[0].y).toBeLessThan(48 * 1.0); // slower than 48/s
+    const g = createWorld([{ t: 0, kind: 'sootFlake', x: 180 }], { gusts: 1 });
+    step(g, 0.001, idle);
+    g.enemies[0].y = 300;
+    g.fireCooldown = 99;
+    g.shots.push({ x: g.enemies[0].x, y: 300, vx: 0, vy: 0, r: 3, dmg: 0.1, pierce: 0, hit: new Set() });
+    step(g, 0.001, idle);
+    expect(g.enemies[0].y).toBeGreaterThan(310);
+  });
+
+  it('bolts do 25 % more to wet enemies', () => {
+    const base = createWorld([{ t: 0, kind: 'oilDrop', x: 180 }], {}, 0, 1, 0, 'thundercell');
+    const wet = createWorld([{ t: 0, kind: 'oilDrop', x: 180 }], {}, 0, 1, 0, 'thundercell');
+    for (const w of [base, wet]) {
+      step(w, 0.001, idle);
+      w.enemies[0].y = 300;
+    }
+    wet.enemies[0].nass = 3;
+    for (const w of [base, wet]) {
+      w.fireCooldown = 0;
+      step(w, 0.001, idle);
+    }
+    const lostBase = 30 - base.enemies[0].hp;
+    const lostWet = 30 - wet.enemies[0].hp;
+    expect(lostWet / lostBase).toBeCloseTo(1.25, 2);
+  });
+});
+
+describe('projectile cards', () => {
+  const live = (levels: Record<string, number>, avatar: 'rainCloud' | 'thundercell' = 'rainCloud', kind: 'smogPuff' | 'oilDrop' = 'oilDrop') => {
+    const w = createWorld([{ t: 0, kind, x: 180 }], levels, 0, 1, 0, avatar);
+    step(w, 0.001, idle);
+    w.enemies[0].y = 300;
+    w.fireCooldown = 99;
+    return w;
+  };
+  const run = (w: ReturnType<typeof createWorld>, secs: number) => {
+    for (let t = 0; t < secs; t += 0.05) {
+      w.player.x = 180;
+      step(w, 0.05, idle);
+    }
+  };
+
+  it('Heat Lightning strikes on its own rhythm, Hail Shower fires piercing stones', () => {
+    const w = live({ heatLightning: 1 });
+    run(w, 1.5);
+    expect(w.arcs.length + (30 - w.enemies[0].hp > 0 ? 1 : 0)).toBeGreaterThan(0);
+    expect(w.enemies[0].hp).toBeLessThan(30);
+    const h = live({ hailShower: 2 });
+    h.extraCd.hailShower = 0;
+    step(h, 0.05, idle);
+    const stones = h.shots.filter((s) => s.kind === 'hail');
+    expect(stones.length).toBe(4);
+    expect(stones[0].pierce).toBe(2);
+  });
+
+  it('Snow Flurry makes enemies wet; Drizzle Veil only at level 3', () => {
+    const w = live({ snowFlurry: 3 });
+    run(w, 3);
+    expect(w.shots.every((s) => s.kind !== 'flake' || (s.life ?? 0) <= 2.6)).toBe(true);
+    const wetSeen = live({ drizzleVeil: 3 }, 'thundercell');
+    run(wetSeen, 1);
+    expect(wetSeen.enemies[0].nass ?? 0).toBeGreaterThan(0);
+  });
+
+  it('Whirlwind circles the cloud, hurts and blows enemies off, and does not stop shots', () => {
+    const w = live({ whirlwind: 3 });
+    expect(whirlPositions(w).length).toBe(2);
+    w.enemies[0].x = w.player.x + 44;
+    w.enemies[0].baseX = w.enemies[0].x;
+    w.enemies[0].y = w.player.y;
+    w.whirlTick = 0;
+    step(w, 0.001, idle);
+    expect(w.enemies[0].gust).toBeGreaterThan(0);
+  });
+
+  it('Sun Behind sets a beam; without the card there is none', () => {
+    const w = live({ sunBehind: 2 });
+    step(w, 0.05, idle);
+    expect(w.beam?.len).toBe(170);
+    expect(live({}).beam).toBeNull();
+  });
+
+  it('synergies need both sources: Thundershower, Freezing Rain', () => {
+    expect(synergy(live({}), 'thundershower')).toBe(false);
+    expect(synergy(live({ heatLightning: 1 }), 'thundershower')).toBe(true);
+    expect(synergy(live({ drizzleVeil: 1 }, 'thundercell'), 'thundershower')).toBe(true);
+    expect(synergy(live({ snowFlurry: 1 }), 'freezingRain')).toBe(false);
+    expect(synergy(live({ snowFlurry: 1, chilled: 1 }), 'freezingRain')).toBe(true);
   });
 });

@@ -11,7 +11,8 @@
     "preview": "vite preview --host",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sprites": "node scripts/build-sprites.mjs"
   },
   "dependencies": {
     "pixi.js": "^8.23.0",

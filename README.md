@@ -13,6 +13,8 @@ npm run dev        # dev server, also reachable from a phone on the same network
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
+`npm run sprites` regenerates the sprite SVGs from the sketch generator (`scripts/sprites/`); it needs Playwright, which is not a project dependency (`npm i --no-save playwright`). The generated files are committed.
+
 `stress-test/` is the separate PixiJS performance test (see its README); it has its own
 `package.json`.
 
@@ -29,8 +31,10 @@ git tag v0.1.0 && git push origin v0.1.0
 
 Status: playable prototype with a complete first campaign. Five sections (45–60 s each) with the City roster from
 [plan 03](plan/03-city-campaign.md) – smog puff, soot flake, exhaust drone, plastic bag, plastic
-bottle, smokestack and the oil drop elite – plus nine upgrade cards (one pick after every section
+bottle, smokestack and the oil drop elite – plus upgrade cards (one pick after every section
 and after every elite), then the Factory Stack boss (three chimneys, three phases) whose defeat
-unlocks the thundercell (remembered in `localStorage`). Avatar choice, the special, settings and
-the pencil-style art are not built yet; graphics are placeholders. `?hitboxes=1` outlines all collision circles. `?section=N` (1 to 6, 6 = boss)
+unlocks the thundercell (remembered in `localStorage`). The rain cloud's special *Wolkenbruch* / Cloudburst (charges over time and by kills, button or Space,
+faster and wider fire for 4 s) and three special cards exist. The start screen offers avatar choice: the thundercell (unlocked by the boss) fires chain lightning
+(nearest target, then two jumps, −20 % per jump) with the special *Unwetter*, and has its own cards
+(Chain Reaction, Flashover, Thunderclap). A settings panel on the start screen switches between touchpad and virtual joystick control (remembered on the device). The art follows the approved [design sketches](design/sketches/README.md): hatched coloured-pencil sprites as SVG files in `src/assets/sprites/` (two hatching variants each, swapped every 150 ms; three looks each for plastic bags and bottles; rain cloud and thundercell; shots with halos), the hatched dusk sky, the smog layer that thins out over the run, the skyline and the Factory Stack with its three chimneys. The SVGs are rasterised at load time. Lightning is drawn as one jagged arc with branches. The lowest fifth is darkened as the control zone. Statuses (wet, chilled, gusted) show as a tint on the enemy. The six projectile cards (extra shot types on their own rhythm, two slots, three with Weather Front) and the synergies Thundershower, Freezing Rain and Rain Swirl are in. Not done yet: the hail and rainbow clouds and the other synergies of plan 02 §5; `?hitboxes=1` outlines all collision shapes; `?cards=sunBehind,whirlwind:3` starts a run with cards (test aid);  `?section=N` (1 to 6, 6 = boss)
 starts there for testing.

@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { BOIL_MS, boltPath, loadSprites } from './sprites';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
-import { BASE_DROP_RADIUS, HIT_ASPECT, SHELF_OFFSET, cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
+import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
-import { unlock } from './save';
-import { applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
+import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
+import { unlock, type AvatarId } from './save';
+import { activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
 import { ENEMY_DEFS, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
+const props = defineProps<{ avatar: AvatarId }>();
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
 
@@ -19,18 +22,38 @@ const kills = ref(0);
 /** `?section=N` starts at section N: a test aid for playing later sections directly. */
 const startSection = Math.min(Math.max(Number(new URLSearchParams(location.search).get('section')) || 1, 1), SECTION_COUNT + 1);
 const section = ref(startSection);
+/** `?cards=sunBehind,whirlwind:3` starts with these cards (level after the colon): a test aid. */
+const startLevels: Levels = {};
+for (const part of (new URLSearchParams(location.search).get('cards') ?? '').split(',')) {
+  const [id, lvl] = part.split(':');
+  const def = CARDS.find((c) => c.id === id);
+  if (def) startLevels[def.id] = Math.min(def.max, Number(lvl) || 1);
+}
 const offer = ref<CardDef[]>([]);
 /** Boss health as a fraction, null outside the boss fight. */
 const bossHp = ref<number | null>(null);
 const newUnlock = ref(false);
+/** Wolkenbruch charge 0 to 1 and whether it is running, for the special button. */
+const charge = ref(0);
+const knob = computed(() => {
+  if (!joy.value) return { x: 0, y: 0 };
+  const dx = joy.value.x - joy.value.ox;
+  const dy = joy.value.y - joy.value.oy;
+  const k = Math.min(1, JOY_RADIUS / (Math.hypot(dx, dy) || 1));
+  return { x: dx * k, y: dy * k };
+});
+const stormActive = ref(false);
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = startSection > SECTION_COUNT ? createBossWorld({}, 0) : createWorld(buildSection(startSection), {}, 0, startSection);
+let world = startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
+const inputMode = loadInputMode();
+/** Joystick: where the finger went down and where it is now (client pixels), for drawing and movement. */
+const joy = ref<{ ox: number; oy: number; x: number; y: number } | null>(null);
 let pointerId: number | null = null;
 let lastX = 0;
 let lastY = 0;
@@ -48,21 +71,32 @@ function onPointerDown(e: PointerEvent) {
   pointerId = e.pointerId;
   lastX = e.clientX;
   lastY = e.clientY;
+  if (inputMode === 'joystick') joy.value = { ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
   host.value?.setPointerCapture(e.pointerId);
 }
 function onPointerMove(e: PointerEvent) {
   if (e.pointerId !== pointerId) return;
+  if (joy.value) {
+    joy.value = { ...joy.value, x: e.clientX, y: e.clientY };
+    return;
+  }
   pendingDx += (e.clientX - lastX) / scale;
   pendingDy += (e.clientY - lastY) / scale;
   lastX = e.clientX;
   lastY = e.clientY;
 }
 function onPointerEnd(e: PointerEvent) {
-  if (e.pointerId === pointerId) pointerId = null;
+  if (e.pointerId === pointerId) {
+    pointerId = null;
+    joy.value = null;
+  }
 }
 function onKeyDown(e: KeyboardEvent) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (k in MOVE_KEYS) {
+  if (k === ' ') {
+    activateSpecial(world);
+    e.preventDefault();
+  } else if (k in MOVE_KEYS) {
     keys.add(k);
     e.preventDefault();
   }
@@ -74,12 +108,18 @@ function onKeyUp(e: KeyboardEvent) {
 function onBlur() {
   keys.clear();
   pointerId = null;
+  joy.value = null;
 }
 
 function readInput(dt: number): Input {
   let dx = pendingDx;
   let dy = pendingDy;
   pendingDx = pendingDy = 0;
+  if (joy.value) {
+    const m = joystickMove(joy.value.x - joy.value.ox, joy.value.y - joy.value.oy, dt);
+    dx += m.dx;
+    dy += m.dy;
+  }
   for (const k of keys) {
     dx += MOVE_KEYS[k][0] * KEY_SPEED * dt;
     dy += MOVE_KEYS[k][1] * KEY_SPEED * dt;
@@ -88,13 +128,14 @@ function readInput(dt: number): Input {
 }
 
 function restart() {
-  world = createWorld();
+  world = createWorld(buildSection(1), startLevels, 0, 1, 0, props.avatar);
   status.value = 'playing';
   kills.value = 0;
   section.value = 1;
   offer.value = [];
   bossHp.value = null;
   newUnlock.value = false;
+  charge.value = 0;
 }
 
 /** A pick after an elite resumes the section; a pick after a section starts the next one. */
@@ -103,91 +144,45 @@ function pickCard(id: CardId) {
     applyCard(world, id);
   } else if (world.section >= SECTION_COUNT) {
     // after section 5: the epic pick, then the boss
-    world = createBossWorld(takeCard(world.levels, id), world.kills);
+    world = createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge, world.avatar);
     section.value = world.section;
   } else {
-    world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1);
+    world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge, world.avatar);
     section.value = world.section;
   }
   offer.value = [];
   status.value = world.status;
 }
 
-// ---- rendering: simple placeholder textures, one sprite pool per entity kind
-function makeTextures(a: Application) {
-  const tex = (g: Graphics): Texture => a.renderer.generateTexture({ target: g, resolution: 2, antialias: true });
+/** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
+let boil = 0;
 
-  const shelf = new Graphics().ellipse(60, 8, 60, 8).fill({ color: '#c9d2f0', alpha: 0.3 });
-  shelf.ellipse(60, 8, 60, 8).stroke({ color: '#e6ebff', width: 1, alpha: 0.25 });
-
-  const cloud = new Graphics();
-  for (const [x, y, r] of [[26, 30, 16], [44, 22, 20], [64, 28, 17], [78, 34, 11], [48, 36, 18]]) cloud.circle(x, y, r);
-  cloud.fill('#8f9bc4');
-  for (let i = 0; i < 26; i++) cloud.moveTo(12 + i * 3, 46).lineTo(26 + i * 3, 18);
-  cloud.stroke({ color: '#283264', width: 1, alpha: 0.55 });
-
-  const drop = new Graphics().moveTo(6, 0).bezierCurveTo(11, 8, 11, 15, 6, 15).bezierCurveTo(1, 15, 1, 8, 6, 0).fill('#bfe4ff');
-
-  const puff = new Graphics();
-  for (const [x, y, r] of [[14, 26, 12], [28, 20, 15], [42, 28, 11], [28, 34, 14]]) puff.circle(x, y, r);
-  puff.fill('#4b3a34');
-  puff.rect(18, 24, 7, 2).rect(31, 24, 7, 2).fill('#ff7a2a');
-
-  const flake = new Graphics().poly([9, 0, 18, 9, 9, 18, 0, 9]).fill('#3a3a4a').circle(9, 9, 2.5).fill('#ff7a2a');
-
-  const drone = new Graphics().roundRect(0, 6, 30, 14, 5).fill('#3d3a46').rect(6, 0, 4, 8).rect(20, 0, 4, 8).fill('#2b2933');
-  drone.rect(7, 11, 5, 2).rect(18, 11, 5, 2).fill('#ff7a2a');
-
-  const ember = new Graphics().poly([6, 0, 12, 6, 6, 12, 0, 6]).fill('#ffb25a');
-  ember.circle(6, 6, 7).fill({ color: '#ff7828', alpha: 0.35 });
-
-  const slits = (g: Graphics, x: number, y: number, gap: number) => g.rect(x, y, 5, 2).rect(x + gap, y, 5, 2).fill('#ff7a2a');
-
-  const bag = new Graphics().poly([4, 6, 14, 0, 24, 5, 28, 18, 22, 30, 12, 28, 3, 22]).fill({ color: '#d8dde8', alpha: 0.8 });
-  bag.moveTo(14, 0).lineTo(14, 10).moveTo(8, 12).lineTo(20, 24).stroke({ color: '#9aa3b8', width: 1, alpha: 0.7 });
-  slits(bag, 7, 14, 9);
-
-  const bottle = new Graphics().roundRect(0, 8, 22, 30, 7).fill({ color: '#8fc4d8', alpha: 0.9 }).rect(6, 0, 10, 9).fill('#e0584a');
-  slits(bottle, 4, 20, 9);
-
-  const stack = new Graphics().rect(0, 10, 40, 42).fill('#5a4a44').rect(-3, 0, 46, 12).fill('#3a2f2c');
-  slits(stack, 11, 26, 14);
-
-  const oil = new Graphics().circle(22, 20, 18).fill('#1c1a22').poly([12, 32, 32, 32, 22, 50]).fill('#1c1a22');
-  slits(oil, 10, 18, 14);
-
-  const chimney = new Graphics().rect(0, 6, 46, 46).fill('#5a4a44').rect(-3, 0, 52, 12).fill('#3a2f2c');
-  slits(chimney, 12, 26, 17);
-  const stump = new Graphics().rect(0, 0, 46, 14).fill('#2a2320');
-  const base = new Graphics().rect(0, 0, FIELD_W, 100).fill('#2f2724');
-  for (let i = 0; i < 7; i++) base.rect(20 + i * 48, 30, 18, 10);
-  base.fill('#ff7a2a');
-
-  return {
-    shelf: tex(shelf),
-    chimney: tex(chimney), stump: tex(stump), base: tex(base),
-    cloud: tex(cloud), drop: tex(drop), ember: tex(ember),
-    smogPuff: tex(puff), sootFlake: tex(flake), exhaustDrone: tex(drone),
-    plasticBag: tex(bag), plasticBottle: tex(bottle), smokestack: tex(stack), oilDrop: tex(oil),
-  };
-}
-
-class Pool {
+class Pool<T> {
   private sprites: Sprite[] = [];
-  constructor(private readonly layer: Container, private readonly texture: Texture) {}
+  /** `pick` chooses the texture list for an item (several looks per kind); each list has one texture per hatching variant. */
+  constructor(private readonly layer: Container, private readonly pick: (item: T) => Texture[]) {}
 
-  sync<T>(items: T[], place: (s: Sprite, item: T) => void): void {
+  sync(items: T[], place: (s: Sprite, item: T) => void): void {
     while (this.sprites.length < items.length) {
-      const s = new Sprite(this.texture);
+      const s = new Sprite();
       s.anchor.set(0.5);
       this.layer.addChild(s);
       this.sprites.push(s);
     }
     this.sprites.forEach((s, i) => {
       s.visible = i < items.length;
-      if (s.visible) place(s, items[i]);
+      if (s.visible) {
+        const list = this.pick(items[i]);
+        s.texture = list[boil % list.length];
+        place(s, items[i]);
+      }
     });
   }
+}
+
+function polyline(g: Graphics, pts: [number, number][]): void {
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
 }
 
 onMounted(async () => {
@@ -207,29 +202,48 @@ onMounted(async () => {
   app = created;
   host.value!.appendChild(app.canvas);
 
-  const textures = makeTextures(app);
+  // rasterise the sprite SVGs at the size they will be shown (screen scale times pixel ratio)
+  const fit0 = fitField(created.screen.width, created.screen.height);
+  const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)));
+  if (destroyed) return;
   const world3 = new Container();
-  const sky = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#2a2350');
-  const smog = new Graphics().rect(0, FIELD_H * 0.55, FIELD_W, FIELD_H * 0.45).fill({ color: '#4a3328', alpha: 0.6 });
+  const sky = new Sprite(textures.bgClean[0]);
+  // the smog on top thins out during a section, so the indigo underneath takes over (visual only)
+  const smog = new Sprite(textures.bgSmog[0]);
+  const city = new Sprite(textures.bgCity[0]);
+  city.position.set(0, FIELD_H - 120);
   const bossLayer = new Container();
   const enemyLayer = new Container();
   const shotLayer = new Container();
-  const shelfSprite = new Sprite(textures.shelf);
+  const sunSprite = new Sprite(textures.sun[0]);
+  sunSprite.anchor.set(0.5);
+  sunSprite.visible = false;
+  const beamLayer = new Graphics();
+  const arcLayer = new Graphics();
+  // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
+  const zoneTop = FIELD_H * 0.806;
+  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill({ color: 0x0a090c, alpha: 0.5 });
+  for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
+  zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
+  // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
+  const shelfShape = new Graphics().ellipse(60, 8, 60, 8).fill({ color: '#c9d2f0', alpha: 0.3 });
+  shelfShape.ellipse(60, 8, 60, 8).stroke({ color: '#e6ebff', width: 1, alpha: 0.25 });
+  const shelfSprite = new Sprite(created.renderer.generateTexture(shelfShape));
   shelfSprite.anchor.set(0.5);
-  const cloudSprite = new Sprite(textures.cloud);
+  const cloudSprite = new Sprite(textures.cloud[0]);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, bossLayer, enemyLayer, shotLayer, shelfSprite, cloudSprite);
+  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
   app.stage.addChild(world3);
 
-  const bossBase = new Sprite(textures.base);
+  const bossBase = new Sprite(textures.bossBase[0]);
   bossBase.position.set(0, FIELD_H - 100);
   const chimneySprites = [0, 1, 2].map(() => {
-    const sp = new Sprite(textures.chimney);
+    const sp = new Sprite(textures.chimney[0]);
     sp.anchor.set(0.5);
     return sp;
   });
@@ -238,9 +252,12 @@ onMounted(async () => {
   bossLayer.addChild(bossBase, ...chimneySprites, bossSmog);
   bossLayer.visible = false;
   const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
-  const enemyPools = new Map(kinds.map((k) => [k, new Pool(enemyLayer, textures[k])]));
-  const embers = new Pool(shotLayer, textures.ember);
-  const drops = new Pool(shotLayer, textures.drop);
+  // bags and bottles come in three looks, picked from the spawn position
+  const look = (k: EnemyKind, e: { baseX: number }) => (k === 'plasticBag' || k === 'plasticBottle' ? textures[`${k}${Math.floor(Math.abs(e.baseX)) % 3}`] : textures[k]);
+  const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
+  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.cap ? textures.cap : textures.soot));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? 'hail' : sh.kind === 'flake' ? 'flake' : 'mist'] : textures.drop));
+  const whirls = new Pool<[number, number]>(shotLayer, () => textures.whirl);
 
   const layout = () => {
     const fit = fitField(app!.screen.width, app!.screen.height);
@@ -256,14 +273,33 @@ onMounted(async () => {
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
-      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare');
+      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare', world.avatar);
       if (world.status === 'cleared') {
-        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined);
+        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar);
       }
       if (world.status === 'won') newUnlock.value = unlock('thundercell');
     }
     if (world.kills !== kills.value) kills.value = world.kills;
+    const c = Math.round(world.special.charge * 100) / 100;
+    if (c !== charge.value) charge.value = c;
+    const on = world.special.active > 0;
+    if (on !== stormActive.value) stormActive.value = on;
 
+    arcLayer.clear();
+    const bolts = world.arcs.map((arc) => boltPath(arc.pts, arc.seed));
+    for (const [width, color, alpha] of [[7, 0xffcf3a, 0.3], [2.8, 0xffd84a, 1]] as const) {
+      for (const b of bolts) polyline(arcLayer, b.main);
+      arcLayer.stroke({ width, color, alpha, join: 'round', cap: 'round' });
+    }
+    for (const b of bolts) for (const seg of [...b.branches, ...b.spark]) polyline(arcLayer, seg);
+    arcLayer.stroke({ width: 1.3, color: 0xffe27a, alpha: 0.85, cap: 'round' });
+    for (const b of bolts) polyline(arcLayer, b.main);
+    arcLayer.stroke({ width: 1.1, color: 0xfffbe6, join: 'round', cap: 'round' });
+    boil = Math.floor(performance.now() / BOIL_MS) % 2;
+    cloudSprite.texture = textures[world.avatar === 'thundercell' ? 'thundercell' : 'cloud'][boil];
+    bossBase.texture = textures.bossBase[boil];
+    // the smog thins out over the whole run, and is thin during the boss fight (visual only, plan 03 §5)
+    smog.alpha = world.boss ? 0.35 : 1 - 0.65 * Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
     cloudSprite.position.set(world.player.x, world.player.y);
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
@@ -280,7 +316,7 @@ onMounted(async () => {
       boss.chimneys.forEach((c, i) => {
         const sp = chimneySprites[i];
         sp.position.set(c.x, c.y + (c.hp > 0 ? 0 : CHIMNEY_R - 7));
-        sp.texture = c.hp > 0 ? textures.chimney : textures.stump;
+        sp.texture = (c.hp > 0 ? textures.chimney : textures.stump)[boil];
         const g = Math.round(150 + 105 * Math.max(0, c.hp / c.maxHp));
         sp.tint = (255 << 16) | (g << 8) | g;
       });
@@ -295,13 +331,38 @@ onMounted(async () => {
       for (const sh of world.enemyShots) ring(sh.x, sh.y, sh.r);
       for (const c of world.boss?.chimneys ?? []) if (c.hp > 0) ring(c.x, c.y, c.r);
     }
-    for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => sp.position.set(e.x, e.y));
+    for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => {
+      sp.position.set(e.x, e.y);
+      // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3)
+      sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : 0xffffff;
+    });
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.scale.set(sh.r / BASE_DROP_RADIUS);
-      s.rotation = Math.atan2(-sh.vx, sh.vy);
+      s.scale.set(sh.kind ? 1 : sh.r / BASE_DROP_RADIUS);
+      s.rotation = sh.kind === 'flake' ? world.time * 2 + sh.x : Math.atan2(-sh.vx, sh.vy);
     });
+    whirls.sync(whirlPositions(world), (s, p) => {
+      s.position.set(p[0], p[1]);
+      s.rotation = Math.sin(world.time * 6) * 0.15;
+    });
+    // Sun Behind: the sun peeks out at the cloud's edge, the rainbow beam sweeps below
+    sunSprite.visible = !!world.beam;
+    sunSprite.position.set(world.player.x + 22 * cloudScale(world.player.r), world.player.y - 16 * cloudScale(world.player.r));
+    sunSprite.texture = textures.sun[boil];
+    sunSprite.scale.set(cloudScale(world.player.r));
+    beamLayer.clear();
+    if (world.beam) {
+      const { angle, len } = world.beam;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const colors = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
+      colors.forEach((c, i) => {
+        const o = (i - 2.5) * 2.6;
+        beamLayer.moveTo(world.player.x - dy * o, world.player.y + 6 + dx * o).lineTo(world.player.x + dx * len - dy * o, world.player.y + 6 + dy * len + dx * o);
+        beamLayer.stroke({ width: 2.8, color: c, alpha: 0.8, cap: 'round' });
+      });
+    }
   });
 });
 
@@ -332,6 +393,28 @@ window.addEventListener('blur', onBlur);
     <div class="hud">
       {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }}
     </div>
+    <div
+      v-if="joy"
+      class="joy"
+      :style="{ left: `${joy.ox}px`, top: `${joy.oy}px` }"
+    >
+      <div
+        class="joy-knob"
+        :style="{ transform: `translate(${knob.x}px, ${knob.y}px)` }"
+      />
+    </div>
+    <button
+      v-if="status === 'playing'"
+      class="special"
+      :class="{ ready: charge >= 1, active: stormActive }"
+      type="button"
+      :disabled="charge < 1"
+      :style="{ '--charge': `${Math.round(charge * 100)}%` }"
+      @pointerdown.stop
+      @click="activateSpecial(world)"
+    >
+      {{ t(`specials.${props.avatar}`) }}
+    </button>
     <div
       v-if="bossHp !== null"
       class="bossbar"
@@ -423,6 +506,16 @@ window.addEventListener('blur', onBlur);
 .card span { opacity: .9; }
 .card small { opacity: .65; }
 .card.weapon { border-color: #4a8be0; }
+.joy { position: absolute; z-index: 1; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
+  border: 2px solid rgba(191, 228, 255, .5); background: rgba(191, 228, 255, .08); pointer-events: none; }
+.joy-knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: rgba(191, 228, 255, .6); }
+.special { position: absolute; right: 12px; bottom: 16px; z-index: 1; min-width: 96px; min-height: 56px;
+  background: linear-gradient(to top, #3a6fb0 var(--charge), #26305a var(--charge)); opacity: .85; }
+.special.ready { border-color: #bfe4ff; box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
+.special.active { background: #5aa8ff; }
+.card.projectile { border-color: #4ac8e0; }
+.card.element { border-color: #a070e0; }
+.card.special { border-color: #d8c050; }
 .card.control { border-color: #58b98a; }
 .card.risk { border-color: #e0584a; }
 .card.rare { background: #2a2a58; }

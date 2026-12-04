@@ -1,28 +1,59 @@
 /** Upgrade cards implemented so far (subset of plan 02 §4 that needs no status effects or specials). */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'compact' | 'updraft' | 'spray' | 'stormFront' | 'humidAir' | 'staticBuildup' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront';
+import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
-export type Category = 'weapon' | 'control' | 'risk';
+export type Category = 'projectile' | 'weapon' | 'element' | 'control' | 'special' | 'risk';
 
 export interface CardDef {
   id: CardId;
   category: Category;
   rarity: Rarity;
   max: number;
+  /** Only offered to this avatar (default: all). */
+  avatar?: 'rainCloud' | 'thundercell';
+  /** Not offered to this avatar (it has that projectile as its own). */
+  not?: 'rainCloud' | 'thundercell';
+  /** Adds a further projectile type; the number of those is limited (plan 02 §2). */
+  projectile?: true;
 }
 
 export const CARDS: CardDef[] = [
   { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'fatDrops', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'downdraft', category: 'weapon', rarity: 'common', max: 2 },
-  { id: 'broadFront', category: 'weapon', rarity: 'rare', max: 2 },
-  { id: 'soakedThrough', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'broadFront', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'soakedThrough', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
-  { id: 'spray', category: 'weapon', rarity: 'common', max: 2 },
+  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'common', max: 2 },
+  { id: 'humidAir', category: 'special', rarity: 'common', max: 3 },
+  { id: 'staticBuildup', category: 'special', rarity: 'common', max: 2 },
+  { id: 'downpour', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud' },
+  { id: 'chainReaction', category: 'weapon', rarity: 'common', max: 3, avatar: 'thundercell' },
+  { id: 'flashover', category: 'weapon', rarity: 'rare', max: 1, avatar: 'thundercell' },
+  { id: 'thunderclap', category: 'special', rarity: 'rare', max: 1, avatar: 'thundercell' },
+  { id: 'wetness', category: 'element', rarity: 'rare', max: 1 },
+  { id: 'charged', category: 'element', rarity: 'rare', max: 2 },
+  { id: 'chilled', category: 'element', rarity: 'rare', max: 1 },
+  { id: 'gusts', category: 'element', rarity: 'rare', max: 1 },
+  { id: 'heatLightning', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'thundercell' },
+  { id: 'snowFlurry', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true, not: 'rainCloud' },
+  { id: 'weatherFront', category: 'risk', rarity: 'epic', max: 1 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
 ];
 
 export type Levels = Partial<Record<CardId, number>>;
+
+/** Status durations in seconds (plan 02 §3, §4) and the damage bonus of bolts on wet enemies. */
+export const NASS_TIME = 3;
+export const CHILL_TIME = 2;
+export const GUST_TIME = 1;
+export const NASS_BOLT_BONUS = 1.25;
+export const CHILL_SLOW = 0.8;
 
 export const BASE_FIRE_INTERVAL = 0.15;
 /**
@@ -63,7 +94,34 @@ export interface Stats {
   dropSpacing: number;
   /** Width of the flat rain layer under the cloud; it grows with the drop front. */
   shelfWidth: number;
+  /** Multiplier on the special's charge rate (Humid Air). */
+  chargeRate: number;
+  /** Charge added per kill, as a fraction of a full special (Static Build-up). */
+  killCharge: number;
+  /** How long Wolkenbruch lasts in seconds (Downpour). */
+  specialDuration: number;
+  /** Thundercell: jumps of the chain lightning after the first target, and damage kept per jump. */
+  chainJumps: number;
+  jumpKeep: number;
+  /** Thundercell: seconds all enemies on screen are stunned when Unwetter starts. */
+  stun: number;
+  /** Element cards: statuses the hits cause, and the chance per hit that a spark jumps on (Charged). */
+  wet: boolean;
+  chill: boolean;
+  gust: boolean;
+  sparkChance: number;
 }
+
+/** Wolkenbruch (the rain cloud's special, plan 01 §5): a full charge takes this long on its own. */
+export const SPECIAL_CHARGE_TIME = 25;
+/** Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. */
+export const BOLT_INTERVAL_FACTOR = 2;
+export const BOLT_DAMAGE = 2;
+export const BASE_CHAIN_JUMPS = 2;
+export const SPECIAL_BASE_DURATION = 4;
+/** During Wolkenbruch the cloud fires this much faster and with this many extra drops. */
+export const SPECIAL_FIRE_FACTOR = 2.5;
+export const SPECIAL_EXTRA_DROPS = 2;
 
 /** Derive all numbers from the owned cards; the formulas follow plan 02. */
 export function computeStats(levels: Levels): Stats {
@@ -75,7 +133,7 @@ export function computeStats(levels: Levels): Stats {
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')),
-    damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray'),
+    damage: (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * 0.85 ** L('spray') * 0.8 ** L('weatherFront'),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
     pierce: L('soakedThrough'),
@@ -84,12 +142,27 @@ export function computeStats(levels: Levels): Stats {
     drops,
     dropSpacing,
     shelfWidth: Math.max(CLOUD_WIDTH * cloudScale(hitbox) * SHELF_MIN_FACTOR, front + 2 * SHELF_MARGIN),
+    chargeRate: 1 + 0.25 * L('humidAir'),
+    killCharge: 0.03 * L('staticBuildup'),
+    chainJumps: BASE_CHAIN_JUMPS + L('chainReaction'),
+    jumpKeep: L('flashover') > 0 ? 1 : 0.8,
+    stun: L('thunderclap'),
+    wet: L('wetness') > 0,
+    chill: L('chilled') > 0,
+    gust: L('gusts') > 0,
+    sparkChance: 0.15 * L('charged'),
+    specialDuration: SPECIAL_BASE_DURATION * (1 + 0.5 * L('downpour')),
   };
 }
 
 /** The cloud is drawn in proportion to its hitbox (a third of the texture at normal size): Compact shrinks it, Storm Front enlarges it. */
 export function cloudScale(hitbox: number): number {
   return (CLOUD_DRAW_SCALE * hitbox) / BASE_HITBOX;
+}
+
+/** At most 2 extra projectile types per run, a third with Weather Front (plan 02 §2). */
+export function projectileSlots(levels: Levels): { used: number; max: number } {
+  return { used: CARDS.filter((c) => c.projectile && (levels[c.id] ?? 0) > 0).length, max: 2 + (levels.weatherFront ?? 0) };
 }
 
 const WEIGHTS: Record<Rarity, number> = { common: 70, rare: 25, epic: 5 };
@@ -101,8 +174,12 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
  * `guarantee`: at least one offered card has this rarity or better (rare after an elite, epic
  * before the boss), as far as the pool has one. `random` returns a number in [0, 1).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity): CardDef[] {
-  const pool = CARDS.filter((c) => (levels[c.id] ?? 0) < c.max);
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud'): CardDef[] {
+  const slots = projectileSlots(levels);
+  // once the slots are full, only level-ups of the owned projectile types are offered
+  const pool = CARDS.filter(
+    (c) => (levels[c.id] ?? 0) < c.max && (!c.avatar || c.avatar === avatar) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)),
+  );
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {
     const total = pool.reduce((sum, c) => sum + WEIGHTS[c.rarity], 0);

@@ -33,7 +33,7 @@ weapon.
 
 | Avatar        | Base weapon (own)             | Special (own) | Cannot take as extra |
 | ------------- | ----------------------------- | ------------- | -------------------- |
-| Regenwolke    | single drop stream, widened by cards (§4) | Wolkenbruch   | Nieselregen          |
+| Regenwolke    | single drop stream, widened by cards (§4) | Wolkenbruch (EN: Cloudburst) | Nieselregen          |
 | Gewitterzelle | chain lightning               | Unwetter      | Wetterleuchten       |
 | Hagelwolke    | hailstones, pierce            | Blizzard      | Hagelschauer         |
 | Regenbogenwolke | continuous beam             | Prisma        | Sonne im Rücken      |
@@ -176,3 +176,10 @@ Synergies can now also come from **projectile types**, base weapon or extra:
 ## 8. Open questions
 
 None at the moment; numbers are settled in playtests.
+
+Implemented (first version of *Wolkenbruch*): full charge after 25 s or by kills, lasts 4 s, fire rate ×2.5 and +2 drops (front still within the cloud's width); cards 21, 22 and 30 are in the game.
+Implemented (thundercell): bolt every 0.3 s (damage 2) hits the nearest visible target and jumps 2 times (−20 % per jump); *Unwetter* works like Wolkenbruch with 2 extra jumps; cards 32 to 34 are in the game. Drop-front cards (Broad Front, Spray, Soaked Through) and Downpour are offered to the rain cloud only.
+
+Implemented (statuses): *Nass* (bolts do +25 %, 3 s), *Unterkühlt* (it and its shots 20 % slower, 2 s) and *Verweht* (small enemies pushed back by 14 units, aim thrown off, 1 s) with cards 13 to 16 (Charged: a spark with half damage to the nearest enemy within 80 units); bosses are not affected. 
+
+Implemented (projectile cards 1 to 6 and Weather Front, card 28): every extra type fires on its own rhythm and Heavy Rain speeds it up; two slots, a third with Weather Front; once the slots are full only level-ups of owned types are offered. Heat Lightning (small bolt, jumps once or twice), Snow Flurry (4, 6, 8 flakes every 1.6 s, wet; 2.6 s lifetime at level 3), Sun Behind (rainbow beam, 110 / 170 units, wider sweep at level 3), Hail Shower (3 or 4 stones, pierce 2), Whirlwind (one, a second at level 3; 14 units contact range, Verweht), Drizzle Veil (a droplet every 0.05 s, wet at level 3; thundercell only). Synergies in the game: Gewitterregen (bolts +50 % on wet enemies and jump only between wet ones, up to 3 times), Eisregen (a wet enemy that gets chilled freezes for 1 s) and Wirbelregen (drops passing a whirlwind are flung sideways and pierce one more). Not yet: Sonnenregen, Hagelgewitter, Schneesturm, Löschzug, Hochspannung and the cards that need them (Quench, Aftershower, Haze).
