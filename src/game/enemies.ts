@@ -1,4 +1,4 @@
-export type EnemyKind = 'smogPuff' | 'sootFlake' | 'exhaustDrone' | 'plasticBag' | 'plasticBottle' | 'smokestack' | 'oilDrop';
+export type EnemyKind = 'smogPuff' | 'sootFlake' | 'exhaustDrone' | 'plasticBag' | 'plasticBottle' | 'smokestack' | 'oilDrop' | 'pipeDrone';
 
 /** How an enemy shoots: `count` shots over an `arc` (radians), aimed at the cloud or in a rotating ring. */
 export interface ShotPattern {
@@ -50,5 +50,8 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   plasticBag: { hp: 30, r: 14, speed: 55, swayAmp: 46, swaySpeed: 1.7, fireInterval: 0 },
   plasticBottle: { hp: 50, r: 13, speed: 48, swayAmp: 6, swaySpeed: 0.7, fireInterval: 2.4, pattern: { count: 3, arc: 0, aimed: true, speed: 80, burst: 0.3 } },
   smokestack: { hp: 120, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4 },
+  // the boss's side pipes after they broke off (phase 2); spawned by the boss only, which sets their hit
+  // points (half of phase 2's share of the stack's health each); they hover and sway for good
+  pipeDrone: { hp: 2000, r: 16, speed: 50, swayAmp: 34, swaySpeed: 0.9, fireInterval: 2.4, pattern: { count: 3, arc: 0.4, aimed: true, speed: 95 }, hover: { y: 380, time: Infinity } },
   oilDrop: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true },
 };

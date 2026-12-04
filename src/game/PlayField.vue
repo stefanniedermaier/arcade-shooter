@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
 import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
-import { bossHealth, CHIMNEY_R, COLLAPSE_TIME } from './boss';
+import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, PHASE_AT } from './boss';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { unlock, type AvatarId } from './save';
 import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
@@ -93,6 +93,13 @@ const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
 let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
+// `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
+const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
+if (world.boss && startBossHp > 0 && startBossHp < 1) {
+  world.boss.core.hp = world.boss.core.maxHp * startBossHp;
+  // at or below phase 3, skip the drones of phase 2
+  if (startBossHp <= PHASE_AT[1]) Object.assign(world.boss, { phase: 2, pipesOut: true });
+}
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -365,17 +372,16 @@ onMounted(async () => {
   margin.addChild(marginSky, marginCity, marginShade);
   app.stage.addChild(margin, world3, edges);
 
-  const bossBase = new Sprite(textures.bossBase[0]);
-  bossBase.position.set(0, FIELD_H - 100);
-  const chimneySprites = [0, 1, 2].map(() => {
-    const sp = new Sprite(textures.chimney[0]);
-    sp.anchor.set(0.5);
-    return sp;
-  });
-  const bossSmog = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill({ color: '#1a1410', alpha: 0.4 });
-  bossSmog.visible = false;
-  bossLayer.addChild(bossBase, ...chimneySprites, bossSmog);
-  bossLayer.visible = false;
+  // the Factory Stack: the sprites use the sketch's coordinates (x 200 = the stack's centre, y + 340 = field y)
+  const towerSprite = new Sprite(textures.stackTower[0]);
+  const pipeSprites = [new Sprite(textures.stackPipeL[0]), new Sprite(textures.stackPipeR[0])];
+  // phase 3: the glow spreads over the whole stack
+  const meltGlow = new Graphics().poly([150 - 200, 300 + 340, 164 - 200, 92 + 340, 236 - 200, 92 + 340, 250 - 200, 300 + 340]).fill({ color: 0xff6a1a });
+  meltGlow.blendMode = 'add';
+  meltGlow.visible = false;
+  // phase 2: the lid on the opening
+  const lidSprite = new Sprite(textures.stackLid[0]);
+  bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
   // bags and bottles come in three looks, picked from the spawn position
   const look = (k: EnemyKind, e: { baseX: number }) => (k === 'plasticBag' || k === 'plasticBottle' ? textures[`${k}${lookOf(e)}`] : textures[k]);
@@ -462,7 +468,6 @@ onMounted(async () => {
     }
     boil = Math.floor(performance.now() / BOIL_MS) % 2;
     cloudSprite.texture = textures[world.avatar === 'thundercell' ? 'thundercell' : 'cloud'][boil];
-    bossBase.texture = textures.bossBase[boil];
     // the smog thins out over the whole run, and is thin during the boss fight (visual only, plan 03 §5)
     // ...and clears completely while the defeated Factory Stack collapses
     smog.alpha = world.boss ? 0.35 * (1 - Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME)) : 1 - 0.65 * Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
@@ -480,14 +485,22 @@ onMounted(async () => {
     const hp = boss ? bossHealth(boss) : null;
     if (hp !== bossHp.value) bossHp.value = hp;
     if (boss) {
-      boss.chimneys.forEach((c, i) => {
-        const sp = chimneySprites[i];
-        sp.position.set(c.x, c.y + (c.hp > 0 ? 0 : CHIMNEY_R - 7));
-        sp.texture = (c.hp > 0 ? textures.chimney : textures.stump)[boil];
-        const g = Math.round(150 + 105 * Math.max(0, c.hp / c.maxHp));
-        sp.tint = (255 << 16) | (g << 8) | g;
-      });
-      bossSmog.visible = boss.phase >= 2 && boss.down === undefined;
+      towerSprite.texture = textures.stackTower[boil];
+      towerSprite.position.set(boss.x - 80, 20 + 340);
+      pipeSprites[0].texture = textures.stackPipeL[boil];
+      pipeSprites[0].position.set(boss.x - 150, 85 + 340);
+      pipeSprites[1].texture = textures.stackPipeR[boil];
+      pipeSprites[1].position.set(boss.x + 30, 85 + 340);
+      // in phase 2 the pipes break off and fly on as drones (enemies of their own)
+      for (const p of pipeSprites) p.visible = !boss.pipesOut;
+      lidSprite.visible = boss.phase === 1 && boss.down === undefined;
+      lidSprite.texture = textures.stackLid[boil];
+      lidSprite.position.set(boss.x - 60, 40 + 340);
+      const melt = boss.phase >= 2 && boss.down === undefined;
+      meltGlow.visible = melt;
+      meltGlow.x = boss.x;
+      meltGlow.alpha = 0.22 + 0.1 * Math.sin(world.time * 6);
+      towerSprite.tint = melt ? 0xffc9a0 : 0xffffff;
       // collapse: the stack shakes, sinks and fades
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 70);
@@ -500,7 +513,9 @@ onMounted(async () => {
       for (const e of world.enemies) ring(e.x, e.y, e.r);
       for (const sh of world.shots) ring(sh.x, sh.y, sh.r);
       for (const sh of world.enemyShots) ring(sh.x, sh.y, sh.r);
-      for (const c of world.boss?.chimneys ?? []) if (c.hp > 0) ring(c.x, c.y, c.r);
+      for (const z of world.boss ? bossZones(world.boss) : []) ring(z.x, z.y, z.r);
+      const lid = world.boss ? bossLid(world.boss) : null;
+      if (lid) debug.circle(lid.x, lid.y, lid.r).stroke({ color: '#a0a0ff', width: 1 });
     }
     for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => {
       sp.position.set(e.x, e.y);
@@ -630,6 +645,13 @@ window.addEventListener('blur', onBlur);
         class="bossbar-fill"
         :style="{ width: `${Math.round(bossHp * 100)}%` }"
       />
+      <!-- marks where phases 2 and 3 start -->
+      <div
+        v-for="at in PHASE_AT"
+        :key="at"
+        class="bossbar-mark"
+        :style="{ left: `${at * 100}%` }"
+      />
     </div>
     <div
       v-if="paused && status === 'playing'"
@@ -748,6 +770,7 @@ window.addEventListener('blur', onBlur);
 .overlay h2, .overlay p { margin: 0; }
 .bossbar { position: absolute; top: 34px; left: 12px; right: 12px; height: 8px; z-index: 1; background: rgba(0,0,0,.5); border-radius: 4px; pointer-events: none; }
 .bossbar-fill { height: 100%; background: #e0584a; border-radius: 4px; }
+.bossbar-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: rgba(255,255,255,.55); }
 .card { display: flex; flex-direction: column; gap: 4px; width: min(300px, 86vw); text-align: left; background: #1d2447;
   border-width: 2px; }
 .card span { opacity: .9; }
