@@ -15,5 +15,5 @@ link to each other, nothing more.
 | 04 | [Forest campaign](04-forest-campaign.md) | draft | Rain cloud only, bright palette, blooming flowers and evil enemies, Clear-Cutter boss, rainbow cloud unlock |
 | 05 | [Mountain campaign](05-mountain-campaign.md) | draft | Snow and ice, cold pale palette, soot and après-ski enemies, ice shells, Smoke Dragon boss, hail cloud unlock and its numbers and cards |
 | 06 | [Ocean campaign](06-ocean-campaign.md) | draft | No lightning, top-down sea on dark paper, animals to free and oil / plastic enemies, Garbage Maelstrom boss, Wirbelwolke unlock with its skills and cards |
-| 07 | [Open-pit mine campaign](07-open-pit-campaign.md) | draft | Side-view pit cross-section on brown-grey paper, gusts that drift all projectiles, coal / dust / machine enemies, Bucket-Wheel Excavator boss, Böenwolke unlock with its skills and cards |
+| 07 | [Open-pit mine campaign](07-open-pit-campaign.md) | draft | Side-view pit cross-section on brown-grey paper, gusts that drift enemy shots, coal / dust / machine enemies, Bucket-Wheel Excavator boss, Böenwolke unlock with its skills and cards |
 | 08 | [Starry night campaign](08-starry-night-campaign.md) | draft | Light pollution over a hill village, constellations, searchlights (seen / unseen), harmless moths, no rainbow, Light Eater boss, Polarlichtwolke unlock with its skills and cards |

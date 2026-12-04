@@ -1,7 +1,7 @@
 # Plan 07 – Open-pit mine campaign (draft 1)
 
 Status: draft for review. Based on the owner's choice of 2026-12-04 from ten new settings
-(the Harbour felt too close to the Ocean and the City): **a lignite open-pit mine**
+(the Harbour felt too close to the Ocean and the City and was dropped): **a lignite open-pit mine**
 (*Braunkohle-Tagebau*). Everything marked *proposal* needs a decision ([§10](#10-open-items)).
 Numbers are starting values for playtests, in the units of [plan 03](03-city-campaign.md).
 Design sketches: [`design/sketches/sketches-mine.html`](../design/sketches/sketches-mine.html).
@@ -39,20 +39,21 @@ Hot air rises out of the pit and comes in **gusts**:
 
 - A gust lasts **2.5 s** and blows **left or right**. It is announced **1 s before** by dust
   streaks and a windsock on the rim that turns and stiffens (telegraph).
-- During a gust **every projectile drifts sideways** – the player's and the enemies' – by about
-  60 units per second. The cloud itself is **not** pushed (control stays the player's).
+- During a gust **enemy shots drift sideways** by about 60 units per second (decided
+  2026-12-04: **only enemy shots**). The player's shots fly straight, and the cloud itself is
+  **not** pushed – control and aim stay the player's.
 - Light enemies (dust, swarm lumps) drift too; heavy ones (machines) do not.
 - Frequency: none in section 1, one every ~12 s in S2–S3, one every ~8 s in S4–S5 (*proposal*).
-- Why: it changes aiming without touching controls – you lead your shots into the wind – and it
-  sets up the Böenwolke, whose base weapon **ignores** gusts.
+- Why: it changes dodging without touching controls – a fan of embers bends while it flies, so
+  the safe gap moves – and the windsock gives the player a second to read it.
 
 ## 4. Avatars and cards in this campaign
 
 - **All unlocked avatars may play.** No avatar is locked (the restriction of this campaign is the
   wind, not an avatar).
-- **Lightning is not affected by gusts** (it is not a projectile that flies); hail drifts only half
-  as much (heavy). That gives the thundercell and the hail cloud a small edge here.
-- Default card weights. Especially useful: #9 *Fallwind* (faster shots drift less), #16 *Böen*.
+- Gusts do not touch the player's weapons, so every avatar plays as usual.
+- Default card weights. Especially useful: #16 *Böen* (keeps swarms away) and the Böenwolke's
+  #45 *Windschatten* once unlocked.
 
 ## 5. Enemy roster
 
@@ -98,7 +99,7 @@ on its crawlers (in the control zone, like the City's and the Forest's bosses).
 | **Abwurfausleger** (discharge boom with belt) | 40 | the belt runs and **pours a line of coal lumps** along its length; dust bursts from its end as a slow curtain of embers with gaps |
 | **Führerhaus** (cab) | 40 | its floodlights sweep the field; **aimed bursts of 3 embers** from the cab |
 
-- **Rule (as with the Smoke Dragon):** the cab is the **last zone**; wheel and boom can be taken in
+- **Rule (as with the Smoke Dragon, decided):** the cab is the **last zone**; wheel and boom can be taken in
   either order. Before that the cab has a dust screen and takes no damage.
 - **Telegraph:** the zone that attacks next lights up (warning lamps, a horn shown as sound lines).
 
@@ -116,7 +117,7 @@ it were always in strong wind. Pale grey-ochre. No face.
 
 | | **Böenwolke** |
 | - | ------------- |
-| Base weapon | ***Böenfächer* / Gust Fan**: every 0.35 s a fan of 3 short, fast **gusts** (sickles of wind), damage 1 each, **limited range** (about half the field, then they fade). Hits **push small enemies back** (as *Verweht*). Gusts out of the pit do **not** affect them |
+| Base weapon | ***Böenfächer* / Gust Fan**: every 0.35 s a fan of 3 short, fast **gusts** (sickles of wind), damage 1 each, **limited range** (about half the field, then they fade). Hits **push small enemies back** (as *Verweht*). |
 | Special | ***Orkan* / Hurricane**: 4 s; the fan widens to 7, the range to the full field, and every non-boss enemy on screen is slowly **pushed down** towards the pit |
 | Cannot take as extra | #16 *Böen* (it would be its own weapon again) |
 | Role | **close and mid range with knockback**: the strongest damage up close, nothing at long range; keeps swarms away from the cloud |
@@ -135,13 +136,16 @@ Pushing only moves enemies, never enemy shots (plan 02 §1).
 
 - Beating the excavator unlocks the **Böenwolke** (stored in `localStorage`).
 - New in code: ballistic enemies (coal lumps) that rise and fall back, a moving ground object, the
-  gust system (a global sideways drift for projectiles with a telegraph and per-avatar factors),
+  gust system (a global sideways drift for enemy shots and light enemies, with a telegraph),
   diagonal hazard lanes (belts), a boss wider than the field.
 
 ## 10. Open items
 
-1. Gusts move the **player's** shots too – fair and interesting, or too frustrating? (Fallback:
-   only enemy shots drift.)
-2. Is the cab-last rule wanted again, or should this boss be free in its order?
-3. Böenwolke numbers (fan of 3 every 0.35 s, range half the field) – settled in playtests.
-4. Is the Tagebau a replacement for the Harbour, or a campaign of its own next to it?
+1. Böenwolke numbers (fan of 3 every 0.35 s, range half the field) – settled in playtests.
+2. Gust strength (60 units/s) and frequency (*proposal*) – settled in playtests.
+
+Decided (owner, 2026-12-04):
+
+- ~~Do gusts move the player's shots?~~ – **no, only enemy shots** drift (§3).
+- ~~Cab last, or free order?~~ – **the cab stays the last zone** (§7).
+- ~~Replacement for the Harbour?~~ – **yes**, the Harbour is dropped (plan 01 §9).

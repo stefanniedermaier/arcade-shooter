@@ -60,12 +60,12 @@ p{margin:6px 0 10px;max-width:72ch}
 <h1>Cumulo: Tagebau-Kampagne, erste Skizzen</h1>
 <p class="mute">Skizzen zu <a href="../../plan/07-open-pit-campaign.md">Plan 07</a>. Querschnitt durch eine Braunkohlegrube: Die Wolke schwebt über dem Rand, die Terrassen stufen sich an beiden Seiten in die Tiefe, ganz unten das Kohleflöz. Braungraues Papier mit hellen Konturen. Wer den Schaufelradbagger stoppt, schaltet die Böenwolke frei.</p>
 <div class="top">
- <div><div class="phone" id="ph1"></div><div class="cap">Abschnitt 3: Förderband-Hang, während einer Böe nach rechts</div></div>
+ <div><div class="phone" id="ph1"></div><div class="cap">Abschnitt 3: Förderband-Hang, eine Böe nach rechts biegt den Glutfächer ab</div></div>
  <div class="notes">
   <h3>Spielfeld</h3>
   <ul>
    <li><b>Grube als Fortschritt:</b> Am Anfang Staubdunst über nackten Terrassen. Abschnitt für Abschnitt wachsen Gras und junge Birken auf den oberen Stufen, unten sammelt sich Wasser zu einem See; nach Abschnitt 5 klarer Himmel über einer grünen Grube.</li>
-   <li><b>Grubenböen:</b> Heiße Luft steigt in Stößen auf. Ein Windsack am Rand und Staubschlieren warnen 1 s vorher. 2,5 s lang treiben alle Geschosse seitlich, die eigenen und die der Gegner; die Wolke selbst nicht. Blitze treibt es nicht, Hagel nur halb.</li>
+   <li><b>Grubenböen:</b> Heiße Luft steigt in Stößen auf. Ein Windsack am Rand und Staubschlieren warnen 1 s vorher. 2,5 s lang treiben <b>nur die Geschosse der Gegner</b> seitlich ab, dazu leichte Gegner wie Staub. Die eigenen Schüsse fliegen gerade, die Wolke wird nicht geschoben. Die Lücke in einem Glutfächer wandert also, während er fliegt.</li>
    <li><b>Kohlebrocken fliegen im Bogen:</b> Sie steigen auf, werden langsamer und fallen zurück. Gestrichelte Bahnen zeigen in der Skizze den Weg.</li>
    <li><b>Lesbarkeit:</b> Kohle ist schwarz mit heller Kontur und grauem Glanz, damit sie vor dem dunklen Flöz nicht verschwindet. Die blauen Spielerschüsse stehen auf Braun von selbst.</li>
   </ul>
@@ -94,7 +94,7 @@ p{margin:6px 0 10px;max-width:72ch}
  <div id="boss"></div>
  <ol class="phases">
   <li><b>Drei Zonen.</b> Das Schaufelrad links wirft Kohlebrocken in Bögen, der Abwurfausleger rechts schüttet eine Linie Brocken entlang seines Bandes, das Führerhaus feuert gezielte Dreiersalven. Der Bagger rollt langsam hin und her.</li>
-  <li><b>Führerhaus zuletzt.</b> Bis Rad und Ausleger stehen, liegt das Führerhaus hinter einem Staubschleier. Welcher Arm zuerst fällt, entscheidet der Spieler.</li>
+  <li><b>Führerhaus zuletzt (entschieden).</b> Bis Rad und Ausleger stehen, liegt das Führerhaus hinter einem Staubschleier. Welcher Arm zuerst fällt, entscheidet der Spieler.</li>
   <li><b>Phase 1:</b> Rad, Ausleger, Führerhaus greifen abwechselnd an, Böen alle 10 s. <b>Phase 2:</b> der übrige Arm und das Führerhaus paarweise, Böen alle 7 s. <b>Phase 3:</b> nur noch das Führerhaus, schneller; die kaputten Arme sprühen Funken.</li>
   <li class="mute">Steht der Bagger, gehen seine Lichter aus, der Staub legt sich, Wasser läuft in die Grube, Gras breitet sich aus. Der Wind, der immer aus der Grube blies, sammelt sich über dem Rand: Die Böenwolke ist freigeschaltet.</li>
  </ol>
@@ -103,7 +103,7 @@ p{margin:6px 0 10px;max-width:72ch}
 
 <section class="band" style="padding-top:0"><div class="wrap">
 <h2>Böenwolke: Fertigkeiten</h2>
-<p>Eine zerrissene, langgezogene Wolke, deren Ränder wie im Sturm zu Schlieren ausfransen. Rolle: kurze bis mittlere Reichweite mit Rückstoß; die Grubenböen lenken ihre Böen nicht ab.</p>
+<p>Eine zerrissene, langgezogene Wolke, deren Ränder wie im Sturm zu Schlieren ausfransen. Rolle: kurze bis mittlere Reichweite mit Rückstoß.</p>
 <div class="grid" id="skills"></div>
 </div></section>
 
@@ -224,9 +224,10 @@ function phone(){seed=11;let s=sky(300,620,SKY_PIT(300,620));
  s+=arcPath([[120,520],[90,300],[60,470]])+arcPath([[150,520],[150,320],[180,480]]);
  s+=E.lump(84,330,.9)+E.lump(110,360,.8)+E.lump(160,350,.9)+E.lump(170,390,.8);
  s+=E.plume(220,420,.8)+E.brik(90,250,.8);
- s+=[[96,210],[80,214],[112,214],[230,300]].map(([x,y])=>ember(x,y,.8)).join('');
- // drops drifting right in the gust
- s+=[[150,180],[156,222],[164,264],[150,300],[178,300]].map(([x,y])=>dropW(x,y,.85)).join('')+`<path d="M146 186q4 30 14 76" stroke="#9fd4ff" stroke-width="1" stroke-dasharray="3 4" fill="none" opacity=".7"/>`;
+ s+=ember(230,300,.8);
+ // own drops fly straight, the ember fan drifts right in the gust
+ s+=[[150,180],[150,222],[150,264]].map(([x,y])=>dropW(x,y,.85)).join('');
+ s+=`<path d="M90 250q8 -40 40 -76M90 250q30 -30 70 -60" stroke="#ffb070" stroke-width="1" stroke-dasharray="3 4" fill="none" opacity=".7"/>`+ember(130,176,.8)+ember(158,192,.8);
  s+=rainCloud(150,120,1.05);
  s+=zone(dropW(244,580,.6)+dropW(256,584,.6),'#1a1410');
  return `<svg viewBox="0 0 300 620" role="img" aria-label="Spielfeld-Mockup der Tagebau-Kampagne">${s}</svg>`}
@@ -270,7 +271,7 @@ const gustCloud=(x,y,s)=>pencil(circ([[x-30*s,y+4*s,13*s],[x-12*s,y-4*s,16*s],[x
  +`<path d="M${f(x-44*s)} ${f(y-2*s)}h${f(-18*s)}M${f(x-42*s)} ${f(y+8*s)}h${f(-12*s)}" stroke="#f8f4ea" stroke-width="${f(1.6*s)}" stroke-linecap="round" opacity=".8"/>`;
 const bgP=W=>sky(W,200,SKY_PIT(W,200));
 cardGrid('skills',[
- {n:'Grundwaffe: Böenfächer',t:'alle 0,35 s · 3 Böen · halbe Reichweite',d:'Kurze, schnelle Windsicheln mit begrenzter Reichweite, danach verwehen sie. Treffer stoßen kleine Gegner zurück. Grubenböen lenken sie nicht ab.',f:()=>gustCloud(100,50,.9)+gustP(76,104,.8,20)+gustP(100,110,.8,0)+gustP(124,104,.8,-20)+gustP(72,144,.6,20)+gustP(100,150,.6,0)+gustP(128,144,.6,-20)+`<path d="M20 172h160" stroke="#e8d8b8" stroke-dasharray="4 4" opacity=".7"/>`+label(100,188,'Reichweite')},
+ {n:'Grundwaffe: Böenfächer',t:'alle 0,35 s · 3 Böen · halbe Reichweite',d:'Kurze, schnelle Windsicheln mit begrenzter Reichweite, danach verwehen sie. Treffer stoßen kleine Gegner zurück.',f:()=>gustCloud(100,50,.9)+gustP(76,104,.8,20)+gustP(100,110,.8,0)+gustP(124,104,.8,-20)+gustP(72,144,.6,20)+gustP(100,150,.6,0)+gustP(128,144,.6,-20)+`<path d="M20 172h160" stroke="#e8d8b8" stroke-dasharray="4 4" opacity=".7"/>`+label(100,188,'Reichweite')},
  {n:'Spezial: Orkan',t:'4 s · Fächer aus 7 · volle Reichweite',d:'Der Fächer wird breiter und reicht über das ganze Feld; alle Gegner (außer Bossen) werden langsam nach unten in die Grube gedrückt.',f:()=>AH+gustCloud(100,50,.9)+[-45,-30,-15,0,15,30,45].map(a=>{const r=a*Math.PI/180;return gustP(100+Math.sin(r)*60,90+Math.cos(r)*40,.7,-a)}).join('')+E.lump(50,170,1)+E.plume(150,170,.7)+`<path d="M50 150v14M150 146v14" stroke="#e4d8c4" stroke-width="1.4" marker-end="url(#ah)"/>`},
  {n:'Karte 44: Fallböe',t:'C · max 2',d:'Böen fliegen 25 % weiter. Stufe 2: +50 %.',f:()=>gustCloud(100,50,.9)+gustP(100,110,.8)+gustP(100,170,.8)},
  {n:'Karte 45: Windschatten',t:'R · max 1',d:'Gegnerische Geschosse direkt unter der Wolke (in ihrer Breite) fliegen 25 % langsamer.',f:()=>gustCloud(100,50,.9)+`<rect x="62" y="70" width="76" height="120" fill="#f0e4c8" opacity=".12"/>`+ember(100,120,1.1)+ember(92,160,1.1)+ember(40,140,1.1)+label(100,196,'−25 %')},
@@ -279,10 +280,10 @@ cardGrid('skills',[
 
 /* ---------- avatars ---------- */
 cardGrid('avatars',[
- {n:'Regenwolke',t:'spielbar',d:'Tropfen treiben in Böen seitlich: vorhalten.',f:()=>dropW(82,158,1.1)+dropW(100,166,1.1)+dropW(118,156,1.1)+rainCloud(100,92,1.25)},
- {n:'Gewitterzelle',t:'spielbar',d:'Blitze treibt der Wind nicht ab, ein kleiner Vorteil hier.',f:()=>thunderL(100,92,1.25,false)},
- {n:'Regenbogenwolke',t:'spielbar, falls freigeschaltet',d:'Der Strahl ist keine fliegende Kugel, der Wind lenkt ihn nicht ab.',f:()=>rainbow(100,190,88,7,190)+cloud(100,92,1.25,'#e6d8ec','#a08aae','#fbf6fd','#efe4f4')},
- {n:'Hagelwolke',t:'spielbar, falls freigeschaltet',d:'Schwerer Hagel treibt nur halb so stark ab.',f:()=>hailCloudL(100,80,1.25)},
+ {n:'Regenwolke',t:'spielbar',d:'Die Böen treiben nur Gegnerschüsse ab; die eigenen Tropfen fliegen gerade.',f:()=>dropW(82,158,1.1)+dropW(100,166,1.1)+dropW(118,156,1.1)+rainCloud(100,92,1.25)},
+ {n:'Gewitterzelle',t:'spielbar',d:'Spielt wie gewohnt.',f:()=>thunderL(100,92,1.25,false)},
+ {n:'Regenbogenwolke',t:'spielbar, falls freigeschaltet',d:'Spielt wie gewohnt.',f:()=>rainbow(100,190,88,7,190)+cloud(100,92,1.25,'#e6d8ec','#a08aae','#fbf6fd','#efe4f4')},
+ {n:'Hagelwolke',t:'spielbar, falls freigeschaltet',d:'Spielt wie gewohnt.',f:()=>hailCloudL(100,80,1.25)},
  {n:'Böenwolke',t:'freigeschaltet durch den Schaufelradbagger',d:'Der Wind aus der Grube sammelt sich über dem Rand. Grundwaffe Böenfächer, Spezial Orkan.',f:()=>streaks(0,40,120,10,1)+gustCloud(100,92,1.2)}
 ],200,bgP);
 probe.remove();

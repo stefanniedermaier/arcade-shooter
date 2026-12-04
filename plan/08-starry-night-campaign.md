@@ -52,10 +52,18 @@ This is the only campaign about a pollution you cannot touch: **light**.
 
 - **Searchlight beams** sweep across the field (from the ground object *Skybeamer*, §5, and in the
   boss fight).
-- While the cloud is **inside a beam**, it is *seen*: shooters fire **aimed** shots at it.
-- Outside the beams it is *unseen*: shooters fire at the cloud's **last seen position** (or
-  straight up if they never saw it). The cloud is never invisible and never safe – it just
-  rewards staying in the dark.
+- **Being spotted takes a moment** (owner's idea, 2026-12-04): while the cloud is inside a beam,
+  a **light-red rim** grows around its **whole outline**, getting stronger over **0.8 s**
+  (*proposal*). At full strength the cloud is *seen* (*erkannt*): the rim **blinks** (about 3 times a
+  second) and shooters fire **aimed** shots at it.
+- A beam that only sweeps across the cloud therefore does not spot it at once – a quick dodge out
+  of the cone resets the rim, which fades back over 0.8 s.
+- After leaving the beam the cloud stays *seen* for **0.5 s** (the rim keeps blinking, then fades);
+  after that it is *unseen*: shooters fire at its **last seen position** (or straight up if they
+  never saw it). The cloud is never invisible and never safe – it just rewards staying in the dark.
+- **Colour rule:** the light red (about `#ff6a6a`) is used **only** for this marker on the player's
+  cloud, never for enemies or shots, and stays clearly apart from ember orange. With reduced motion
+  the blinking becomes a steady, thicker rim.
 - Beams are drawn as soft cold-white cones; they never hurt.
 
 ### Moths – harmless
@@ -65,12 +73,13 @@ This is the only campaign about a pollution you cannot touch: **light**.
 
 ## 4. Avatars and cards in this campaign
 
-- **No rainbow at night** (decided with the brief's spirit, *proposal*): the **rainbow cloud
+- **No rainbow at night** (decided 2026-12-04): the **rainbow cloud
   cannot play** here – a rainbow needs the sun. The avatar choice shows it greyed out with *"Kein
   Regenbogen ohne Sonne"* / *"No rainbow without the sun"*.
 - For the same reason card **#3 *Sonne im Rücken*** is **not offered** (and so no *Sonnenregen*
   synergy).
-- All other unlocked avatars may play, including the Polarlichtwolke after the unlock.
+- All other unlocked avatars may play, **including the thundercell** (decided 2026-12-04: lightning
+  at night is fine), and the Polarlichtwolke after the unlock.
 
 ## 5. Enemy roster
 
@@ -146,16 +155,21 @@ No face.
 
 - Beating the Light Eater unlocks the **Polarlichtwolke** (stored in `localStorage`).
 - New in code: the star layer and constellations (stars tied to enemies), the searchlight system
-  (cone hit-test for the cloud, *seen / unseen* aim per shooter, last seen position), a boss screen
+  (cone hit-test for the cloud, a spotting meter with the red rim, *seen / unseen* aim per shooter,
+  last seen position), a boss screen
   that renders previews of its own patterns, the curtain weapon (an area that follows the cloud with
   a little lag), and an avatar ban list (rainbow cloud) as data (as for forest and ocean).
 
 ## 10. Open items
 
-1. Rainbow cloud locked at night (*proposal*) – yes / no? And should the thundercell be allowed
-   (lightning lights up the night – thematically odd, but fun)?
+1. Spotting times (0.8 s to be seen, 0.5 s grace after leaving the beam) – settled in playtests.
 2. Constellations: 15 % special charge and bonus points per finished constellation – settled in
    playtests.
-3. Searchlights: is the *seen / unseen* aim readable enough, or should *seen* get a visible
-   marker on the cloud (a white rim)?
-4. Polarlichtwolke numbers (curtain 1.5 × 40 %, 1 damage per 0.25 s) – settled in playtests.
+3. Polarlichtwolke numbers (curtain 1.5 × 40 %, 1 damage per 0.25 s) – settled in playtests.
+
+Decided (owner, 2026-12-04):
+
+- ~~Rainbow cloud at night?~~ – **locked**, and #3 *Sonne im Rücken* is not offered (§4).
+- ~~Thundercell at night?~~ – **allowed** (§4).
+- ~~Marker for *seen*?~~ – a **light-red rim** on the whole cloud that grows until the cloud is
+  spotted and then blinks (§3).

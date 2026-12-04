@@ -178,11 +178,11 @@ spin with it and make every enemy inside *Nass*.
 
 ## 10. Open items
 
-1. **Avatar:** is the Wirbelwolke the Ocean's unlock (proposal), and what does the Harbour unlock?
+1. **Avatar:** is the Wirbelwolke the Ocean's unlock (proposal)? (The Harbour was dropped, plan 01 §9.)
 2. Boss: does the ember eye in phase 3 have its own HP (30, proposal) or does the last knot end the
    fight?
 3. Freed animals: points and 4 % / 10 % special charge – settled in playtests, as in the forest.
 4. *Wirbelsturm* synergy (rings + snow flurry) – yes / no?
-5. Top-down view only for the Ocean, or also for the Harbour?
+5. ~~Top-down view also for the Harbour?~~ – the Harbour was dropped; the top-down view stays the Ocean's own.
 6. Wirbelwolke numbers (ring every 0.6 s, 1 damage per 0.25 s, radius 10 → 30) – settled in
    playtests.

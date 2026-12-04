@@ -100,7 +100,7 @@ Open (decisions for the owner or playtests; nothing is waiting in code):
 
 1. Are the three chimney HP values right, or should the boss have one health bar?
 2. Is the one-thumb touchpad control fine with three targets? Fallback: a boss with two chimneys.
-3. Which enemies appear in the Harbour campaign – out of scope for release 1.
+3. ~~Which enemies appear in the Harbour campaign~~ – the Harbour was dropped (2026-12-04, plan 01 §9).
 4. What the "hazard variants" of section 5 (§2) are – not defined yet; section 5 is a denser mix
    of the known enemies for now.
 5. Proposals still to confirm: sections as a wave timeline (§2, implemented that way), no
