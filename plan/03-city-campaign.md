@@ -100,7 +100,7 @@ Decided on 2026-12-03:
 Open (decisions for the owner or playtests; nothing is waiting in code):
 
 1. Are 1200 / 400 / 400 hits for the three phases right (target 90–120 s, see §2)? To be checked in the next playtest.
-2. Which enemies appear in the Harbour campaign – out of scope for release 1.
+2. ~~Which enemies appear in the Harbour campaign~~ – the Harbour was dropped (2026-12-04, plan 01 §9).
 3. What the "hazard variants" of section 5 (§2) are – not defined yet; section 5 is a denser mix
    of the known enemies for now.
 4. Proposals still to confirm: sections as a wave timeline (§2, implemented that way), no

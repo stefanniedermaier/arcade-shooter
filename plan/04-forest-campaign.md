@@ -184,4 +184,4 @@ Open:
 1. **Score:** how many points per bloom and per enemy, where the score is shown, and whether it
    is stored (best run per campaign, later the endless mode).
 2. ~~Which campaign unlocks the hail cloud~~ – the Mountains, see [plan 05](05-mountain-campaign.md).
-   The Ocean (and the Harbour) get an unlock too (decided 2026-12-04, plan 01 §9).
+   The Ocean gets an unlock too (decided 2026-12-04, plan 01 §9); the Harbour was dropped.

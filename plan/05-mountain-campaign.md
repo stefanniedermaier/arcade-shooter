@@ -234,7 +234,7 @@ Decided on 2026-12-04:
 - The **wings are one zone** (two hearths, 20 + 20 hits).
 - The **crouch is the only warning** for the hop on the wing beat; no extra marker on the field.
 
-- **Harbour and Ocean each get an unlock** (which avatars: see plan 01 §9).
+- **The Ocean gets an unlock** (which avatar: see plan 01 §9). The Harbour was dropped later (2026-12-04, plan 01 §9).
 - Ice shell: drops, flakes and the beam do **half damage** to ice.
 - **Default card weights**: no extra weight for the cold cards.
 - The elite stays the **Soot Yeti**.
