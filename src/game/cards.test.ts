@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, CLOUD_WIDTH, SHELF_MARGIN, SHELF_MIN_FACTOR, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
+import { BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, CLOUD_DRAW_SCALE, CLOUD_WIDTH, SHELF_MARGIN, SHELF_MIN_FACTOR, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
 import de from '../i18n/de';
 import en from '../i18n/en';
 import { createWorld, step } from './sim';
@@ -60,9 +60,9 @@ describe('drop front and rain layer', () => {
 
 describe('cloudScale', () => {
   it('draws the cloud in proportion to its hitbox', () => {
-    expect(cloudScale(computeStats({}).hitbox)).toBe(1);
-    expect(cloudScale(computeStats({ compact: 2 }).hitbox)).toBeCloseTo(0.7225);
-    expect(cloudScale(computeStats({ stormFront: 1 }).hitbox)).toBeCloseTo(1.25);
+    expect(cloudScale(computeStats({}).hitbox)).toBeCloseTo(CLOUD_DRAW_SCALE);
+    expect(cloudScale(computeStats({ compact: 2 }).hitbox)).toBeCloseTo(CLOUD_DRAW_SCALE * 0.7225);
+    expect(cloudScale(computeStats({ stormFront: 1 }).hitbox)).toBeCloseTo(CLOUD_DRAW_SCALE * 1.25);
   });
 });
 

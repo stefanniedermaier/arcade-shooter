@@ -75,7 +75,9 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 ## 5. Runs and progression
 
 - **Run-based campaigns:** one campaign = one run of 5 sections + boss. Dying restarts the run.
-- **One hit ends the run** (small hitbox, bullet-hell style). No checkpoints, no shield
+- **One hit ends the run.** The cloud is drawn at a third of its first size and its hitbox is
+  its drawn shape, a flat ellipse (decided after playtest 6; the first version had a tiny
+  bullet-hell hitbox). No checkpoints, no shield
   cushioning by design – balancing happens in playtests.
 - **Roguelike upgrades:** after every section and after elite enemies, pick **one of three
   cards**. Cards combine into synergies (e.g. rain + lightning = conductive drops).

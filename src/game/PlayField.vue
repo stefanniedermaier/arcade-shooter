@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js'
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, fitField } from './field';
-import { BASE_DROP_RADIUS, SHELF_OFFSET, cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
+import { BASE_DROP_RADIUS, HIT_ASPECT, SHELF_OFFSET, cloudScale, offerCards, takeCard, type CardDef, type CardId } from './cards';
 import { bossHealth, CHIMNEY_R } from './boss';
 import { unlock } from './save';
 import { applyCard, createBossWorld, createWorld, step, type Input, type Status } from './sim';
@@ -289,7 +289,7 @@ onMounted(async () => {
     if (debug) {
       debug.clear();
       const ring = (x: number, y: number, r: number) => debug.circle(x, y, Math.abs(r)).stroke({ color: '#ff3030', width: 1 });
-      ring(world.player.x, world.player.y, world.player.r);
+      debug.ellipse(world.player.x, world.player.y, world.player.r, world.player.r * HIT_ASPECT).stroke({ color: '#ff3030', width: 1 });
       for (const e of world.enemies) ring(e.x, e.y, e.r);
       for (const sh of world.shots) ring(sh.x, sh.y, sh.r);
       for (const sh of world.enemyShots) ring(sh.x, sh.y, sh.r);
