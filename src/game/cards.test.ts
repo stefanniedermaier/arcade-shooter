@@ -101,19 +101,26 @@ describe('offerCards', () => {
 
 describe('damage rolls', () => {
   it('deal whole hits; the fraction of a hit is the chance of one more', () => {
-    expect(rollDamage(10, () => 0.5)).toBe(10);
-    expect(rollDamage(20, () => 0.99)).toBe(20);
-    expect(rollDamage(11, () => 0.05)).toBe(20);
-    expect(rollDamage(11, () => 0.15)).toBe(10);
-    expect(rollDamage(8.5, () => 0.8)).toBe(10);
-    expect(rollDamage(8.5, () => 0.9)).toBe(0);
+    const hit = (dmg: number, roll: number) => rollDamage(dmg, () => roll, BASE_DAMAGE);
+    expect(hit(10, 0.5)).toBe(10);
+    expect(hit(20, 0.99)).toBe(20);
+    expect(hit(11, 0.05)).toBe(20);
+    expect(hit(11, 0.15)).toBe(10);
+    expect(hit(8.5, 0.8)).toBe(10);
+    expect(hit(8.5, 0.9)).toBe(0);
   });
 
-  it('keep the average damage, so +10 % damage means +10 % on average', () => {
+  it('roll other damage in single points: mist 2.5 is 2 or 3', () => {
+    expect(rollDamage(2.5, () => 0.4)).toBe(3);
+    expect(rollDamage(2.5, () => 0.6)).toBe(2);
+    expect(rollDamage(16, () => 0)).toBe(16);
+  });
+
+  it('keep the average damage, so +10 % damage on drops means +10 % on average', () => {
     for (const dmg of [2.5, 8.5, 11, 13.75, 21]) {
       let sum = 0;
       const n = 1000;
-      for (let i = 0; i < n; i++) sum += rollDamage(dmg, () => (i + 0.5) / n);
+      for (let i = 0; i < n; i++) sum += rollDamage(dmg, () => (i + 0.5) / n, BASE_DAMAGE);
       expect(sum / n).toBeCloseTo(dmg, 1);
     }
   });

@@ -312,7 +312,7 @@ describe('statuses (Element cards)', () => {
     expect(g.enemies[0].y).toBeGreaterThan(310);
   });
 
-  it('bolts do 25 % more to wet enemies: 25 instead of 20, a 50 % chance of a third hit', () => {
+  it('bolts do 25 % more to wet enemies: 25 instead of 20', () => {
     const lost = (nass: number, roll: number) => {
       const w = createWorld([{ t: 0, kind: 'oilDrop', x: 180 }], {}, 0, 1, 0, 'thundercell');
       step(w, 0.001, idle);
@@ -324,8 +324,8 @@ describe('statuses (Element cards)', () => {
       return 300 - w.enemies[0].hp;
     };
     expect(lost(0, 0)).toBe(20);
-    expect(lost(3, 0.4)).toBe(30);
-    expect(lost(3, 0.6)).toBe(20);
+    expect(lost(3, 0)).toBe(25);
+    expect(lost(3, 0.99)).toBe(25);
   });
 });
 

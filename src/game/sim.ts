@@ -142,17 +142,23 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
 }
 
 /**
- * Damage actually dealt, in whole hits of BASE_DAMAGE: the fraction of a hit becomes the chance of one
- * more hit. 11 damage = one hit plus a 10 % chance of a second; 8.5 = an 85 % chance of a hit.
- * Without this, +10 % damage changed nothing against enemies that die after 1 to 3 hits, and a
- * small penalty (Spray: ×0.85) cost a whole extra hit on every soot flake. The average is unchanged.
+ * Damage actually dealt, in whole `unit`s: the fraction of a unit becomes the chance of one more unit,
+ * so the average is unchanged.
+ * - Drops and hail roll in whole hits (unit BASE_DAMAGE): 11 damage = one hit plus a 10 % chance of a
+ *   second; 8.5 = an 85 % chance of a hit. Without this, +10 % damage changed nothing against enemies
+ *   that die after 1 to 3 hits, and Spray (×0.85) cost a whole extra hit on every soot flake.
+ * - Everything else rolls in single points (unit 1): mist 2.5 = 2, or 3 half the time. Bolt jumps
+ *   (16, 12.8 …) rolled in whole hits would kill 20-hp enemies far too often.
  */
-export function rollDamage(dmg: number, rand: () => number): number {
-  const hits = dmg / BASE_DAMAGE;
-  // the epsilon keeps float noise (1.9999…) from costing a whole hit
-  const whole = Math.floor(hits + 1e-9);
-  return BASE_DAMAGE * (whole + (rand() < hits - whole ? 1 : 0));
+export function rollDamage(dmg: number, rand: () => number, unit = 1): number {
+  const n = dmg / unit;
+  // the epsilon keeps float noise (1.9999…) from costing a whole unit
+  const whole = Math.floor(n + 1e-9);
+  return unit * (whole + (rand() < n - whole ? 1 : 0));
 }
+
+/** Drops and hail are what the damage cards scale; they roll in whole hits (see rollDamage). */
+const shotUnit = (sh: Shot) => (!sh.kind || sh.kind === 'hail' ? BASE_DAMAGE : 1);
 
 /** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
 export function createBossWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud'): World {
@@ -321,11 +327,11 @@ function stepExtras(w: World, dt: number): void {
 }
 
 /** One hit on an enemy: damage (bolts do more to wet enemies), statuses from Element cards, a Charged spark, the kill. */
-function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true): void {
+function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit = 1): void {
   const st = w.stats;
   const wasChilled = (e.chill ?? 0) > 0;
   // Thundershower: bolts do 50 % instead of 25 % more to wet enemies
-  e.hp -= rollDamage(bolt && (e.nass ?? 0) > 0 ? dmg * (synergy(w, 'thundershower') ? 1.5 : NASS_BOLT_BONUS) : dmg, w.rand);
+  e.hp -= rollDamage(bolt && (e.nass ?? 0) > 0 ? dmg * (synergy(w, 'thundershower') ? 1.5 : NASS_BOLT_BONUS) : dmg, w.rand, unit);
   if (st.wet) e.nass = NASS_TIME;
   if (st.chill) e.chill = CHILL_TIME;
   // Freezing Rain: a wet enemy that gets chilled freezes for 1 s
@@ -479,7 +485,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e)) continue;
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
-        hurt(w, e, sh.dmg ?? BASE_DAMAGE, false);
+        hurt(w, e, sh.dmg ?? BASE_DAMAGE, false, true, shotUnit(sh));
         if (sh.wet && e.hp > 0) e.nass = NASS_TIME;
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
@@ -500,7 +506,7 @@ export function step(w: World, dt: number, input: Input): void {
         if (c.hp <= 0 || sh.hit?.has(c)) continue;
         const rr = sh.r + c.r;
         if ((sh.x - c.x) ** 2 + (sh.y - c.y) ** 2 > rr * rr) continue;
-        c.hp -= rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand);
+        c.hp -= rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh));
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(c);
