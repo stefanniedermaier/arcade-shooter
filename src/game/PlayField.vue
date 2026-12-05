@@ -8,6 +8,7 @@ import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSyner
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB } from './cutter';
+import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { loadBest, saveBest, unlock, type AvatarId } from './save';
 import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
@@ -19,10 +20,14 @@ const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: b
 const campaign = props.campaign;
 /** The forest: cream paper, flowers, sparks, the Clear-Cutter (plan 04). */
 const forest = campaign === 'forest';
+/** The mountains: cool pale paper, snow and ice, the Smoke Dragon (plan 05). */
+const mountains = campaign === 'mountains';
+/** Light paper (forest and mountains): dark outlines, a pale veil over the margins. */
+const light = forest || mountains;
 /** Only the rain cloud plays the forest (plan 04 §1). */
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
-const marks = forest ? CUTTER_MARKS : PHASE_AT;
+const marks = mountains ? [] : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
 
@@ -44,7 +49,7 @@ const offer = ref<CardDef[]>([]);
  * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
  * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
  */
-const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = forest
+const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = light
   ? [
     // forest: 5 section picks (the last with an epic) plus 3 elite picks (1 in section 2, 2 in section 4)
     { section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
@@ -110,8 +115,8 @@ const DROP_DRAW_SCALE = 0.6;
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
-const GROUND_TOP = forest ? 440 : GROUND_Y - 120;
-const GROUND_H = forest ? 200 : CITY_H;
+const GROUND_TOP = light ? 440 : GROUND_Y - 120;
+const GROUND_H = light ? 200 : CITY_H;
 /** The rainbow beam's colours (also those of Sun Behind). */
 const RAINBOW = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
 /** Looks of the sprite that shows a flower when it blooms. */
@@ -351,7 +356,7 @@ onMounted(async () => {
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
     antialias: false,
-    background: forest ? '#efe6cf' : '#0b0a14',
+    background: forest ? '#efe6cf' : mountains ? '#dfe6ec' : '#0b0a14',
     preference: 'webgl',
   });
   if (destroyed) {
@@ -366,15 +371,25 @@ onMounted(async () => {
   const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)));
   if (destroyed) return;
   const world3 = new Container();
-  const sky = new Sprite((forest ? textures.bgMeadow : textures.bgClean)[0]);
+  const themed = forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
+  const sky = new Sprite(textures[themed.sky][0]);
   // the smog on top thins out during a section, so the indigo underneath takes over (visual only); in the forest
   // it is the ochre haze that clears to blue as the flowers bloom
-  const smog = new Sprite((forest ? textures.bgHaze : textures.bgSmog)[0]);
-  const city = new Sprite((forest ? textures.bgTrees : textures.bgCity)[0]);
+  const smog = new Sprite(textures[themed.haze][0]);
+  const city = new Sprite(textures[themed.ground][0]);
   city.position.set(0, GROUND_TOP);
+  // mountains: the same ridge with white snow fades in over the dirty one as the run goes on
+  const cleanRidge = new Sprite(textures.bgRidgeClean?.[0]);
+  cleanRidge.position.set(0, GROUND_TOP);
+  cleanRidge.visible = mountains;
+  cleanRidge.alpha = 0;
+  // snowfall in the background and the hail after the dragon, the blizzard of the hail cloud, the cable lines of the gondolas
+  const weather = new Graphics();
+  const blizzard = new Graphics();
   // the skyline sprite reaches down to the bottom edge of the field
   const bossLayer = new Container();
   const enemyLayer = new Container();
+  const shellLayer = new Container();
   const shotLayer = new Container();
   const sunSprite = new Sprite(textures.sun[0]);
   sunSprite.anchor.set(0.5);
@@ -385,17 +400,17 @@ onMounted(async () => {
   const flickerLayer = new Graphics();
   // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
   const zoneTop = FIELD_H * 0.806;
-  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(forest ? { color: 0x2c3a24, alpha: 0.5 } : { color: 0x0a090c, alpha: 0.5 });
+  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(forest ? { color: 0x2c3a24, alpha: 0.5 } : mountains ? { color: 0x2e3e50, alpha: 0.6 } : { color: 0x0a090c, alpha: 0.5 });
   for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
   zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
   // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
   const shelfOutline = cloudOutline();
-  const shelfShape = new Graphics().poly(shelfOutline).fill(forest ? { color: '#6f9cd4', alpha: 0.3 } : { color: '#c9d2f0', alpha: 0.3 });
-  shelfShape.poly(shelfOutline).stroke(forest ? { color: '#3a5f8f', width: 1, alpha: 0.35, join: 'round' } : { color: '#e6ebff', width: 1, alpha: 0.25, join: 'round' });
+  const shelfShape = new Graphics().poly(shelfOutline).fill(light ? { color: '#6f9cd4', alpha: 0.3 } : { color: '#c9d2f0', alpha: 0.3 });
+  shelfShape.poly(shelfOutline).stroke(light ? { color: '#3a5f8f', width: 1, alpha: 0.35, join: 'round' } : { color: '#e6ebff', width: 1, alpha: 0.25, join: 'round' });
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : forest ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : mountains ? 'cloudI' : forest ? 'cloudF' : 'cloud'];
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
@@ -405,15 +420,15 @@ onMounted(async () => {
   rainbowSprite.visible = false;
   const meadowLayer = new Container();
   const bloomLayer = new Container();
-  world3.addChild(clip, sky, smog, city, meadowLayer, rainbowSprite, bossLayer, enemyLayer, bloomLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  world3.addChild(clip, sky, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, shotLayer, beamLayer, blizzard, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
   // Tablets and desktop: decorated side margins – the dusk sky and skyline continue, dimmed, outside
   // the play field, with a soft pencil line at its edges (plan 01 §4)
   const margin = new Container();
-  const marginSky = new Sprite((forest ? textures.bgMeadow : textures.bgClean)[0]);
-  const marginCity = new TilingSprite({ texture: (forest ? textures.bgTrees : textures.bgCity)[0] });
+  const marginSky = new Sprite(textures[themed.sky][0]);
+  const marginCity = new TilingSprite({ texture: textures[themed.ground][0] });
   const marginShade = new Graphics();
   const edges = new Graphics();
   margin.addChild(marginSky, marginCity, marginShade);
@@ -435,14 +450,35 @@ onMounted(async () => {
   cutSaws[1].anchor.set(0.7, 0.3);
   const cutBurner = new Sprite(textures.cutterBurner[0]);
   cutBurner.anchor.set(0.5, 40 / 90);
-  if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner);
+  // the Smoke Dragon: separate sprites for the far wing, tail, body, near wing and head, drawn in sketch coordinates and rotated around their joints
+  const DRAGON_PARTS = [
+    { key: 'dragonWingF', box: [195, 20], joint: [206, 160] },
+    { key: 'dragonTail', box: [245, 160], joint: [262, 236] },
+    { key: 'dragonBody', box: [100, 90], joint: [100, 90] },
+    { key: 'dragonWingN', box: [170, 25], joint: [184, 158] },
+    { key: 'dragonHead', box: [40, 36], joint: [126, 100] },
+  ] as const;
+  const dragonSprites = mountains
+    ? DRAGON_PARTS.map((d) => {
+      const sp = new Sprite(textures[d.key][0]);
+      sp.pivot.set(d.joint[0] - d.box[0], d.joint[1] - d.box[1]);
+      sp.scale.set(DRAGON_SCALE);
+      return sp;
+    })
+    : [];
+  const hearthLayer = new Graphics();
+  if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
+  else if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner);
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
   const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : textures[k]);
   const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
-  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.cap ? textures.cap : forest ? textures.spark : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? 'hail' : sh.kind === 'flake' ? 'flake' : 'mist'] : forest ? textures.dropF : textures.drop));
+  // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
+  const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
+  const shatters = new Pool<World['shatters'][number]>(shotLayer, () => textures.iceShards ?? []);
+  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.spark : textures.soot));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures.whirl);
@@ -468,12 +504,12 @@ onMounted(async () => {
     marginCity.height = GROUND_H * fit.scale;
     marginCity.position.set(0, fit.y + GROUND_TOP * fit.scale);
     // the margins are dimmed: dark over the City's dusk, a cream veil over the forest
-    marginShade.clear().rect(0, 0, sw, sh).fill(forest ? { color: 0xf6efdc, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
-    marginShade.rect(0, fit.y + (forest ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(forest ? { color: 0xc9deb0, alpha: 1 } : { color: 0x17151c, alpha: 1 });
+    marginShade.clear().rect(0, 0, sw, sh).fill(forest ? { color: 0xf6efdc, alpha: 0.5 } : mountains ? { color: 0xeef3f7, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
+    marginShade.rect(0, fit.y + (light ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(forest ? { color: 0xc9deb0, alpha: 1 } : mountains ? { color: 0xd8dfe6, alpha: 1 } : { color: 0x17151c, alpha: 1 });
     for (const x of [fit.x, fit.x + FIELD_W * fit.scale]) {
       edges.moveTo(x, fit.y).lineTo(x, fit.y + FIELD_H * fit.scale);
     }
-    edges.stroke(forest ? { width: 2, color: 0x3c6230, alpha: 0.35 } : { width: 2, color: 0xe6ebff, alpha: 0.25 });
+    edges.stroke(light ? { width: 2, color: forest ? 0x3c6230 : 0x3a5068, alpha: 0.35 } : { width: 2, color: 0xe6ebff, alpha: 0.25 });
   };
   app.renderer.on('resize', layout);
   layout();
@@ -541,7 +577,9 @@ onMounted(async () => {
     // forest: the haze clears with the run and with every bloom (the "bloom meter" of plan 04 §2)
     const clearing = forest ? Math.min(1, 0.65 * progress + 0.35 * Math.min(1, world.blooms / 80)) : progress;
     const collapse = world.boss ? Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME) : 0;
-    smog.alpha = world.boss ? (forest ? 0.2 : 0.35) * (1 - collapse) : 1 - (forest ? 0.8 : 0.65) * clearing;
+    smog.alpha = world.boss ? (light ? 0.2 : 0.35) * (1 - collapse) : 1 - (light ? 0.8 : 0.65) * clearing;
+    // mountains: the snow on the slopes turns from grey to white as the run goes on, and all white once the dragon falls
+    if (mountains) cleanRidge.alpha = world.boss ? Math.max(0.55, collapse) : 0.55 * progress;
     // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 3 (visual only)
     if (forest && world.boss && world.boss.phase >= 2 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
     rainbowSprite.visible = forest && !!world.boss && collapse > 0;
@@ -575,6 +613,57 @@ onMounted(async () => {
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 40);
       bossLayer.alpha = 1 - 0.7 * k;
+    } else if (boss && boss.kind === 'dragon') {
+      const d = boss.drg!;
+      const lift = Math.sin((Math.PI * Math.min(d.hop, HOP_TIME)) / HOP_TIME) * (d.hop < HOP_TIME ? 40 : 0);
+      const tele = d.tele;
+      const prep = tele ? Math.min(1, (TELEGRAPH - tele.left) / 0.5) : 0;
+      const announced = (a: 'maw' | 'wings' | 'tail') => !!tele && tele.attacks.includes(a);
+      // wing beat: the wings lift and the dragon crouches, then the downstroke lifts it off the ridge
+      const hopS = Math.min(1, d.hop / HOP_TIME);
+      const wingAngle = announced('wings') ? -0.21 * prep : d.hop < HOP_TIME ? -0.21 * (1 - hopS) + 0.52 * Math.sin(Math.PI * hopS) : Math.sin(world.time * 1.2) * 0.04;
+      const crouch = announced('wings') ? 6 * prep : 0;
+      // head: raised before the maw fires, then swung forward; in between it turns slowly from side to side
+      const sw = Math.min(1, d.swing / 0.5);
+      const headAngle = announced('maw') ? 0.26 * prep : d.swing < 0.5 ? 0.26 * (1 - sw) - 0.2 * Math.sin(Math.PI * sw) : Math.sin(world.time * 0.8) * 0.06;
+      const tailAngle = announced('tail') ? 0.15 * prep : Math.sin(world.time * 1.1) * 0.07;
+      const angles = [wingAngle, tailAngle, 0, wingAngle, headAngle];
+      const down = (id: ZoneId) => dragonPart(boss, id).hp <= 0;
+      DRAGON_PARTS.forEach((dp, i) => {
+        const sp = dragonSprites[i];
+        sp.texture = textures[dp.key][boil];
+        sp.position.set(DRAGON_SCALE * dp.joint[0], DRAGON_Y + DRAGON_SCALE * dp.joint[1] - lift + crouch);
+        const gone = (dp.key === 'dragonWingN' && down('wingN')) || (dp.key === 'dragonWingF' && down('wingF')) || (dp.key === 'dragonTail' && down('tail'));
+        // a zone whose hearth is out frays: the wings hang down as thin wisps, the tail only smoulders
+        sp.rotation = angles[i] + (gone && dp.key !== 'dragonTail' ? 0.95 : 0);
+        sp.alpha = gone ? 0.4 : 1;
+        sp.tint = gone ? 0x8a8076 : announced(dp.key === 'dragonHead' ? 'maw' : dp.key === 'dragonTail' ? 'tail' : dp.key === 'dragonBody' ? 'maw' : 'wings') && dp.key !== 'dragonBody' ? 0xffd0a0 : 0xffffff;
+      });
+      // the hearths: the real targets; the one about to attack flares, the head's is veiled until wings and tail are out
+      hearthLayer.clear();
+      for (const part of d.parts) {
+        const attack = part.id === 'head' ? 'maw' : part.id === 'tail' ? 'tail' : 'wings';
+        if (part.hp <= 0) {
+          hearthLayer.circle(part.x, part.y, part.r * 0.4).fill({ color: 0x3a322a, alpha: 0.7 });
+          continue;
+        }
+        const flare = announced(attack) ? 0.6 + 0.4 * Math.sin(world.time * 25) : 0;
+        const pulse = 1 + 0.08 * Math.sin(world.time * 5 + part.x);
+        hearthLayer.circle(part.x, part.y, part.r * (1.7 + flare * 1.3) * pulse).fill({ color: 0xff7a1a, alpha: 0.25 + 0.35 * flare });
+        hearthLayer.circle(part.x, part.y, part.r * 0.62 * pulse).fill({ color: 0xff9a2a }).stroke({ width: 1.2, color: 0x6a2406 });
+        hearthLayer.circle(part.x - part.r * 0.2, part.y - part.r * 0.2, part.r * 0.2).fill({ color: 0xfff3c0, alpha: 0.85 });
+        if (part.id === 'head' && headLocked(boss)) {
+          // the smoke veil: a dashed ring of smoke around the throat
+          for (let k = 0; k < 10; k++) {
+            const a0 = (k / 10) * Math.PI * 2 + world.time * 0.4;
+            hearthLayer.moveTo(part.x + Math.cos(a0) * (part.r + 1), part.y + Math.sin(a0) * (part.r + 1)).arc(part.x, part.y, part.r + 1, a0, a0 + 0.42);
+          }
+          hearthLayer.stroke({ width: 3, color: 0x4a423a, alpha: 0.9 });
+        }
+      }
+      const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(0, k * k * 30);
+      bossLayer.alpha = 1 - 0.8 * k;
     } else if (boss) {
       towerSprite.texture = textures.stackTower[boil];
       towerSprite.position.set(boss.x - 80, 20 + 340);
@@ -613,8 +702,25 @@ onMounted(async () => {
       // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3); a matchstick's head flares before each shot
       sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : e.kind === 'matchstick' && e.fireCd < 0.35 && e.y < FIELD_H - 40 ? 0xffb070 : 0xffffff;
       sp.rotation = e.kind === 'glassShard' ? e.age * 1.2 : 0;
+      sp.alpha = (e.ice ?? 0) > 0 ? 0.85 : 1;
     });
-    embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
+    // ice blocks over the frozen enemies; the enemy shows through, its eyes glowing
+    shells.sync(world.enemies.filter((e) => (e.ice ?? 0) > 0), (sp, e) => {
+      sp.position.set(e.x, e.y);
+      sp.scale.set((e.r * 2.1) / 48);
+      sp.alpha = 0.55 + 0.45 * Math.min(1, (e.ice ?? 0) / 40);
+    });
+    shatters.sync(world.shatters, (sp, f) => {
+      const k = 1 - f.life / 0.5;
+      sp.position.set(f.x, f.y);
+      sp.scale.set((f.r / 22) * (0.8 + 0.9 * k));
+      sp.alpha = 1 - k * k;
+    });
+    embers.sync(world.enemyShots, (s, sh) => {
+      s.position.set(sh.x, sh.y);
+      // the dragon's gusts and spikes point where they fly
+      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : 0;
+    });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
       s.scale.set(sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
@@ -696,6 +802,45 @@ onMounted(async () => {
       sp.position.set(spot.x, spot.y);
       sp.scale.set(0.42);
     });
+    // gondola cables: the line is shown a second before the gondola comes, and stays faintly while it runs
+    for (const c of world.cables) {
+      const k = 1 - c.left / 1;
+      for (let x = 0; x < FIELD_W; x += 14) beamLayer.moveTo(x, c.y - 28).lineTo(x + 8, c.y - 28);
+      beamLayer.stroke({ width: 1.6, color: 0x2e3640, alpha: 0.25 + 0.6 * k, cap: 'round' });
+    }
+    for (const e of world.enemies) {
+      if (!ENEMY_DEFS[e.kind].cable) continue;
+      const hang = e.kind === 'cabin' ? 34 : 27;
+      beamLayer.moveTo(0, e.y - hang).lineTo(FIELD_W, e.y - hang).stroke({ width: 1, color: 0x2e3640, alpha: 0.4 });
+    }
+    // weather of the mountains: snow falls in the background (more as the run clears), hail falls once the dragon is down
+    weather.clear();
+    if (mountains) {
+      const flakes = Math.round(10 + 40 * progress);
+      for (let i = 0; i < flakes; i++) {
+        const x = (i * 97 + Math.sin(world.time * 0.7 + i) * 14 + FIELD_W) % FIELD_W;
+        const y = (i * 61 + world.time * (22 + (i % 4) * 8)) % (GROUND_Y + 20);
+        weather.circle(x, y, 1 + (i % 3) * 0.45).fill({ color: 0xffffff, alpha: 0.85 }).stroke({ width: 0.5, color: 0x9fb2c4, alpha: 0.7 });
+      }
+      if (world.boss && world.boss.down !== undefined) {
+        for (let i = 0; i < Math.round(70 * collapse); i++) {
+          const x = (i * 53) % FIELD_W;
+          const y = (i * 37 + (world.boss.down ?? 0) * (240 + (i % 5) * 40)) % (FIELD_H + 30) - 15;
+          weather.circle(x, y, 2.4).fill({ color: 0xeef6fb }).stroke({ width: 0.8, color: 0x46637a });
+        }
+      }
+    }
+    // Blizzard: white snow drives across the field
+    blizzard.clear();
+    if (world.avatar === 'hailCloud' && world.special.active > 0) {
+      for (let i = 0; i < 46; i++) {
+        const len = 14 + ((i * 7) % 5) * 6;
+        const x = ((i * 83 + world.time * (260 + (i % 4) * 60)) % (FIELD_W + 80)) - 40;
+        const y = (i * 53 + world.time * 40 * (1 + (i % 3))) % FIELD_H;
+        blizzard.moveTo(x, y).lineTo(x + len, y + len * 0.18);
+      }
+      blizzard.stroke({ width: 2.2, color: 0xffffff, alpha: 0.85, cap: 'round' });
+    }
     // Heat Storm: an ember ring grows and fades where an enemy exploded
     for (const b of world.blasts) {
       const k = 1 - b.life / 0.3;
@@ -731,7 +876,7 @@ window.addEventListener('blur', onBlur);
   >
     <div
       class="hud"
-      :class="{ forest }"
+      :class="{ forest, mountains }"
     >
       {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}
     </div>
@@ -912,6 +1057,7 @@ window.addEventListener('blur', onBlur);
 .pause { position: absolute; top: 4px; right: 8px; z-index: 1; min-width: 44px; min-height: 40px; padding: 0 10px; opacity: .8; }
 .hud { position: absolute; top: 8px; left: 12px; z-index: 1; pointer-events: none; font-weight: bold; }
 .hud.forest { color: #2d3326; text-shadow: 0 0 4px #f6efdc, 0 0 2px #f6efdc; }
+.hud.mountains { color: #26303a; text-shadow: 0 0 4px #eef3f7, 0 0 2px #eef3f7; }
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
 .overlay h2, .overlay p { margin: 0; }

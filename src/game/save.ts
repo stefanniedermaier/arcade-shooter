@@ -1,10 +1,10 @@
-import type { CampaignId } from './campaigns';
+import { CAMPAIGNS, type CampaignId } from './campaigns';
 
 /** Avatars unlocked so far; stored on the device only (plan 01 §8). The rain cloud is always there. */
-export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud';
+export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud';
 
 /** The avatars a campaign boss can unlock. */
-const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud'];
+const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud'];
 
 const KEY = 'cumulo.unlocked';
 
@@ -55,7 +55,8 @@ const CAMPAIGN = 'cumulo.campaign';
 /** The campaign chosen last (city by default). */
 export function loadCampaign(): CampaignId {
   try {
-    return localStorage.getItem(CAMPAIGN) === 'forest' ? 'forest' : 'city';
+    const id = localStorage.getItem(CAMPAIGN) as CampaignId | null;
+    return id && CAMPAIGNS.includes(id) ? id : 'city';
   } catch {
     return 'city';
   }

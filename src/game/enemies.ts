@@ -4,7 +4,9 @@ export type CityEnemyKind = 'smogPuff' | 'sootFlake' | 'exhaustDrone' | 'plastic
 /** Forest (plan 04): the flowers are harmless targets, the rest are the evil ones. */
 export type FlowerKind = 'bud' | 'bellflower' | 'dandelion' | 'sunflower';
 export type ForestEnemyKind = 'barkBeetle' | 'emberSprite' | 'matchstick' | 'grill' | 'glassShard' | 'emberCone';
-export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind;
+/** Mountains (plan 05 §5): soot, warmth and après-ski litter. */
+export type MountainEnemyKind = 'blackSnow' | 'snowball' | 'snowballBig' | 'cup' | 'gondola' | 'cabin' | 'cannon' | 'yeti';
+export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind;
 
 /** How an enemy shoots: `count` shots over an `arc` (radians), aimed at the cloud or in a rotating ring. */
 export interface ShotPattern {
@@ -14,6 +16,8 @@ export interface ShotPattern {
   speed: number;
   /** Seconds between the shots of a burst: they all fly the same way, one after another, instead of fanning out. */
   burst?: number;
+  /** Each shot of the burst turns by this much (radians): the snow cannon's sweeping arc. */
+  sweep?: number;
 }
 
 export interface EnemyDef {
@@ -49,6 +53,12 @@ export interface EnemyDef {
   lookArcs?: number[];
   /** Glass shard: a thin sun glint is telegraphed for `telegraph` s, then a row of `count` sparks flies along it. `fireInterval` is the time between glints. */
   glint?: { telegraph: number; count: number; speed: number; spacing: number };
+  /** Gondola: runs sideways along a cable at this speed instead of rising (plan 05 §5). */
+  cable?: { speed: number };
+  /** Splits into `n` of `kind` when defeated (big soot snowball). */
+  splits?: { kind: EnemyKind; n: number };
+  /** Every `every`th volley is a thrown `kind` instead of nothing extra (soot yeti throws a snowball upward). */
+  throws?: { kind: EnemyKind; every: number };
 }
 
 /** Plastic bags and bottles come in three looks, picked from the spawn position. */
@@ -64,6 +74,12 @@ export const ENEMY_SHOT_RADIUS = 6;
 export const SPARK_RADIUS = 5;
 /** Collision radius of an enemy shot in a campaign. */
 export const shotRadius = (campaign: CampaignId) => (campaign === 'forest' ? SPARK_RADIUS : ENEMY_SHOT_RADIUS);
+
+/** Ice shell (plan 05 §3): hit points on the ×10 scale, the share of damage that gets through from non-piercing shots, the radius growth, and the seconds of Unterkühlt after it breaks. */
+export const ICE_HP = 40;
+export const ICE_HALF = 0.5;
+export const ICE_GROW = 1.4;
+export const ICE_CHILL = 2;
 
 /** Hit points are on the ×10 scale (a plain drop does BASE_DAMAGE = 10). Collision radii follow the drawn shapes (playtest 6). Starting values from plan 03 §3, raised after playtest 2 (sections 1 and 2 were far too easy). */
 export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
@@ -88,5 +104,16 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   matchstick: { hp: 30, r: 9, speed: 50, swayAmp: 12, swaySpeed: 1.0, fireInterval: 2.4, pattern: { count: 3, arc: 0.5, aimed: true, speed: 95 }, lookArcs: [0.45, 0.9, 0.2] },
   grill: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'emberSprite', sprouts: 2 },
   glassShard: { hp: 40, r: 11, speed: 40, swayAmp: 8, swaySpeed: 0.7, fireInterval: 3, glint: { telegraph: 0.8, count: 5, speed: 260, spacing: 18 } },
+  // ---- Mountains (plan 05 §5)
+  blackSnow: { hp: 10, r: 9, speed: 130, swayAmp: 24, swaySpeed: 2.2, fireInterval: 0 },
+  snowball: { hp: 30, r: 15, speed: 45, swayAmp: 8, swaySpeed: 0.8, fireInterval: 0 },
+  snowballBig: { hp: 60, r: 22, speed: 38, swayAmp: 8, swaySpeed: 0.7, fireInterval: 0, splits: { kind: 'snowball', n: 2 } },
+  cup: { hp: 20, r: 13, speed: 42, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
+  // gondolas run along a cable at a fixed height; the chair lift is fast, the closed cabin slow and tough
+  gondola: { hp: 60, r: 15, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 1.2, pattern: { count: 1, arc: 0, aimed: true, speed: 110 }, cable: { speed: 105 } },
+  cabin: { hp: 90, r: 18, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 1.2, pattern: { count: 1, arc: 0, aimed: true, speed: 110 }, cable: { speed: 60 } },
+  // a slow sweeping arc of 6 embers, one after another
+  cannon: { hp: 120, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 3.5, pattern: { count: 6, arc: 0, aimed: true, speed: 62, burst: 0.2, sweep: 0.2 }, ground: true, lifetime: 16 },
+  yeti: { hp: 300, r: 26, speed: 28, swayAmp: 22, swaySpeed: 0.8, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, throws: { kind: 'snowball', every: 2 } },
   emberCone: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, sprouts: 3 },
 };

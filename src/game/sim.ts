@@ -3,7 +3,8 @@ import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NAS
 import { bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
-import { BOTTLE_GAPS, ENEMY_DEFS, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
+import type { DragonState } from './dragon';
+import { BOTTLE_GAPS, ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { bloom, makeEnemy, sprout } from './spawn';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
@@ -33,6 +34,11 @@ export interface Shot {
   /** Drop that already crossed the rainbow beam (Sunshower), and the tint of coloured droplets. */
   prism?: boolean;
   color?: number;
+  /** Boss shots of the Smoke Dragon: smoke ball, gust or spike (plan 05 §7), and the sideways wave of a gust. */
+  shape?: 'smoke' | 'gust' | 'spike';
+  wave?: { t: number; amp: number; freq: number };
+  /** Hail cloud (Graupel): this hailstone shatters into splinters on its last hit. */
+  shatter?: boolean;
 }
 
 export interface Enemy {
@@ -64,6 +70,12 @@ export interface Enemy {
   /** Afterimage (rainbow cloud): seconds the beam's colour trail keeps hurting, and the time since its last tick. */
   trail?: number;
   trailAcc?: number;
+  /** Ice shell (plan 05 §3): hit points left of the block the enemy is frozen in; it neither shoots nor hovers until it breaks. */
+  ice?: number;
+  /** Gondola: +1 runs to the right, −1 to the left. */
+  dir?: number;
+  /** Volleys fired so far (the yeti throws a snowball every second one). */
+  volleys?: number;
 }
 
 /** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
@@ -86,9 +98,11 @@ export interface BossPart {
 /** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
 export interface Boss {
   /** The Factory Stack (City) or the Clear-Cutter (Forest); the stack's fields below are unused by the cutter. */
-  kind: 'stack' | 'cutter';
+  kind: 'stack' | 'cutter' | 'dragon';
   /** Clear-Cutter: its parts and timers (see cutter.ts). */
   cut?: CutterState;
+  /** Smoke Dragon: its zones and timers (see dragon.ts). */
+  drg?: DragonState;
   /** Centre of the stack (it sways a little). */
   x: number;
   t: number;
@@ -165,6 +179,12 @@ export interface World {
   meadow: number[];
   /** Rainbow cloud: the beams of this frame as polylines from the cloud to what they hit. */
   rbeams: [number, number][][];
+  /** Gondola cables being telegraphed: height, direction, seconds until the gondola appears and which kind. */
+  cables: { y: number; dir: number; left: number; kind: EnemyKind; ice?: boolean }[];
+  /** Ice shells that just broke, drawn briefly as flying splinters. */
+  shatters: { x: number; y: number; r: number; life: number }[];
+  /** Hailstones fired so far (every 4th shatters with Graupel). */
+  hailCount: number;
 }
 
 /** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
@@ -215,6 +235,9 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     bloomFx: [],
     meadow: [],
     rbeams: [],
+    cables: [],
+    shatters: [],
+    hailCount: 0,
   };
 }
 
@@ -232,6 +255,40 @@ export function rollDamage(dmg: number, rand: () => number, unit = 1): number {
   // the epsilon keeps float noise (1.9999…) from costing a whole unit
   const whole = Math.floor(n + 1e-9);
   return unit * (whole + (rand() < n - whole ? 1 : 0));
+}
+
+// ---- Hail cloud (plan 05 §8): one heavy piercing hailstone every 0.45 s, Blizzard as its special.
+/** Seconds between hailstones relative to the drop rhythm, damage in drops, pass-throughs, speed relative to a drop, and scatter (radians). */
+export const HAIL_INTERVAL_FACTOR = 3;
+export const HAIL_DAMAGE = 3;
+export const HAIL_PIERCE = 2;
+export const HAIL_SPEED = 420 / 520;
+export const HAIL_SCATTER = 0.052;
+/** Blizzard: speed of all non-boss enemies and every enemy shot, the fire-rate factor, and the share of damage Ice Core adds per enemy passed. */
+export const BLIZZARD_SLOW = 0.6;
+export const BLIZZARD_FIRE = 2;
+export const ICE_CORE_BONUS = 1.2;
+/** Graupel: the splinters, their damage (one drop's worth) and how often a hailstone shatters (every 4th, level 2: every 3rd). */
+export const SPLINTERS = 4;
+
+const blizzard = (w: World) => w.avatar === 'hailCloud' && w.special.active > 0;
+
+/** One volley of hailstones: `st.drops` side by side (Broad Front), a little scatter, Ice Core pierces one more. */
+function fireHail(w: World): void {
+  const st = w.stats;
+  const n = st.drops;
+  const spacing = n > 1 ? DROP_SPACING : 0;
+  for (let i = 0; i < n; i++) {
+    const off = (i - (n - 1) / 2) * spacing;
+    const a = (w.rand() - 0.5) * 2 * HAIL_SCATTER;
+    const v = st.dropSpeed * HAIL_SPEED;
+    w.hailCount++;
+    const every = lv(w, 'graupel') >= 2 ? 3 : 4;
+    w.shots.push({
+      x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: st.dropRadius * 1.1,
+      dmg: HAIL_DAMAGE * st.damage, pierce: HAIL_PIERCE + st.pierce + lv(w, 'iceCore'), hit: new Set(), kind: 'hail', shatter: lv(w, 'graupel') > 0 && w.hailCount % every === 0,
+    });
+  }
 }
 
 /** Drops and hail are what the damage cards scale; they roll in whole hits (see rollDamage). */
@@ -254,12 +311,17 @@ export function applyCard(w: World, id: CardId): void {
   w.invulnerable = PICK_GRACE;
 }
 
+/** Whiteout: seconds the enemies on screen stand frozen when Blizzard starts. */
+export const WHITEOUT_STUN = 1;
+
 /** Trigger Wolkenbruch if it is fully charged; returns whether it started. */
 export function activateSpecial(w: World): boolean {
   if (w.status !== 'playing' || w.stats.specialCharges === 0 || w.special.active > 0 || w.special.charge < 1) return false;
   w.special.charge -= 1;
   w.special.active = w.stats.specialDuration;
   if (w.stats.stun > 0) for (const e of w.enemies) if (e.y - e.r < FIELD_H) e.stun = w.stats.stun;
+  // Whiteout: Blizzard freezes every enemy on screen for a second (the boss is no enemy in this list)
+  if (w.avatar === 'hailCloud' && lv(w, 'whiteout') > 0) for (const e of w.enemies) if (e.y - e.r < FIELD_H) e.stun = Math.max(e.stun ?? 0, WHITEOUT_STUN);
   return true;
 }
 
@@ -436,6 +498,14 @@ function onHit(w: World, sh: Shot, e: Enemy): void {
       w.shots.push({ x: sh.x, y: sh.y + 4, vx, vy: 260, r: 3, dmg: 0.4 * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.4 });
     }
   }
+  // Graupel: the marked hailstone shatters into ice splinters on its last hit
+  if (sh.shatter && (sh.pierce ?? 0) <= 0) {
+    sh.shatter = false;
+    for (let i = 0; i < SPLINTERS; i++) {
+      const a = Math.PI * (0.15 + (0.7 * i) / (SPLINTERS - 1));
+      w.shots.push({ x: sh.x, y: sh.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 3, dmg: BASE_DAMAGE, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.45 });
+    }
+  }
   // Hailstorm: charged hailstones discharge a spark on hit
   if (sh.kind === 'hail' && synergy(w, 'hailstorm')) spark(w, e, 0.5 * (sh.dmg ?? BASE_DAMAGE), e);
 }
@@ -459,7 +529,7 @@ function spark(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy)
     if (!near) return;
     done.add(near);
     w.arcs.push({ pts: [[from.x, from.y], [near.x, near.y]], life: 0.1, seed: Math.floor(w.time * 1000) + 7 + j });
-    hurt(w, near, dmg, j > 0, false);
+    hurt(w, near, dmg, j > 0, false, 1, true);
     from = near;
     dmg *= w.stats.jumpKeep;
   }
@@ -576,8 +646,19 @@ function stepExtras(w: World, dt: number): void {
 }
 
 /** One hit on an enemy: damage (bolts do more to wet enemies), statuses from Element cards, a Charged spark, the kill. */
-function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit = 1): void {
+function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit = 1, full = bolt): void {
   const st = w.stats;
+  // an ice shell takes the hit first: half damage from drops, flakes and beams, full from piercing shots and lightning (plan 05 §3)
+  if ((e.ice ?? 0) > 0) {
+    e.ice! -= rollDamage(full ? dmg : dmg * ICE_HALF, w.rand, unit);
+    if (e.ice! <= 0) {
+      e.ice = 0;
+      e.r = ENEMY_DEFS[e.kind].r;
+      e.chill = ICE_CHILL;
+      w.shatters.push({ x: e.x, y: e.y, r: e.r * ICE_GROW, life: 0.5 });
+    }
+    return;
+  }
   const wasChilled = (e.chill ?? 0) > 0;
   // Thundershower: bolts do 50 % instead of 25 % more to wet enemies
   e.hp -= rollDamage(bolt && (e.nass ?? 0) > 0 ? dmg * (synergy(w, 'thundershower') ? 1.5 : NASS_BOLT_BONUS) : dmg, w.rand, unit);
@@ -614,6 +695,8 @@ function addKill(w: World, e: Enemy): void {
   w.kills++;
   w.score += def.points ?? def.hp;
   if (def.sprouts) sprout(w, e, def.sprouts);
+  // a big soot snowball splits into two small ones (plan 05 §5)
+  if (def.splits) for (let i = 0; i < def.splits.n; i++) w.enemies.push(makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
   if (ENEMY_DEFS[e.kind].elite) w.status = 'pick';
   if (w.stats.explode) {
@@ -628,7 +711,12 @@ function addKill(w: World, e: Enemy): void {
 function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
   const slow = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * w.stats.enemyShotSpeed;
   const wild = (e.gust ?? 0) > 0 ? (Math.random() - 0.5) * 1.2 : 0; // Verweht: the aim is thrown off
-  const base = (p.aimed ? Math.atan2(w.player.y - e.y, w.player.x - e.x) : e.age) + wild;
+  const def = ENEMY_DEFS[e.kind];
+  e.volleys = (e.volleys ?? 0) + 1;
+  // the soot yeti throws a snowball upward with every second volley
+  if (def.throws && e.volleys % def.throws.every === 0) w.enemies.push(makeEnemy(def.throws.kind, e.x, e.y - e.r));
+  // a sweep starts to one side of the cloud and turns across it
+  const base = (p.aimed ? Math.atan2(w.player.y - e.y, w.player.x - e.x) - (p.sweep ? (p.sweep * (p.count - 1)) / 2 : 0) : e.age) + wild;
   if (p.burst) {
     // a burst: the first shot goes now, the rest follow on the same line
     e.burstAngle = base;
@@ -654,6 +742,7 @@ function stepBurst(w: World, e: Enemy, p: ShotPattern, dt: number): void {
   w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle' });
   e.burstLeft--;
   // the three bottle looks shoot their caps at different gaps
+  if (p.sweep) e.burstAngle = a + p.sweep;
   e.burstCd = e.kind === 'plasticBottle' ? BOTTLE_GAPS[lookOf(e)] : (p.burst ?? 0.3);
 }
 
@@ -674,6 +763,12 @@ function stepGlint(w: World, e: Enemy, g: NonNullable<(typeof ENEMY_DEFS)[EnemyK
   e.fireCd -= dt;
   if (e.fireCd <= 0) e.glint = { left: g.telegraph, angle: Math.atan2(w.player.y - e.y, w.player.x - e.x) };
 }
+
+/** Seconds the cable of a gondola is shown before the gondola appears. */
+export const CABLE_TELEGRAPH = 1;
+
+/** How fast an enemy drifts up inside its ice block. */
+export const FROZEN_DRIFT = 12;
 
 /** Afterimage: the trail ticks this often for this share of a drop's damage. */
 const TRAIL_TICK = 0.1;
@@ -710,9 +805,11 @@ export function step(w: World, dt: number, input: Input): void {
     const st = w.stats;
     const storm = sp.active > 0;
     const glow = sp.afterglow > 0 ? 1.5 : 1;
-    w.fireCooldown = ((storm ? st.fireInterval / SPECIAL_FIRE_FACTOR : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : 1);
+    const hail = w.avatar === 'hailCloud';
+    w.fireCooldown = ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : 1);
     if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
     else if (w.avatar === 'rainbowCloud') hitBeams(w, storm);
+    else if (hail) fireHail(w);
     else {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
     const spacing = drops > 1 ? DROP_SPACING : 0;
@@ -734,8 +831,19 @@ export function step(w: World, dt: number, input: Input): void {
   while (w.nextSpawn < w.script.length && w.script[w.nextSpawn].t <= w.time) {
     const s = w.script[w.nextSpawn++];
     const def = ENEMY_DEFS[s.kind];
-    w.enemies.push(makeEnemy(s.kind, s.x, def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4));
+    // a gondola first shows its cable for a second (plan 05 §5): `x` is the side it comes from, `y` the cable's height
+    if (def.cable) w.cables.push({ y: s.y ?? 250, dir: s.x < FIELD_W / 2 ? 1 : -1, left: CABLE_TELEGRAPH, kind: s.kind, ice: s.ice });
+    else w.enemies.push(makeEnemy(s.kind, s.x, def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice));
   }
+  for (const c of w.cables) {
+    c.left -= dt;
+    if (c.left <= 0) {
+      const e = makeEnemy(c.kind, c.dir > 0 ? -30 : FIELD_W + 30, c.y, c.ice);
+      e.dir = c.dir;
+      w.enemies.push(e);
+    }
+  }
+  w.cables = w.cables.filter((c) => c.left > 0);
 
   const whirls = lv(w, 'whirlwind') > 0 && synergy(w, 'rainSwirl') ? whirlPositions(w) : [];
   const snowWhirls = synergy(w, 'snowstorm') ? whirlPositions(w) : [];
@@ -772,17 +880,25 @@ export function step(w: World, dt: number, input: Input): void {
       continue;
     }
     for (const k of ['nass', 'chill', 'gust'] as const) if ((e[k] ?? 0) > 0) e[k]! -= dt;
-    const slowF = (e.chill ?? 0) > 0 ? CHILL_SLOW : 1;
+    const slowF = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1);
     e.age += dt * slowF;
+    const frozen = (e.ice ?? 0) > 0;
+    if (frozen) {
+      // in its ice block: it only drifts up slowly and does not shoot, hover or spit (plan 05 §3)
+      if (!def.ground) e.y -= FROZEN_DRIFT * slowF * dt;
+      e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
+      continue;
+    }
     if (def.hover && e.hoverLeft === undefined && e.y <= def.hover.y) e.hoverLeft = def.hover.time;
     const hovering = (e.hoverLeft ?? 0) > 0;
     if (hovering) e.hoverLeft! -= dt;
-    if (!def.ground && !hovering) e.y -= def.speed * slowF * dt;
+    if (def.cable) e.baseX += (e.dir ?? 1) * def.cable.speed * slowF * dt;
+    else if (!def.ground && !hovering) e.y -= def.speed * slowF * dt;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
     if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
 
     if (def.pattern?.burst && e.hp > 0) stepBurst(w, e, def.pattern, dt * slowF);
-    if (def.pattern && def.fireInterval > 0 && e.y < FIELD_H - 40 && e.hp > 0) {
+    if (def.pattern && def.fireInterval > 0 && e.y < FIELD_H - 40 && e.hp > 0 && (!def.cable || (e.x > 8 && e.x < FIELD_W - 8))) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
         e.fireCd = def.fireInterval;
@@ -811,9 +927,14 @@ export function step(w: World, dt: number, input: Input): void {
   const st = w.stats;
   for (const es of w.enemyShots) {
     // Haze: enemy shots close to the cloud slow down
-    const f = st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1;
+    const f = (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1);
     es.x += es.vx * dt * f;
     es.y += es.vy * dt * f;
+    // a gust of the Smoke Dragon flies in a sideways wave
+    if (es.wave) {
+      es.wave.t += dt * f;
+      es.x += Math.cos(es.wave.t * es.wave.freq) * es.wave.amp * dt * f;
+    }
   }
   for (const b of w.blasts) b.life -= dt;
   w.blasts = w.blasts.filter((b) => b.life > 0);
@@ -848,12 +969,14 @@ export function step(w: World, dt: number, input: Input): void {
       if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e)) continue;
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
-        hurt(w, e, sh.dmg ?? BASE_DAMAGE, false, true, shotUnit(sh));
+        hurt(w, e, sh.dmg ?? BASE_DAMAGE, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));
         if (sh.wet && e.hp > 0) e.nass = NASS_TIME;
         onHit(w, sh, e);
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);
+          // Ice Core: every enemy passed makes the hailstone hit harder
+          if (sh.kind === 'hail' && lv(w, 'iceCore') > 0) sh.dmg = (sh.dmg ?? 0) * ICE_CORE_BONUS;
           continue;
         }
         sh.r = -1; // consumed
@@ -903,9 +1026,11 @@ export function step(w: World, dt: number, input: Input): void {
   const inField = (s: Shot) => s.y > -10 && s.y < FIELD_H + 10 && s.x > -10 && s.x < FIELD_W + 10;
   w.enemyShots = w.enemyShots.filter((s) => s.r > 0 && inField(s));
   w.shots = w.shots.filter((s) => s.r > 0 && inField(s));
-  w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10);
+  w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10 && e.x > -60 && e.x < FIELD_W + 60);
+  for (const f of w.shatters) f.life -= dt;
+  w.shatters = w.shatters.filter((f) => f.life > 0);
 
   // A section ends once its time is up and every enemy is gone (defeated or flown off), so the card
   // pick never cuts off enemies on screen.
-  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0) w.status = 'cleared';
+  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0 && w.cables.length === 0) w.status = 'cleared';
 }

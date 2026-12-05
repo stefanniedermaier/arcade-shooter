@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout';
 import { CAMPAIGN_DEFS, type CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
@@ -11,7 +11,7 @@ export interface CardDef {
   rarity: Rarity;
   max: number;
   /** Only offered to this avatar (default: all). */
-  avatar?: AvatarId;
+  avatar?: AvatarId | AvatarId[];
   /** Not offered to this avatar (it has that projectile as its own). */
   not?: AvatarId;
   /** Adds a further projectile type; the number of those is limited (plan 02 §2). */
@@ -29,7 +29,7 @@ export const CARDS: CardDef[] = [
   { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'fatDrops', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'downdraft', category: 'weapon', rarity: 'common', max: 2 },
-  { id: 'broadFront', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'broadFront', avatar: ['rainCloud', 'hailCloud'], category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'soakedThrough', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'aftershower', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 1 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
@@ -53,7 +53,7 @@ export const CARDS: CardDef[] = [
   { id: 'heatLightning', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'thundercell' },
   { id: 'snowFlurry', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
-  { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'hailCloud' },
   { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true, not: 'rainCloud' },
   { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1 },
@@ -64,6 +64,10 @@ export const CARDS: CardDef[] = [
   { id: 'refraction', category: 'weapon', rarity: 'common', max: 2, avatar: 'rainbowCloud' },
   { id: 'spectrum', category: 'special', rarity: 'rare', max: 1, avatar: 'rainbowCloud', requires: hasSpecial },
   { id: 'afterimage', category: 'weapon', rarity: 'rare', max: 1, avatar: 'rainbowCloud' },
+  // Hail cloud (plan 05 §8): the avatar cards #38 to #40
+  { id: 'graupel', category: 'weapon', rarity: 'common', max: 2, avatar: 'hailCloud' },
+  { id: 'iceCore', category: 'weapon', rarity: 'rare', max: 1, avatar: 'hailCloud' },
+  { id: 'whiteout', category: 'special', rarity: 'rare', max: 1, avatar: 'hailCloud', requires: hasSpecial },
 ];
 
 export type Levels = Partial<Record<CardId, number>>;
@@ -226,7 +230,7 @@ const has = (levels: Levels, id: CardId) => (levels[id] ?? 0) > 0;
 export const SYNERGIES: Record<SynergyId, (levels: Levels, avatar: AvatarId) => boolean> = {
   thundershower: (l, a) => hasDrops(l, a) && hasBolts(l, a),
   sunshower: (l, a) => hasDrops(l, a) && has(l, 'sunBehind'),
-  hailstorm: (l, a) => has(l, 'hailShower') && hasBolts(l, a),
+  hailstorm: (l, a) => (has(l, 'hailShower') || a === 'hailCloud') && hasBolts(l, a),
   freezingRain: (l) => has(l, 'snowFlurry') && has(l, 'chilled'),
   snowstorm: (l) => has(l, 'snowFlurry') && has(l, 'whirlwind'),
   rainSwirl: (l, a) => hasDrops(l, a) && has(l, 'whirlwind'),
@@ -261,7 +265,7 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
   const slots = projectileSlots(levels);
   // once the slots are full, only level-ups of the owned projectile types are offered
   const pool = CARDS.filter(
-    (c) => (levels[c.id] ?? 0) < c.max && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || c.avatar === avatar) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
+    (c) => (levels[c.id] ?? 0) < c.max && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
   );
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {

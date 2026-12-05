@@ -180,4 +180,34 @@ window.SPECS = [
     name: 'bgRainbow', seed: 60, variants: 1, box: [0, 0, 360, 640],
     build: (A) => A.FOREST.rainbow(180, 560, 300, 18, 560, 2.2),
   },
+  // ---- Mountains campaign (plan 05): again appended, the seeds above stay as they are.
+  { name: 'blackSnow', seed: 61, variants: 2, build: (A) => A.ICE.E.blackSnow(0, 0, 0.55) },
+  { name: 'snowball', seed: 62, variants: 2, build: (A) => A.ICE.E.snowball(0, 0, 1.05, false) },
+  { name: 'snowballBig', seed: 63, variants: 2, build: (A) => A.ICE.E.snowball(0, 0, 1.1, true) },
+  { name: 'cup', seed: 64, variants: 2, build: (A) => A.ICE.E.cup(0, 0, 0.65) },
+  { name: 'gondola', seed: 65, variants: 2, build: (A) => A.ICE.E.gondola(0, 0, 0.8, true) },
+  { name: 'cabin', seed: 66, variants: 2, build: (A) => A.ICE.E.gondola(0, 0, 1, false) },
+  { name: 'cannon', seed: 67, variants: 2, build: (A) => A.ICE.E.cannon(0, 0, 0.9) },
+  { name: 'yeti', seed: 68, variants: 2, build: (A) => A.ICE.E.yeti(0, 0, 0.85) },
+  // the ice block drawn over a frozen enemy (the game scales it to the enemy), and the splinters when it breaks
+  { name: 'iceShell', seed: 69, variants: 2, build: (A) => A.ICE.shell(0, 0, 48, 54) },
+  { name: 'iceShards', seed: 70, variants: 2, build: (A) => A.ICE.shards(0, 0, 1) },
+  { name: 'hailCloud', seed: 71, variants: 2, build: (A) => A.ICE.hailCloud(0, 0, 0.9) },
+  { name: 'hailI', seed: 72, variants: 2, build: (A) => A.ICE.hailI(0, 0, 0.75) },
+  // the three shapes of the Smoke Dragon's shots (the spike points up, the game rotates it)
+  { name: 'smokeShot', seed: 73, variants: 2, build: (A) => A.ICE.smokeShot(0, 0, 0.9) },
+  { name: 'gustShot', seed: 74, variants: 2, build: (A) => A.ICE.gust(0, 0, 0.8, 0) },
+  { name: 'spikeShot', seed: 75, variants: 2, build: (A) => A.ICE.spikeShot(0, 0, 0.9, 0) },
+  { name: 'bgFrost', seed: 76, variants: 1, box: [0, 0, 360, 640], build: (A) => A.ICE.sky(360, 640, A.ICE.SKY_FROST(360, 640)) },
+  { name: 'bgFoehn', seed: 77, variants: 1, box: [0, 0, 360, 640], build: (A) => A.ICE.sky(360, 640, A.ICE.SKY_FOEHN(360, 640), false) },
+  { name: 'bgRidge', seed: 78, variants: 1, box: [0, 440, 360, 200], build: (A) => A.ICE.ridge(false) },
+  { name: 'bgRidgeClean', seed: 79, variants: 1, box: [0, 440, 360, 200], build: (A) => A.ICE.ridge(true) },
+  // the Smoke Dragon in sketch coordinates (400 x 300): every part is its own sprite, rotated around its joint
+  { name: 'dragonBody', seed: 80, variants: 2, box: [100, 90, 200, 200], build: (A) => A.ICE.DRAGON.body() },
+  { name: 'dragonHead', seed: 81, variants: 2, box: [40, 36, 110, 100], build: (A) => A.ICE.DRAGON.head() },
+  { name: 'dragonWingN', seed: 82, variants: 2, box: [170, 25, 185, 165], build: (A) => A.ICE.DRAGON.wingN() },
+  { name: 'dragonWingF', seed: 83, variants: 2, box: [195, 20, 185, 170], build: (A) => A.ICE.DRAGON.wingF() },
+  { name: 'dragonTail', seed: 84, variants: 2, box: [245, 160, 160, 130], build: (A) => A.ICE.DRAGON.tail() },
+  // the rain cloud for the pale mountain sky: slate-blue body and a dark outline
+  { name: 'cloudI', seed: 85, variants: 2, build: (A) => A.FOREST.cloud(0, 0, 0.9, '#8fa8c8', '#42597e', '#22324c', '#dfe9f5') },
 ];

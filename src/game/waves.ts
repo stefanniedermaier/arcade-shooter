@@ -7,6 +7,10 @@ export interface Spawn {
   t: number;
   kind: EnemyKind;
   x: number;
+  /** Frozen in an ice block (plan 05 §3). */
+  ice?: boolean;
+  /** Gondola: the height of its cable; `x` is the side it comes from (left or right half). */
+  y?: number;
 }
 
 /** Section lengths in seconds (plan 03 §2, shortened to 45–60 s by decision). */
@@ -249,9 +253,105 @@ function forest5(): Spawn[] {
 
 const FOREST_BUILDERS = [forest1, forest2, forest3, forest4, forest5];
 
+// ---- Mountains (plan 05 §6)
+
+/** Black-snow V formations across the section. */
+function flurries(from: number, to: number, every: number, n: number, seedStep = 97, shrinkFirst = 0): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) out.push(...vFormation(t, 60 + ((i * seedStep) % 240), i < shrinkFirst ? 3 : n, 0.2, 24, 'blackSnow'));
+  return out;
+}
+
+/** A gondola on a cable at height `y`, coming from the left or the right; the cable shows a second earlier. */
+const gondola = (t: number, y: number, fromLeft: boolean, kind: EnemyKind = 'gondola'): Spawn => ({ t, kind, x: fromLeft ? 0 : FIELD_W, y });
+
+/** Gondolas every `every` seconds on rotating cable heights, alternating sides. */
+function gondolas(from: number, to: number, every: number, kind: EnemyKind = 'gondola', phase = 0): Spawn[] {
+  const heights = [190, 260, 330, 220, 300];
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) out.push(gondola(t, heights[(i + phase) % heights.length], (i + phase) % 2 === 0, kind));
+  return out;
+}
+
+/** Freeze every `n`th spawn of one of `kinds` in ice, starting with the `offset`th. */
+function freeze(spawns: Spawn[], kinds: EnemyKind[], n: number, offset = 0): Spawn[] {
+  let i = 0;
+  return spawns.map((s) => (kinds.includes(s.kind) && i++ % n === offset ? { ...s, ice: true } : s));
+}
+
+/** Section 1: valley station at dawn – black snow, soot snowballs, disposable cups. */
+function mountains1(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('snowball', 1, 40, 3.4, 5, 2));
+  s.push(...flurries(4, 40, 4.5, 5, 97, 4));
+  s.push(...stream('cup', 3, 40, 3.2, 5, 3));
+  for (let i = 0, t = 18; t < 40; i++, t += 6) s.push(at(t, 'cup', lane(wrap(i * 2, 5), 5)), at(t, 'cup', FIELD_W - lane(wrap(i * 2, 5), 5)));
+  return sorted(s);
+}
+
+/** Section 2: ski slope – gondolas on cables, one soot yeti (elite). */
+function mountains2(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('snowball', 1, 44, 3, 5, 2));
+  s.push(...flurries(4, 44, 4.5, 5, 131));
+  s.push(...stream('cup', 2, 44, 2.8, 6, 5));
+  s.push(...gondolas(6, 44, 7));
+  s.push(gondola(30, 240, false, 'cabin'));
+  for (let i = 0, t = 8; t < 44; i++, t += 5.5) s.push(at(t, 'cup', lane(wrap(i * 2, 5), 5)), at(t, 'cup', FIELD_W - lane(wrap(i * 2, 5), 5)));
+  s.push(at(16, 'yeti', 180));
+  return sorted(s);
+}
+
+/** Section 3: snow-cannon slope – snow cannons and the first ice shells. */
+function mountains3(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...freeze(stream('snowball', 1, 49, 2.8, 5, 2), ['snowball'], 3, 1));
+  s.push(...freeze(flurries(4, 49, 5, 5, 113), ['blackSnow'], 11, 5));
+  s.push(...freeze(stream('cup', 2, 49, 2.6, 6, 5), ['cup'], 3));
+  s.push(...gondolas(7, 49, 7, 'gondola', 1));
+  s.push(gondola(26, 270, true, 'cabin'));
+  s.push(at(6, 'cannon', 90), at(8, 'cannon', 270), at(28, 'cannon', 180), at(30, 'cannon', 60));
+  for (let i = 0, t = 10; t < 49; i++, t += 5) s.push(at(t, 'cup', lane(wrap(i * 2, 5), 5)), at(t, 'cup', FIELD_W - lane(wrap(i * 2, 5), 5)));
+  return sorted(s);
+}
+
+/** Section 4: glacier tongue – big snowballs that split, everything mixed, two yetis. */
+function mountains4(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...freeze(stream('snowball', 1, 54, 3, 5, 2), ['snowball'], 4, 2));
+  s.push(...freeze(stream('snowballBig', 3, 54, 7, 5, 2, 1), ['snowballBig'], 3, 1));
+  s.push(...freeze(flurries(4, 54, 5.5, 5, 89), ['blackSnow'], 9, 4));
+  s.push(...freeze(stream('cup', 2, 54, 2.3, 6, 5), ['cup'], 3, 1));
+  s.push(...gondolas(5, 54, 6.5, 'gondola', 2));
+  s.push(gondola(22, 300, false, 'cabin'), gondola(44, 200, true, 'cabin'));
+  s.push(at(5, 'cannon', 270), at(7, 'cannon', 90), at(26, 'cannon', 90), at(28, 'cannon', 270), at(44, 'cannon', 180));
+  for (let i = 0, t = 6; t < 54; i++, t += 4.5) s.push(at(t, 'cup', lane(wrap(i * 2, 5), 5)), at(t, 'cup', FIELD_W - lane(wrap(i * 2, 5), 5)));
+  s.push(at(14, 'yeti', 110), at(38, 'yeti', 250));
+  return sorted(s);
+}
+
+/** Section 5: summit ridge – denser mixes, gondola cables crossing, many shells, no new enemy. */
+function mountains5(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...freeze(stream('snowball', 1, 54, 2.6, 5, 2), ['snowball'], 2, 0));
+  s.push(...freeze(stream('snowballBig', 3, 54, 6, 5, 2, 2), ['snowballBig'], 2, 1));
+  s.push(...freeze(flurries(3, 54, 5, 5, 101), ['blackSnow'], 7, 3));
+  s.push(...freeze(stream('cup', 2, 54, 2, 6, 5), ['cup'], 2, 1));
+  // two cables cross each other: one from each side, at different heights
+  for (let i = 0, t = 6; t < 54; i++, t += 8) s.push(gondola(t, 200 + (i % 3) * 40, true), gondola(t + 1.5, 300 - (i % 3) * 30, false, i % 2 ? 'cabin' : 'gondola'));
+  s.push(at(4, 'cannon', 90), at(6, 'cannon', 270), at(22, 'cannon', 270), at(24, 'cannon', 90), at(40, 'cannon', 180), at(42, 'cannon', 60));
+  for (let i = 0, t = 4; t < 54; i++, t += 4) s.push(at(t, 'cup', lane(wrap(i * 2, 5), 5)), at(t, 'cup', FIELD_W - lane(wrap(i * 2, 5), 5)));
+  s.push(at(20, 'yeti', 180));
+  return sorted(s);
+}
+
+const MOUNTAIN_BUILDERS = [mountains1, mountains2, mountains3, mountains4, mountains5];
+
+
 /** The wave script of section `n` (1 to 5) of a campaign. */
 export function buildSection(n: number, campaign: CampaignId = 'city'): Spawn[] {
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  if (campaign === 'mountains') return MOUNTAIN_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'forest') return FOREST_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   const spawns = BUILDERS[i]();
   return thin(spawns, i === 0 ? THIN : THIN_LATER).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);

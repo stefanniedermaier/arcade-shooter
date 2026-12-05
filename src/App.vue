@@ -21,7 +21,7 @@ function setMode(m: InputMode) {
 }
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
-const AVATARS: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud'];
+const AVATARS: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud'];
 const campaign = ref<CampaignId>(loadCampaign());
 /** The avatar that really plays: the chosen one, unless the campaign does not allow it (forest: rain cloud only). */
 const playing_avatar = computed(() => playableAvatar(campaign.value, avatar.value));

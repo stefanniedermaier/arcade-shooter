@@ -1,9 +1,15 @@
-import { ENEMY_DEFS, lookOf, type EnemyKind } from './enemies';
+import { ENEMY_DEFS, ICE_GROW, ICE_HP, lookOf, type EnemyKind } from './enemies';
 import type { Enemy, World } from './sim';
 
-export function makeEnemy(kind: EnemyKind, x: number, y: number): Enemy {
+export function makeEnemy(kind: EnemyKind, x: number, y: number, ice = false): Enemy {
   const def = ENEMY_DEFS[kind];
-  return { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: Math.min(def.fireInterval, 0.5), spawnCd: def.spawnInterval };
+  const e: Enemy = { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: Math.min(def.fireInterval, 0.5), spawnCd: def.spawnInterval };
+  // frozen in an ice block (plan 05 §3): a second health bar in front, and the block is bigger than the enemy
+  if (ice) {
+    e.ice = ICE_HP;
+    e.r = def.r * ICE_GROW;
+  }
+  return e;
 }
 
 /** Seconds a bloom is drawn, and how many bloomed flowers the meadow at the field's edge keeps. */
