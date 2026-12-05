@@ -1,6 +1,6 @@
 # Plan 09 – App shell: UI, save data, PWA, privacy, imprint, SEO, accessibility (draft 3)
 
-Status: draft 3, 2026-12-04 – the owner's decisions of 2026-12-04 are applied (see
+Status: **partly implemented** (see [§13](#13-implementation-notes)); draft 3, 2026-12-04 – the owner's decisions of 2026-12-04 are applied (see
 [§10](#10-decisions-and-open-items)); wireframes of the main screens in [§12](#12-wireframes). Covers everything around the play field: menus, points and
 high scores, save data and its export / import ([plan 01 §9](01-concept.md#9-open-items), open
 item 3), the PWA, the legal pages (privacy notice, imprint), SEO, accessibility and proposals
@@ -939,3 +939,21 @@ control is at least 44 px high.
 - Section order and the framed *right to object* box as in Riddles (§6.2). The imprint has the
   sections *Provider* (address block from `src/legal.ts`) and *Contact*.
 - Footer: the other language (`hreflang`), the other legal page, back to the game.
+
+## 13. Implementation notes
+
+Done (steps 1–5 of §11 in a first version, plus the SEO basics):
+
+- **Save** (`src/game/save.ts`): one versioned key `cumulo.save` with whitelisting, migration of the old loose keys, locale and
+  accessibility settings, top-10 high scores per campaign and cloud, totals, export file, import with preview (replaces everything,
+  backup + undo until the next run starts), delete all. `settings.ts` only keeps the joystick maths.
+- **Screens** (`src/App.vue`, `src/screens/`): Start → Campaign → Cloud → Run; Records, Settings, Your data, About, Imprint,
+  Privacy, Accessibility, Licences; back button / browser back via `history.pushState`; the boss test only with `?debug=1` or in dev.
+  Test runs (`?section`, `?cards`, boss test) never enter the high scores.
+- **Language** is remembered and sets `<html lang>`; zoom is no longer blocked.
+- **SEO basics:** title, description, canonical, Open Graph, JSON-LD, static start content, `robots.txt`, `sitemap.xml`, `noindex` on the stress test.
+
+Not done yet: provider data in `src/legal.ts` is a **placeholder** (to be filled with the Riddles values), prerendered static legal
+pages (§5.3), PWA update prompt / install button / maskable icons / offline test (§4), OG image, `check-dist`, `docs/privacy.md`,
+lazy-loaded `PlayField`, dialogs with focus handling and live regions (§8.2), the effect of *reduce flashing*, *stronger contrast* and
+*status markers* (only *reduce motion* acts on the red blinking of the night campaign), axe tests and the flash audit.

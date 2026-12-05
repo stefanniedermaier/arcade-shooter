@@ -1,19 +1,24 @@
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json';
 import { defineConfig } from 'vitest/config';
 
 // Relative base: works for the custom domain and for any sub-path.
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Cumulo',
+        id: '/',
+        lang: 'en',
+        categories: ['games'],
+        name: 'Cumulo – Clear Skies',
         short_name: 'Cumulo',
-        description: 'A small cloud fights smog with weather.',
+        description: 'A small cloud fights pollution with weather.',
         theme_color: '#1b1a45',
         background_color: '#0b0a14',
         display: 'fullscreen',

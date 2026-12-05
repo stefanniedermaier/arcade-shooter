@@ -540,7 +540,7 @@ describe('save', () => {
     expect(saveBest('forest', 900)).toBe(false);
     expect(loadBest('forest')).toBe(1200);
     expect(loadBest('city')).toBe(0);
-    localStorage.setItem('cumulo.best.city', 'nope');
+    localStorage.setItem('cumulo.save', 'nope');
     expect(loadBest('city')).toBe(0);
   });
 });

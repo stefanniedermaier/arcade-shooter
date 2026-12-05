@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /stress-test/
+
+Sitemap: https://cumulo.niedermaier.bayern/sitemap.xml

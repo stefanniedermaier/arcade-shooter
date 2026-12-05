@@ -619,7 +619,7 @@ describe('campaign, unlock and texts', () => {
     expect(loadSelected()).toBe('hailCloud');
     saveCampaign('mountains');
     expect(loadCampaign()).toBe('mountains');
-    localStorage.setItem('cumulo.campaign', 'nope');
+    localStorage.setItem('cumulo.save', 'nope');
     expect(loadCampaign()).toBe('city');
   });
 

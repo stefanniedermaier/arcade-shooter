@@ -13,7 +13,7 @@ import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
 import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
-import { loadBest, saveBest, unlock, type AvatarId } from './save';
+import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
 import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME } from './spawn';
 import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
@@ -94,6 +94,11 @@ const newUnlock = ref<AvatarId | null>(null);
 const score = ref(0);
 const best = ref(loadBest(campaign));
 const newBest = ref(false);
+/** Rank of the finished run in this campaign's list for this cloud (0 = not in the top 10). */
+const rank = ref(0);
+/** Test aids (`?section`, `?cards`, the boss test level) mark a test run: it never enters the high scores (plan 09 §2.1). */
+const testRun = !!props.bossTest || new URLSearchParams(location.search).has('section') || new URLSearchParams(location.search).has('cards');
+dropBackup();
 /** Wolkenbruch charge 0 to 1 and whether it is running, for the special button. */
 const charge = ref(0);
 /** False with Endless Rain: the special button is hidden. */
@@ -126,7 +131,7 @@ const DROP_DRAW_SCALE = 0.6;
 /** Night: fixed places of the decorative stars (x, y, radius); they appear one by one as the lights go out. */
 const DECOR_STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % FIELD_W, 20 + ((i * 89.3) % 380), 0.8 + (i % 4) * 0.35]);
 /** Reduced motion: the red blinking becomes a steady red. */
-const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = loadA11y().reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
@@ -258,6 +263,7 @@ function restart() {
   bossHp.value = null;
   newUnlock.value = null;
   newBest.value = false;
+  rank.value = 0;
   charge.value = 0;
 }
 
@@ -574,8 +580,12 @@ onMounted(async () => {
       }
       // a run that ends (dead or won) may set a new best score of the campaign (not in the boss test level)
       if ((world.status === 'dead' || world.status === 'won') && !props.bossTest) {
-        newBest.value = saveBest(campaign, world.score);
-        best.value = loadBest(campaign);
+        if (!testRun) {
+          const before = loadBest(campaign);
+          rank.value = recordRun(campaign, world.avatar, { points: world.score, reached: world.status === 'won' ? 'boss' : Math.min(world.section, SECTION_COUNT), kills: world.kills, cards: Object.keys(world.levels) }, world.status === 'won');
+          newBest.value = world.score > before;
+          best.value = loadBest(campaign);
+        }
       }
     }
     if (world.kills !== kills.value) kills.value = world.kills;
@@ -1244,6 +1254,9 @@ window.addEventListener('blur', onBlur);
     >
       <h2>{{ t('runEnded') }}</h2>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <p v-if="rank > 0">
+        {{ t('rankLine', { n: rank }) }}
+      </p>
       <p v-if="newBest">
         {{ t('newBest') }}
       </p>
@@ -1274,6 +1287,9 @@ window.addEventListener('blur', onBlur);
         {{ t(`${newUnlock}Unlocked`) }}
       </p>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <p v-if="rank > 0">
+        {{ t('rankLine', { n: rank }) }}
+      </p>
       <p v-if="newBest">
         {{ t('newBest') }}
       </p>
