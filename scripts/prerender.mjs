@@ -16,7 +16,7 @@ await build({
 const { en, de, LEGAL } = await import(pathToFileURL(out).href);
 
 const SITE = 'https://cumulo.niedermaier.bayern';
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const address = `${esc(LEGAL.name)}<br>${esc(LEGAL.street)}<br>${esc(LEGAL.city)}<br>${esc(LEGAL.country)}`;
 
 function body(t, kind) {
