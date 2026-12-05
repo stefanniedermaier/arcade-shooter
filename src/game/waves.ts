@@ -1,3 +1,4 @@
+import type { CampaignId } from './campaigns';
 import { FIELD_W } from './field';
 import type { EnemyKind } from './enemies';
 
@@ -16,11 +17,11 @@ const MARGIN = 30;
 const lane = (i: number, n: number) => MARGIN + ((FIELD_W - 2 * MARGIN) * (i + 0.5)) / n;
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
 
-/** A V formation of soot flakes: tip first, wings following. */
-function vFormation(t: number, centre: number, n = 5, gap = 0.22, spread = 26): Spawn[] {
+/** A V formation of soot flakes (bark beetles in the forest): tip first, wings following. */
+function vFormation(t: number, centre: number, n = 5, gap = 0.22, spread = 26, kind: EnemyKind = 'sootFlake'): Spawn[] {
   const out: Spawn[] = [];
   const half = (n - 1) / 2;
-  for (let i = 0; i < n; i++) out.push({ t: t + Math.abs(i - half) * gap, kind: 'sootFlake', x: centre + (i - half) * spread });
+  for (let i = 0; i < n; i++) out.push({ t: t + Math.abs(i - half) * gap, kind, x: centre + (i - half) * spread });
   return out;
 }
 
@@ -143,11 +144,117 @@ function thin(spawns: Spawn[], every: number): Spawn[] {
 /** No new enemies in the last seconds of a section, so the field empties before the card pick. */
 export const SPAWN_STOP = 6;
 
-/** The wave script of section `n` (1 to 5). */
-export function buildSection(n: number): Spawn[] {
+// ---------------------------------------------------------------------------------------------
+// Forest (plan 04 §5): flowers make up about half of all spawns in section 1 and a third later on.
+// ---------------------------------------------------------------------------------------------
+
+/** A bellflower vine: three bells side by side, a horizontal fence of three targets. */
+const vine = (t: number, centre: number): Spawn[] => [-34, 0, 34].map((dx) => at(t, 'bellflower', centre + dx));
+
+/** `n` flowers in a row across the field, a living wall that eats the drops (section 5). */
+function bed(t: number, kind: EnemyKind, n: number, from = MARGIN + 10, to = FIELD_W - MARGIN - 10): Spawn[] {
+  return Array.from({ length: n }, (_, i) => at(t, kind, n === 1 ? (from + to) / 2 : from + ((to - from) * i) / (n - 1)));
+}
+
+/** Ember sprites on mirrored lanes every `every` seconds, a third in the middle later on. */
+function spritePairs(from: number, to: number, every: number, middleFrom = Infinity): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) {
+    const x = lane(wrap(i * 2, 5), 5);
+    out.push(at(t, 'emberSprite', x), at(t, 'emberSprite', FIELD_W - x));
+    if (t >= middleFrom) out.push(at(t + 1.2, 'emberSprite', 180));
+  }
+  return out;
+}
+
+/** V formations of bark beetles across the section. */
+function beetles(from: number, to: number, every: number, n: number, seedStep = 97, shrinkFirst = 0): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) out.push(...vFormation(t, 60 + ((i * seedStep) % 240), i < shrinkFirst ? 3 : n, 0.2, 24, 'barkBeetle'));
+  return out;
+}
+
+/** Section 1: forest edge in the morning – thirsty buds, bark beetles, ember sprites. */
+function forest1(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('bud', 1, 40, 1, 5, 2));
+  s.push(...beetles(4, 40, 4.5, 5, 97, 4));
+  s.push(...stream('emberSprite', 3, 40, 3.2, 5, 3));
+  s.push(...spritePairs(18, 40, 6));
+  return sorted(s);
+}
+
+/** Section 2: clearing – bellflower vines, matchsticks, one ember cone (elite). */
+function forest2(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('bud', 1, 44, 2.4, 5, 2));
+  for (let i = 0; i < 7; i++) s.push(...vine(5 + i * 6, 90 + ((i * 83) % 180)));
+  s.push(...beetles(4, 44, 5, 5, 131));
+  s.push(...stream('matchstick', 2, 44, 2.6, 6, 5));
+  s.push(...spritePairs(3, 44, 3, 14));
+  s.push(at(16, 'emberCone', 180));
+  return sorted(s);
+}
+
+/** Section 3: picnic place – dandelions, disposable grills, glass shards. */
+function forest3(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('bud', 1, 49, 3, 5, 2));
+  for (let i = 0; i < 6; i++) s.push(...vine(6 + i * 8, 100 + ((i * 71) % 160)));
+  s.push(...stream('dandelion', 2, 49, 1.7, 5, 3));
+  s.push(...stream('matchstick', 3, 49, 2.4, 6, 5));
+  s.push(...stream('glassShard', 4, 49, 3.6, 5, 2, 1));
+  s.push(...beetles(6, 49, 5.5, 5, 113));
+  s.push(at(6, 'grill', 90), at(8, 'grill', 270), at(30, 'grill', 180), at(32, 'grill', 60));
+  s.push(...spritePairs(6, 49, 3.2, 16));
+  return sorted(s);
+}
+
+/** Section 4: deep forest – sunflowers join, everything mixed, two ember cones. */
+function forest4(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('bud', 1, 54, 3, 5, 2));
+  s.push(...stream('sunflower', 3, 54, 9, 5, 2, 1));
+  for (let i = 0; i < 6; i++) s.push(...vine(8 + i * 9, 100 + ((i * 61) % 160)));
+  s.push(...stream('dandelion', 2, 54, 2.2, 5, 3));
+  s.push(...stream('matchstick', 2, 54, 1.9, 6, 5));
+  s.push(...stream('glassShard', 5, 54, 3.2, 5, 2, 2));
+  s.push(...beetles(4, 54, 5.5, 5, 89));
+  s.push(at(5, 'grill', 270), at(7, 'grill', 90), at(28, 'grill', 90), at(30, 'grill', 270), at(44, 'grill', 180));
+  s.push(...spritePairs(5, 54, 2.8, 14));
+  s.push(at(16, 'emberCone', 110), at(40, 'emberCone', 250));
+  return sorted(s);
+}
+
+/** Section 5: fire break – denser mixes, no new enemy; big flower beds as walls with shooters behind them. */
+function forest5(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('bud', 1, 54, 3, 5, 2));
+  s.push(...stream('sunflower', 3, 54, 8, 5, 2, 2));
+  s.push(...stream('dandelion', 2, 54, 2, 5, 3));
+  for (let i = 0; i < 5; i++) {
+    // a bed of buds across the field, ember sprites right behind it
+    const t = 8 + i * 9;
+    s.push(...bed(t, 'bud', 6));
+    s.push(at(t + 1.4, 'emberSprite', lane(wrap(i * 2, 5), 5)), at(t + 1.4, 'emberSprite', FIELD_W - lane(wrap(i * 2, 5), 5)));
+  }
+  for (let i = 0; i < 5; i++) s.push(...vine(5 + i * 10, 90 + ((i * 97) % 180)));
+  s.push(...stream('matchstick', 2, 54, 1.6, 6, 5));
+  s.push(...stream('glassShard', 4, 54, 2.6, 5, 2, 3));
+  s.push(...beetles(3, 54, 5, 5, 101));
+  s.push(at(4, 'grill', 90), at(6, 'grill', 270), at(22, 'grill', 270), at(24, 'grill', 90), at(40, 'grill', 180), at(42, 'grill', 60));
+  s.push(...spritePairs(4, 54, 2.4, 10));
+  return sorted(s);
+}
+
+const FOREST_BUILDERS = [forest1, forest2, forest3, forest4, forest5];
+
+/** The wave script of section `n` (1 to 5) of a campaign. */
+export function buildSection(n: number, campaign: CampaignId = 'city'): Spawn[] {
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  if (campaign === 'forest') return FOREST_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   const spawns = BUILDERS[i]();
   return thin(spawns, i === 0 ? THIN : THIN_LATER).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }
 
-export const buildSection1 = () => buildSection(1);
+

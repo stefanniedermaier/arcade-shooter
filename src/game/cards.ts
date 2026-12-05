@@ -1,5 +1,6 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage';
+import { CAMPAIGN_DEFS, type CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
 export type Category = 'projectile' | 'weapon' | 'element' | 'control' | 'special' | 'risk';
@@ -10,9 +11,9 @@ export interface CardDef {
   rarity: Rarity;
   max: number;
   /** Only offered to this avatar (default: all). */
-  avatar?: 'rainCloud' | 'thundercell';
+  avatar?: AvatarId;
   /** Not offered to this avatar (it has that projectile as its own). */
-  not?: 'rainCloud' | 'thundercell';
+  not?: AvatarId;
   /** Adds a further projectile type; the number of those is limited (plan 02 §2). */
   projectile?: true;
   /** Only offered while this holds (e.g. Quench needs drops, special cards need a special). */
@@ -59,6 +60,10 @@ export const CARDS: CardDef[] = [
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
   { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1 },
   { id: 'heatStorm', category: 'risk', rarity: 'rare', max: 1 },
+  // Rainbow cloud (plan 04 §7): the avatar cards #35 to #37
+  { id: 'refraction', category: 'weapon', rarity: 'common', max: 2, avatar: 'rainbowCloud' },
+  { id: 'spectrum', category: 'special', rarity: 'rare', max: 1, avatar: 'rainbowCloud', requires: hasSpecial },
+  { id: 'afterimage', category: 'weapon', rarity: 'rare', max: 1, avatar: 'rainbowCloud' },
 ];
 
 export type Levels = Partial<Record<CardId, number>>;
@@ -251,12 +256,12 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
  * `guarantee`: at least one offered card has this rarity or better (rare after an elite, epic
  * before the boss), as far as the pool has one. `random` returns a number in [0, 1).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1): CardDef[] {
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, campaign: CampaignId = 'city'): CardDef[] {
   const WEIGHTS = rarityWeights(section);
   const slots = projectileSlots(levels);
   // once the slots are full, only level-ups of the owned projectile types are offered
   const pool = CARDS.filter(
-    (c) => (levels[c.id] ?? 0) < c.max && (!c.avatar || c.avatar === avatar) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
+    (c) => (levels[c.id] ?? 0) < c.max && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || c.avatar === avatar) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
   );
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {

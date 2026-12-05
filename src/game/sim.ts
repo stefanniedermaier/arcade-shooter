@@ -1,9 +1,14 @@
 import type { AvatarId } from './save';
 import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
-import { bossLid, bossZones, createBoss, stepBoss } from './boss';
-import { BOTTLE_GAPS, ENEMY_DEFS, ENEMY_SHOT_RADIUS, lookOf, type EnemyKind, type ShotPattern } from './enemies';
+import { bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
+import type { CampaignId } from './campaigns';
+import type { CutterState } from './cutter';
+import { BOTTLE_GAPS, ENEMY_DEFS, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
+import { bloom, makeEnemy, sprout } from './spawn';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
+
+export { makeEnemy };
 
 export interface Shot {
   x: number;
@@ -54,6 +59,19 @@ export interface Enemy {
   gust?: number;
   /** Seconds of hovering left (drone); undefined until it reached its hover height. */
   hoverLeft?: number;
+  /** Glass shard: a glint is on its way (seconds until the sparks fly, and the line's direction). */
+  glint?: { left: number; angle: number };
+  /** Afterimage (rainbow cloud): seconds the beam's colour trail keeps hurting, and the time since its last tick. */
+  trail?: number;
+  trailAcc?: number;
+}
+
+/** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
+export interface BossZone {
+  x: number;
+  y: number;
+  r: number;
+  part?: BossPart;
 }
 
 /** Something of the boss that has hit points. */
@@ -67,6 +85,10 @@ export interface BossPart {
 
 /** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
 export interface Boss {
+  /** The Factory Stack (City) or the Clear-Cutter (Forest); the stack's fields below are unused by the cutter. */
+  kind: 'stack' | 'cutter';
+  /** Clear-Cutter: its parts and timers (see cutter.ts). */
+  cut?: CutterState;
   /** Centre of the stack (it sways a little). */
   x: number;
   t: number;
@@ -134,6 +156,15 @@ export interface World {
   rand: () => number;
   /** Seconds the cloud still cannot be hit (grace after a card pick). */
   invulnerable: number;
+  campaign: CampaignId;
+  /** Points (plan 04 §3): enemies by their hit points, flowers by their bloom. */
+  score: number;
+  /** Flowers bloomed so far (drives the sky of the forest), the blooms being drawn, and the colour looks of the meadow spots at the field's edge. */
+  blooms: number;
+  bloomFx: { x: number; y: number; kind: EnemyKind; look: number; life: number }[];
+  meadow: number[];
+  /** Rainbow cloud: the beams of this frame as polylines from the cloud to what they hit. */
+  rbeams: [number, number][][];
 }
 
 /** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
@@ -149,7 +180,7 @@ export interface Input {
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H * 0.5 };
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
-export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud'): World {
+export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
   const stats = computeStats(levels);
   return {
     time: 0,
@@ -178,6 +209,12 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     arcs: [],
     rand: Math.random,
     invulnerable: 0,
+    campaign,
+    score,
+    blooms: 0,
+    bloomFx: [],
+    meadow: [],
+    rbeams: [],
   };
 }
 
@@ -201,10 +238,10 @@ export function rollDamage(dmg: number, rand: () => number, unit = 1): number {
 const shotUnit = (sh: Shot) => (!sh.kind || sh.kind === 'hail' ? BASE_DAMAGE : 1);
 
 /** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
-export function createBossWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud'): World {
-  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge, avatar);
+export function createBossWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
+  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge, avatar, campaign, score);
   w.length = Infinity;
-  w.boss = createBoss();
+  w.boss = createBoss(campaign);
   return w;
 }
 
@@ -226,7 +263,7 @@ export function activateSpecial(w: World): boolean {
   return true;
 }
 
-interface Target { x: number; y: number; r: number; hp: number; e?: Enemy }
+interface Target { x: number; y: number; r: number; hp: number; e?: Enemy; zone?: BossZone }
 
 /** Chain lightning (thundercell): hits the nearest visible target, then jumps on to the nearest unhit one. */
 function fireBolt(w: World, jumps: number, baseDmg: number): void {
@@ -237,7 +274,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   // the boss counts once, at the hit zone nearest to the cloud
   if (w.boss) {
     const zone = bossZones(w.boss).sort((a, b) => (a.x - w.player.x) ** 2 + (a.y - w.player.y) ** 2 - ((b.x - w.player.x) ** 2 + (b.y - w.player.y) ** 2))[0];
-    if (zone) pool.push({ ...zone, hp: w.boss.core.hp });
+    if (zone) pool.push({ ...zone, hp: w.boss.core.hp, zone });
   }
   const pts: [number, number][] = [[w.player.x, w.player.y + 10]];
   let from = { x: w.player.x, y: w.player.y };
@@ -265,12 +302,121 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
     if (t.e) {
       hurt(w, t.e, d, true);
     } else {
-      w.boss!.core.hp -= rollDamage(d, w.rand);
+      damageBoss(w.boss!, t.zone!, rollDamage(d, w.rand));
     }
   }
 }
 
 const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
+
+// ---- Rainbow cloud (plan 01 §5): a continuous beam straight down that stops at the first thing it touches.
+/** The beam hits twice as often as the rain cloud's drops fall, each time for half a drop, so a single target takes the same damage per second. */
+export const BEAM_INTERVAL_FACTOR = 0.5;
+export const BEAM_DAMAGE = 0.5;
+/** Prisma: the beam fans out into this many beams (Spectrum: 9), each with this share of the damage. */
+export const PRISM_BEAMS = 7;
+export const PRISM_BEAMS_SPECTRUM = 9;
+export const PRISM_SPREAD = 1.3;
+export const PRISM_SHARE = 0.4;
+/** Refraction: the beam bends on to the next enemy within this distance of its first target, for this share of the damage. */
+export const REFRACT_RANGE = 110;
+export const REFRACT_SHARE = 0.6;
+/** Afterimage: seconds the colour trail keeps hurting. */
+export const TRAIL_TIME = 0.5;
+
+interface BeamHit {
+  e?: Enemy;
+  zone?: BossZone;
+  share: number;
+}
+
+interface Beam {
+  /** From the cloud to what the beam touches; Refraction adds the next targets. */
+  pts: [number, number][];
+  hits: BeamHit[];
+}
+
+/** Where the beams of this frame go: one straight down, or a fan during Prisma, each stopping at the nearest target. */
+export function aimBeams(w: World, prism: boolean): Beam[] {
+  const n = prism ? (lv(w, 'spectrum') > 0 ? PRISM_BEAMS_SPECTRUM : PRISM_BEAMS) : 1;
+  const sx = w.player.x;
+  const sy = w.player.y + SHELF_OFFSET * cloudScale(w.player.r) - 4;
+  const half = Math.max(2.5, w.stats.dropRadius * 0.6);
+  const zones = w.boss ? bossZones(w.boss) : [];
+  const shield = w.boss ? bossLid(w.boss) : null;
+  const out: Beam[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI / 2 + (n > 1 ? (i / (n - 1) - 0.5) * PRISM_SPREAD : 0);
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    // distance along the beam to the first thing it touches
+    let best = Infinity;
+    let hit: BeamHit | undefined;
+    const touch = (x: number, y: number, r: number): number => {
+      const along = (x - sx) * dx + (y - sy) * dy;
+      if (along < -r) return Infinity;
+      const perp2 = (x - sx - dx * along) ** 2 + (y - sy - dy * along) ** 2;
+      const rr = (r + half) ** 2;
+      return perp2 > rr ? Infinity : Math.max(0, along - Math.sqrt(rr - perp2));
+    };
+    for (const e of w.enemies) {
+      if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
+      const t = touch(e.x, e.y, e.r);
+      if (t < best) { best = t; hit = { e, share: 1 }; }
+    }
+    for (const z of zones) {
+      const t = touch(z.x, z.y, z.r);
+      if (t < best) { best = t; hit = { zone: z, share: 1 }; }
+    }
+    // a lid or cab in front stops the beam without damage
+    if (shield) {
+      const t = touch(shield.x, shield.y, shield.r);
+      if (t < best) { best = t; hit = undefined; }
+    }
+    const edge = Math.min(dy > 0 ? (FIELD_H - sy) / dy : Infinity, dx > 0 ? (FIELD_W - sx) / dx : dx < 0 ? -sx / dx : Infinity);
+    const len = Math.min(best, edge);
+    const pts: [number, number][] = [[sx, sy], [sx + dx * len, sy + dy * len]];
+    const hits: BeamHit[] = hit ? [hit] : [];
+    // Refraction: the beam bends on to the next enemy near its first target (a second, from level 2 a third)
+    const bends = hit?.e ? lv(w, 'refraction') : 0;
+    if (hit?.e && bends > 0) {
+      const done = new Set<Enemy>([hit.e]);
+      let from: { x: number; y: number } = hit.e;
+      for (let k = 0; k < bends; k++) {
+        let next: Enemy | undefined;
+        let nd = REFRACT_RANGE * REFRACT_RANGE;
+        for (const o of w.enemies) {
+          if (done.has(o) || o.hp <= 0 || o.y - o.r >= FIELD_H) continue;
+          const d2 = (o.x - from.x) ** 2 + (o.y - from.y) ** 2;
+          if (d2 < nd) { nd = d2; next = o; }
+        }
+        if (!next) break;
+        done.add(next);
+        hits.push({ e: next, share: REFRACT_SHARE ** (k + 1) });
+        pts.push([next.x, next.y]);
+        from = next;
+      }
+    }
+    out.push({ pts, hits });
+  }
+  return out;
+}
+
+/** One tick of the beams: damage to what they touch, the colour trail of Afterimage. */
+function hitBeams(w: World, prism: boolean): void {
+  const st = w.stats;
+  const trail = lv(w, 'afterimage') > 0;
+  for (const beam of aimBeams(w, prism)) {
+    for (const h of beam.hits) {
+      const dmg = BEAM_DAMAGE * st.damage * h.share * (prism ? PRISM_SHARE : 1);
+      if (h.e) {
+        if (h.e.hp <= 0) continue;
+        hurt(w, h.e, dmg, false);
+        if (trail) h.e.trail = TRAIL_TIME;
+      } else if (h.zone && w.boss) damageBoss(w.boss, h.zone, rollDamage(dmg, w.rand));
+    }
+  }
+}
 
 /** Synergies of plan 02 §5: active as soon as both parts are owned. */
 export function synergy(w: World, id: SynergyId): boolean {
@@ -385,7 +531,10 @@ function stepExtras(w: World, dt: number): void {
         return (px + dx * t - x) ** 2 + (py + dy * t - y) ** 2 <= (r + 4) ** 2;
       };
       for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H && near(e.x, e.y, e.r)) hurt(w, e, 0.8 * st.damage, false);
-      if (w.boss && bossZones(w.boss).some((z) => near(z.x, z.y, z.r))) w.boss.core.hp -= rollDamage(0.8 * st.damage, w.rand);
+      if (w.boss) {
+        const zone = bossZones(w.boss).find((z) => near(z.x, z.y, z.r));
+        if (zone) damageBoss(w.boss, zone, rollDamage(0.8 * st.damage, w.rand));
+      }
     }
     // Sunshower: a base drop crossing the beam splits into 3 coloured droplets
     if (synergy(w, 'sunshower')) {
@@ -456,7 +605,15 @@ const BLAST_R = 38;
 const BLAST_DAMAGE = BASE_DAMAGE;
 
 function addKill(w: World, e: Enemy): void {
+  const def = ENEMY_DEFS[e.kind];
+  // a flower opens instead of bursting: points and a little charge, no kill, no explosion (plan 04 §3)
+  if (def.flower) {
+    bloom(w, e);
+    return;
+  }
   w.kills++;
+  w.score += def.points ?? def.hp;
+  if (def.sprouts) sprout(w, e, def.sprouts);
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
   if (ENEMY_DEFS[e.kind].elite) w.status = 'pick';
   if (w.stats.explode) {
@@ -466,11 +623,6 @@ function addKill(w: World, e: Enemy): void {
       if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= (BLAST_R + e.r + o.r) ** 2) hurt(w, o, BLAST_DAMAGE, false, false);
     }
   }
-}
-
-function makeEnemy(kind: EnemyKind, x: number, y: number): Enemy {
-  const def = ENEMY_DEFS[kind];
-  return { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: Math.min(def.fireInterval, 0.5), spawnCd: def.spawnInterval };
 }
 
 function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
@@ -485,10 +637,10 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
     stepBurst(w, e, p, 0);
     return;
   }
-  const arc = p.arc;
+  const arc = ENEMY_DEFS[e.kind].lookArcs?.[lookOf(e)] ?? p.arc;
   for (let i = 0; i < p.count; i++) {
     const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * arc : 0) : base + (i * arc) / p.count;
-    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: ENEMY_SHOT_RADIUS, cap: e.kind === 'plasticBottle' });
+    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle' });
   }
 }
 
@@ -499,11 +651,33 @@ function stepBurst(w: World, e: Enemy, p: ShotPattern, dt: number): void {
   if (e.burstCd > 0) return;
   const slow = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * w.stats.enemyShotSpeed;
   const a = e.burstAngle ?? 0;
-  w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: ENEMY_SHOT_RADIUS, cap: e.kind === 'plasticBottle' });
+  w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle' });
   e.burstLeft--;
   // the three bottle looks shoot their caps at different gaps
   e.burstCd = e.kind === 'plasticBottle' ? BOTTLE_GAPS[lookOf(e)] : (p.burst ?? 0.3);
 }
+
+/** Glass shard: after `interval` s a thin line of sunlight is shown for `glint.telegraph` s, then a row of sparks flies along it. */
+function stepGlint(w: World, e: Enemy, g: NonNullable<(typeof ENEMY_DEFS)[EnemyKind]['glint']>, interval: number, dt: number): void {
+  if (e.glint) {
+    e.glint.left -= dt;
+    if (e.glint.left > 0) return;
+    const { angle } = e.glint;
+    e.glint = undefined;
+    e.fireCd = interval;
+    const v = g.speed * w.stats.enemyShotSpeed;
+    for (let i = 0; i < g.count; i++) {
+      w.enemyShots.push({ x: e.x + Math.cos(angle) * i * g.spacing, y: e.y + Math.sin(angle) * i * g.spacing, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, r: shotRadius(w.campaign) });
+    }
+    return;
+  }
+  e.fireCd -= dt;
+  if (e.fireCd <= 0) e.glint = { left: g.telegraph, angle: Math.atan2(w.player.y - e.y, w.player.x - e.x) };
+}
+
+/** Afterimage: the trail ticks this often for this share of a drop's damage. */
+const TRAIL_TICK = 0.1;
+const TRAIL_DAMAGE = 0.2;
 
 /** A circle touches the cloud's elliptical hitbox (approximated by growing both axes by the radius). */
 export function hitsPlayer(w: World, x: number, y: number, r: number): boolean {
@@ -536,8 +710,9 @@ export function step(w: World, dt: number, input: Input): void {
     const st = w.stats;
     const storm = sp.active > 0;
     const glow = sp.afterglow > 0 ? 1.5 : 1;
-    w.fireCooldown = ((storm ? st.fireInterval / SPECIAL_FIRE_FACTOR : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : 1);
+    w.fireCooldown = ((storm ? st.fireInterval / SPECIAL_FIRE_FACTOR : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : 1);
     if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
+    else if (w.avatar === 'rainbowCloud') hitBeams(w, storm);
     else {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
     const spacing = drops > 1 ? DROP_SPACING : 0;
@@ -550,6 +725,8 @@ export function step(w: World, dt: number, input: Input): void {
     }
     }
   }
+  w.rbeams = [];
+  if (w.avatar === 'rainbowCloud' && w.status === 'playing') for (const b of aimBeams(w, sp.active > 0)) w.rbeams.push(b.pts);
   stepExtras(w, dt);
   for (const a of w.arcs) a.life -= dt;
   w.arcs = w.arcs.filter((a) => a.life > 0);
@@ -612,11 +789,21 @@ export function step(w: World, dt: number, input: Input): void {
         fireVolley(w, e, def.pattern);
       }
     }
-    if (def.spawnInterval && e.hp > 0 && e.spawnCd !== undefined) {
+    if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, def.fireInterval, dt * slowF);
+    // Afterimage: the beam's colour trail keeps hurting for a moment
+    if ((e.trail ?? 0) > 0 && e.hp > 0) {
+      e.trail! -= dt;
+      e.trailAcc = (e.trailAcc ?? 0) + dt;
+      while (e.trailAcc >= TRAIL_TICK && e.hp > 0) {
+        e.trailAcc -= TRAIL_TICK;
+        hurt(w, e, TRAIL_DAMAGE * w.stats.damage, false, false);
+      }
+    }
+    if (def.spawnInterval && def.spawns && e.hp > 0 && e.spawnCd !== undefined) {
       e.spawnCd -= dt * slowF;
       if (e.spawnCd <= 0) {
         e.spawnCd = def.spawnInterval;
-        born.push(makeEnemy('smogPuff', e.x, e.y - e.r));
+        born.push(makeEnemy(def.spawns, e.x, e.y - e.r));
       }
     }
   }
@@ -630,6 +817,8 @@ export function step(w: World, dt: number, input: Input): void {
   }
   for (const b of w.blasts) b.life -= dt;
   w.blasts = w.blasts.filter((b) => b.life > 0);
+  for (const b of w.bloomFx) b.life -= dt;
+  w.bloomFx = w.bloomFx.filter((b) => b.life > 0);
 
   // Quench: drops put out soot balls (not bottle caps); with Fire Brigade every one becomes a drop
   if (st.quench) {
@@ -685,8 +874,9 @@ export function step(w: World, dt: number, input: Input): void {
         sh.r = -1;
         continue;
       }
-      if (!zones.some((z) => (sh.x - z.x) ** 2 + (sh.y - z.y) ** 2 <= (sh.r + z.r) ** 2)) continue;
-      core.hp -= rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh));
+      const zone = zones.find((z) => (sh.x - z.x) ** 2 + (sh.y - z.y) ** 2 <= (sh.r + z.r) ** 2);
+      if (!zone) continue;
+      damageBoss(w.boss, zone, rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh)));
       if ((sh.pierce ?? 0) > 0) {
         sh.pierce!--;
         sh.hit?.add(core);
@@ -698,7 +888,7 @@ export function step(w: World, dt: number, input: Input): void {
   // One hit ends the run (not during the grace after a card pick).
   if (w.invulnerable <= 0) {
     for (const e of w.enemies) {
-      if (e.hp <= 0) continue;
+      if (e.hp <= 0 || ENEMY_DEFS[e.kind].flower) continue; // flowers are harmless: the cloud floats over them
       if (hitsPlayer(w, e.x, e.y, e.r)) {
         w.status = 'dead';
         break;

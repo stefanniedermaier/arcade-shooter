@@ -1,6 +1,12 @@
-import { ENEMY_DEFS, ENEMY_SHOT_RADIUS } from './enemies';
+import type { CampaignId } from './campaigns';
+import { CUTTER_MARKS, cutterShield, cutterZones, createCutter, setCutterHealth, stepCutter, syncCutter } from './cutter';
+import { ENEMY_DEFS, shotRadius } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
-import type { Boss, BossPart, Enemy, World } from './sim';
+import { fan, shoot } from './shots';
+import { WIN_BONUS, bloom } from './spawn';
+import type { Boss, BossPart, BossZone, Enemy, World } from './sim';
+
+export { CUTTER_MARKS };
 
 /**
  * The Factory Stack as in the approved sketch (design/sketches/sketches-v3.html, "Boss: Fabrikschlot"):
@@ -35,9 +41,11 @@ const SPIRAL_ROUND = 4;
 const SPIRAL_PAUSE = 1.2;
 const SPIRAL_SPEEDUP = 0.9;
 
-export function createBoss(): Boss {
+/** The boss of a campaign: the Factory Stack (City) or the Clear-Cutter (Forest). */
+export function createBoss(campaign: CampaignId = 'city'): Boss {
+  if (campaign === 'forest') return createCutter();
   const core: BossPart = { x: FIELD_W / 2, y: OPENING_Y, r: OPENING_R, hp: BOSS_HP, maxHp: BOSS_HP };
-  return { x: FIELD_W / 2, t: 0, phase: 0, core, pipesOut: false, drones: [], fanCd: 1.2, pipeCd: 2, pipeTurn: 0, wallCd: 1.5, wallGap: 0, spiralCd: 0, spiralAngle: -Math.PI / 2, round: 0, roundT: 0 };
+  return { kind: 'stack', x: FIELD_W / 2, t: 0, phase: 0, core, pipesOut: false, drones: [], fanCd: 1.2, pipeCd: 2, pipeTurn: 0, wallCd: 1.5, wallGap: 0, spiralCd: 0, spiralAngle: -Math.PI / 2, round: 0, roundT: 0 };
 }
 
 /** Remaining hit points of the stack as a fraction (for the health bar). */
@@ -50,7 +58,8 @@ export function bossHealth(b: Boss): number {
  * pipes. Phase 2: nothing (the stack is lidded, the drones carry the damage). Phase 3: the opening and
  * the whole glowing stack.
  */
-export function bossZones(b: Boss): { x: number; y: number; r: number }[] {
+export function bossZones(b: Boss): BossZone[] {
+  if (b.kind === 'cutter') return b.core.hp > 0 ? cutterZones(b) : [];
   if (b.core.hp <= 0 || b.phase === 1) return [];
   const zones = [{ x: b.x, y: OPENING_Y, r: OPENING_R }];
   if (b.phase === 0) for (const side of [-1, 1]) for (const [dy, r] of PIPE_ZONES) zones.push({ x: b.x + side * PIPE_DX, y: PIPE_Y + dy, r });
@@ -60,17 +69,31 @@ export function bossZones(b: Boss): { x: number; y: number; r: number }[] {
 
 /** Phase 2: the lid on the opening; shots that hit it are stopped without doing damage. */
 export function bossLid(b: Boss): { x: number; y: number; r: number } | null {
+  if (b.kind === 'cutter') return cutterShield(b);
   return b.core.hp > 0 && b.phase === 1 ? { x: b.x, y: OPENING_Y, r: OPENING_R } : null;
 }
 
-function shoot(w: World, x: number, y: number, a: number, speed: number): void {
-  const v = speed * w.stats.enemyShotSpeed; // Heat Storm makes enemy shots faster
-  w.enemyShots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: ENEMY_SHOT_RADIUS });
+/** A hit on a boss zone: parts of the Clear-Cutter have their own hit points, everything else shares the core's. */
+export function damageBoss(b: Boss, zone: BossZone, dmg: number): void {
+  if (zone.part) {
+    zone.part.hp -= dmg;
+    syncCutter(b);
+  } else b.core.hp -= dmg;
 }
 
-function fan(w: World, x: number, y: number, base: number, count: number, arc: number, speed: number): void {
-  for (let i = 0; i < count; i++) shoot(w, x, y, count > 1 ? base + (i / (count - 1) - 0.5) * arc : base, speed);
+/** Start a boss at a share of its hit points (test aid `?bossHp=`, to reach the later phases). */
+export function setBossHealth(b: Boss, share: number): void {
+  if (b.kind === 'cutter') {
+    setCutterHealth(b, share);
+    return;
+  }
+  b.core.hp = b.core.maxHp * share;
+  // at or below phase 3, skip the drones of phase 2
+  if (share <= PHASE_AT[1]) Object.assign(b, { phase: 2, pipesOut: true });
 }
+
+/** Where the boss bar shows its marks (the stack's phase 2 and 3, the Clear-Cutter's second and third part). */
+export const bossMarks = (b: Boss): number[] => (b.kind === 'cutter' ? CUTTER_MARKS : PHASE_AT);
 
 const UP = -Math.PI / 2;
 
@@ -103,13 +126,25 @@ export function stepBoss(w: World, dt: number): void {
   if (!b) return;
   b.t += dt;
 
+  if (b.kind === 'cutter') syncCutter(b);
   if (b.core.hp <= 0) {
-    // the stack collapses and the sky clears; nothing is left that could hit the cloud
-    if (b.down === undefined) b.down = 0;
+    // the boss collapses and the sky clears; nothing is left that could hit the cloud. In the forest
+    // every flower on screen blooms at once (plan 04 §6) and the rainbow rises.
+    if (b.down === undefined) {
+      b.down = 0;
+      for (const e of w.enemies) if (e.hp > 0 && ENEMY_DEFS[e.kind].flower) bloom(w, e);
+    }
     b.down += dt;
     w.enemyShots = [];
     w.enemies = [];
-    if (b.down >= COLLAPSE_TIME) w.status = 'won';
+    if (b.down >= COLLAPSE_TIME) {
+      w.status = 'won';
+      w.score += WIN_BONUS;
+    }
+    return;
+  }
+  if (b.kind === 'cutter') {
+    stepCutter(w, b, dt);
     return;
   }
   const max = b.core.maxHp;
@@ -161,7 +196,7 @@ export function stepBoss(w: World, dt: number): void {
       const v = 62 * w.stats.enemyShotSpeed;
       for (let x = 10; x <= FIELD_W - 10; x += 22) {
         if (Math.abs(x - b.wallGap) < gapW / 2) continue;
-        w.enemyShots.push({ x, y: FIELD_H - 70, vx: 0, vy: -v, r: ENEMY_SHOT_RADIUS });
+        w.enemyShots.push({ x, y: FIELD_H - 70, vx: 0, vy: -v, r: shotRadius(w.campaign) });
       }
     }
     return;

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { loadSelected, loadUnlocked, saveSelected, type AvatarId } from './game/save';
+import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './game/campaigns';
+import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, type AvatarId } from './game/save';
 import { loadInputMode, saveInputMode, type InputMode } from './game/settings';
 import PlayField from './game/PlayField.vue';
 import { LOCALES, type Locale } from './i18n';
@@ -20,12 +21,28 @@ function setMode(m: InputMode) {
 }
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
-const AVATARS: AvatarId[] = ['rainCloud', 'thundercell'];
+const AVATARS: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud'];
+const campaign = ref<CampaignId>(loadCampaign());
+/** The avatar that really plays: the chosen one, unless the campaign does not allow it (forest: rain cloud only). */
+const playing_avatar = computed(() => playableAvatar(campaign.value, avatar.value));
+const allowed = (id: AvatarId) => CAMPAIGN_DEFS[campaign.value].avatars.includes(id);
+
+function chooseCampaign(id: CampaignId) {
+  campaign.value = id;
+  saveCampaign(id);
+}
 
 function choose(id: AvatarId) {
-  if (!unlocked.value.includes(id)) return;
+  if (!unlocked.value.includes(id) || !allowed(id)) return;
   avatar.value = id;
   saveSelected(id);
+}
+
+/** The line under an avatar: its special, or why it cannot be chosen (locked, or not allowed in this campaign). */
+function avatarNote(id: AvatarId): string {
+  if (!unlocked.value.includes(id)) return t(`locked.${id}`);
+  if (!allowed(id)) return id === 'thundercell' ? t('noLightning') : t('rainCloudOnly');
+  return t(`specials.${id}`);
 }
 
 function exit() {
@@ -40,6 +57,7 @@ function exit() {
       v-if="playing"
       :key="inputMode"
       :avatar="avatar"
+      :campaign="campaign"
       :boss-test="bossTest"
       @exit="exit"
     />
@@ -50,19 +68,34 @@ function exit() {
         {{ t('controlsHint') }}
       </p>
       <div class="avatars">
+        <h2>{{ t('campaignTitle') }}</h2>
+        <button
+          v-for="c in CAMPAIGNS"
+          :key="c"
+          type="button"
+          class="avatar"
+          :class="{ selected: campaign === c }"
+          :aria-pressed="campaign === c"
+          @click="chooseCampaign(c)"
+        >
+          <strong>{{ t(`campaigns.${c}`) }}</strong>
+          <small>{{ t(`campaignBosses.${c}`) }}</small>
+        </button>
+      </div>
+      <div class="avatars">
         <h2>{{ t('avatarTitle') }}</h2>
         <button
           v-for="a in AVATARS"
           :key="a"
           type="button"
           class="avatar"
-          :class="{ selected: avatar === a }"
-          :disabled="!unlocked.includes(a)"
-          :aria-pressed="avatar === a"
+          :class="{ selected: playing_avatar === a }"
+          :disabled="!unlocked.includes(a) || !allowed(a)"
+          :aria-pressed="playing_avatar === a"
           @click="choose(a)"
         >
           <strong>{{ t(`avatars.${a}`) }}</strong>
-          <small>{{ unlocked.includes(a) ? t(`specials.${a}`) : t('locked') }}</small>
+          <small>{{ avatarNote(a) }}</small>
         </button>
       </div>
       <button

@@ -1,6 +1,6 @@
 # Plan 04 – Forest campaign (draft 2)
 
-Status: draft; decisions of 2026-12-04 applied (see [§9](#9-decisions-and-open-items)). Based on the
+Status: **implemented** (see [§10](#10-implementation-notes)); decisions of 2026-12-04 applied (see [§9](#9-decisions-and-open-items)). Based on the
 owner's brief of 2026-12-04:
 
 - a campaign in a **forest**, with a **lighter, friendlier colour tone** than the City – friendlier than the
@@ -185,3 +185,44 @@ Open:
    is stored (best run per campaign, later the endless mode).
 2. ~~Which campaign unlocks the hail cloud~~ – the Mountains, see [plan 05](05-mountain-campaign.md).
    The Ocean gets an unlock too (decided 2026-12-04, plan 01 §9); the Harbour was dropped.
+
+## 10. Implementation notes
+
+Implemented in the game (campaign `forest`, chosen on the start screen next to the City; the choice is remembered):
+
+- **Theme:** cream paper, darker outlines, hazy ochre morning that clears to sky blue with the run and with every bloom (the
+  "bloom meter" is `world.blooms / 80`, 35 % of the clearing), trees and forest floor at the bottom, the control zone in dark
+  moss green, the rain cloud, drops and sparks with the darker outline (`cloudF`, `dropF`, `spark`). Sprites are generated like
+  the City's (`scripts/sprites/`, seeds 29 to 60; the existing SVG files are unchanged).
+- **Flowers** (`bud` in 3 colours, `bellflower`, `dandelion`, `sunflower`; hit points 2 / 3 / 1 / 8 hits): harmless, soak up
+  drops, bloom instead of bursting. A bloom gives points (bud 50, bell 40, dandelion 30, sunflower 300) and special charge
+  (4 % / 3 % / 2 % / 10 %, to be settled in playtests), is drawn for 1.2 s (the opened flower fades and sinks) and leaves a spot in the
+  meadow at the field's edge (the last 40 are kept). A vine is three `bellflower` bells spawned side by side. Flowers are no
+  kills and never explode with Heat Storm.
+- **Evil enemies:** bark beetle, ember sprite, matchstick (fan 0.45 / 0.9 / 0.2 rad for single / pair / burnt, the head tints
+  before each shot), disposable grill (ground object, an ember sprite every 4 s, two buds sprout where it is put out – not when it
+  burns down), glass shard (dashed line for 0.8 s, then a row of 5 sparks along it), ember cone (elite, 3 buds sprout). Enemy
+  shots are sparks of radius 5 (City: 6).
+- **Sections:** the same lengths as the City (45 / 50 / 55 / 60 / 60 s). Flowers are 40 to 60 % of the spawns in section 1 and
+  22 to 45 % later; ember cones: one in section 2, two in section 4, none elsewhere (picks: 1 + 2 + the section picks).
+  Section 5 has beds of six buds across the field with two ember sprites right behind them.
+- **Score** (open item 1): enemies give their hit points on the ×10 scale (beetle 10, sprite 20, grill 120, cone 300), flowers
+  their bloom points, a won boss 2000. The HUD shows it; the best score per campaign is stored on the device
+  (`cumulo.best.<campaign>`, set when a run ends, not in the boss test level).
+- **Boss – Clear-Cutter** (`cutter.ts`): two saw arms and a burner, each with **5000 hit points (500 hits)**, one health bar.
+  The plan's 40 hits per part were a placeholder (the whole fight would last 20 s); 500 matches the City boss's order of
+  magnitude and is a starting value for playtests. The cab (a circle on the floor) stops shots, the machine rolls 50 units left and
+  right. Phase = parts down: 0 saws throw fans of 5 aimed sparks in turn (every 1.8 s); 1 the burner sends a line of 3 ember sprites
+  every 5.5 s and the remaining arm throws every 1.1 s; 2 aimed bursts of 3 (every 2 s) and an arc of 6 slow sparks (every
+  3.6 s, shifted each round) with two buds in the gaps. When the last part falls the field is cleared, every flower on screen
+  blooms at once and the rainbow rises while the machine collapses (2 s), then the run is won.
+- **Cards:** *Wetterleuchten* and *Elektrisiert* (`heatLightning`, `charged`) are never offered in the forest
+  (`CAMPAIGN_DEFS.forest.excluded`); *Löschwasser* puts out sparks as it does soot balls. The forest only lets the rain cloud
+  play: the avatar choice greys out the thundercell with *"Kein Blitz im trockenen Wald"* and the rainbow cloud with a note.
+- **Rainbow cloud** (unlocked by the boss, stored like the thundercell, playable in every other campaign): the base weapon is a
+  continuous beam straight down that stops at the first thing it touches (enemies, boss parts; the cab and the lid stop it). It hits
+  twice as often as the rain cloud's drops fall for half a drop, so one target takes the same damage per second; fat drops
+  widen it. The special *Prisma* fans it out into 7 beams (each 40 % damage) for 4 s. Cards #35 *Lichtbrechung* (the beam bends on
+  to another enemy within 110 units for 60 %; level 2 a third for 36 %), #36 *Spektrum* (9 beams) and #37 *Nachleuchten* (a trail that
+  hurts for 0.5 s at 20 % of a drop per 0.1 s) are in the pool, offered to the rainbow cloud only.
+- Test aids: `?section=6` starts at the boss, `?bossHp=0.3` sets every part to that share of its hit points.

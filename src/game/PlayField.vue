@@ -5,14 +5,24 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
 import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
-import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, PHASE_AT } from './boss';
+import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
+import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
+import { CAB } from './cutter';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
-import { unlock, type AvatarId } from './save';
-import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
-import { ENEMY_DEFS, lookOf, type EnemyKind } from './enemies';
+import { loadBest, saveBest, unlock, type AvatarId } from './save';
+import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BLOOM_TIME } from './spawn';
+import { ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
-const props = defineProps<{ avatar: AvatarId; bossTest?: boolean }>();
+const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean }>();
+const campaign = props.campaign;
+/** The forest: cream paper, flowers, sparks, the Clear-Cutter (plan 04). */
+const forest = campaign === 'forest';
+/** Only the rain cloud plays the forest (plan 04 §1). */
+const avatar: AvatarId = playableAvatar(campaign, props.avatar);
+/** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
+const marks = forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
 
@@ -34,29 +44,40 @@ const offer = ref<CardDef[]>([]);
  * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
  * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
  */
-const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = [
-  { section: 2 },
-  { guarantee: 'rare', section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
-  { section: 4 },
-  { guarantee: 'rare', section: 4 }, { guarantee: 'rare', section: 4 }, { section: 5 },
-  { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'epic', section: 5 },
-];
+const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = forest
+  ? [
+    // forest: 5 section picks (the last with an epic) plus 3 elite picks (1 in section 2, 2 in section 4)
+    { section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
+    { section: 4 }, { guarantee: 'rare', section: 4 }, { guarantee: 'rare', section: 4 }, { section: 5 }, { guarantee: 'epic', section: 5 },
+  ]
+  : [
+    { section: 2 },
+    { guarantee: 'rare', section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
+    { section: 4 },
+    { guarantee: 'rare', section: 4 }, { guarantee: 'rare', section: 4 }, { section: 5 },
+    { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'epic', section: 5 },
+  ];
 const testStep = ref(0);
 let testLevels: Levels = { ...startLevels };
 function testOffer() {
   const p = TEST_PICKS[testStep.value];
-  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, props.avatar, p.section);
+  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, avatar, p.section, campaign);
 }
 /** A paused world that only shows the card pick of the boss test level. */
 function testPickWorld() {
-  const w = createWorld([], testLevels, 0, 1, 0, props.avatar);
+  const w = createWorld([], testLevels, 0, 1, 0, avatar, campaign);
   w.status = 'cleared';
   return w;
 }
 if (props.bossTest) testOffer();
 /** Boss health as a fraction, null outside the boss fight. */
 const bossHp = ref<number | null>(null);
-const newUnlock = ref(false);
+/** The avatar this run's boss unlocked for the first time, for the message after the win. */
+const newUnlock = ref<AvatarId | null>(null);
+/** Points of the run, and whether this run beat the best score of the campaign. */
+const score = ref(0);
+const best = ref(loadBest(campaign));
+const newBest = ref(false);
 /** Wolkenbruch charge 0 to 1 and whether it is running, for the special button. */
 const charge = ref(0);
 /** False with Endless Rain: the special button is hidden. */
@@ -88,18 +109,27 @@ function togglePause() {
 const DROP_DRAW_SCALE = 0.6;
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
+/** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
+const GROUND_TOP = forest ? 440 : GROUND_Y - 120;
+const GROUND_H = forest ? 200 : CITY_H;
+/** The rainbow beam's colours (also those of Sun Behind). */
+const RAINBOW = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
+/** Looks of the sprite that shows a flower when it blooms. */
+const bloomTexture = (kind: EnemyKind, look: number) => (kind === 'bud' ? `budOpen${look}` : `${kind}Open`);
+/** Spots of the meadow at the field's edge: a bloomed flower stays there (visual only). */
+function meadowSpot(i: number): { x: number; y: number } {
+  const h = (i * 2654435761) >>> 0;
+  const off = h % 44;
+  return { x: i % 2 ? FIELD_W - 8 - off : 8 + off, y: 488 + ((h >>> 8) % 24) };
+}
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
+let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign);
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
-if (world.boss && startBossHp > 0 && startBossHp < 1) {
-  world.boss.core.hp = world.boss.core.maxHp * startBossHp;
-  // at or below phase 3, skip the drones of phase 2
-  if (startBossHp <= PHASE_AT[1]) Object.assign(world.boss, { phase: 2, pipesOut: true });
-}
+if (world.boss && startBossHp > 0 && startBossHp < 1) setBossHealth(world.boss, startBossHp);
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -189,7 +219,7 @@ function readInput(dt: number): Input {
 function restart() {
   if (props.bossTest) {
     // the boss test level repeats the boss with the chosen cards
-    world = createBossWorld(testLevels, 0, 0, props.avatar);
+    world = createBossWorld(testLevels, 0, 0, avatar, campaign);
     status.value = 'playing';
     paused.value = false;
     kills.value = 0;
@@ -198,15 +228,24 @@ function restart() {
     charge.value = 0;
     return;
   }
-  world = createWorld(buildSection(1), startLevels, 0, 1, 0, props.avatar);
+  world = createWorld(buildSection(1, campaign), startLevels, 0, 1, 0, avatar, campaign);
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
+  score.value = 0;
   section.value = 1;
   offer.value = [];
   bossHp.value = null;
-  newUnlock.value = false;
+  newUnlock.value = null;
+  newBest.value = false;
   charge.value = 0;
+}
+
+/** The next section's world keeps what the run has gathered so far: the score and the blooms that drive the forest's sky. */
+function carry(next: World, prev: World): World {
+  next.blooms = prev.blooms;
+  next.meadow = prev.meadow;
+  return next;
 }
 
 /** A pick after an elite resumes the section; a pick after a section starts the next one. */
@@ -227,10 +266,10 @@ function pickCard(id: CardId) {
     applyCard(world, id);
   } else if (world.section >= SECTION_COUNT) {
     // after section 5: the epic pick, then the boss
-    world = createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge, world.avatar);
+    world = carry(createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge, world.avatar, campaign, world.score), world);
     section.value = world.section;
   } else {
-    world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge, world.avatar);
+    world = carry(createWorld(buildSection(world.section + 1, campaign), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge, world.avatar, campaign, world.score), world);
     section.value = world.section;
   }
   // a short grace after every pick (applyCard sets it too for elite picks; new sections need it here)
@@ -312,7 +351,7 @@ onMounted(async () => {
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
     antialias: false,
-    background: '#0b0a14',
+    background: forest ? '#efe6cf' : '#0b0a14',
     preference: 'webgl',
   });
   if (destroyed) {
@@ -327,11 +366,12 @@ onMounted(async () => {
   const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)));
   if (destroyed) return;
   const world3 = new Container();
-  const sky = new Sprite(textures.bgClean[0]);
-  // the smog on top thins out during a section, so the indigo underneath takes over (visual only)
-  const smog = new Sprite(textures.bgSmog[0]);
-  const city = new Sprite(textures.bgCity[0]);
-  city.position.set(0, GROUND_Y - 120);
+  const sky = new Sprite((forest ? textures.bgMeadow : textures.bgClean)[0]);
+  // the smog on top thins out during a section, so the indigo underneath takes over (visual only); in the forest
+  // it is the ochre haze that clears to blue as the flowers bloom
+  const smog = new Sprite((forest ? textures.bgHaze : textures.bgSmog)[0]);
+  const city = new Sprite((forest ? textures.bgTrees : textures.bgCity)[0]);
+  city.position.set(0, GROUND_TOP);
   // the skyline sprite reaches down to the bottom edge of the field
   const bossLayer = new Container();
   const enemyLayer = new Container();
@@ -345,28 +385,35 @@ onMounted(async () => {
   const flickerLayer = new Graphics();
   // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
   const zoneTop = FIELD_H * 0.806;
-  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill({ color: 0x0a090c, alpha: 0.5 });
+  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(forest ? { color: 0x2c3a24, alpha: 0.5 } : { color: 0x0a090c, alpha: 0.5 });
   for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
   zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
   // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
   const shelfOutline = cloudOutline();
-  const shelfShape = new Graphics().poly(shelfOutline).fill({ color: '#c9d2f0', alpha: 0.3 });
-  shelfShape.poly(shelfOutline).stroke({ color: '#e6ebff', width: 1, alpha: 0.25, join: 'round' });
+  const shelfShape = new Graphics().poly(shelfOutline).fill(forest ? { color: '#6f9cd4', alpha: 0.3 } : { color: '#c9d2f0', alpha: 0.3 });
+  shelfShape.poly(shelfOutline).stroke(forest ? { color: '#3a5f8f', width: 1, alpha: 0.35, join: 'round' } : { color: '#e6ebff', width: 1, alpha: 0.25, join: 'round' });
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
-  const cloudSprite = new Sprite(textures.cloud[0]);
+  /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : forest ? 'cloudF' : 'cloud'];
+  const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  // forest: the rainbow rising over the field when the Clear-Cutter falls, and the blooms and meadow spots
+  const rainbowSprite = new Sprite(textures.bgRainbow?.[0]);
+  rainbowSprite.visible = false;
+  const meadowLayer = new Container();
+  const bloomLayer = new Container();
+  world3.addChild(clip, sky, smog, city, meadowLayer, rainbowSprite, bossLayer, enemyLayer, bloomLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
   // Tablets and desktop: decorated side margins – the dusk sky and skyline continue, dimmed, outside
   // the play field, with a soft pencil line at its edges (plan 01 §4)
   const margin = new Container();
-  const marginSky = new Sprite(textures.bgClean[0]);
-  const marginCity = new TilingSprite({ texture: textures.bgCity[0] });
+  const marginSky = new Sprite((forest ? textures.bgMeadow : textures.bgClean)[0]);
+  const marginCity = new TilingSprite({ texture: (forest ? textures.bgTrees : textures.bgCity)[0] });
   const marginShade = new Graphics();
   const edges = new Graphics();
   margin.addChild(marginSky, marginCity, marginShade);
@@ -381,13 +428,23 @@ onMounted(async () => {
   meltGlow.visible = false;
   // phase 2: the lid on the opening
   const lidSprite = new Sprite(textures.stackLid[0]);
-  bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
+  // the Clear-Cutter: body (tracks, hull, cab), two saw arms and the burner, as in the sketch; the sprites' anchors are the arms' blades
+  const cutBody = new Sprite(textures.cutterBody[0]);
+  const cutSaws = [new Sprite(textures.cutterSawL[0]), new Sprite(textures.cutterSawR[0])];
+  cutSaws[0].anchor.set(0.3, 0.3);
+  cutSaws[1].anchor.set(0.7, 0.3);
+  const cutBurner = new Sprite(textures.cutterBurner[0]);
+  cutBurner.anchor.set(0.5, 40 / 90);
+  if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner);
+  else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
-  // bags and bottles come in three looks, picked from the spawn position
-  const look = (k: EnemyKind, e: { baseX: number }) => (k === 'plasticBag' || k === 'plasticBottle' ? textures[`${k}${lookOf(e)}`] : textures[k]);
+  // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
+  const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : textures[k]);
   const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
-  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.cap ? textures.cap : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? 'hail' : sh.kind === 'flake' ? 'flake' : 'mist'] : textures.drop));
+  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.cap ? textures.cap : forest ? textures.spark : textures.soot));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? 'hail' : sh.kind === 'flake' ? 'flake' : 'mist'] : forest ? textures.dropF : textures.drop));
+  const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
+  const meadow = new Pool<{ look: number; i: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures.whirl);
 
   const layout = () => {
@@ -408,14 +465,15 @@ onMounted(async () => {
     marginCity.tileScale.set(fit.scale);
     marginCity.tilePosition.set(fit.x, 0);
     marginCity.width = sw;
-    marginCity.height = CITY_H * fit.scale;
-    marginCity.position.set(0, fit.y + (GROUND_Y - 120) * fit.scale);
-    marginShade.clear().rect(0, 0, sw, sh).fill({ color: 0x0b0a14, alpha: 0.6 });
-    marginShade.rect(0, fit.y + GROUND_Y * fit.scale, sw, sh).fill({ color: 0x17151c, alpha: 1 });
+    marginCity.height = GROUND_H * fit.scale;
+    marginCity.position.set(0, fit.y + GROUND_TOP * fit.scale);
+    // the margins are dimmed: dark over the City's dusk, a cream veil over the forest
+    marginShade.clear().rect(0, 0, sw, sh).fill(forest ? { color: 0xf6efdc, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
+    marginShade.rect(0, fit.y + (forest ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(forest ? { color: 0xc9deb0, alpha: 1 } : { color: 0x17151c, alpha: 1 });
     for (const x of [fit.x, fit.x + FIELD_W * fit.scale]) {
       edges.moveTo(x, fit.y).lineTo(x, fit.y + FIELD_H * fit.scale);
     }
-    edges.stroke({ width: 2, color: 0xe6ebff, alpha: 0.25 });
+    edges.stroke(forest ? { width: 2, color: 0x3c6230, alpha: 0.35 } : { width: 2, color: 0xe6ebff, alpha: 0.25 });
   };
   app.renderer.on('resize', layout);
   layout();
@@ -426,13 +484,22 @@ onMounted(async () => {
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
-      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare', world.avatar, world.section);
+      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare', world.avatar, world.section, campaign);
       if (world.status === 'cleared') {
-        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar, world.section + 1);
+        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar, world.section + 1, campaign);
       }
-      if (world.status === 'won' && !props.bossTest) newUnlock.value = unlock('thundercell');
+      if (world.status === 'won' && !props.bossTest) {
+        const reward = CAMPAIGN_DEFS[campaign].unlocks;
+        newUnlock.value = unlock(reward) ? reward : null;
+      }
+      // a run that ends (dead or won) may set a new best score of the campaign (not in the boss test level)
+      if ((world.status === 'dead' || world.status === 'won') && !props.bossTest) {
+        newBest.value = saveBest(campaign, world.score);
+        best.value = loadBest(campaign);
+      }
     }
     if (world.kills !== kills.value) kills.value = world.kills;
+    if (world.score !== score.value) score.value = world.score;
     const c = Math.round(world.special.charge * 100) / 100;
     if (c !== charge.value) charge.value = c;
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
@@ -467,10 +534,18 @@ onMounted(async () => {
       }
     }
     boil = Math.floor(performance.now() / BOIL_MS) % 2;
-    cloudSprite.texture = textures[world.avatar === 'thundercell' ? 'thundercell' : 'cloud'][boil];
+    cloudSprite.texture = cloudTextures[boil];
     // the smog thins out over the whole run, and is thin during the boss fight (visual only, plan 03 §5)
     // ...and clears completely while the defeated Factory Stack collapses
-    smog.alpha = world.boss ? 0.35 * (1 - Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME)) : 1 - 0.65 * Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
+    const progress = Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
+    // forest: the haze clears with the run and with every bloom (the "bloom meter" of plan 04 §2)
+    const clearing = forest ? Math.min(1, 0.65 * progress + 0.35 * Math.min(1, world.blooms / 80)) : progress;
+    const collapse = world.boss ? Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME) : 0;
+    smog.alpha = world.boss ? (forest ? 0.2 : 0.35) * (1 - collapse) : 1 - (forest ? 0.8 : 0.65) * clearing;
+    // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 3 (visual only)
+    if (forest && world.boss && world.boss.phase >= 2 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
+    rainbowSprite.visible = forest && !!world.boss && collapse > 0;
+    rainbowSprite.alpha = collapse;
     cloudSprite.position.set(world.player.x, world.player.y);
     // pulses softly while it cannot be hit
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : world.invulnerable > 0 ? 0.6 + 0.25 * Math.cos(world.time * 9) : 1;
@@ -484,7 +559,23 @@ onMounted(async () => {
     bossLayer.visible = !!boss;
     const hp = boss ? bossHealth(boss) : null;
     if (hp !== bossHp.value) bossHp.value = hp;
-    if (boss) {
+    if (boss && boss.kind === 'cutter') {
+      const c = boss.cut!;
+      cutBody.texture = textures.cutterBody[boil];
+      cutBody.position.set(boss.x - 100, CAB.y - 33 - 34);
+      c.parts.forEach((part) => {
+        const sprite = part.id === 'burner' ? cutBurner : cutSaws[part.id === 'sawL' ? 0 : 1];
+        sprite.visible = part.hp > 0;
+        sprite.texture = textures[part.id === 'burner' ? 'cutterBurner' : part.id === 'sawL' ? 'cutterSawL' : 'cutterSawR'][boil];
+        sprite.position.set(part.x, part.y);
+        // the arm that has just thrown swings up for a moment
+        const swing = c.swing && c.swing.id === part.id ? Math.sin((c.swing.t / 0.5) * Math.PI) : 0;
+        sprite.rotation = part.id === 'sawL' ? swing * 0.45 : part.id === 'sawR' ? -swing * 0.45 : Math.sin(world.time * 9) * 0.05;
+      });
+      const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 40);
+      bossLayer.alpha = 1 - 0.7 * k;
+    } else if (boss) {
       towerSprite.texture = textures.stackTower[boil];
       towerSprite.position.set(boss.x - 80, 20 + 340);
       pipeSprites[0].texture = textures.stackPipeL[boil];
@@ -519,8 +610,9 @@ onMounted(async () => {
     }
     for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => {
       sp.position.set(e.x, e.y);
-      // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3)
-      sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : 0xffffff;
+      // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3); a matchstick's head flares before each shot
+      sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : e.kind === 'matchstick' && e.fireCd < 0.35 && e.y < FIELD_H - 40 ? 0xffb070 : 0xffffff;
+      sp.rotation = e.kind === 'glassShard' ? e.age * 1.2 : 0;
     });
     embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
     drops.sync(world.shots, (s, sh) => {
@@ -565,6 +657,45 @@ onMounted(async () => {
       beamLayer.circle(sh.x, sh.y, 4.5).fill({ color: sh.color, alpha: 0.3 });
       beamLayer.circle(sh.x, sh.y, 2.2).fill({ color: sh.color, alpha: 1 });
     }
+    // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits
+    for (const pts of world.rbeams) {
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1];
+        const [bx, by] = pts[i];
+        const len = Math.hypot(bx - ax, by - ay) || 1;
+        const nx = -(by - ay) / len;
+        const ny = (bx - ax) / len;
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9, color: 0xffffff, alpha: 0.14, cap: 'round' });
+        RAINBOW.forEach((c, k) => {
+          const o = (k - 2.5) * 1.7;
+          beamLayer.moveTo(ax + nx * o, ay + ny * o).lineTo(bx + nx * o, by + ny * o).stroke({ width: 1.9, color: c, alpha: 0.85, cap: 'butt' });
+        });
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 1, color: 0xffffff, alpha: 0.45 });
+      }
+      const [ex, ey] = pts[pts.length - 1];
+      beamLayer.circle(ex, ey, 4).fill({ color: 0xffffff, alpha: 0.5 });
+    }
+    // glass shard: the thin line of sunlight, dashed, brighter as the sparks get ready
+    for (const e of world.enemies) {
+      if (!e.glint) continue;
+      const k = 1 - e.glint.left / (ENEMY_DEFS[e.kind].glint?.telegraph ?? 1);
+      const dx = Math.cos(e.glint.angle);
+      const dy = Math.sin(e.glint.angle);
+      for (let d = 14; d < 560; d += 16) beamLayer.moveTo(e.x + dx * d, e.y + dy * d).lineTo(e.x + dx * (d + 8), e.y + dy * (d + 8));
+      beamLayer.stroke({ width: 1.6, color: 0xff7a1a, alpha: 0.35 + 0.5 * k, cap: 'round' });
+    }
+    // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
+    blooms.sync(world.bloomFx, (sp, b) => {
+      const k = 1 - b.life / BLOOM_TIME;
+      sp.position.set(b.x, b.y + 30 * k);
+      sp.scale.set(1.1 - 0.5 * k);
+      sp.alpha = 1 - k * k;
+    });
+    meadow.sync(world.meadow.map((look, i) => ({ look, i })), (sp, m) => {
+      const spot = meadowSpot(m.i);
+      sp.position.set(spot.x, spot.y);
+      sp.scale.set(0.42);
+    });
     // Heat Storm: an ember ring grows and fades where an enemy exploded
     for (const b of world.blasts) {
       const k = 1 - b.life / 0.3;
@@ -598,8 +729,11 @@ window.addEventListener('blur', onBlur);
     @pointerup="onPointerEnd"
     @pointercancel="onPointerEnd"
   >
-    <div class="hud">
-      {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }}
+    <div
+      class="hud"
+      :class="{ forest }"
+    >
+      {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}
     </div>
     <div
       v-if="joy"
@@ -631,7 +765,7 @@ window.addEventListener('blur', onBlur);
       @pointerdown.stop
       @click="activateSpecial(world)"
     >
-      {{ t(`specials.${props.avatar}`) }}
+      {{ t(`specials.${avatar}`) }}
       <span
         v-if="charge >= 2"
         class="charges"
@@ -647,7 +781,7 @@ window.addEventListener('blur', onBlur);
       />
       <!-- marks where phases 2 and 3 start -->
       <div
-        v-for="at in PHASE_AT"
+        v-for="at in marks"
         :key="at"
         class="bossbar-mark"
         :style="{ left: `${at * 100}%` }"
@@ -679,7 +813,13 @@ window.addEventListener('blur', onBlur);
       @pointerdown.stop
     >
       <h2>{{ t('runEnded') }}</h2>
-      <p>{{ t('kills', { n: kills }) }}</p>
+      <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <p v-if="newBest">
+        {{ t('newBest') }}
+      </p>
+      <p v-else-if="best > 0">
+        {{ t('bestScore', { n: best }) }}
+      </p>
       <button
         class="primary"
         type="button"
@@ -701,9 +841,15 @@ window.addEventListener('blur', onBlur);
     >
       <h2>{{ t('bossDefeated') }}</h2>
       <p v-if="newUnlock">
-        {{ t('thundercellUnlocked') }}
+        {{ t(`${newUnlock}Unlocked`) }}
       </p>
-      <p>{{ t('kills', { n: kills }) }}</p>
+      <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <p v-if="newBest">
+        {{ t('newBest') }}
+      </p>
+      <p v-else-if="best > 0">
+        {{ t('bestScore', { n: best }) }}
+      </p>
       <button
         class="primary"
         type="button"
@@ -765,6 +911,7 @@ window.addEventListener('blur', onBlur);
 .playfield :deep(canvas) { display: block; }
 .pause { position: absolute; top: 4px; right: 8px; z-index: 1; min-width: 44px; min-height: 40px; padding: 0 10px; opacity: .8; }
 .hud { position: absolute; top: 8px; left: 12px; z-index: 1; pointer-events: none; font-weight: bold; }
+.hud.forest { color: #2d3326; text-shadow: 0 0 4px #f6efdc, 0 0 2px #f6efdc; }
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
 .overlay h2, .overlay p { margin: 0; }
