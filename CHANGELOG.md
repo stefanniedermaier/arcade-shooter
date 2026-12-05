@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 – first playtest release
+## 0.2.0 – first playtest release
 
 - Six campaigns (City, Forest, Mountains, Ocean, Open-pit mine, Starry night) with their bosses, seven clouds and 49 cards.
 - App shell: start, campaign and cloud choice, records with top-10 high scores, settings, your data (export / import / delete),
