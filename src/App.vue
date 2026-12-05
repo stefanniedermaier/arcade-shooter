@@ -24,11 +24,12 @@ const PARENT: Record<Screen, Screen> = { start: 'start', playtest: 'start', camp
 const { t, locale } = useI18n();
 const screen = ref<Screen>('start');
 const playing = ref(false);
-/** Boss test level: pick cards first, then fight only the boss. Only with `?debug=1` or in dev builds (plan 09 §1.1). */
+/** Boss test level: pick cards first, then fight only the boss. Playtest builds show it without URL parameters (plan 09 §13). */
 const bossTest = ref(false);
 /** Options of a playtest run (debug only); null for a normal run. */
 const playtest = ref<PlaytestOptions | null>(null);
-const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
+/** The playtest panel is on in every build until the release candidate (set `VITE_PLAYTEST=off` at build time to hide it); `?debug=1` always shows it. */
+const debug = import.meta.env.VITE_PLAYTEST !== 'off' || new URLSearchParams(location.search).has('debug');
 const inputMode = ref<InputMode>(loadInputMode());
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
