@@ -8,12 +8,13 @@ import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSyner
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB } from './cutter';
+import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
 import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { loadBest, saveBest, unlock, type AvatarId } from './save';
-import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME } from './spawn';
-import { ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
+import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean }>();
@@ -24,10 +25,14 @@ const forest = campaign === 'forest';
 const mountains = campaign === 'mountains';
 /** Light paper (forest and mountains): dark outlines, a pale veil over the margins. */
 const light = forest || mountains;
+/** The ocean: seen from above, dark sea-green paper, light outlines, the Garbage Maelstrom (plan 06). */
+const ocean = campaign === 'ocean';
+/** Campaigns with a flat ground strip at the bottom and the forest's three picks of elites (forest, mountains, ocean). */
+const flat = light || ocean;
 /** Only the rain cloud plays the forest (plan 04 §1). */
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
-const marks = mountains ? [] : forest ? CUTTER_MARKS : PHASE_AT;
+const marks = mountains ? [] : ocean ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
 
@@ -49,7 +54,7 @@ const offer = ref<CardDef[]>([]);
  * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
  * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
  */
-const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = light
+const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = flat
   ? [
     // forest: 5 section picks (the last with an epic) plus 3 elite picks (1 in section 2, 2 in section 4)
     { section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
@@ -115,12 +120,12 @@ const DROP_DRAW_SCALE = 0.6;
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
-const GROUND_TOP = light ? 440 : GROUND_Y - 120;
-const GROUND_H = light ? 200 : CITY_H;
+const GROUND_TOP = flat ? 440 : GROUND_Y - 120;
+const GROUND_H = flat ? 200 : CITY_H;
 /** The rainbow beam's colours (also those of Sun Behind). */
 const RAINBOW = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
 /** Looks of the sprite that shows a flower when it blooms. */
-const bloomTexture = (kind: EnemyKind, look: number) => (kind === 'bud' ? `budOpen${look}` : `${kind}Open`);
+const bloomTexture = (kind: EnemyKind, look: number) => (ANIMALS.includes(kind) ? `${kind}Free` : kind === 'bud' ? `budOpen${look}` : `${kind}Open`);
 /** Spots of the meadow at the field's edge: a bloomed flower stays there (visual only). */
 function meadowSpot(i: number): { x: number; y: number } {
   const h = (i * 2654435761) >>> 0;
@@ -356,7 +361,7 @@ onMounted(async () => {
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
     antialias: false,
-    background: forest ? '#efe6cf' : mountains ? '#dfe6ec' : '#0b0a14',
+    background: forest ? '#efe6cf' : mountains ? '#dfe6ec' : ocean ? '#1f5a56' : '#0b0a14',
     preference: 'webgl',
   });
   if (destroyed) {
@@ -371,7 +376,7 @@ onMounted(async () => {
   const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)));
   if (destroyed) return;
   const world3 = new Container();
-  const themed = forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
+  const themed = ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
   const sky = new Sprite(textures[themed.sky][0]);
   // the smog on top thins out during a section, so the indigo underneath takes over (visual only); in the forest
   // it is the ochre haze that clears to blue as the flowers bloom
@@ -400,7 +405,7 @@ onMounted(async () => {
   const flickerLayer = new Graphics();
   // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
   const zoneTop = FIELD_H * 0.806;
-  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(forest ? { color: 0x2c3a24, alpha: 0.5 } : mountains ? { color: 0x2e3e50, alpha: 0.6 } : { color: 0x0a090c, alpha: 0.5 });
+  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(ocean ? { color: 0x0c2a2c, alpha: 0.55 } : forest ? { color: 0x2c3a24, alpha: 0.5 } : mountains ? { color: 0x2e3e50, alpha: 0.6 } : { color: 0x0a090c, alpha: 0.5 });
   for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
   zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
   // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
@@ -410,7 +415,7 @@ onMounted(async () => {
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : mountains ? 'cloudI' : forest ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : mountains ? 'cloudI' : forest ? 'cloudF' : 'cloud'];
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
@@ -466,8 +471,15 @@ onMounted(async () => {
       return sp;
     })
     : [];
+  // the Garbage Maelstrom: the spiral turns around its centre, three trash knots ride on it, the eye sits in the middle
+  const spiralSprite = new Sprite(textures.maelstromSpiral?.[0]);
+  spiralSprite.anchor.set(0.5);
+  spiralSprite.position.set(CENTRE.x, CENTRE.y);
+  const knotSprites = ocean ? [0, 1, 2].map(() => { const sp = new Sprite(textures.trashKnot[0]); sp.anchor.set(0.5); return sp; }) : [];
+  const eyeLayer = new Graphics();
   const hearthLayer = new Graphics();
-  if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
+  if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer);
+  else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
   else if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner);
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
@@ -504,8 +516,8 @@ onMounted(async () => {
     marginCity.height = GROUND_H * fit.scale;
     marginCity.position.set(0, fit.y + GROUND_TOP * fit.scale);
     // the margins are dimmed: dark over the City's dusk, a cream veil over the forest
-    marginShade.clear().rect(0, 0, sw, sh).fill(forest ? { color: 0xf6efdc, alpha: 0.5 } : mountains ? { color: 0xeef3f7, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
-    marginShade.rect(0, fit.y + (light ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(forest ? { color: 0xc9deb0, alpha: 1 } : mountains ? { color: 0xd8dfe6, alpha: 1 } : { color: 0x17151c, alpha: 1 });
+    marginShade.clear().rect(0, 0, sw, sh).fill(ocean ? { color: 0x08201f, alpha: 0.6 } : forest ? { color: 0xf6efdc, alpha: 0.5 } : mountains ? { color: 0xeef3f7, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
+    marginShade.rect(0, fit.y + (flat ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(ocean ? { color: 0x0f3a38, alpha: 1 } : forest ? { color: 0xc9deb0, alpha: 1 } : mountains ? { color: 0xd8dfe6, alpha: 1 } : { color: 0x17151c, alpha: 1 });
     for (const x of [fit.x, fit.x + FIELD_W * fit.scale]) {
       edges.moveTo(x, fit.y).lineTo(x, fit.y + FIELD_H * fit.scale);
     }
@@ -575,7 +587,7 @@ onMounted(async () => {
     // ...and clears completely while the defeated Factory Stack collapses
     const progress = Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
     // forest: the haze clears with the run and with every bloom (the "bloom meter" of plan 04 §2)
-    const clearing = forest ? Math.min(1, 0.65 * progress + 0.35 * Math.min(1, world.blooms / 80)) : progress;
+    const clearing = forest || ocean ? Math.min(1, 0.65 * progress + 0.35 * Math.min(1, world.blooms / 80)) : progress;
     const collapse = world.boss ? Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME) : 0;
     smog.alpha = world.boss ? (light ? 0.2 : 0.35) * (1 - collapse) : 1 - (light ? 0.8 : 0.65) * clearing;
     // mountains: the snow on the slopes turns from grey to white as the run goes on, and all white once the dragon falls
@@ -613,6 +625,34 @@ onMounted(async () => {
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 40);
       bossLayer.alpha = 1 - 0.7 * k;
+    } else if (boss && boss.kind === 'maelstrom') {
+      const m = boss.mael!;
+      spiralSprite.texture = textures.maelstromSpiral[boil];
+      spiralSprite.rotation = m.angle;
+      const ks = m.parts.filter((p) => p.id === 'knot');
+      knotSprites.forEach((sp, i) => {
+        sp.visible = ks[i].hp > 0;
+        sp.texture = textures.trashKnot[boil];
+        sp.position.set(ks[i].x, ks[i].y);
+        sp.scale.set((KNOT_R * 2) / 44);
+      });
+      // the eye: a dark lid while two knots are still up, then an ember eye that pulses
+      const eye = m.parts.find((p) => p.id === 'eye')!;
+      eyeLayer.clear();
+      if (eye.hp > 0) {
+        if (eyeOpen(boss)) {
+          const pulse = 1 + 0.12 * Math.sin(world.time * 7);
+          eyeLayer.circle(eye.x, eye.y, EYE_R * 1.7 * pulse).fill({ color: 0xff7a1a, alpha: 0.3 });
+          eyeLayer.circle(eye.x, eye.y, EYE_R * 0.9).fill({ color: 0xff9a2a }).stroke({ width: 1.4, color: 0x6a2406 });
+          eyeLayer.circle(eye.x, eye.y, EYE_R * 0.35).fill({ color: 0x1a0a04 });
+        } else {
+          eyeLayer.circle(eye.x, eye.y, EYE_R).fill({ color: 0x1a1816 }).stroke({ width: 2, color: 0x8a8a80 });
+          eyeLayer.moveTo(eye.x - EYE_R * 0.8, eye.y).lineTo(eye.x + EYE_R * 0.8, eye.y).stroke({ width: 2, color: 0x8a8a80 });
+        }
+      }
+      const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 40);
+      bossLayer.alpha = 1 - 0.9 * k;
     } else if (boss && boss.kind === 'dragon') {
       const d = boss.drg!;
       const lift = Math.sin((Math.PI * Math.min(d.hop, HOP_TIME)) / HOP_TIME) * (d.hop < HOP_TIME ? 40 : 0);
@@ -701,7 +741,12 @@ onMounted(async () => {
       sp.position.set(e.x, e.y);
       // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3); a matchstick's head flares before each shot
       sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : e.kind === 'matchstick' && e.fireCd < 0.35 && e.y < FIELD_H - 40 ? 0xffb070 : 0xffffff;
-      sp.rotation = e.kind === 'glassShard' ? e.age * 1.2 : 0;
+      sp.rotation = e.kind === 'glassShard' ? e.age * 1.2 : e.kind === 'toxicDrum' ? e.age * 1.4 : e.kind === 'plasticIslet' ? e.age * 0.5 : 0;
+      // the toxic drum's lid pops: it flares and swells for the 0.8 s before the ring flies
+      if (e.tele !== undefined) {
+        sp.tint = 0xffb070;
+        sp.scale.set(1.15 + 0.1 * Math.sin(world.time * 30));
+      } else sp.scale.set(1);
       sp.alpha = (e.ice ?? 0) > 0 ? 0.85 : 1;
     });
     // ice blocks over the frozen enemies; the enemy shows through, its eyes glowing
@@ -793,15 +838,43 @@ onMounted(async () => {
     // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
     blooms.sync(world.bloomFx, (sp, b) => {
       const k = 1 - b.life / BLOOM_TIME;
-      sp.position.set(b.x, b.y + 30 * k);
-      sp.scale.set(1.1 - 0.5 * k);
+      // a freed animal swims or flies off (gulls upwards, out of the field), a flower sinks
+      if (ANIMALS.includes(b.kind)) sp.position.set(b.x + (b.look % 2 ? 1 : -1) * 20 * k, b.y - (b.kind === 'gull' ? 120 : 50) * k);
+      else sp.position.set(b.x, b.y + 30 * k);
+      sp.scale.set(ANIMALS.includes(b.kind) ? 1 : 1.1 - 0.5 * k);
       sp.alpha = 1 - k * k;
     });
-    meadow.sync(world.meadow.map((look, i) => ({ look, i })), (sp, m) => {
+    meadow.sync((ocean ? [] : world.meadow).map((look, i) => ({ look, i })), (sp, m) => {
       const spot = meadowSpot(m.i);
       sp.position.set(spot.x, spot.y);
       sp.scale.set(0.42);
     });
+    // ocean: the cloud's soft shadow on the water (helps to judge its position)
+    if (ocean && world.status !== 'dead') {
+      const k = cloudScale(world.player.r);
+      beamLayer.ellipse(world.player.x + 8, world.player.y + 26, 30 * k, 10 * k).fill({ color: 0x06201f, alpha: 0.28 });
+    }
+    // swirl cloud: the rings (white core, light outline, so they stand out on the green-blue sea) and the waterspout
+    for (const r of world.rings) {
+      const rad = ringRadius(world, r.age);
+      const fade = Math.min(1, (1.4 - r.age) / 0.4);
+      beamLayer.ellipse(r.x, r.y, rad, rad * 0.8).stroke({ width: 4.5, color: 0xffffff, alpha: 0.18 * fade });
+      beamLayer.ellipse(r.x, r.y, rad, rad * 0.8).stroke({ width: 1.8, color: 0xe8fbff, alpha: 0.9 * fade });
+      for (let a = 0; a < 3; a++) {
+        const an = world.time * 6 + (a * Math.PI * 2) / 3;
+        beamLayer.circle(r.x + Math.cos(an) * rad, r.y + Math.sin(an) * rad * 0.8, 1.8).fill({ color: 0xffffff, alpha: 0.9 * fade });
+      }
+    }
+    if (swirlStorm(world)) {
+      const { x, y } = world.player;
+      const wob = Math.sin(world.time * 5) * 4;
+      beamLayer.poly([x - 8, y + 12, x + 8, y + 12, x + FUNNEL_HALF + wob, FIELD_H, x - FUNNEL_HALF + wob, FIELD_H]).fill({ color: 0xcfeff0, alpha: 0.2 });
+      for (let i = 0; i < 6; i++) {
+        const yy = y + 20 + ((i * 97 + world.time * 220) % (FIELD_H - y - 20));
+        const half = 8 + ((yy - y) / (FIELD_H - y)) * (FUNNEL_HALF - 8);
+        beamLayer.moveTo(x - half + wob * (yy / FIELD_H), yy).lineTo(x + half + wob * (yy / FIELD_H), yy + 6).stroke({ width: 1.6, color: 0xffffff, alpha: 0.6 });
+      }
+    }
     // gondola cables: the line is shown a second before the gondola comes, and stays faintly while it runs
     for (const c of world.cables) {
       const k = 1 - c.left / 1;

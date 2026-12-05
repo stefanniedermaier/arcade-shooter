@@ -1,10 +1,10 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
 
 /** Avatars unlocked so far; stored on the device only (plan 01 §8). The rain cloud is always there. */
-export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud';
+export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud';
 
 /** The avatars a campaign boss can unlock. */
-const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud'];
+const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud'];
 
 const KEY = 'cumulo.unlocked';
 

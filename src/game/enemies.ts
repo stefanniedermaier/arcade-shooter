@@ -6,7 +6,10 @@ export type FlowerKind = 'bud' | 'bellflower' | 'dandelion' | 'sunflower';
 export type ForestEnemyKind = 'barkBeetle' | 'emberSprite' | 'matchstick' | 'grill' | 'glassShard' | 'emberCone';
 /** Mountains (plan 05 §5): soot, warmth and après-ski litter. */
 export type MountainEnemyKind = 'blackSnow' | 'snowball' | 'snowballBig' | 'cup' | 'gondola' | 'cabin' | 'cannon' | 'yeti';
-export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind;
+/** Ocean (plan 06 §3, §4): trapped animals are harmless targets like flowers, the oil and plastic are the evil ones. */
+export type AnimalKind = 'fish' | 'gull' | 'turtle' | 'dolphin';
+export type OceanEnemyKind = 'microplastic' | 'oilSlick' | 'jellyBag' | 'toxicDrum' | 'oilRig' | 'plasticIslet';
+export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind;
 
 /** How an enemy shoots: `count` shots over an `arc` (radians), aimed at the cloud or in a rotating ring. */
 export interface ShotPattern {
@@ -49,6 +52,10 @@ export interface EnemyDef {
   flower?: { points: number; charge: number };
   /** Thirsty buds that sprout where it is put out. */
   sprouts?: number;
+  /** What sprouts instead of a bud (the plastic islet releases fish). */
+  sproutKind?: EnemyKind;
+  /** Seconds a volley is announced before it flies (the toxic drum's lid pops). */
+  telegraph?: number;
   /** Fan width (radians) per look, for enemies that come in several looks (matchstick). */
   lookArcs?: number[];
   /** Glass shard: a thin sun glint is telegraphed for `telegraph` s, then a row of `count` sparks flies along it. `fireInterval` is the time between glints. */
@@ -63,6 +70,8 @@ export interface EnemyDef {
 
 /** Plastic bags and bottles come in three looks, picked from the spawn position. */
 export const lookOf = (e: { baseX: number }) => Math.floor(Math.abs(e.baseX)) % 3;
+/** The animals of the ocean campaign (plan 06 §3). */
+export const ANIMALS: EnemyKind[] = ['fish', 'gull', 'turtle', 'dolphin'];
 /** Kinds that come in three looks: bags and bottles in the City, buds (pink / violet / white) and matchsticks (single / pair / burnt) in the forest. */
 export const THREE_LOOKS: EnemyKind[] = ['plasticBag', 'plasticBottle', 'bud', 'matchstick'];
 /** Seconds between the caps of a bottle's burst for the three looks (water bottle, soda bottle, jug), plan 03 §3. */
@@ -73,7 +82,7 @@ export const ENEMY_SHOT_RADIUS = 6;
 /** The forest's sparks are a bit smaller than the City's ember shots (plan 04 §2). */
 export const SPARK_RADIUS = 5;
 /** Collision radius of an enemy shot in a campaign. */
-export const shotRadius = (campaign: CampaignId) => (campaign === 'forest' ? SPARK_RADIUS : ENEMY_SHOT_RADIUS);
+export const shotRadius = (campaign: CampaignId) => (campaign === 'forest' || campaign === 'ocean' ? SPARK_RADIUS : ENEMY_SHOT_RADIUS);
 
 /** Ice shell (plan 05 §3): hit points on the ×10 scale, the share of damage that gets through from non-piercing shots, the radius growth, and the seconds of Unterkühlt after it breaks. */
 export const ICE_HP = 40;
@@ -115,5 +124,17 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   // a slow sweeping arc of 6 embers, one after another
   cannon: { hp: 120, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 3.5, pattern: { count: 6, arc: 0, aimed: true, speed: 62, burst: 0.2, sweep: 0.2 }, ground: true, lifetime: 16 },
   yeti: { hp: 300, r: 26, speed: 28, swayAmp: 22, swaySpeed: 0.8, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, throws: { kind: 'snowball', every: 2 } },
+  // ---- Ocean (plan 06 §3, §4). The animals' hit points are those of the plastic that holds them.
+  fish: { hp: 20, r: 12, speed: 40, swayAmp: 22, swaySpeed: 1.1, fireInterval: 0, flower: { points: 50, charge: 0.04 } },
+  gull: { hp: 10, r: 13, speed: 62, swayAmp: 48, swaySpeed: 1.8, fireInterval: 0, flower: { points: 40, charge: 0.04 } },
+  turtle: { hp: 50, r: 22, speed: 20, swayAmp: 6, swaySpeed: 0.6, fireInterval: 0, flower: { points: 150, charge: 0.04 } },
+  dolphin: { hp: 80, r: 30, speed: 24, swayAmp: 0, swaySpeed: 0, fireInterval: 0, flower: { points: 300, charge: 0.1 } },
+  microplastic: { hp: 10, r: 9, speed: 130, swayAmp: 24, swaySpeed: 2.4, fireInterval: 0 },
+  oilSlick: { hp: 30, r: 20, speed: 40, swayAmp: 12, swaySpeed: 0.9, fireInterval: 0 },
+  jellyBag: { hp: 20, r: 15, speed: 46, swayAmp: 14, swaySpeed: 1.2, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
+  // the lid pops (0.8 s), then a ring of 6 embers
+  toxicDrum: { hp: 60, r: 15, speed: 42, swayAmp: 8, swaySpeed: 0.8, fireInterval: 3, telegraph: 0.8, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70 } },
+  oilRig: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 3, pattern: { count: 3, arc: 0.5, aimed: true, speed: 90 }, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'oilSlick' },
+  plasticIslet: { hp: 300, r: 26, speed: 28, swayAmp: 16, swaySpeed: 0.7, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 50 }, elite: true, sprouts: 3, sproutKind: 'fish' },
   emberCone: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, sprouts: 3 },
 };

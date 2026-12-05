@@ -4,6 +4,7 @@ import { bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
 import type { DragonState } from './dragon';
+import type { MaelstromState } from './maelstrom';
 import { BOTTLE_GAPS, ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { bloom, makeEnemy, sprout } from './spawn';
@@ -76,6 +77,8 @@ export interface Enemy {
   dir?: number;
   /** Volleys fired so far (the yeti throws a snowball every second one). */
   volleys?: number;
+  /** Seconds until an announced volley flies (the toxic drum's lid is up). */
+  tele?: number;
 }
 
 /** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
@@ -98,11 +101,13 @@ export interface BossPart {
 /** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
 export interface Boss {
   /** The Factory Stack (City) or the Clear-Cutter (Forest); the stack's fields below are unused by the cutter. */
-  kind: 'stack' | 'cutter' | 'dragon';
+  kind: 'stack' | 'cutter' | 'dragon' | 'maelstrom';
   /** Clear-Cutter: its parts and timers (see cutter.ts). */
   cut?: CutterState;
   /** Smoke Dragon: its zones and timers (see dragon.ts). */
   drg?: DragonState;
+  /** Garbage Maelstrom: its knots, eye and timers (see maelstrom.ts). */
+  mael?: MaelstromState;
   /** Centre of the stack (it sways a little). */
   x: number;
   t: number;
@@ -185,6 +190,9 @@ export interface World {
   shatters: { x: number; y: number; r: number; life: number }[];
   /** Hailstones fired so far (every 4th shatters with Graupel). */
   hailCount: number;
+  /** Swirl cloud (plan 06 §8): the rings in the water (age in seconds) and the time to the next damage tick. */
+  rings: { x: number; y: number; age: number }[];
+  ringTick: number;
 }
 
 /** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
@@ -195,6 +203,9 @@ export interface Input {
   dx: number;
   dy: number;
 }
+
+/** Sideways speed of the ocean current at its strongest (section 4 on). */
+export const OCEAN_DRIFT = 9;
 
 /** The cloud lives in the upper part of the field and fires downwards (plan 01 §4). */
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H * 0.5 };
@@ -238,6 +249,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     cables: [],
     shatters: [],
     hailCount: 0,
+    rings: [],
+    ringTick: 0,
   };
 }
 
@@ -255,6 +268,91 @@ export function rollDamage(dmg: number, rand: () => number, unit = 1): number {
   // the epsilon keeps float noise (1.9999…) from costing a whole unit
   const whole = Math.floor(n + 1e-9);
   return unit * (whole + (rand() < n - whole ? 1 : 0));
+}
+
+// ---- Swirl cloud (plan 06 §8): a spinning ring every 0.6 s, Wasserhose as its special.
+/** Seconds between rings relative to the drop rhythm, and the faster rhythm during Wasserhose. */
+export const RING_INTERVAL_FACTOR = 4;
+export const RING_STORM_FIRE = 2;
+/** A ring grows from RING_R0 to RING_R1 over RING_LIFE seconds, sinks at this share of a drop's speed, and hurts every RING_TICK s. */
+export const RING_R0 = 10;
+export const RING_R1 = 30;
+export const RING_LIFE = 1.4;
+export const RING_SINK = 0.5;
+export const RING_TICK = 0.25;
+/** Pull towards a ring's centre in units per second (small enemies only: radius up to RING_SMALL). */
+export const RING_PULL = 60;
+export const RING_SMALL = 14;
+/** Wasserhose: half width of the funnel, damage per second in hits, and the sideways throw of small enemies per tick. */
+export const FUNNEL_HALF = 30;
+export const FUNNEL_DPS = 3;
+export const FUNNEL_THROW = 30;
+/** Eye of the Storm: the hitbox during Wasserhose. */
+export const EYE_SHRINK = 0.7;
+
+export const isSwirl = (w: World) => w.avatar === 'swirlCloud';
+export const swirlStorm = (w: World) => isSwirl(w) && w.special.active > 0;
+/** Radius of a ring of `age` seconds (Whirlpool makes it larger). */
+export function ringRadius(w: World, age: number): number {
+  return (RING_R0 + (RING_R1 - RING_R0) * Math.min(1, age / RING_LIFE)) * (1 + 0.25 * lv(w, 'whirlpool'));
+}
+const fireRing = (w: World) => w.rings.push({ x: w.player.x, y: w.player.y + 12, age: 0 });
+
+function stepRings(w: World, dt: number): void {
+  const st = w.stats;
+  const sink = st.dropSpeed * RING_SINK;
+  const pull = RING_PULL * (1 + 0.5 * lv(w, 'whirlpool'));
+  const left: typeof w.rings = [];
+  for (const r of w.rings) {
+    r.age += dt;
+    r.y += sink * dt;
+    if (r.age < RING_LIFE && r.y < FIELD_H + 40) left.push(r);
+    // Sea Spray: a ring that ends bursts into 6 droplets
+    else if (lv(w, 'seaSpray') > 0 && r.age >= RING_LIFE) {
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        w.shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, r: 3, dmg: st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: 0.6 });
+      }
+    }
+  }
+  w.rings = left;
+  const funnel = swirlStorm(w);
+  // small enemies are herded to the centre of the ring they are in (moves enemies only, never shots)
+  for (const e of w.enemies) {
+    if (e.hp <= 0 || e.r > RING_SMALL || e.y - e.r >= FIELD_H || (e.ice ?? 0) > 0) continue;
+    for (const r of w.rings) {
+      const d = Math.hypot(r.x - e.x, r.y - e.y);
+      if (d > ringRadius(w, r.age) + e.r || d < 1) continue;
+      e.baseX += ((r.x - e.x) / d) * pull * dt;
+      e.y += ((r.y - e.y) / d) * pull * dt;
+      break;
+    }
+  }
+  w.ringTick -= dt;
+  if (w.ringTick > 0) return;
+  w.ringTick = RING_TICK;
+  const inRing = (x: number, y: number, rad: number) => w.rings.some((r) => (r.x - x) ** 2 + (r.y - y) ** 2 <= (ringRadius(w, r.age) + rad) ** 2);
+  const inFunnel = (x: number, y: number, rad: number) => funnel && y >= w.player.y && Math.abs(x - w.player.x) <= FUNNEL_HALF + rad;
+  for (const e of w.enemies) {
+    if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
+    const ring = inRing(e.x, e.y, e.r);
+    const fun = inFunnel(e.x, e.y, e.r);
+    if (!ring && !fun) continue;
+    if (ring && synergy(w, 'cyclone')) e.nass = NASS_TIME;
+    // the funnel hits with the whole of its damage per second; the rings with one hit per tick
+    const dmg = (ring ? st.damage : 0) + (fun ? (FUNNEL_DPS * RING_TICK * st.damage) : 0);
+    if (fun && e.r <= RING_SMALL) {
+      e.gust = GUST_TIME;
+      e.baseX += (e.x >= w.player.x ? 1 : -1) * FUNNEL_THROW;
+    }
+    hurt(w, e, dmg, false);
+  }
+  if (w.boss) {
+    for (const z of bossZones(w.boss)) {
+      const dmg = (inRing(z.x, z.y, z.r) ? st.damage : 0) + (inFunnel(z.x, z.y, z.r) ? FUNNEL_DPS * RING_TICK * st.damage : 0);
+      if (dmg > 0) damageBoss(w.boss, z, rollDamage(dmg, w.rand));
+    }
+  }
 }
 
 // ---- Hail cloud (plan 05 §8): one heavy piercing hailstone every 0.45 s, Blizzard as its special.
@@ -694,7 +792,7 @@ function addKill(w: World, e: Enemy): void {
   }
   w.kills++;
   w.score += def.points ?? def.hp;
-  if (def.sprouts) sprout(w, e, def.sprouts);
+  if (def.sprouts) sprout(w, e, def.sprouts, def.sproutKind);
   // a big soot snowball splits into two small ones (plan 05 §5)
   if (def.splits) for (let i = 0; i < def.splits.n; i++) w.enemies.push(makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
@@ -776,8 +874,10 @@ const TRAIL_DAMAGE = 0.2;
 
 /** A circle touches the cloud's elliptical hitbox (approximated by growing both axes by the radius). */
 export function hitsPlayer(w: World, x: number, y: number, r: number): boolean {
-  const rx = w.player.r + r;
-  const ry = w.player.r * HIT_ASPECT + r;
+  // Eye of the Storm: a smaller hitbox during Wasserhose
+  const pr = swirlStorm(w) && lv(w, 'stormEye') > 0 ? w.player.r * EYE_SHRINK : w.player.r;
+  const rx = pr + r;
+  const ry = pr * HIT_ASPECT + r;
   return ((w.player.x - x) / rx) ** 2 + ((w.player.y - y) / ry) ** 2 <= 1;
 }
 
@@ -806,10 +906,12 @@ export function step(w: World, dt: number, input: Input): void {
     const storm = sp.active > 0;
     const glow = sp.afterglow > 0 ? 1.5 : 1;
     const hail = w.avatar === 'hailCloud';
-    w.fireCooldown = ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : 1);
+    const swirl = isSwirl(w);
+    w.fireCooldown = ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : 1);
     if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
     else if (w.avatar === 'rainbowCloud') hitBeams(w, storm);
     else if (hail) fireHail(w);
+    else if (swirl) fireRing(w);
     else {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
     const spacing = drops > 1 ? DROP_SPACING : 0;
@@ -825,6 +927,7 @@ export function step(w: World, dt: number, input: Input): void {
   w.rbeams = [];
   if (w.avatar === 'rainbowCloud' && w.status === 'playing') for (const b of aimBeams(w, sp.active > 0)) w.rbeams.push(b.pts);
   stepExtras(w, dt);
+  if (isSwirl(w)) stepRings(w, dt);
   for (const a of w.arcs) a.life -= dt;
   w.arcs = w.arcs.filter((a) => a.life > 0);
 
@@ -894,15 +997,27 @@ export function step(w: World, dt: number, input: Input): void {
     if (hovering) e.hoverLeft! -= dt;
     if (def.cable) e.baseX += (e.dir ?? 1) * def.cable.speed * slowF * dt;
     else if (!def.ground && !hovering) e.y -= def.speed * slowF * dt;
+    // the current turns (plan 06 §5): from section 4 on everything drifts in a gentle curve
+    if (w.campaign === 'ocean' && w.section >= 4 && !def.cable && !def.ground) e.baseX += Math.sin(w.time * 0.4) * OCEAN_DRIFT * dt;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
     if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
 
     if (def.pattern?.burst && e.hp > 0) stepBurst(w, e, def.pattern, dt * slowF);
     if (def.pattern && def.fireInterval > 0 && e.y < FIELD_H - 40 && e.hp > 0 && (!def.cable || (e.x > 8 && e.x < FIELD_W - 8))) {
-      e.fireCd -= dt * slowF;
-      if (e.fireCd <= 0) {
-        e.fireCd = def.fireInterval;
-        fireVolley(w, e, def.pattern);
+      if (e.tele !== undefined) {
+        // announced: the lid is up until the volley flies (plan 06 §4)
+        e.tele -= dt * slowF;
+        if (e.tele <= 0) {
+          e.tele = undefined;
+          fireVolley(w, e, def.pattern);
+        }
+      } else {
+        e.fireCd -= dt * slowF;
+        if (e.fireCd <= 0) {
+          e.fireCd = def.fireInterval;
+          if (def.telegraph) e.tele = def.telegraph;
+          else fireVolley(w, e, def.pattern);
+        }
       }
     }
     if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, def.fireInterval, dt * slowF);

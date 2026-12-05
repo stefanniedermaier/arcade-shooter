@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye';
 import { CAMPAIGN_DEFS, type CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
@@ -54,7 +54,7 @@ export const CARDS: CardDef[] = [
   { id: 'snowFlurry', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'hailCloud' },
-  { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'swirlCloud' },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true, not: 'rainCloud' },
   { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
@@ -68,6 +68,10 @@ export const CARDS: CardDef[] = [
   { id: 'graupel', category: 'weapon', rarity: 'common', max: 2, avatar: 'hailCloud' },
   { id: 'iceCore', category: 'weapon', rarity: 'rare', max: 1, avatar: 'hailCloud' },
   { id: 'whiteout', category: 'special', rarity: 'rare', max: 1, avatar: 'hailCloud', requires: hasSpecial },
+  // Swirl cloud (plan 06 §8): the avatar cards #41 to #43
+  { id: 'whirlpool', category: 'weapon', rarity: 'common', max: 2, avatar: 'swirlCloud' },
+  { id: 'seaSpray', category: 'weapon', rarity: 'rare', max: 1, avatar: 'swirlCloud' },
+  { id: 'stormEye', category: 'special', rarity: 'rare', max: 1, avatar: 'swirlCloud', requires: hasSpecial },
 ];
 
 export type Levels = Partial<Record<CardId, number>>;
@@ -220,7 +224,7 @@ export function projectileSlots(levels: Levels): { used: number; max: number } {
   return { used: CARDS.filter((c) => c.projectile && (levels[c.id] ?? 0) > 0).length, max: 2 + (levels.weatherFront ?? 0) };
 }
 
-export type SynergyId = 'thundershower' | 'sunshower' | 'hailstorm' | 'freezingRain' | 'snowstorm' | 'rainSwirl' | 'fireBrigade' | 'highVoltage';
+export type SynergyId = 'thundershower' | 'sunshower' | 'hailstorm' | 'freezingRain' | 'snowstorm' | 'rainSwirl' | 'fireBrigade' | 'highVoltage' | 'cyclone';
 
 /** The cloud fires bolts: the thundercell's base weapon, or Heat Lightning. */
 const hasBolts = (levels: Levels, avatar: AvatarId) => avatar === 'thundercell' || (levels.heatLightning ?? 0) > 0;
@@ -234,6 +238,8 @@ export const SYNERGIES: Record<SynergyId, (levels: Levels, avatar: AvatarId) => 
   freezingRain: (l) => has(l, 'snowFlurry') && has(l, 'chilled'),
   snowstorm: (l) => has(l, 'snowFlurry') && has(l, 'whirlwind'),
   rainSwirl: (l, a) => hasDrops(l, a) && has(l, 'whirlwind'),
+  // the swirl cloud's rings catch the snowflakes (plan 06 §8)
+  cyclone: (l, a) => a === 'swirlCloud' && has(l, 'snowFlurry'),
   fireBrigade: (l) => has(l, 'quench') && has(l, 'soakedThrough'),
   highVoltage: (l) => has(l, 'charged') && has(l, 'chainReaction'),
 };

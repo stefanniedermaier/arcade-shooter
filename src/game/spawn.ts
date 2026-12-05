@@ -34,6 +34,6 @@ export function bloom(w: World, e: Enemy): void {
 }
 
 /** `n` thirsty buds sprout where an enemy was put out (disposable grill, ember cone). */
-export function sprout(w: World, e: { x: number; y: number }, n: number): void {
-  for (let i = 0; i < n; i++) w.enemies.push(makeEnemy('bud', e.x + (i - (n - 1) / 2) * 22, e.y));
+export function sprout(w: World, e: { x: number; y: number }, n: number, kind: EnemyKind = 'bud'): void {
+  for (let i = 0; i < n; i++) w.enemies.push(makeEnemy(kind, e.x + (i - (n - 1) / 2) * 22, e.y));
 }

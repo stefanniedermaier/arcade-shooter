@@ -348,9 +348,109 @@ function mountains5(): Spawn[] {
 const MOUNTAIN_BUILDERS = [mountains1, mountains2, mountains3, mountains4, mountains5];
 
 
+// ---- Ocean (plan 06 §5): animals make up about a third of the spawns in section 1 and a quarter later on.
+
+/** Microplastic V formations across the section. */
+function shards(from: number, to: number, every: number, n: number, seedStep = 97, shrinkFirst = 0): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) out.push(...vFormation(t, 60 + ((i * seedStep) % 240), i < shrinkFirst ? 3 : n, 0.2, 24, 'microplastic'));
+  return out;
+}
+
+/** Jelly bags on mirrored lanes every `every` seconds, a third in the middle later on. */
+function bagPairs(from: number, to: number, every: number, middleFrom = Infinity): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) {
+    const x = lane(wrap(i * 2, 5), 5);
+    out.push(at(t, 'jellyBag', x), at(t, 'jellyBag', FIELD_W - x));
+    if (t >= middleFrom) out.push(at(t + 1.2, 'jellyBag', 180));
+  }
+  return out;
+}
+
+/** A ghost net: the dolphin swims in the middle of a wide fence. */
+const net = (t: number, x: number): Spawn[] => [at(t, 'dolphin', x)];
+
+/** Section 1: surf off the coast – microplastics, oil slicks, jelly bags, fish in rings. */
+function ocean1(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fish', 1, 40, 1.4, 5, 2));
+  s.push(...stream('oilSlick', 1, 40, 3.6, 5, 2, 1));
+  s.push(...shards(4, 40, 4.5, 5, 97, 4));
+  s.push(...stream('jellyBag', 3, 40, 3.4, 5, 3));
+  s.push(...bagPairs(18, 40, 6));
+  return sorted(s);
+}
+
+/** Section 2: open sea – toxic drums, gulls with bags, one plastic islet (elite). */
+function ocean2(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fish', 1, 44, 2.6, 5, 2));
+  s.push(...stream('gull', 2, 44, 3.2, 6, 5));
+  s.push(...stream('oilSlick', 1, 44, 3.2, 5, 3, 2));
+  s.push(...shards(4, 44, 5, 5, 131));
+  s.push(...stream('toxicDrum', 3, 44, 3.4, 5, 2));
+  s.push(...stream('jellyBag', 2, 44, 2.8, 6, 5));
+  s.push(...bagPairs(8, 44, 5.5));
+  s.push(at(16, 'plasticIslet', 180));
+  return sorted(s);
+}
+
+/** Section 3: oil field – oil rigs and the first turtles in nets. */
+function ocean3(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fish', 1, 49, 3.2, 5, 2));
+  s.push(...stream('gull', 2, 49, 4, 6, 5));
+  for (let i = 0; i < 5; i++) s.push(at(6 + i * 9, 'turtle', 80 + ((i * 97) % 200)));
+  s.push(...stream('oilSlick', 1, 49, 3, 5, 3, 1));
+  s.push(...stream('toxicDrum', 3, 49, 3.6, 5, 2, 1));
+  s.push(...shards(6, 49, 5.5, 5, 113));
+  s.push(...stream('jellyBag', 2, 49, 2.8, 6, 5));
+  s.push(at(6, 'oilRig', 90), at(8, 'oilRig', 270), at(30, 'oilRig', 180), at(32, 'oilRig', 60));
+  s.push(...bagPairs(10, 49, 5));
+  return sorted(s);
+}
+
+/** Section 4: edge of the maelstrom – dolphins in ghost nets, everything mixed, two plastic islets; the current turns. */
+function ocean4(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fish', 1, 54, 3.6, 5, 2));
+  s.push(...stream('gull', 2, 54, 4.5, 6, 5));
+  for (let i = 0; i < 4; i++) s.push(at(7 + i * 12, 'turtle', 90 + ((i * 89) % 180)));
+  for (let i = 0; i < 4; i++) s.push(...net(10 + i * 12, 100 + ((i * 83) % 160)));
+  s.push(...stream('oilSlick', 1, 54, 2.8, 5, 3, 2));
+  s.push(...stream('toxicDrum', 3, 54, 3.2, 5, 2));
+  s.push(...shards(4, 54, 5.5, 5, 89));
+  s.push(...stream('jellyBag', 2, 54, 2.4, 6, 5));
+  s.push(at(5, 'oilRig', 270), at(7, 'oilRig', 90), at(28, 'oilRig', 90), at(30, 'oilRig', 270), at(44, 'oilRig', 180));
+  s.push(...bagPairs(8, 54, 4.6));
+  s.push(at(16, 'plasticIslet', 110), at(40, 'plasticIslet', 250));
+  return sorted(s);
+}
+
+/** Section 5: storm – denser mixes, no new enemy. */
+function ocean5(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fish', 1, 54, 3.4, 5, 2));
+  s.push(...stream('gull', 2, 54, 4, 6, 5));
+  for (let i = 0; i < 4; i++) s.push(at(8 + i * 12, 'turtle', 80 + ((i * 101) % 200)));
+  for (let i = 0; i < 3; i++) s.push(...net(12 + i * 14, 110 + ((i * 97) % 140)));
+  s.push(...stream('oilSlick', 1, 54, 2.4, 5, 3, 1));
+  s.push(...stream('toxicDrum', 2, 54, 2.8, 5, 2, 2));
+  s.push(...shards(3, 54, 5, 5, 101));
+  s.push(...stream('jellyBag', 2, 54, 2, 6, 5));
+  s.push(at(4, 'oilRig', 90), at(6, 'oilRig', 270), at(22, 'oilRig', 270), at(24, 'oilRig', 90), at(40, 'oilRig', 180), at(42, 'oilRig', 60));
+  s.push(...bagPairs(4, 54, 4));
+  s.push(at(20, 'plasticIslet', 180));
+  return sorted(s);
+}
+
+const OCEAN_BUILDERS = [ocean1, ocean2, ocean3, ocean4, ocean5];
+
 /** The wave script of section `n` (1 to 5) of a campaign. */
 export function buildSection(n: number, campaign: CampaignId = 'city'): Spawn[] {
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  if (campaign === 'ocean') return OCEAN_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'mountains') return MOUNTAIN_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'forest') return FOREST_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   const spawns = BUILDERS[i]();

@@ -629,7 +629,7 @@ describe('campaign, unlock and texts', () => {
       expect(en.cards[id].name).toBeTruthy();
       expect(de.cards[id].desc).toBeTruthy();
     }
-    expect(CARDS).toHaveLength(40);
+    expect(CARDS.length).toBeGreaterThanOrEqual(40);
     expect(en.campaigns.mountains).toBeTruthy();
     expect(de.campaignBosses.mountains).toBe('Der Rauchdrache');
     expect(en.avatars.hailCloud).toBeTruthy();

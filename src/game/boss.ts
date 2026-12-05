@@ -1,5 +1,6 @@
 import type { CampaignId } from './campaigns';
 import { CUTTER_MARKS, cutterShield, cutterZones, createCutter, setCutterHealth, stepCutter, syncCutter } from './cutter';
+import { createMaelstrom, MAELSTROM_MARKS, maelstromVeil, maelstromZones, setMaelstromHealth, stepMaelstrom, syncMaelstrom } from './maelstrom';
 import { createDragon, dragonVeil, dragonZones, setDragonHealth, stepDragon, syncDragon } from './dragon';
 import { ENEMY_DEFS, shotRadius } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
@@ -46,6 +47,7 @@ const SPIRAL_SPEEDUP = 0.9;
 export function createBoss(campaign: CampaignId = 'city'): Boss {
   if (campaign === 'forest') return createCutter();
   if (campaign === 'mountains') return createDragon();
+  if (campaign === 'ocean') return createMaelstrom();
   const core: BossPart = { x: FIELD_W / 2, y: OPENING_Y, r: OPENING_R, hp: BOSS_HP, maxHp: BOSS_HP };
   return { kind: 'stack', x: FIELD_W / 2, t: 0, phase: 0, core, pipesOut: false, drones: [], fanCd: 1.2, pipeCd: 2, pipeTurn: 0, wallCd: 1.5, wallGap: 0, spiralCd: 0, spiralAngle: -Math.PI / 2, round: 0, roundT: 0 };
 }
@@ -63,6 +65,7 @@ export function bossHealth(b: Boss): number {
 export function bossZones(b: Boss): BossZone[] {
   if (b.kind === 'cutter') return b.core.hp > 0 ? cutterZones(b) : [];
   if (b.kind === 'dragon') return b.core.hp > 0 ? dragonZones(b) : [];
+  if (b.kind === 'maelstrom') return b.core.hp > 0 ? maelstromZones(b) : [];
   if (b.core.hp <= 0 || b.phase === 1) return [];
   const zones = [{ x: b.x, y: OPENING_Y, r: OPENING_R }];
   if (b.phase === 0) for (const side of [-1, 1]) for (const [dy, r] of PIPE_ZONES) zones.push({ x: b.x + side * PIPE_DX, y: PIPE_Y + dy, r });
@@ -74,6 +77,7 @@ export function bossZones(b: Boss): BossZone[] {
 export function bossLid(b: Boss): { x: number; y: number; r: number } | null {
   if (b.kind === 'cutter') return cutterShield(b);
   if (b.kind === 'dragon') return dragonVeil(b);
+  if (b.kind === 'maelstrom') return maelstromVeil(b);
   return b.core.hp > 0 && b.phase === 1 ? { x: b.x, y: OPENING_Y, r: OPENING_R } : null;
 }
 
@@ -82,6 +86,7 @@ export function damageBoss(b: Boss, zone: BossZone, dmg: number): void {
   if (zone.part) {
     zone.part.hp -= dmg;
     if (b.kind === 'dragon') syncDragon(b);
+    else if (b.kind === 'maelstrom') syncMaelstrom(b);
     else syncCutter(b);
   } else b.core.hp -= dmg;
 }
@@ -96,13 +101,17 @@ export function setBossHealth(b: Boss, share: number): void {
     setDragonHealth(b, share);
     return;
   }
+  if (b.kind === 'maelstrom') {
+    setMaelstromHealth(b, share);
+    return;
+  }
   b.core.hp = b.core.maxHp * share;
   // at or below phase 3, skip the drones of phase 2
   if (share <= PHASE_AT[1]) Object.assign(b, { phase: 2, pipesOut: true });
 }
 
 /** Where the boss bar shows its marks (the stack's phase 2 and 3, the Clear-Cutter's second and third part). */
-export const bossMarks = (b: Boss): number[] => (b.kind === 'cutter' ? CUTTER_MARKS : b.kind === 'dragon' ? [] : PHASE_AT);
+export const bossMarks = (b: Boss): number[] => (b.kind === 'cutter' ? CUTTER_MARKS : b.kind === 'dragon' ? [] : b.kind === 'maelstrom' ? MAELSTROM_MARKS : PHASE_AT);
 
 const UP = -Math.PI / 2;
 
@@ -137,6 +146,7 @@ export function stepBoss(w: World, dt: number): void {
 
   if (b.kind === 'cutter') syncCutter(b);
   if (b.kind === 'dragon') syncDragon(b);
+  if (b.kind === 'maelstrom') syncMaelstrom(b);
   if (b.core.hp <= 0) {
     // the boss collapses and the sky clears; nothing is left that could hit the cloud. In the forest
     // every flower on screen blooms at once (plan 04 §6) and the rainbow rises.
@@ -159,6 +169,10 @@ export function stepBoss(w: World, dt: number): void {
   }
   if (b.kind === 'dragon') {
     stepDragon(w, b, dt);
+    return;
+  }
+  if (b.kind === 'maelstrom') {
+    stepMaelstrom(w, b, dt);
     return;
   }
   const max = b.core.maxHp;
