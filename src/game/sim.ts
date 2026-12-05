@@ -1,11 +1,13 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
-import { bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
+import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { bossBeams, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
 import type { DragonState } from './dragon';
 import type { MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
+import type { LightEaterState } from './lighteater';
+import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { BOTTLE_GAPS, ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { bloom, makeEnemy, sprout } from './spawn';
@@ -85,6 +87,10 @@ export interface Enemy {
   bvy?: number;
   g?: number;
   endX?: number;
+  /** A marked enemy with a star glint (plan 08 §3), the lamp a moth circles, and whether it is inside the aurora cloud's curtain this frame. */
+  star?: boolean;
+  host?: Enemy;
+  inCurtain?: boolean;
   /** Gale Warning: pushed by a gust and not yet crashed into another enemy. */
   gale?: boolean;
 }
@@ -109,7 +115,7 @@ export interface BossPart {
 /** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
 export interface Boss {
   /** The Factory Stack (City) or the Clear-Cutter (Forest); the stack's fields below are unused by the cutter. */
-  kind: 'stack' | 'cutter' | 'dragon' | 'maelstrom' | 'excavator';
+  kind: 'stack' | 'cutter' | 'dragon' | 'maelstrom' | 'excavator' | 'lighteater';
   /** Clear-Cutter: its parts and timers (see cutter.ts). */
   cut?: CutterState;
   /** Smoke Dragon: its zones and timers (see dragon.ts). */
@@ -118,6 +124,8 @@ export interface Boss {
   mael?: MaelstromState;
   /** Bucket-Wheel Excavator: its zones and timers (see excavator.ts). */
   exc?: ExcavatorState;
+  /** Light Eater: its zones, previews and timers (see lighteater.ts). */
+  lite?: LightEaterState;
   /** Centre of the stack (it sways a little). */
   x: number;
   t: number;
@@ -208,6 +216,19 @@ export interface World {
   gustCd: number;
   /** Conveyor belts running now: from (x0, y0) to (x1, y1), seconds left, and the time to the next lump. */
   belts: { x0: number; y0: number; x1: number; y1: number; left: number; cd: number }[];
+  /** Starry night (plan 08 §3): spotting meter 0 to 1 (the cloud turns red), seconds the cloud stays seen after leaving the beam, where it was last seen, and whether it is seen now. */
+  spot: number;
+  seenLeft: number;
+  lastSeen: { x: number; y: number } | null;
+  seen: boolean;
+  /** The constellation of this section, the stars lit in the whole run (drives the sky), constellations finished, and moths placed so far. */
+  stars: { x: number; y: number; lit: boolean }[];
+  lit: number;
+  constellations: number;
+  mothCount: number;
+  /** Aurora cloud (plan 08 §8): where the curtain hangs (it trails the cloud) and the time to its next damage tick. */
+  curtain: { x: number; y: number };
+  curtainTick: number;
 }
 
 /** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
@@ -218,6 +239,9 @@ export interface Input {
   dx: number;
   dy: number;
 }
+
+/** Lamps that moths circle. */
+const MOTH_HOSTS: EnemyKind[] = ['adDrone', 'skyLantern', 'skyBeamer'];
 
 /** Sideways speed of the ocean current at its strongest (section 4 on). */
 export const OCEAN_DRIFT = 9;
@@ -269,6 +293,16 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     gust: null,
     gustCd: 6,
     belts: [],
+    spot: 0,
+    seenLeft: 0,
+    lastSeen: null,
+    seen: false,
+    stars: campaign === 'night' ? (CONSTELLATIONS[section - 1] ?? []).map(([x, y]) => ({ x, y, lit: false })) : [],
+    lit: 0,
+    constellations: 0,
+    mothCount: 0,
+    curtain: { x: FIELD_W / 2, y: 80 },
+    curtainTick: 0,
   };
 }
 
@@ -286,6 +320,114 @@ export function rollDamage(dmg: number, rand: () => number, unit = 1): number {
   // the epsilon keeps float noise (1.9999…) from costing a whole unit
   const whole = Math.floor(n + 1e-9);
   return unit * (whole + (rand() < n - whole ? 1 : 0));
+}
+
+// ---- Starry night (plan 08 §3): searchlights, being seen, stars.
+export interface Searchlight { x: number; y: number; angle: number; half: number }
+export const BEAM_LEN = 640;
+/** Seconds to be spotted in a beam (and to fade back), and the grace after leaving it. */
+export const SPOT_TIME = 0.8;
+export const SEEN_GRACE = 0.5;
+/** Sweep amplitude of a searchlight in radians. */
+export const BEAM_SWEEP = 0.9;
+
+/** Every beam in the field: the searchlights' (sweeping from straight up) and the Light Eater's. */
+export function beams(w: World): Searchlight[] {
+  if (w.campaign !== 'night') return [];
+  const out: Searchlight[] = [];
+  for (const e of w.enemies) {
+    const b = ENEMY_DEFS[e.kind].beam;
+    if (b && e.hp > 0 && e.y < FIELD_H) out.push({ x: e.x, y: e.y - e.r, angle: -Math.PI / 2 + Math.sin(e.age * b.sweep + e.phase) * BEAM_SWEEP, half: b.half });
+  }
+  if (w.boss) out.push(...bossBeams(w.boss));
+  return out;
+}
+
+/** Is the point inside the beam's cone? */
+export function inBeam(b: Searchlight, x: number, y: number, r = 0): boolean {
+  const dx = x - b.x;
+  const dy = y - b.y;
+  const d = Math.hypot(dx, dy);
+  if (d > BEAM_LEN) return false;
+  let da = Math.atan2(dy, dx) - b.angle;
+  da = Math.atan2(Math.sin(da), Math.cos(da));
+  return Math.abs(da) <= b.half + (d > 1 ? Math.atan2(r, d) : Math.PI);
+}
+
+/** The spotting meter: the cloud turns red inside a beam and is seen at 1; leaving, it stays seen for a moment, then fades back. */
+function stepSpot(w: World, dt: number): void {
+  if (w.campaign !== 'night') return;
+  const inside = beams(w).some((b) => inBeam(b, w.player.x, w.player.y, w.player.r * 0.6));
+  w.spot = inside ? Math.min(1, w.spot + dt / SPOT_TIME) : Math.max(0, w.spot - dt / SPOT_TIME);
+  if (inside && w.spot >= 1) {
+    w.seenLeft = SEEN_GRACE;
+    w.lastSeen = { x: w.player.x, y: w.player.y };
+  } else if (w.seenLeft > 0) w.seenLeft = Math.max(0, w.seenLeft - dt);
+  w.seen = (inside && w.spot >= 1) || w.seenLeft > 0;
+}
+
+/** Where a shooter aims: at the cloud when it is seen (and in every other campaign), else at the last seen place, else straight up. */
+export function aimPoint(w: World, e: { x: number; y: number }): { x: number; y: number } {
+  if (w.campaign !== 'night' || w.seen) return w.player;
+  return w.lastSeen ?? { x: e.x, y: e.y - 200 };
+}
+
+/** Light `n` stars of the section's constellation; a finished one gives special charge and points. */
+export function lightStars(w: World, n: number): void {
+  for (let i = 0; i < n; i++) {
+    const s = w.stars.find((x) => !x.lit);
+    if (!s) return;
+    s.lit = true;
+    w.lit++;
+    if (w.stars.every((x) => x.lit)) {
+      w.constellations++;
+      w.score += CONSTELLATION_POINTS;
+      if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + CONSTELLATION_CHARGE);
+    }
+  }
+}
+
+// ---- Aurora cloud (plan 08 §8): a curtain of light hangs below the cloud; Sonnensturm as its special.
+export const isAurora = (w: World) => w.avatar === 'auroraCloud';
+export const CURTAIN_TICK = 0.25;
+/** The curtain's width in cloud widths (1.5; 2.5 in the special), its length in shares of the field, and the lag with which it follows. */
+export const CURTAIN_WIDTH = [1.5, 2.5];
+export const CURTAIN_LEN = 0.4;
+export const CURTAIN_LAG = 5;
+export const MAGNET_SLOW = 0.85;
+
+/** The area of the curtain: x range and y range. */
+export function curtainRect(w: World): { x0: number; x1: number; y0: number; y1: number } {
+  const storm = w.special.active > 0;
+  const cw = CLOUD_WIDTH * cloudScale(w.player.r);
+  const half = (cw * CURTAIN_WIDTH[storm ? 1 : 0] * (1 + 0.2 * lv(w, 'corona'))) / 2;
+  const y0 = w.curtain.y + 8;
+  const len = storm ? FIELD_H - y0 : FIELD_H * CURTAIN_LEN * (1 + 0.3 * lv(w, 'magnetStorm'));
+  return { x0: w.curtain.x - half, x1: w.curtain.x + half, y0, y1: Math.min(FIELD_H, y0 + len) };
+}
+const inRect = (r: { x0: number; x1: number; y0: number; y1: number }, x: number, y: number, rad: number) => {
+  const cx = Math.min(r.x1, Math.max(r.x0, x));
+  const cy = Math.min(r.y1, Math.max(r.y0, y));
+  return (cx - x) ** 2 + (cy - y) ** 2 <= rad * rad;
+};
+
+function stepCurtain(w: World, dt: number): void {
+  const k = 1 - Math.exp(-dt * CURTAIN_LAG);
+  w.curtain.x += (w.player.x - w.curtain.x) * k;
+  w.curtain.y += (w.player.y - w.curtain.y) * k;
+  const rect = curtainRect(w);
+  const storm = w.special.active > 0;
+  for (const e of w.enemies) e.inCurtain = e.hp > 0 && !ENEMY_DEFS[e.kind].moth && e.y - e.r < FIELD_H && inRect(rect, e.x, e.y, e.r);
+  w.curtainTick -= dt;
+  if (w.curtainTick > 0) return;
+  w.curtainTick = CURTAIN_TICK;
+  for (const e of w.enemies) {
+    if (!e.inCurtain) continue;
+    // Solar Storm: dazzled, the aim is thrown off (Verweht without the push)
+    if (storm) e.gust = GUST_TIME;
+    hurt(w, e, w.stats.damage, false);
+  }
+  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) damageBoss(w.boss, z, rollDamage(w.stats.damage, w.rand));
 }
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
@@ -880,6 +1022,10 @@ function addKill(w: World, e: Enemy): void {
   }
   w.kills++;
   w.score += def.points ?? def.hp;
+  // a marked lamp lights a star, the mirror ball three at once (plan 08 §3)
+  if (def.lamp) lightStars(w, (e.star ? 1 : 0) + (def.stars ?? 0));
+  // Stardust: a kill inside the curtain adds a little special charge
+  if (e.inCurtain && lv(w, 'stardust') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + 0.02);
   if (def.sprouts) sprout(w, e, def.sprouts, def.sproutKind);
   // a big soot snowball splits into two small ones (plan 05 §5)
   if (def.splits) for (let i = 0; i < def.splits.n; i++) w.enemies.push(makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
@@ -902,7 +1048,8 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
   // the soot yeti throws a snowball upward with every second volley
   if (def.throws && e.volleys % def.throws.every === 0) w.enemies.push(makeEnemy(def.throws.kind, e.x, e.y - e.r));
   // a sweep starts to one side of the cloud and turns across it
-  const base = (p.aimed ? Math.atan2(w.player.y - e.y, w.player.x - e.x) - (p.sweep ? (p.sweep * (p.count - 1)) / 2 : 0) : e.age) + wild;
+  const target = aimPoint(w, e);
+  const base = (p.aimed ? Math.atan2(target.y - e.y, target.x - e.x) - (p.sweep ? (p.sweep * (p.count - 1)) / 2 : 0) : e.age) + wild;
   if (p.burst) {
     // a burst: the first shot goes now, the rest follow on the same line
     e.burstAngle = base;
@@ -1002,6 +1149,9 @@ export function step(w: World, dt: number, input: Input): void {
     else if (hail) fireHail(w);
     else if (swirl) fireRing(w);
     else if (gustAv) fireFan(w, storm);
+    else if (isAurora(w)) {
+      // the curtain is no volley: it hurts on its own rhythm (stepCurtain)
+    }
     else {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
     const spacing = drops > 1 ? DROP_SPACING : 0;
@@ -1019,6 +1169,8 @@ export function step(w: World, dt: number, input: Input): void {
   stepExtras(w, dt);
   if (isSwirl(w)) stepRings(w, dt);
   if (isGust(w)) stepGusts(w, dt);
+  if (isAurora(w)) stepCurtain(w, dt);
+  stepSpot(w, dt);
   stepWind(w, dt);
   for (const a of w.arcs) a.life -= dt;
   w.arcs = w.arcs.filter((a) => a.life > 0);
@@ -1037,7 +1189,14 @@ export function step(w: World, dt: number, input: Input): void {
       // a blast charge is laid on a terrace at height `y`, everything else comes from below
       const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
       if (s.vx !== undefined) e.bvx = s.vx;
+      if (s.star) e.star = true;
       w.enemies.push(e);
+      // moths circle every second lamp of these kinds (the searchlight only from section 3)
+      if (w.campaign === 'night' && MOTH_HOSTS.includes(s.kind) && (s.kind !== 'skyBeamer' || w.section >= 3) && w.mothCount++ % 2 === 0) {
+        const moth = makeEnemy('moth', e.x + 20, e.y);
+        moth.host = e;
+        w.enemies.push(moth);
+      }
     }
   }
   for (const c of w.cables) {
@@ -1097,12 +1256,27 @@ export function step(w: World, dt: number, input: Input): void {
   const born: Enemy[] = [];
   for (const e of w.enemies) {
     const def = ENEMY_DEFS[e.kind];
+    // a moth circles its lamp; once the lamp is out it flies off free: points and a little charge
+    if (def.moth) {
+      const h = e.host;
+      if (h && h.hp > 0 && h.y > -h.r - 5) {
+        e.age += dt;
+        const a = e.age * 3 + e.phase;
+        e.x = h.x + Math.cos(a) * 24;
+        e.y = h.y + Math.sin(a) * 14;
+        e.baseX = e.x;
+      } else {
+        bloom(w, e);
+        e.hp = 0;
+      }
+      continue;
+    }
     if (e.stun && e.stun > 0) {
       e.stun -= dt;
       continue;
     }
     for (const k of ['nass', 'chill', 'gust'] as const) if ((e[k] ?? 0) > 0) e[k]! -= dt;
-    const slowF = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1);
+    const slowF = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * (e.inCurtain && lv(w, 'magnetStorm') > 0 ? MAGNET_SLOW : 1);
     e.age += dt * slowF;
     const frozen = (e.ice ?? 0) > 0;
     if (frozen) {
@@ -1141,6 +1315,15 @@ export function step(w: World, dt: number, input: Input): void {
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
     if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
 
+    // searchlight: every few seconds 3 embers fly along its beam
+    if (def.beam && e.hp > 0 && e.y < FIELD_H - 40) {
+      e.fireCd -= dt * slowF;
+      if (e.fireCd <= 0) {
+        e.fireCd = def.beam.every;
+        const a = -Math.PI / 2 + Math.sin(e.age * def.beam.sweep + e.phase) * BEAM_SWEEP;
+        for (let i = 0; i < 3; i++) w.enemyShots.push({ x: e.x + Math.cos(a) * (e.r + i * 14), y: e.y - e.r + Math.sin(a) * (e.r + i * 14), vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, r: shotRadius(w.campaign) });
+      }
+    }
     // a blast charge counts down, then bursts: ring of embers and 4 lumps (not a kill); shot before that it is defused
     if (def.fuse && e.hp > 0) {
       e.tele = (e.tele ?? def.fuse) - dt * slowF;
@@ -1247,7 +1430,7 @@ export function step(w: World, dt: number, input: Input): void {
   for (const sh of w.shots) {
     if (sh.r <= 0) continue;
     for (const e of w.enemies) {
-      if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e)) continue;
+      if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e) || ENEMY_DEFS[e.kind].moth) continue;
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
         hurt(w, e, sh.dmg ?? BASE_DAMAGE, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));

@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm';
 import { CAMPAIGN_DEFS, type CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
@@ -52,7 +52,7 @@ export const CARDS: CardDef[] = [
   { id: 'gusts', category: 'element', rarity: 'rare', max: 1, not: 'gustCloud' },
   { id: 'heatLightning', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'thundercell' },
   { id: 'snowFlurry', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
-  { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'auroraCloud' },
   { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'hailCloud' },
   { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'swirlCloud' },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true, not: 'rainCloud' },
@@ -75,6 +75,10 @@ export const CARDS: CardDef[] = [
   { id: 'downburst', category: 'weapon', rarity: 'common', max: 2, avatar: 'gustCloud' },
   { id: 'slipstream', category: 'control', rarity: 'rare', max: 1, avatar: 'gustCloud' },
   { id: 'galeWarning', category: 'weapon', rarity: 'rare', max: 1, avatar: 'gustCloud' },
+  // Aurora cloud (plan 08 §8): the avatar cards #47 to #49
+  { id: 'corona', category: 'weapon', rarity: 'common', max: 2, avatar: 'auroraCloud' },
+  { id: 'stardust', category: 'special', rarity: 'rare', max: 1, avatar: 'auroraCloud', requires: hasSpecial },
+  { id: 'magnetStorm', category: 'control', rarity: 'rare', max: 1, avatar: 'auroraCloud' },
   { id: 'stormEye', category: 'special', rarity: 'rare', max: 1, avatar: 'swirlCloud', requires: hasSpecial },
 ];
 

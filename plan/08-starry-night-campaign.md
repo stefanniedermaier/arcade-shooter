@@ -1,6 +1,6 @@
 # Plan 08 – Starry night campaign: light pollution (draft 1)
 
-Status: draft for review. Based on the owner's choice of 2026-12-04 from ten new settings:
+Status: **implemented** (see [§11](#11-implementation-notes)); the proposals below were taken as written. Based on the owner's choice of 2026-12-04 from ten new settings:
 **a starry night over a village with an observatory, drowned by light pollution**. Everything
 marked *proposal* needs a decision ([§10](#10-open-items)). Numbers are starting values for
 playtests, in the units of [plan 03](03-city-campaign.md). Design sketches:
@@ -173,3 +173,21 @@ Decided (owner, 2026-12-04):
 - ~~Thundercell at night?~~ – **allowed** (§4).
 - ~~Marker for *seen*?~~ – the **whole cloud** (hatching and rim) turns increasingly **light red**
   until it is spotted, then blinks (§3).
+
+## 11. Implementation notes
+
+- **Campaign:** `CampaignId` gains `'night'`; the rainbow cloud cannot play (`playableAvatar` falls back to the rain cloud, the avatar
+  list shows *Kein Regenbogen ohne Sonne*), card #3 *Sonne im Rücken* is excluded (and *auroraCloud* cannot take it either), the
+  thundercell may play. The Light Eater unlocks `auroraCloud` (playable in every campaign that allows it).
+- **Searchlights** (`beams`, `inBeam`, `stepSpot` in `sim.ts`): a cone hit-test against the cloud's hitbox; the spotting meter `w.spot`
+  fills over 0.8 s, *seen* holds for 0.5 s after leaving; `aimPoint` gives seen → cloud, else last seen place, else straight up.
+  The cloud is tinted `#ff6a6a` by the meter and blinks about 3 Hz when seen (steady with `prefers-reduced-motion`).
+- **Constellations** (`night.ts`): five stars per section at fixed places; marked lamps (`Spawn.star`, 5 per section) light one, the
+  mirror ball three; a finished constellation gives +15 % special charge and 500 points. Moths orbit every second ad drone / sky
+  lantern (searchlight from section 3), are never hit, and fly off free (points, 3 % charge) when their lamp goes out.
+- **Light Eater** (`lighteater.ts`): zones of 4000 HP each (×10 scale), the screen's glass is locked until both wings are dark,
+  its previews (fan / ring / curtain) are drawn on the screen 1 s (0.8 s, 0.7 s in later phases) before the attack.
+- **Aurora cloud:** the curtain follows the cloud with a lag (`stepCurtain`), damages every 0.25 s; Sonnensturm widens it to 2.5 cloud
+  widths and extends it to the bottom; cards #47 Korona, #48 Sternenstaub, #49 Magnetsturm.
+- **Deviations:** HP and damage use the ×10 scale; the flash camera's glow and the sky/aurora are visual only; floodlight masts in
+  section 3 are part of the hill sprite rather than separate scenery.

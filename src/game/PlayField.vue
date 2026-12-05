@@ -9,11 +9,12 @@ import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, 
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB } from './cutter';
 import { EXC_Y, cabLocked, excPart } from './excavator';
+import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
 import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import { loadBest, saveBest, unlock, type AvatarId } from './save';
-import { WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME } from './spawn';
 import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -31,11 +32,13 @@ const ocean = campaign === 'ocean';
 /** Campaigns with a flat ground strip at the bottom and the forest's three picks of elites (forest, mountains, ocean). */
 /** The open-pit mine: brown-grey paper, terraces, gusts, the Bucket-Wheel Excavator (plan 07). */
 const mine = campaign === 'mine';
-const flat = light || ocean || mine;
+/** The starry night: night-blue paper, light pollution, searchlights, the Light Eater (plan 08). */
+const night = campaign === 'night';
+const flat = light || ocean || mine || night;
 /** Only the rain cloud plays the forest (plan 04 §1). */
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
-const marks = mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
+const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
 
@@ -120,6 +123,10 @@ function togglePause() {
 }
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
+/** Night: fixed places of the decorative stars (x, y, radius); they appear one by one as the lights go out. */
+const DECOR_STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % FIELD_W, 20 + ((i * 89.3) % 380), 0.8 + (i % 4) * 0.35]);
+/** Reduced motion: the red blinking becomes a steady red. */
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
@@ -258,6 +265,8 @@ function restart() {
 function carry(next: World, prev: World): World {
   next.blooms = prev.blooms;
   next.meadow = prev.meadow;
+  next.lit = prev.lit;
+  next.constellations = prev.constellations;
   return next;
 }
 
@@ -364,7 +373,7 @@ onMounted(async () => {
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
     antialias: false,
-    background: forest ? '#efe6cf' : mountains ? '#dfe6ec' : ocean ? '#1f5a56' : mine ? '#5a4f45' : '#0b0a14',
+    background: forest ? '#efe6cf' : mountains ? '#dfe6ec' : ocean ? '#1f5a56' : mine ? '#5a4f45' : night ? '#070a1c' : '#0b0a14',
     preference: 'webgl',
   });
   if (destroyed) {
@@ -379,7 +388,7 @@ onMounted(async () => {
   const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)));
   if (destroyed) return;
   const world3 = new Container();
-  const themed = mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
+  const themed = night ? { sky: 'bgNight', haze: 'bgDome', ground: 'bgHill' } : mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
   const sky = new Sprite(textures[themed.sky][0]);
   // the smog on top thins out during a section, so the indigo underneath takes over (visual only); in the forest
   // it is the ochre haze that clears to blue as the flowers bloom
@@ -408,7 +417,7 @@ onMounted(async () => {
   const flickerLayer = new Graphics();
   // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
   const zoneTop = FIELD_H * 0.806;
-  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(mine ? { color: 0x1a1410, alpha: 0.5 } : ocean ? { color: 0x0c2a2c, alpha: 0.55 } : forest ? { color: 0x2c3a24, alpha: 0.5 } : mountains ? { color: 0x2e3e50, alpha: 0.6 } : { color: 0x0a090c, alpha: 0.5 });
+  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(night ? { color: 0x040618, alpha: 0.5 } : mine ? { color: 0x1a1410, alpha: 0.5 } : ocean ? { color: 0x0c2a2c, alpha: 0.55 } : forest ? { color: 0x2c3a24, alpha: 0.5 } : mountains ? { color: 0x2e3e50, alpha: 0.6 } : { color: 0x0a090c, alpha: 0.5 });
   for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
   zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
   // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
@@ -418,7 +427,7 @@ onMounted(async () => {
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : mountains ? 'cloudI' : forest ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : mountains ? 'cloudI' : forest ? 'cloudF' : 'cloud'];
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
@@ -428,7 +437,9 @@ onMounted(async () => {
   rainbowSprite.visible = false;
   const meadowLayer = new Container();
   const bloomLayer = new Container();
-  world3.addChild(clip, sky, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, shotLayer, beamLayer, blizzard, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  const starLayer = new Graphics();
+  const lightLayer = new Graphics();
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, shotLayer, beamLayer, lightLayer, blizzard, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -490,8 +501,15 @@ onMounted(async () => {
   const excCab = new Sprite(textures.excCab?.[0]);
   excCab.anchor.set(0.5);
   const excLayer = new Graphics();
+  // the Light Eater: two floodlight wings and the screen, as in the sketch; the preview icons are drawn over the screen
+  const lightWings = [new Sprite(textures.lightWing?.[0]), new Sprite(textures.lightWing?.[0])];
+  for (const w of lightWings) w.anchor.set(0.5);
+  const lightScreen = new Sprite(textures.lightScreen?.[0]);
+  lightScreen.anchor.set(0.5);
+  const lightLayer2 = new Graphics();
   const hearthLayer = new Graphics();
-  if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
+  if (night) bossLayer.addChild(...lightWings, lightScreen, lightLayer2);
+  else if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
   else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer);
   else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
   else if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner);
@@ -530,8 +548,8 @@ onMounted(async () => {
     marginCity.height = GROUND_H * fit.scale;
     marginCity.position.set(0, fit.y + GROUND_TOP * fit.scale);
     // the margins are dimmed: dark over the City's dusk, a cream veil over the forest
-    marginShade.clear().rect(0, 0, sw, sh).fill(mine ? { color: 0x1a1410, alpha: 0.6 } : ocean ? { color: 0x08201f, alpha: 0.6 } : forest ? { color: 0xf6efdc, alpha: 0.5 } : mountains ? { color: 0xeef3f7, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
-    marginShade.rect(0, fit.y + (flat ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(mine ? { color: 0x2a2218, alpha: 1 } : ocean ? { color: 0x0f3a38, alpha: 1 } : forest ? { color: 0xc9deb0, alpha: 1 } : mountains ? { color: 0xd8dfe6, alpha: 1 } : { color: 0x17151c, alpha: 1 });
+    marginShade.clear().rect(0, 0, sw, sh).fill(night ? { color: 0x060818, alpha: 0.6 } : mine ? { color: 0x1a1410, alpha: 0.6 } : ocean ? { color: 0x08201f, alpha: 0.6 } : forest ? { color: 0xf6efdc, alpha: 0.5 } : mountains ? { color: 0xeef3f7, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
+    marginShade.rect(0, fit.y + (flat ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(night ? { color: 0x10142c, alpha: 1 } : mine ? { color: 0x2a2218, alpha: 1 } : ocean ? { color: 0x0f3a38, alpha: 1 } : forest ? { color: 0xc9deb0, alpha: 1 } : mountains ? { color: 0xd8dfe6, alpha: 1 } : { color: 0x17151c, alpha: 1 });
     for (const x of [fit.x, fit.x + FIELD_W * fit.scale]) {
       edges.moveTo(x, fit.y).lineTo(x, fit.y + FIELD_H * fit.scale);
     }
@@ -604,6 +622,8 @@ onMounted(async () => {
     const clearing = forest || ocean || mine ? Math.min(1, 0.65 * progress + 0.35 * Math.min(1, world.blooms / 80)) : progress;
     const collapse = world.boss ? Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME) : 0;
     smog.alpha = world.boss ? (light ? 0.2 : 0.35) * (1 - collapse) : 1 - (light ? 0.8 : 0.65) * clearing;
+    // night: the dome of light is a thin veil (it thins with every light that goes out)
+    if (night) smog.alpha = world.boss ? 0.12 * (1 - collapse) : 0.5 * (1 - 0.8 * clearing);
     // mountains: the snow on the slopes turns from grey to white as the run goes on, and all white once the dragon falls
     if (mountains) cleanRidge.alpha = world.boss ? Math.max(0.55, collapse) : 0.55 * progress;
     // mine: grass spreads over the terraces section by section, the pit turns green when the excavator stops
@@ -616,6 +636,13 @@ onMounted(async () => {
     // pulses softly while it cannot be hit
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : world.invulnerable > 0 ? 0.6 + 0.25 * Math.cos(world.time * 9) : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
+    // night: inside a searchlight the whole cloud turns light red; when seen it blinks (steady with reduced motion)
+    if (night) {
+      const blink = world.seen && !calm ? (Math.floor(world.time * 6) % 2 === 0 ? 1 : 0.55) : 1;
+      const k = world.seen ? blink : world.spot;
+      const g = Math.round(255 - (255 - 0x6a) * k);
+      cloudSprite.tint = (255 << 16) | (g << 8) | g;
+    }
     // flat, translucent rain layer under the cloud; wider than the cloud and growing with the drop front
     shelfSprite.position.set(world.player.x, world.player.y + SHELF_OFFSET * cloudScale(world.player.r));
     shelfSprite.width = world.stats.shelfWidth;
@@ -641,6 +668,40 @@ onMounted(async () => {
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 40);
       bossLayer.alpha = 1 - 0.7 * k;
+    } else if (boss && boss.kind === 'lighteater') {
+      const le = boss.lite!;
+      lightWings.forEach((sp, i) => {
+        const part = lightPart(boss, i === 0 ? 'wingL' : 'wingR');
+        sp.texture = textures.lightWing[boil];
+        sp.position.set(part.x, part.y + 33);
+        sp.scale.set(i === 0 ? 1 : -1, 1);
+        sp.tint = part.hp <= 0 ? 0x4a4e66 : 0xffffff;
+      });
+      const scr = lightPart(boss, 'screen');
+      lightScreen.texture = textures.lightScreen[boil];
+      lightScreen.position.set(scr.x, scr.y);
+      lightScreen.tint = scr.hp <= 0 ? 0x4a4e66 : 0xffffff;
+      lightLayer2.clear();
+      // the screen shows the next attack 1 s ahead: arrows (fan), a ring or a curtain with a gap
+      if (le.preview && scr.hp > 0) {
+        const k = 0.6 + 0.4 * Math.sin(world.time * 18);
+        const c = { x: scr.x, y: scr.y };
+        if (le.preview.attack === 'ring') {
+          lightLayer2.circle(c.x, c.y, 14).stroke({ width: 3, color: 0xffffff, alpha: k });
+          lightLayer2.circle(c.x, c.y, 5).fill({ color: 0xffffff, alpha: k });
+        } else if (le.preview.attack === 'fan') {
+          for (const dx of [-14, 0, 14]) lightLayer2.moveTo(c.x + dx * 0.5, c.y - 10).lineTo(c.x + dx, c.y + 10).moveTo(c.x + dx - 5, c.y + 4).lineTo(c.x + dx, c.y + 10).lineTo(c.x + dx + 5, c.y + 4);
+          lightLayer2.stroke({ width: 3, color: 0xffffff, alpha: k });
+        } else {
+          for (let x = -24; x <= 24; x += 8) if (Math.abs(x) > 6) lightLayer2.moveTo(c.x + x, c.y - 14).lineTo(c.x + x, c.y + 14);
+          lightLayer2.stroke({ width: 3, color: 0xffffff, alpha: k });
+        }
+      }
+      // the glass is protected (a pale ring) until both wings are dark
+      if (screenLocked(boss) && scr.hp > 0) lightLayer2.circle(scr.x, scr.y, scr.r + 8).stroke({ width: 3, color: 0xcdd6ff, alpha: 0.8 });
+      const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 30);
+      bossLayer.alpha = 1 - 0.85 * k;
     } else if (boss && boss.kind === 'excavator') {
       const e = boss.exc!;
       excHull.texture = textures.excHull[boil];
@@ -801,7 +862,7 @@ onMounted(async () => {
       sp.rotation = e.kind === 'glassShard' ? e.age * 1.2 : e.kind === 'toxicDrum' ? e.age * 1.4 : e.kind === 'plasticIslet' ? e.age * 0.5 : 0;
       // the toxic drum's lid pops: it flares and swells for the 0.8 s before the ring flies
       if (e.tele !== undefined) {
-        sp.tint = 0xffb070;
+        sp.tint = e.kind === 'flashCamera' ? 0xffffff : 0xffb070;
         sp.scale.set(1.15 + 0.1 * Math.sin(world.time * 30));
       } else sp.scale.set(1);
       sp.alpha = (e.ice ?? 0) > 0 ? 0.85 : 1;
@@ -925,6 +986,80 @@ onMounted(async () => {
     for (const b of world.belts) {
       beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 6, color: 0x1a1614, alpha: 0.7, cap: 'round' });
       beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 1.2, color: 0xcfc8bc, alpha: 0.7 });
+    }
+    // night: stars, searchlight cones, the flash camera's glow and the aurora curtain
+    if (night) {
+      starLayer.clear();
+      lightLayer.clear();
+      const progress2 = Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
+      const total = world.boss ? 1 : progress2;
+      const count = Math.min(DECOR_STARS.length, Math.round(DECOR_STARS.length * Math.min(1, 0.12 + 0.7 * total + world.lit / 70)));
+      for (let i = 0; i < count; i++) {
+        const [x, y, r] = DECOR_STARS[i];
+        starLayer.circle(x, y, r * (0.8 + 0.2 * Math.sin(world.time * 2 + i))).fill({ color: 0xf4f6ff, alpha: 0.85 });
+      }
+      // section 5 and the boss: the Milky Way as a band of fine dots
+      if (world.section >= SECTION_COUNT) {
+        const band = world.boss ? Math.min(1, 0.4 + (world.boss.down ?? 0) / COLLAPSE_TIME) : Math.min(1, world.time / world.length);
+        for (let i = 0; i < 90; i++) {
+          const u = i / 89;
+          const x = -10 + u * (FIELD_W + 20);
+          const y = 330 - u * 250 + Math.sin(i * 7.3) * 26;
+          starLayer.circle(x + Math.cos(i * 3.1) * 12, y, 0.9 + (i % 3) * 0.4).fill({ color: 0xdfe6ff, alpha: 0.5 * band });
+        }
+      }
+      // the section's constellation: a dotted outline, lit stars, joined by lines when all five are lit
+      const cs = world.stars;
+      const done = cs.length > 0 && cs.every((c) => c.lit);
+      for (let i = 0; i + 1 < cs.length; i++) {
+        const a = cs[i];
+        const b = cs[i + 1];
+        if (done) starLayer.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1.2, color: 0xcfd8ff, alpha: 0.8 });
+        else for (let t = 0.1; t < 1; t += 0.16) starLayer.circle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 0.8).fill({ color: 0xcfd8ff, alpha: 0.28 });
+      }
+      for (const c of cs) {
+        if (!c.lit) starLayer.circle(c.x, c.y, 2.2).stroke({ width: 1, color: 0xcfd8ff, alpha: 0.4 });
+        else {
+          starLayer.poly([c.x, c.y - 6, c.x + 1.8, c.y - 1.8, c.x + 6, c.y, c.x + 1.8, c.y + 1.8, c.x, c.y + 6, c.x - 1.8, c.y + 1.8, c.x - 6, c.y, c.x - 1.8, c.y - 1.8]).fill({ color: 0xffffff });
+        }
+      }
+      // after the Light Eater: the aurora waves over the hill
+      if (world.boss && (world.boss.down ?? 0) > 0) {
+        const k = Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME);
+        for (let band = 0; band < 3; band++) {
+          for (let x = 0; x <= FIELD_W; x += 12) {
+            const y = 120 + band * 26 + Math.sin(x * 0.03 + world.time * 0.8 + band) * 18;
+            starLayer.moveTo(x, y).lineTo(x, y + 60 + 20 * Math.sin(x * 0.07 + band));
+          }
+          starLayer.stroke({ width: 10, color: band === 1 ? 0xa890ff : 0x5fe0a0, alpha: 0.22 * k });
+        }
+      }
+      // searchlight cones: soft, cold white, harmless
+      for (const b of beams(world)) {
+        const a0 = b.angle - b.half;
+        const a1 = b.angle + b.half;
+        lightLayer.poly([b.x, b.y, b.x + Math.cos(a0) * 640, b.y + Math.sin(a0) * 640, b.x + Math.cos(a1) * 640, b.y + Math.sin(a1) * 640]).fill({ color: 0xe6ecff, alpha: 0.16 });
+        lightLayer.poly([b.x, b.y, b.x + Math.cos(b.angle - b.half * 0.4) * 640, b.y + Math.sin(b.angle - b.half * 0.4) * 640, b.x + Math.cos(b.angle + b.half * 0.4) * 640, b.y + Math.sin(b.angle + b.half * 0.4) * 640]).fill({ color: 0xffffff, alpha: 0.12 });
+      }
+      // the flash camera charges: a growing white glow
+      for (const e of world.enemies) {
+        if (e.kind === 'flashCamera' && e.tele !== undefined) {
+          const k = 1 - e.tele / (ENEMY_DEFS.flashCamera.telegraph ?? 0.8);
+          lightLayer.circle(e.x, e.y, 6 + 22 * k).fill({ color: 0xffffff, alpha: 0.2 + 0.5 * k });
+        }
+      }
+      // the aurora cloud's light curtain
+      if (avatar === 'auroraCloud' && world.status !== 'dead') {
+        const r = curtainRect(world);
+        const w = r.x1 - r.x0;
+        const storm = world.special.active > 0;
+        for (let i = 0; i < 8; i++) {
+          const x = r.x0 + (w * (i + 0.5)) / 8 + Math.sin(world.time * 2.2 + i) * 4;
+          const col = i % 2 === 0 ? 0x5fe0a0 : 0xa890ff;
+          lightLayer.moveTo(x, r.y0).lineTo(x + Math.sin(world.time * 1.6 + i * 0.7) * 5, r.y1).stroke({ width: w / 8 + 1, color: col, alpha: storm ? 0.3 : 0.2 });
+        }
+        lightLayer.rect(r.x0, r.y0, w, r.y1 - r.y0).stroke({ width: 1, color: 0xcff8e4, alpha: 0.35 });
+      }
     }
     // ocean: the cloud's soft shadow on the water (helps to judge its position)
     if (ocean && world.status !== 'dead') {

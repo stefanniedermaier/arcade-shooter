@@ -21,7 +21,7 @@ function setMode(m: InputMode) {
 }
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
-const AVATARS: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud'];
+const AVATARS: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'];
 const campaign = ref<CampaignId>(loadCampaign());
 /** The avatar that really plays: the chosen one, unless the campaign does not allow it (forest: rain cloud only). */
 const playing_avatar = computed(() => playableAvatar(campaign.value, avatar.value));
@@ -41,7 +41,7 @@ function choose(id: AvatarId) {
 /** The line under an avatar: its special, or why it cannot be chosen (locked, or not allowed in this campaign). */
 function avatarNote(id: AvatarId): string {
   if (!unlocked.value.includes(id)) return t(`locked.${id}`);
-  if (!allowed(id)) return campaign.value === 'ocean' ? t('noLightningSea') : id === 'thundercell' ? t('noLightning') : t('rainCloudOnly');
+  if (!allowed(id)) return campaign.value === 'night' && id === 'rainbowCloud' ? t('noRainbowNight') : campaign.value === 'ocean' ? t('noLightningSea') : id === 'thundercell' ? t('noLightning') : t('rainCloudOnly');
   return t(`specials.${id}`);
 }
 

@@ -13,6 +13,8 @@ export interface Spawn {
   y?: number;
   /** Coal lump: sideways speed it is flung with. */
   vx?: number;
+  /** A marked enemy with a star glint: when it goes out, it lights a star of the constellation (plan 08 §3). */
+  star?: boolean;
 }
 
 /** Section lengths in seconds (plan 03 §2, shortened to 45–60 s by decision). */
@@ -551,9 +553,103 @@ function mine5(): Spawn[] {
 
 const MINE_BUILDERS = [mine1, mine2, mine3, mine4, mine5];
 
+// ---- Starry night (plan 08 §6): moths come with the sim (every second lamp of the hosts), stars with the marked lamps.
+
+/** Show drone V formations across the section. */
+function drones(from: number, to: number, every: number, n: number, seedStep = 97, shrinkFirst = 0): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) out.push(...vFormation(t, 60 + ((i * seedStep) % 240), i < shrinkFirst ? 3 : n, 0.2, 24, 'showDrone'));
+  return out;
+}
+
+/** Ad drones on mirrored lanes every `every` seconds, a third in the middle later on. */
+function adPairs(from: number, to: number, every: number, middleFrom = Infinity): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) {
+    const x = lane(wrap(i * 2, 5), 5);
+    out.push(at(t, 'adDrone', x), at(t, 'adDrone', FIELD_W - x));
+    if (t >= middleFrom) out.push(at(t + 1.2, 'adDrone', 180));
+  }
+  return out;
+}
+
+/** Kinds whose lamps can carry a star glint (the swarm of show drones cannot). */
+const STAR_KINDS: EnemyKind[] = ['skyLantern', 'adDrone', 'flashCamera', 'skyBeamer', 'mirrorBall'];
+
+/** Mark `n` evenly spaced lamps of a section with a star glint: the section's constellation (5 stars) is a small optional goal. */
+function markStars(spawns: Spawn[], n = 5): Spawn[] {
+  const cands = spawns.filter((s) => STAR_KINDS.includes(s.kind) && s.kind !== 'mirrorBall');
+  for (let i = 0; i < n && cands.length > 0; i++) cands[Math.floor(((i + 0.5) * cands.length) / n)].star = true;
+  return spawns;
+}
+
+/** Section 1: village square – show drones, sky lanterns, ad drones; moths; the Little Dipper. */
+function night1(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('skyLantern', 1, 40, 3.2, 5, 2));
+  s.push(...drones(4, 40, 4.5, 5, 97, 4));
+  s.push(...stream('adDrone', 3, 40, 3.2, 5, 3));
+  s.push(...adPairs(18, 40, 6));
+  return sorted(markStars(s));
+}
+
+/** Section 2: main road with billboards – flash cameras, searchlights, one mirror ball (elite). */
+function night2(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('skyLantern', 1, 44, 3, 5, 2));
+  s.push(...drones(4, 44, 5, 5, 131));
+  s.push(...stream('adDrone', 2, 44, 2.8, 6, 5));
+  s.push(...stream('flashCamera', 3, 44, 3.6, 5, 2, 1));
+  s.push(at(6, 'skyBeamer', 90), at(26, 'skyBeamer', 270));
+  s.push(...adPairs(8, 44, 5.5));
+  s.push(at(16, 'mirrorBall', 180));
+  return sorted(markStars(s));
+}
+
+/** Section 3: football ground – floodlight masts are scenery; more searchlights, moths around them. */
+function night3(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('skyLantern', 1, 49, 3.2, 5, 2));
+  s.push(...drones(6, 49, 5.5, 5, 113));
+  s.push(...stream('adDrone', 2, 49, 2.8, 6, 5));
+  s.push(...stream('flashCamera', 3, 49, 3.2, 5, 2, 2));
+  s.push(at(5, 'skyBeamer', 80), at(8, 'skyBeamer', 280), at(30, 'skyBeamer', 180));
+  s.push(...adPairs(10, 49, 5));
+  return sorted(markStars(s));
+}
+
+/** Section 4: hill below the observatory – everything mixed, two mirror balls, two searchlights at once. */
+function night4(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('skyLantern', 1, 54, 2.8, 5, 2));
+  s.push(...drones(4, 54, 5, 5, 89));
+  s.push(...stream('adDrone', 2, 54, 2.4, 6, 5));
+  s.push(...stream('flashCamera', 3, 54, 3, 5, 2));
+  s.push(at(5, 'skyBeamer', 90), at(5.5, 'skyBeamer', 270), at(28, 'skyBeamer', 270), at(28.5, 'skyBeamer', 90), at(44, 'skyBeamer', 180));
+  s.push(...adPairs(8, 54, 4.6));
+  s.push(at(16, 'mirrorBall', 110), at(40, 'mirrorBall', 250));
+  return sorted(markStars(s));
+}
+
+/** Section 5: observatory – denser mixes, no new enemy. */
+function night5(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('skyLantern', 1, 54, 2.4, 5, 2));
+  s.push(...drones(3, 54, 4.6, 5, 101));
+  s.push(...stream('adDrone', 2, 54, 2, 6, 5));
+  s.push(...stream('flashCamera', 3, 54, 2.6, 5, 2, 1));
+  s.push(at(4, 'skyBeamer', 90), at(6, 'skyBeamer', 270), at(22, 'skyBeamer', 270), at(24, 'skyBeamer', 90), at(40, 'skyBeamer', 180));
+  s.push(...adPairs(4, 54, 4));
+  s.push(at(20, 'mirrorBall', 180));
+  return sorted(markStars(s));
+}
+
+const NIGHT_BUILDERS = [night1, night2, night3, night4, night5];
+
 /** The wave script of section `n` (1 to 5) of a campaign. */
 export function buildSection(n: number, campaign: CampaignId = 'city'): Spawn[] {
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  if (campaign === 'night') return NIGHT_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'mine') return MINE_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'ocean') return OCEAN_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'mountains') return MOUNTAIN_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);

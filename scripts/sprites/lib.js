@@ -334,6 +334,34 @@ const terraces=(green)=>{const L=[[0,470,70,470,70,500,0,500],[0,520,46,520,46,5
 const seamFloor=()=>`<rect x="70" y="600" width="220" height="40" fill="#1a1614" opacity=".55"/>`;
 return {E,gustCloud,fan,hull,wheel,boom,cab,terraces,seamFloor,SKY_MINE,SKY_GREEN};
 })();
-return { FOREST, ICE, SEA, MINE, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
+/* ---------- Starry night (plan 08): enemy lights are cold white, magenta or cyan, never warm; ember eye slits on every evil thing ---------- */
+const NIGHT=(function(){
+const eyes=FOREST.eyes;
+const OL='#d6dcf0';
+const INK={c:'#262a42',d:'#0a0c18',ol:OL,bg:'#10122a'};
+const SKY_NIGHT=(w,h)=>[[0,h*.7,'#1a2250','#0c1030'],[h*.45,h*.55,'#2a3470','#141a46']];
+const SKY_DOME=(w,h)=>[[h*.35,h*.65,'#b08a6a','#6a5a60']];
+const led=(x,y,s,c)=>glow(x,y,9*s,c,.7)+`<circle cx="${f(x)}" cy="${f(y)}" r="${f(2.2*s)}" fill="${c}"/>`;
+const E={
+ show:(x,y,s)=>`<path d="M${f(x-16*s)} ${f(y-6*s)}l${f(32*s)} ${f(12*s)}M${f(x+16*s)} ${f(y-6*s)}l${f(-32*s)} ${f(12*s)}" stroke="#d6dcf0" stroke-width="${f(1.8*s)}" stroke-linecap="round"/>`+pencil(circ([[x,y,8*s]]),{...INK,gap:1.2,sh:[2,2]})+led(x,y+6*s,s,'#5fe8ff')+eyes(x,y-1*s,s*.5),
+ lantern:(x,y,s)=>glow(x,y,26*s,'#bfe4ff',.4)+pencil(`<path d="M${f(x-9*s)} ${f(y-14*s)}h${f(18*s)}l${f(5*s)} ${f(26*s)}h${f(-28*s)}z"/>`,{c:'#e8e4f0',d:'#8a88a8',ol:'#ffffff',gap:1.5,sh:[4*s,4*s],bg:'#40405a'})+`<path d="M${f(x-8*s)} ${f(y-3*s)}h${f(16*s)}M${f(x-9*s)} ${f(y+6*s)}h${f(18*s)}" stroke="#8a88a8" stroke-width="${f(1.1*s)}"/>`+`<path d="M${f(x)} ${f(y+12*s)}q${f(-4*s)} ${f(-8*s)} 0 ${f(-14*s)}q${f(4*s)} ${f(6*s)} 0 ${f(14*s)}z" fill="#dff2ff" opacity=".9"/>`+eyes(x,y,s*.7),
+ ad:(x,y,s)=>`<path d="M${f(x-16*s)} ${f(y-12*s)}l${f(32*s)} ${f(4*s)}" stroke="#d6dcf0" stroke-width="${f(1.8*s)}" stroke-linecap="round"/>`+pencil(`<rect x="${f(x-14*s)}" y="${f(y-8*s)}" width="${f(28*s)}" height="${f(18*s)}" rx="${f(2*s)}"/>`,{...INK,gap:1.3,sh:[3*s,3*s]})+`<rect x="${f(x-11*s)}" y="${f(y-5*s)}" width="${f(22*s)}" height="${f(9*s)}" fill="#ff5ad8" opacity=".75"/>`+glow(x,y,22*s,'#ff5ad8',.3)+eyes(x,y-1*s,s*.55),
+ camera:(x,y,s)=>glow(x,y,24*s,'#ffffff',.35)+pencil(`<rect x="${f(x-14*s)}" y="${f(y-10*s)}" width="${f(28*s)}" height="${f(20*s)}" rx="${f(3*s)}"/>`,{...INK,gap:1.3,sh:[3*s,3*s]})+pencil(circ([[x,y,8*s]]),{c:'#c8d0e8',d:'#6a7090',ol:'#ffffff',gap:1.1,sh:[2,2],bg:'#20243a'})+`<circle cx="${f(x)}" cy="${f(y)}" r="${f(4*s)}" fill="#ffffff" opacity=".85"/>`+eyes(x,y-6*s,s*.5),
+ beamer:(x,y,s)=>`<path d="M${f(x-14*s)} ${f(y+18*s)}l${f(10*s)} ${f(-18*s)}h${f(8*s)}l${f(10*s)} ${f(18*s)}z" stroke="#d6dcf0" stroke-width="${f(1.4*s)}" fill="#1a1c30"/>`+glow(x,y-14*s,24*s,'#dff4ff',.5)+pencil(`<rect x="${f(x-12*s)}" y="${f(y-22*s)}" width="${f(24*s)}" height="${f(16*s)}" rx="${f(3*s)}"/>`,{...INK,gap:1.3,sh:[3*s,3*s]})+`<ellipse cx="${f(x)}" cy="${f(y-24*s)}" rx="${f(9*s)}" ry="${f(3*s)}" fill="#e8f8ff"/>`+eyes(x,y-14*s,s*.6),
+ ball:(x,y,s)=>{const cs=['#e8f0ff','#5fe8ff','#ff5ad8','#b8c4ff'];let t='';for(let i=0;i<14;i++){const a=i*2.4,r=(i%4)*5*s;t+=`<rect x="${f(x+Math.cos(a)*r-3*s)}" y="${f(y+Math.sin(a)*r-3*s)}" width="${f(6*s)}" height="${f(6*s)}" fill="${cs[i%4]}" opacity=".85"/>`}
+  return glow(x,y,38*s,'#8ad8ff',.35)+pencil(circ([[x,y,22*s]]),{c:'#8a94b8',d:'#2a3050',ol:'#ffffff',gap:1.6,sh:[6*s,6*s],bg:'#181c34'})+t+eyes(x,y,s*.9)},
+ moth:(x,y,s)=>pencil(`<path d="M${f(x)} ${f(y)}q${f(-12*s)} ${f(-12*s)} ${f(-16*s)} ${f(2*s)}q${f(8*s)} ${f(8*s)} ${f(16*s)} ${f(-2*s)}q${f(12*s)} ${f(-12*s)} ${f(16*s)} ${f(2*s)}q${f(-8*s)} ${f(8*s)} ${f(-16*s)} ${f(-2*s)}z"/>`,{c:'#cfc8d8',d:'#6a6478',ol:'#ffffff',gap:1.2,sh:[2,2],bg:'#30303e'})+`<circle cx="${f(x-2*s)}" cy="${f(y-2*s)}" r="${f(1.3*s)}" fill="#141418"/><circle cx="${f(x+2*s)}" cy="${f(y-2*s)}" r="${f(1.3*s)}" fill="#141418"/>`
+};
+const aurora=(x,y,s)=>{let c='';for(let i=0;i<7;i++){const dx=(i-3)*8*s;c+=`<path d="M${f(x+dx)} ${f(y+4*s)}q${f(5*s)} ${f(10*s)} 0 ${f(20*s)}t0 ${f(20*s)}" stroke="${i%2?'#a98aff':'#6aff9a'}" stroke-width="${f(4*s)}" fill="none" opacity=".55" stroke-linecap="round"/>`}
+ return c+pencil(`<path d="M${f(x-30*s)} ${f(y+4*s)}q${f(30*s)} ${f(-14*s)} ${f(60*s)} 0q${f(-30*s)} ${f(6*s)} ${f(-60*s)} 0z"/>`,{c:'#c8d4e8',d:'#6a7898',ol:'#eef4ff',gap:1.3,sh:[3*s,3*s],bg:'#242c44'})};
+const wing=(x,y,s)=>pencil(`<path d="M${f(x-6*s)} ${f(y+60*s)}l${f(4*s)} ${f(-96*s)}h${f(4*s)}l${f(4*s)} ${f(96*s)}z"/>`,{...INK,gap:1.6,sh:[3*s,3*s]})+pencil(`<rect x="${f(x-26*s)}" y="${f(y-48*s)}" width="${f(52*s)}" height="${f(30*s)}" rx="${f(3*s)}"/>`,{...INK,gap:1.4,sh:[4*s,4*s]})+[-16,-5,6,17].map((dx)=>led(x+dx*s,y-33*s,1.4*s,'#e8f8ff')).join('')+glow(x,y-33*s,34*s,'#dff4ff',.3)+eyes(x,y-33*s,s*.8);
+const screen=(x,y,s)=>pencil(`<rect x="${f(x-52*s)}" y="${f(y-38*s)}" width="${f(104*s)}" height="${f(76*s)}" rx="${f(4*s)}"/>`,{...INK,gap:1.7,sh:[5*s,5*s]})+`<rect x="${f(x-44*s)}" y="${f(y-30*s)}" width="${f(88*s)}" height="${f(60*s)}" fill="#0c1230" stroke="#d6dcf0" stroke-width="1.2"/>`+`<path d="M${f(x-40*s)} ${f(y-10*s)}h${f(80*s)}M${f(x-40*s)} ${f(y+8*s)}h${f(80*s)}" stroke="#5fe8ff" stroke-width="1" opacity=".5"/>`+glow(x,y,56*s,'#5fe8ff',.2)+eyes(x,y-20*s,s*1.1);
+const hill=(green)=>{let t=pencil(`<path d="M0 640V560Q90 500 180 520Q270 540 360 490V640z"/>`,{c:'#161a34',d:'#06081a',ol:OL,gap:2.2,sh:[6,6],bg:'#0a0c20',over:0});
+ for(const [x,y,w] of [[40,540,22],[90,525,26],[260,520,24],[310,508,20]])t+=`<path d="M${x} ${y}h${w}v${-w*.6}l${-w/2} ${-8}l${-w/2} ${8}z" fill="#0c0e22" stroke="${OL}" stroke-width=".8"/><rect x="${x+w*.3}" y="${y-w*.4}" width="3" height="4" fill="#d6e8ff" opacity=".8"/>`;
+ t+=`<path d="M168 524v-40h28v40z" fill="#0c0e22" stroke="${OL}" stroke-width=".9"/><path d="M164 484a18 14 0 0 1 36 0z" fill="#161a34" stroke="${OL}" stroke-width="1"/><path d="M178 478l8 -10" stroke="#9fb4ff" stroke-width="1.4" opacity="${green?.9:.3}"/>`;
+ return t};
+return {E,aurora,wing,screen,hill,SKY_NIGHT,SKY_DOME};
+})();
+return { FOREST, ICE, SEA, MINE, NIGHT, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };
 })();

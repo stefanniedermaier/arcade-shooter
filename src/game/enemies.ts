@@ -11,7 +11,9 @@ export type AnimalKind = 'fish' | 'gull' | 'turtle' | 'dolphin';
 export type OceanEnemyKind = 'microplastic' | 'oilSlick' | 'jellyBag' | 'toxicDrum' | 'oilRig' | 'plasticIslet';
 /** Open-pit mine (plan 07 §5): coal, dust and machines. `conveyor` is a hazard lane, not an enemy. */
 export type MineEnemyKind = 'coalLump' | 'beltLump' | 'dustPlume' | 'briquette' | 'dumpTruck' | 'blastCharge' | 'smoulderingSeam' | 'conveyor';
-export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind;
+/** Starry night (plan 08 §5): every enemy carries a cold light; the moths are harmless. */
+export type NightEnemyKind = 'showDrone' | 'skyLantern' | 'adDrone' | 'flashCamera' | 'skyBeamer' | 'mirrorBall' | 'moth';
+export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind;
 
 /** How an enemy shoots: `count` shots over an `arc` (radians), aimed at the cloud or in a rotating ring. */
 export interface ShotPattern {
@@ -68,6 +70,14 @@ export interface EnemyDef {
   lobs?: { kind: EnemyKind; n: number };
   /** Burst charge: seconds until it bursts (ring of `pattern` plus 4 coal lumps); shooting it first defuses it. */
   fuse?: number;
+  /** Carries a light: when it goes out, a marked one lights a star (plan 08 §3). */
+  lamp?: boolean;
+  /** Stars it lights at once when it goes out (the mirror ball). */
+  stars?: number;
+  /** Searchlight: its beam sweeps `sweep` rad/s (amplitude 0.9 rad), is `half` wide (radians) and fires 3 embers along itself every `every` s. */
+  beam?: { every: number; half: number; sweep: number };
+  /** Moth: circles a lamp, harmless, shots pass through; when the lamp goes out it flies off free. */
+  moth?: boolean;
   /** Conveyor belt: a lane that carries `beltLump`s from one terrace to the other for `time` seconds, one every `every`. */
   belt?: { time: number; every: number; speed: number; drop: number };
   /** Fan width (radians) per look, for enemies that come in several looks (matchstick). */
@@ -85,7 +95,7 @@ export interface EnemyDef {
 /** Plastic bags and bottles come in three looks, picked from the spawn position. */
 export const lookOf = (e: { baseX: number }) => Math.floor(Math.abs(e.baseX)) % 3;
 /** The animals of the ocean campaign (plan 06 §3). */
-export const ANIMALS: EnemyKind[] = ['fish', 'gull', 'turtle', 'dolphin'];
+export const ANIMALS: EnemyKind[] = ['fish', 'gull', 'turtle', 'dolphin', 'moth'];
 /** Kinds that come in three looks: bags and bottles in the City, buds (pink / violet / white) and matchsticks (single / pair / burnt) in the forest. */
 export const THREE_LOOKS: EnemyKind[] = ['plasticBag', 'plasticBottle', 'bud', 'matchstick'];
 /** Seconds between the caps of a bottle's burst for the three looks (water bottle, soda bottle, jug), plan 03 §3. */
@@ -160,5 +170,14 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   conveyor: { hp: 0, r: 0, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, belt: { time: 8, every: 0.9, speed: 90, drop: 110 } },
   // a burning block of coal seam: ring of 8 slow embers every 3 s, every second time a volley of lumps
   smoulderingSeam: { hp: 300, r: 24, speed: 28, swayAmp: 16, swaySpeed: 0.7, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 50 }, elite: true, throws: { kind: 'coalLump', every: 2 } },
+  // ---- Starry night (plan 08 §5)
+  showDrone: { hp: 10, r: 9, speed: 130, swayAmp: 22, swaySpeed: 2.4, fireInterval: 0, lamp: true },
+  skyLantern: { hp: 20, r: 16, speed: 40, swayAmp: 14, swaySpeed: 0.9, fireInterval: 0, lamp: true },
+  adDrone: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 }, lamp: true },
+  // charges for 0.8 s (a growing white glow), then a fast line of 5 embers
+  flashCamera: { hp: 40, r: 13, speed: 44, swayAmp: 8, swaySpeed: 0.7, fireInterval: 3.2, telegraph: 0.8, pattern: { count: 5, arc: 0, aimed: true, speed: 190, burst: 0.07 }, lamp: true },
+  skyBeamer: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 18, lamp: true, beam: { every: 4, half: 0.12, sweep: 0.9 } },
+  mirrorBall: { hp: 300, r: 22, speed: 30, swayAmp: 16, swaySpeed: 0.7, fireInterval: 2.5, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, lamp: true, stars: 3 },
+  moth: { hp: 10, r: 10, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, flower: { points: 30, charge: 0.03 }, moth: true },
   emberCone: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, sprouts: 3 },
 };
