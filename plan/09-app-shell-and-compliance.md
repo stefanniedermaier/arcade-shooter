@@ -953,7 +953,7 @@ Done (steps 1–5 of §11 in a first version, plus the SEO basics):
 - **Language** is remembered and sets `<html lang>`; zoom is no longer blocked.
 - **SEO basics:** title, description, canonical, Open Graph, JSON-LD, static start content, `robots.txt`, `sitemap.xml`, `noindex` on the stress test.
 
-Not done yet: provider data in `src/legal.ts` is a **placeholder** (to be filled with the Riddles values), prerendered static legal
+Not done yet: prerendered static legal
 pages (§5.3), PWA update prompt / install button / maskable icons / offline test (§4), OG image, `check-dist`, `docs/privacy.md`,
 lazy-loaded `PlayField`, dialogs with focus handling and live regions (§8.2), the effect of *reduce flashing*, *stronger contrast* and
 *status markers* (only *reduce motion* acts on the red blinking of the night campaign), axe tests and the flash audit.
