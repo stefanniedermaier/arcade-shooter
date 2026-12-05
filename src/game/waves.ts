@@ -11,6 +11,8 @@ export interface Spawn {
   ice?: boolean;
   /** Gondola: the height of its cable; `x` is the side it comes from (left or right half). */
   y?: number;
+  /** Coal lump: sideways speed it is flung with. */
+  vx?: number;
 }
 
 /** Section lengths in seconds (plan 03 §2, shortened to 45–60 s by decision). */
@@ -447,9 +449,112 @@ function ocean5(): Spawn[] {
 
 const OCEAN_BUILDERS = [ocean1, ocean2, ocean3, ocean4, ocean5];
 
+// ---- Open-pit mine (plan 07 §6): coal lumps are flung up in volleys of 4 to 6 that fan out.
+
+/** A volley of `n` coal lumps flung up from around `x`, fanning out. */
+function volley(t: number, x: number, n: number): Spawn[] {
+  return Array.from({ length: n }, (_, i) => ({ t: t + i * 0.08, kind: 'coalLump' as const, x: Math.min(FIELD_W - 20, Math.max(20, x + (i - (n - 1) / 2) * 14)), vx: (i - (n - 1) / 2) * 38 }));
+}
+
+/** Volleys across the section. */
+function volleys(from: number, to: number, every: number, n: number, seedStep = 97, shrinkFirst = 0): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) out.push(...volley(t, 60 + ((i * seedStep) % 240), i < shrinkFirst ? 4 : n));
+  return out;
+}
+
+/** Ember briquettes on mirrored lanes every `every` seconds, a third in the middle later on. */
+function briquettes(from: number, to: number, every: number, middleFrom = Infinity): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) {
+    const x = lane(wrap(i * 2, 5), 5);
+    out.push(at(t, 'briquette', x), at(t, 'briquette', FIELD_W - x));
+    if (t >= middleFrom) out.push(at(t + 1.2, 'briquette', 180));
+  }
+  return out;
+}
+
+/** A conveyor belt that starts on the left or the right terrace at height `y` (`x` is the side). */
+const belt = (t: number, y: number, fromLeft: boolean): Spawn => ({ t, kind: 'conveyor', x: fromLeft ? 0 : FIELD_W, y });
+
+/** Blast charges laid on the terraces at the given heights, `every` seconds apart. */
+function charges(from: number, to: number, every: number, phase = 0): Spawn[] {
+  const heights = [230, 300, 360, 260, 330];
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) out.push({ t, kind: 'blastCharge', x: lane(wrap(i * 2 + phase, 5), 5), y: heights[(i + phase) % heights.length] });
+  return out;
+}
+
+/** Section 1: the rim at dawn – coal lumps, dust plumes, ember briquettes; no gusts yet. */
+function mine1(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('dustPlume', 1, 40, 3.2, 5, 2));
+  s.push(...volleys(4, 40, 4.5, 5, 97, 4));
+  s.push(...stream('briquette', 3, 40, 3.2, 5, 3));
+  s.push(...briquettes(18, 40, 6));
+  return sorted(s);
+}
+
+/** Section 2: upper terraces – dump trucks, the first gusts, one smouldering seam (elite). */
+function mine2(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('dustPlume', 1, 44, 3, 5, 2));
+  s.push(...volleys(4, 44, 5, 5, 131));
+  s.push(...stream('briquette', 2, 44, 2.8, 6, 5));
+  s.push(at(8, 'dumpTruck', 80), at(26, 'dumpTruck', 280));
+  s.push(...briquettes(8, 44, 5.5));
+  s.push(at(16, 'smoulderingSeam', 180));
+  return sorted(s);
+}
+
+/** Section 3: conveyor slope – blast charges and conveyor belts. */
+function mine3(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('dustPlume', 1, 49, 3.2, 5, 2));
+  s.push(...volleys(6, 49, 5.5, 5, 113));
+  s.push(...stream('briquette', 2, 49, 2.8, 6, 5));
+  s.push(...charges(5, 49, 4.5));
+  s.push(belt(6, 200, true), belt(24, 230, false), belt(38, 210, true));
+  s.push(at(8, 'dumpTruck', 270), at(30, 'dumpTruck', 90));
+  s.push(...briquettes(10, 49, 5));
+  return sorted(s);
+}
+
+/** Section 4: deep pit – everything mixed, more gusts, two seams. */
+function mine4(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('dustPlume', 1, 54, 2.8, 5, 2));
+  s.push(...volleys(4, 54, 5, 6, 89));
+  s.push(...stream('briquette', 2, 54, 2.4, 6, 5));
+  s.push(...charges(5, 54, 4, 1));
+  s.push(belt(6, 190, false), belt(26, 220, true), belt(44, 200, false));
+  s.push(at(5, 'dumpTruck', 90), at(28, 'dumpTruck', 270), at(44, 'dumpTruck', 180));
+  s.push(...briquettes(8, 54, 4.6));
+  s.push(at(16, 'smoulderingSeam', 110), at(40, 'smoulderingSeam', 250));
+  return sorted(s);
+}
+
+/** Section 5: the coal seam – denser mixes, belts crossing each other, no new enemy. */
+function mine5(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('dustPlume', 1, 54, 2.4, 5, 2));
+  s.push(...volleys(3, 54, 4.6, 6, 101));
+  s.push(...stream('briquette', 2, 54, 2, 6, 5));
+  s.push(...charges(4, 54, 3.6, 2));
+  // two belts cross each other: one from each side, at different heights
+  for (let i = 0, t = 6; t < 54; i++, t += 14) s.push(belt(t, 190 + (i % 2) * 40, true), belt(t + 1.5, 230 - (i % 2) * 30, false));
+  s.push(at(4, 'dumpTruck', 90), at(24, 'dumpTruck', 270), at(40, 'dumpTruck', 180));
+  s.push(...briquettes(4, 54, 4));
+  s.push(at(20, 'smoulderingSeam', 180));
+  return sorted(s);
+}
+
+const MINE_BUILDERS = [mine1, mine2, mine3, mine4, mine5];
+
 /** The wave script of section `n` (1 to 5) of a campaign. */
 export function buildSection(n: number, campaign: CampaignId = 'city'): Spawn[] {
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  if (campaign === 'mine') return MINE_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'ocean') return OCEAN_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'mountains') return MOUNTAIN_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'forest') return FOREST_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);

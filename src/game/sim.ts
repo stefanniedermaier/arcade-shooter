@@ -5,6 +5,7 @@ import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
 import type { DragonState } from './dragon';
 import type { MaelstromState } from './maelstrom';
+import type { ExcavatorState } from './excavator';
 import { BOTTLE_GAPS, ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { bloom, makeEnemy, sprout } from './spawn';
@@ -25,7 +26,7 @@ export interface Shot {
   /** Enemy shots: a bottle cap instead of a soot ball. */
   cap?: boolean;
   /** Player shots of the extra types: which sprite, seconds to live, and whether a hit makes the enemy wet. */
-  kind?: 'hail' | 'flake' | 'mist';
+  kind?: 'hail' | 'flake' | 'mist' | 'gust';
   life?: number;
   wet?: boolean;
   /** Drops already flung sideways by a whirlwind (Rain Swirl), or flakes carried by one (Snowstorm). */
@@ -77,8 +78,15 @@ export interface Enemy {
   dir?: number;
   /** Volleys fired so far (the yeti throws a snowball every second one). */
   volleys?: number;
-  /** Seconds until an announced volley flies (the toxic drum's lid is up). */
+  /** Seconds until an announced volley flies (the toxic drum's lid is up), or until a blast charge bursts. */
   tele?: number;
+  /** Ballistic flight (coal lumps): velocity, gravity override (0 on a belt) and the x where a belt lump drops off. */
+  bvx?: number;
+  bvy?: number;
+  g?: number;
+  endX?: number;
+  /** Gale Warning: pushed by a gust and not yet crashed into another enemy. */
+  gale?: boolean;
 }
 
 /** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
@@ -101,13 +109,15 @@ export interface BossPart {
 /** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
 export interface Boss {
   /** The Factory Stack (City) or the Clear-Cutter (Forest); the stack's fields below are unused by the cutter. */
-  kind: 'stack' | 'cutter' | 'dragon' | 'maelstrom';
+  kind: 'stack' | 'cutter' | 'dragon' | 'maelstrom' | 'excavator';
   /** Clear-Cutter: its parts and timers (see cutter.ts). */
   cut?: CutterState;
   /** Smoke Dragon: its zones and timers (see dragon.ts). */
   drg?: DragonState;
   /** Garbage Maelstrom: its knots, eye and timers (see maelstrom.ts). */
   mael?: MaelstromState;
+  /** Bucket-Wheel Excavator: its zones and timers (see excavator.ts). */
+  exc?: ExcavatorState;
   /** Centre of the stack (it sways a little). */
   x: number;
   t: number;
@@ -193,6 +203,11 @@ export interface World {
   /** Swirl cloud (plan 06 §8): the rings in the water (age in seconds) and the time to the next damage tick. */
   rings: { x: number; y: number; age: number }[];
   ringTick: number;
+  /** Open-pit mine (plan 07 §3): the gust that is announced (`tele` > 0) or blowing now, and the seconds to the next one. */
+  gust: { dir: number; tele: number; left: number } | null;
+  gustCd: number;
+  /** Conveyor belts running now: from (x0, y0) to (x1, y1), seconds left, and the time to the next lump. */
+  belts: { x0: number; y0: number; x1: number; y1: number; left: number; cd: number }[];
 }
 
 /** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
@@ -251,6 +266,9 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     hailCount: 0,
     rings: [],
     ringTick: 0,
+    gust: null,
+    gustCd: 6,
+    belts: [],
   };
 }
 
@@ -268,6 +286,76 @@ export function rollDamage(dmg: number, rand: () => number, unit = 1): number {
   // the epsilon keeps float noise (1.9999…) from costing a whole unit
   const whole = Math.floor(n + 1e-9);
   return unit * (whole + (rand() < n - whole ? 1 : 0));
+}
+
+// ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
+export const WIND_TELE = 1;
+export const WIND_LEN = 2.5;
+export const WIND_SPEED = 60;
+/** Seconds between gusts: by section (none in section 1), and by boss phase. */
+export const WIND_EVERY = [0, 12, 12, 8, 8];
+export const WIND_EVERY_BOSS = [10, 7, 7];
+const windEvery = (w: World) => (w.boss ? WIND_EVERY_BOSS[Math.min(2, w.boss.phase)] : (WIND_EVERY[w.section - 1] ?? 8));
+/** The sideways speed of the wind right now (0 while a gust is only announced). */
+export const windNow = (w: World) => (w.gust && w.gust.tele <= 0 ? w.gust.dir * WIND_SPEED : 0);
+
+function stepWind(w: World, dt: number): void {
+  if (w.campaign !== 'mine') return;
+  const every = windEvery(w);
+  if (w.gust) {
+    if (w.gust.tele > 0) w.gust.tele -= dt;
+    else if ((w.gust.left -= dt) <= 0) {
+      w.gust = null;
+      w.gustCd = every;
+    }
+    return;
+  }
+  if (every <= 0) return;
+  if ((w.gustCd -= dt) <= 0) w.gust = { dir: w.rand() < 0.5 ? -1 : 1, tele: WIND_TELE, left: WIND_LEN };
+}
+
+// ---- Gust cloud (plan 07 §8): a fan of 3 short gusts every 0.35 s, Orkan as its special.
+export const FAN_INTERVAL_FACTOR = 0.35 / 0.15;
+export const FAN_SPEED = 420;
+/** Range of a gust in units (half the field; the whole field during Orkan), the fan's spread in radians and the push of the special in units per second. */
+export const FAN_RANGE = FIELD_H / 2;
+export const FAN_ARC = [0.5, 1.2];
+export const HURRICANE_PUSH = 90;
+export const GALE_DAMAGE = 3 * BASE_DAMAGE;
+/** Slipstream: enemy shots right below the cloud fly this much of their speed. */
+export const SLIPSTREAM = 0.75;
+export const isGust = (w: World) => w.avatar === 'gustCloud';
+
+function fireFan(w: World, storm: boolean): void {
+  const st = w.stats;
+  const n = storm ? 7 : 3;
+  const range = storm ? FIELD_H : FAN_RANGE * (1 + 0.25 * lv(w, 'downburst'));
+  const arc = FAN_ARC[storm ? 1 : 0];
+  for (let i = 0; i < n; i++) {
+    const a = (i / (n - 1) - 0.5) * arc;
+    w.shots.push({ x: w.player.x, y: w.player.y + 10, vx: Math.sin(a) * FAN_SPEED, vy: Math.cos(a) * FAN_SPEED, r: 5, dmg: st.damage, pierce: 0, hit: new Set(), kind: 'gust', life: range / FAN_SPEED });
+  }
+}
+
+/** Orkan pushes every non-boss enemy on screen down towards the pit; Gale Warning: a pushed enemy that hits another hurts both. */
+function stepGusts(w: World, dt: number): void {
+  if (w.special.active > 0) {
+    for (const e of w.enemies) if (e.hp > 0 && !ENEMY_DEFS[e.kind].ground && !ENEMY_DEFS[e.kind].cable && e.y - e.r < FIELD_H) e.y += HURRICANE_PUSH * dt;
+  }
+  if (lv(w, 'galeWarning') === 0) return;
+  for (const e of w.enemies) {
+    if (!e.gale) continue;
+    if (e.hp <= 0 || (e.gust ?? 0) <= 0) {
+      e.gale = false;
+      continue;
+    }
+    const o = w.enemies.find((x) => x !== e && x.hp > 0 && x.y - x.r < FIELD_H && (x.x - e.x) ** 2 + (x.y - e.y) ** 2 <= (x.r + e.r) ** 2);
+    if (o) {
+      e.gale = false;
+      hurt(w, e, GALE_DAMAGE, false, false, 1, true);
+      hurt(w, o, GALE_DAMAGE, false, false, 1, true);
+    }
+  }
 }
 
 // ---- Swirl cloud (plan 06 §8): a spinning ring every 0.6 s, Wasserhose as its special.
@@ -907,11 +995,13 @@ export function step(w: World, dt: number, input: Input): void {
     const glow = sp.afterglow > 0 ? 1.5 : 1;
     const hail = w.avatar === 'hailCloud';
     const swirl = isSwirl(w);
-    w.fireCooldown = ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : 1);
+    const gustAv = isGust(w);
+    w.fireCooldown = ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : gustAv ? 1 : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : gustAv ? FAN_INTERVAL_FACTOR : 1);
     if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
     else if (w.avatar === 'rainbowCloud') hitBeams(w, storm);
     else if (hail) fireHail(w);
     else if (swirl) fireRing(w);
+    else if (gustAv) fireFan(w, storm);
     else {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
     const spacing = drops > 1 ? DROP_SPACING : 0;
@@ -928,6 +1018,8 @@ export function step(w: World, dt: number, input: Input): void {
   if (w.avatar === 'rainbowCloud' && w.status === 'playing') for (const b of aimBeams(w, sp.active > 0)) w.rbeams.push(b.pts);
   stepExtras(w, dt);
   if (isSwirl(w)) stepRings(w, dt);
+  if (isGust(w)) stepGusts(w, dt);
+  stepWind(w, dt);
   for (const a of w.arcs) a.life -= dt;
   w.arcs = w.arcs.filter((a) => a.life > 0);
 
@@ -936,7 +1028,17 @@ export function step(w: World, dt: number, input: Input): void {
     const def = ENEMY_DEFS[s.kind];
     // a gondola first shows its cable for a second (plan 05 §5): `x` is the side it comes from, `y` the cable's height
     if (def.cable) w.cables.push({ y: s.y ?? 250, dir: s.x < FIELD_W / 2 ? 1 : -1, left: CABLE_TELEGRAPH, kind: s.kind, ice: s.ice });
-    else w.enemies.push(makeEnemy(s.kind, s.x, def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice));
+    // a conveyor belt crosses the field diagonally from the terrace on `x`'s side for a while
+    else if (def.belt) {
+      const dir = s.x < FIELD_W / 2 ? 1 : -1;
+      const y0 = s.y ?? 200;
+      w.belts.push({ x0: dir > 0 ? 24 : FIELD_W - 24, y0, x1: dir > 0 ? FIELD_W - 90 : 90, y1: y0 + def.belt.drop, left: def.belt.time, cd: 0 });
+    } else {
+      // a blast charge is laid on a terrace at height `y`, everything else comes from below
+      const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
+      if (s.vx !== undefined) e.bvx = s.vx;
+      w.enemies.push(e);
+    }
   }
   for (const c of w.cables) {
     c.left -= dt;
@@ -947,6 +1049,23 @@ export function step(w: World, dt: number, input: Input): void {
     }
   }
   w.cables = w.cables.filter((c) => c.left > 0);
+  // belts carry beltLumps along their line and let them fall at the end
+  for (const b of w.belts) {
+    b.left -= dt;
+    b.cd -= dt;
+    if (b.cd <= 0 && b.left > 0) {
+      b.cd = ENEMY_DEFS.conveyor.belt!.every;
+      const len = Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
+      const v = ENEMY_DEFS.conveyor.belt!.speed;
+      const e = makeEnemy('beltLump', b.x0, b.y0);
+      e.bvx = ((b.x1 - b.x0) / len) * v;
+      e.bvy = ((b.y1 - b.y0) / len) * v;
+      e.g = 0;
+      e.endX = b.x1;
+      w.enemies.push(e);
+    }
+  }
+  w.belts = w.belts.filter((b) => b.left > 0);
 
   const whirls = lv(w, 'whirlwind') > 0 && synergy(w, 'rainSwirl') ? whirlPositions(w) : [];
   const snowWhirls = synergy(w, 'snowstorm') ? whirlPositions(w) : [];
@@ -995,13 +1114,58 @@ export function step(w: World, dt: number, input: Input): void {
     if (def.hover && e.hoverLeft === undefined && e.y <= def.hover.y) e.hoverLeft = def.hover.time;
     const hovering = (e.hoverLeft ?? 0) > 0;
     if (hovering) e.hoverLeft! -= dt;
-    if (def.cable) e.baseX += (e.dir ?? 1) * def.cable.speed * slowF * dt;
+    if (def.ballistic) {
+      // flung up, slowed by gravity, falls back; a belt lump rolls on its line and drops at the end
+      if (e.endX !== undefined && ((e.bvx ?? 0) > 0 ? e.baseX >= e.endX : e.baseX <= e.endX)) {
+        e.g = def.ballistic.g;
+        e.bvx = (e.bvx ?? 0) * 0.3;
+        e.endX = undefined;
+      }
+      e.bvy = (e.bvy ?? 0) + (e.g ?? def.ballistic.g) * slowF * dt;
+      e.y += e.bvy * slowF * dt;
+      e.baseX += (e.bvx ?? 0) * slowF * dt;
+      if ((e.bvy ?? 0) > 0 && e.y > FIELD_H + e.r + 10) e.hp = 0; // fell back into the pit: not a kill
+    } else if (def.cable) e.baseX += (e.dir ?? 1) * def.cable.speed * slowF * dt;
     else if (!def.ground && !hovering) e.y -= def.speed * slowF * dt;
+    // the dump truck drives to and fro along the lowest terrace
+    if (def.drive) {
+      e.dir ??= e.baseX < FIELD_W / 2 ? 1 : -1;
+      e.baseX += e.dir * def.drive * slowF * dt;
+      if (e.baseX < 40) e.dir = 1;
+      else if (e.baseX > FIELD_W - 40) e.dir = -1;
+    }
+    // gusts: light enemies drift with the wind
+    if (def.light) e.baseX += windNow(w) * dt;
     // the current turns (plan 06 §5): from section 4 on everything drifts in a gentle curve
     if (w.campaign === 'ocean' && w.section >= 4 && !def.cable && !def.ground) e.baseX += Math.sin(w.time * 0.4) * OCEAN_DRIFT * dt;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
     if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
 
+    // a blast charge counts down, then bursts: ring of embers and 4 lumps (not a kill); shot before that it is defused
+    if (def.fuse && e.hp > 0) {
+      e.tele = (e.tele ?? def.fuse) - dt * slowF;
+      if (e.tele <= 0) {
+        fireVolley(w, e, def.pattern!);
+        for (let i = 0; i < 4; i++) {
+          const lump = makeEnemy('coalLump', e.x, e.y);
+          lump.bvx = (i - 1.5) * 50;
+          born.push(lump);
+        }
+        e.hp = 0;
+      }
+    }
+    // the dump truck tips its load: a volley of lumps
+    if (def.lobs && e.hp > 0 && e.y < FIELD_H) {
+      e.fireCd -= dt * slowF;
+      if (e.fireCd <= 0) {
+        e.fireCd = def.fireInterval;
+        for (let i = 0; i < def.lobs.n; i++) {
+          const lump = makeEnemy(def.lobs.kind, e.x, e.y - e.r);
+          lump.bvx = (i - (def.lobs.n - 1) / 2) * 60;
+          born.push(lump);
+        }
+      }
+    }
     if (def.pattern?.burst && e.hp > 0) stepBurst(w, e, def.pattern, dt * slowF);
     if (def.pattern && def.fireInterval > 0 && e.y < FIELD_H - 40 && e.hp > 0 && (!def.cable || (e.x > 8 && e.x < FIELD_W - 8))) {
       if (e.tele !== undefined) {
@@ -1042,8 +1206,10 @@ export function step(w: World, dt: number, input: Input): void {
   const st = w.stats;
   for (const es of w.enemyShots) {
     // Haze: enemy shots close to the cloud slow down
-    const f = (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1);
+    const slip = lv(w, 'slipstream') > 0 && es.y > w.player.y && Math.abs(es.x - w.player.x) <= st.shelfWidth / 2 ? SLIPSTREAM : 1;
+    const f = slip * (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1);
     es.x += es.vx * dt * f;
+    es.x += windNow(w) * dt;
     es.y += es.vy * dt * f;
     // a gust of the Smoke Dragon flies in a sideways wave
     if (es.wave) {
@@ -1087,6 +1253,12 @@ export function step(w: World, dt: number, input: Input): void {
         hurt(w, e, sh.dmg ?? BASE_DAMAGE, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));
         if (sh.wet && e.hp > 0) e.nass = NASS_TIME;
         onHit(w, sh, e);
+        // a gust of the gust cloud pushes small enemies back (Verweht); Gale Warning lets them crash into others
+        if (sh.kind === 'gust' && e.hp > 0 && e.r <= RING_SMALL) {
+          if (!e.gust) e.y += 16;
+          e.gust = GUST_TIME;
+          if (lv(w, 'galeWarning') > 0) e.gale = true;
+        }
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);
@@ -1147,5 +1319,5 @@ export function step(w: World, dt: number, input: Input): void {
 
   // A section ends once its time is up and every enemy is gone (defeated or flown off), so the card
   // pick never cuts off enemies on screen.
-  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0 && w.cables.length === 0) w.status = 'cleared';
+  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0 && w.cables.length === 0 && w.belts.length === 0) w.status = 'cleared';
 }

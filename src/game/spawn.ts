@@ -4,6 +4,12 @@ import type { Enemy, World } from './sim';
 export function makeEnemy(kind: EnemyKind, x: number, y: number, ice = false): Enemy {
   const def = ENEMY_DEFS[kind];
   const e: Enemy = { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: Math.min(def.fireInterval, 0.5), spawnCd: def.spawnInterval };
+  // coal lumps are flung up from where they are, fanning out a little (deterministic from the place, the waves can override it)
+  if (def.ballistic) {
+    const h = Math.abs(Math.floor(x * 7 + y * 3)) % 5;
+    e.bvx = (h - 2) * 35;
+    e.bvy = def.ballistic.v > 0 ? -def.ballistic.v * (0.85 + 0.075 * ((h * 3) % 5)) : 0;
+  }
   // frozen in an ice block (plan 05 §3): a second health bar in front, and the block is bigger than the enemy
   if (ice) {
     e.ice = ICE_HP;

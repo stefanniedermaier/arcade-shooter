@@ -9,7 +9,9 @@ export type MountainEnemyKind = 'blackSnow' | 'snowball' | 'snowballBig' | 'cup'
 /** Ocean (plan 06 §3, §4): trapped animals are harmless targets like flowers, the oil and plastic are the evil ones. */
 export type AnimalKind = 'fish' | 'gull' | 'turtle' | 'dolphin';
 export type OceanEnemyKind = 'microplastic' | 'oilSlick' | 'jellyBag' | 'toxicDrum' | 'oilRig' | 'plasticIslet';
-export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind;
+/** Open-pit mine (plan 07 §5): coal, dust and machines. `conveyor` is a hazard lane, not an enemy. */
+export type MineEnemyKind = 'coalLump' | 'beltLump' | 'dustPlume' | 'briquette' | 'dumpTruck' | 'blastCharge' | 'smoulderingSeam' | 'conveyor';
+export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind;
 
 /** How an enemy shoots: `count` shots over an `arc` (radians), aimed at the cloud or in a rotating ring. */
 export interface ShotPattern {
@@ -56,6 +58,18 @@ export interface EnemyDef {
   sproutKind?: EnemyKind;
   /** Seconds a volley is announced before it flies (the toxic drum's lid pops). */
   telegraph?: number;
+  /** Ballistic flight (coal lumps): flung up with speed `v`, pulled back by `g`; it leaves once it fell back below the field. */
+  ballistic?: { v: number; g: number };
+  /** Light enemies drift with the pit's gusts; heavy ones (machines) do not (plan 07 §3). */
+  light?: boolean;
+  /** Ground object that drives left and right at this speed (dump truck). */
+  drive?: number;
+  /** Tips a volley of `n` lumps of `kind` every `fireInterval` seconds. */
+  lobs?: { kind: EnemyKind; n: number };
+  /** Burst charge: seconds until it bursts (ring of `pattern` plus 4 coal lumps); shooting it first defuses it. */
+  fuse?: number;
+  /** Conveyor belt: a lane that carries `beltLump`s from one terrace to the other for `time` seconds, one every `every`. */
+  belt?: { time: number; every: number; speed: number; drop: number };
   /** Fan width (radians) per look, for enemies that come in several looks (matchstick). */
   lookArcs?: number[];
   /** Glass shard: a thin sun glint is telegraphed for `telegraph` s, then a row of `count` sparks flies along it. `fireInterval` is the time between glints. */
@@ -136,5 +150,15 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   toxicDrum: { hp: 60, r: 15, speed: 42, swayAmp: 8, swaySpeed: 0.8, fireInterval: 3, telegraph: 0.8, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70 } },
   oilRig: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 3, pattern: { count: 3, arc: 0.5, aimed: true, speed: 90 }, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'oilSlick' },
   plasticIslet: { hp: 300, r: 26, speed: 28, swayAmp: 16, swaySpeed: 0.7, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 50 }, elite: true, sprouts: 3, sproutKind: 'fish' },
+  // ---- Open-pit mine (plan 07 §5)
+  coalLump: { hp: 10, r: 10, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ballistic: { v: 330, g: 150 }, light: true },
+  beltLump: { hp: 10, r: 9, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ballistic: { v: 0, g: 150 }, light: true },
+  dustPlume: { hp: 20, r: 18, speed: 40, swayAmp: 12, swaySpeed: 0.9, fireInterval: 0, light: true },
+  briquette: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
+  dumpTruck: { hp: 100, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 4, ground: true, lifetime: 18, drive: 40, lobs: { kind: 'coalLump', n: 3 } },
+  blastCharge: { hp: 30, r: 12, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, fuse: 2, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70 } },
+  conveyor: { hp: 0, r: 0, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, belt: { time: 8, every: 0.9, speed: 90, drop: 110 } },
+  // a burning block of coal seam: ring of 8 slow embers every 3 s, every second time a volley of lumps
+  smoulderingSeam: { hp: 300, r: 24, speed: 28, swayAmp: 16, swaySpeed: 0.7, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 50 }, elite: true, throws: { kind: 'coalLump', every: 2 } },
   emberCone: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, sprouts: 3 },
 };
