@@ -1,5 +1,18 @@
 export default {
   title: 'Cumulo',
+  newVersion: 'New version available',
+  reload: 'Reload',
+  playtest: {
+    title: 'Playtest',
+    note: 'Test mode: every cloud, campaign and section is open. These runs are never recorded and unlock nothing.',
+    restricted: 'This campaign plays with the {name} instead.',
+    start: 'Start at',
+    bossTest: 'Boss test level (pick cards first, then fight only the boss)',
+    god: 'Cannot be hit',
+    charged: 'Special always charged',
+    cards: 'Start cards (level)',
+    open: 'Playtest',
+  },
   subtitle: 'Clear Skies',
   play: 'Play',
   records: 'Records',
@@ -84,6 +97,8 @@ export default {
   aboutPage: {
     text: 'A small cloud fights pollution with weather. Free, no ads, no tracking, works offline.',
     version: 'Version {v}',
+    install: 'Install app',
+    iosHint: 'To install: Share → Add to Home Screen.',
     accessibility: 'Accessibility',
     licences: 'Licences',
     licencesText: 'Cumulo is open source under the MIT licence. It uses PixiJS, Vue and vue-i18n (all MIT).',

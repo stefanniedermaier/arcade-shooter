@@ -1,0 +1,15 @@
+# Privacy: what Cumulo stores
+
+Cumulo collects no personal data and sends none anywhere (plan 09 §6). Everything below stays in the
+browser's `localStorage` on the player's device; the app files are cached by the service worker for
+offline use. A unit test (`src/game/save.test.ts`) fails when the code uses a key that is not listed here.
+
+| Key | Content |
+| --- | ------- |
+| `cumulo.save` | The versioned save: unlocked clouds, last chosen cloud and campaign, settings (control, language, accessibility), top-10 high scores, totals |
+| `cumulo.save.backup` | The save that an import replaced; kept until the next run starts (for *Undo import*) |
+| `cumulo.unlocked`, `cumulo.avatar`, `cumulo.campaign`, `cumulo.input`, `cumulo.best.` | Loose keys of older versions; read once for the migration and then deleted |
+
+- **Export** creates a JSON file that only the player handles; **import** reads it locally.
+- **Delete all data** (Settings → Your data) removes every `cumulo.*` key.
+- Hosting: GitHub Pages (server logs at GitHub); no cookies, analytics, ads, accounts, external fonts or CDNs.

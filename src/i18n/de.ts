@@ -2,6 +2,19 @@ import type en from './en';
 
 const de: typeof en = {
   title: 'Cumulo',
+  newVersion: 'Neue Version verfügbar',
+  reload: 'Neu laden',
+  playtest: {
+    title: 'Playtest',
+    note: 'Testmodus: alle Wolken, Kampagnen und Abschnitte sind offen. Diese Läufe werden nie gespeichert und schalten nichts frei.',
+    restricted: 'Diese Kampagne wird stattdessen mit der {name} gespielt.',
+    start: 'Start bei',
+    bossTest: 'Boss-Testlevel (erst Karten wählen, dann nur der Boss)',
+    god: 'Nicht treffbar',
+    charged: 'Special immer geladen',
+    cards: 'Startkarten (Stufe)',
+    open: 'Playtest',
+  },
   subtitle: 'Clear Skies',
   play: 'Spielen',
   records: 'Bestenliste',
@@ -86,6 +99,8 @@ const de: typeof en = {
   aboutPage: {
     text: 'Eine kleine Wolke bekämpft Umweltverschmutzung mit Wetter. Kostenlos, ohne Werbung, ohne Tracking, offline spielbar.',
     version: 'Version {v}',
+    install: 'App installieren',
+    iosHint: 'Zum Installieren: Teilen → Zum Home-Bildschirm.',
     accessibility: 'Barrierefreiheit',
     licences: 'Lizenzen',
     licencesText: 'Cumulo ist Open Source unter der MIT-Lizenz. Es nutzt PixiJS, Vue und vue-i18n (alle MIT).',

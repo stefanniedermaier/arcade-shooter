@@ -10,8 +10,8 @@ export default defineConfig({
   plugins: [
     vue(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      registerType: 'prompt',
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: '/',
         lang: 'en',
@@ -22,18 +22,21 @@ export default defineConfig({
         theme_color: '#1b1a45',
         background_color: '#0b0a14',
         display: 'fullscreen',
+        display_override: ['fullscreen', 'standalone'],
         orientation: 'portrait',
         start_url: './',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // the share image is for crawlers only
+        globIgnores: ['og-image.png'],
         // The stress test lives under /stress-test/ on the same site; keep it out of the app shell.
-        navigateFallbackDenylist: [/\/stress-test\//],
+        navigateFallbackDenylist: [/\/stress-test\//, /\/(de\/)?(imprint|privacy)\//],
       },
     }),
   ],

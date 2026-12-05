@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SAVE_KEY, MAX_IMPORT, applyImport, deleteAll, emptySave, exportSave, hasBackup, highscores, load, loadBest, loadCampaign, loadInput, loadLocale, loadUnlocked, migrate, parseImport, recordRun, saveCampaign, saveInput, saveLocale, undoImport, unlock, validate } from './save';
+const docs = import.meta.glob('../../docs/privacy.md', { query: '?raw', import: 'default', eager: true });
+const sources = import.meta.glob(['./save.ts', './settings.ts'], { query: '?raw', import: 'default', eager: true });
 import de from '../i18n/de';
 import en from '../i18n/en';
 
@@ -112,5 +114,15 @@ describe('texts of the app shell', () => {
       expect(Object.keys(t.data.reasons)).toEqual(['tooLarge', 'notJson', 'notCumulo', 'tooNew']);
     }
     expect(en.subtitle).toBe('Clear Skies');
+  });
+});
+
+describe('privacy document (plan 09 §6)', () => {
+  it('mentions every cumulo.* key the code uses', () => {
+    const doc = Object.values(docs).join('\n');
+    const keys = new Set<string>();
+    for (const src of Object.values(sources) as string[]) for (const m of src.matchAll(/'(cumulo\.[a-zA-Z.]+)'/g)) keys.add(m[1]);
+    expect(keys.size).toBeGreaterThan(3);
+    for (const k of keys) expect(doc, k).toContain('`' + k);
   });
 });

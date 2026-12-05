@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Application, Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
 import { BOIL_MS, boltPath, loadSprites, spriteUrl } from './sprites';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
 import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
@@ -13,13 +13,14 @@ import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
 import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
+import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
 import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME } from './spawn';
 import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
-const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean }>();
+const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions }>();
 const campaign = props.campaign;
 /** The forest: cream paper, flowers, sparks, the Clear-Cutter (plan 04). */
 const forest = campaign === 'forest';
@@ -46,10 +47,10 @@ const host = ref<HTMLDivElement>();
 const status = ref<Status>(props.bossTest ? 'cleared' : 'playing');
 const kills = ref(0);
 /** `?section=N` starts at section N: a test aid for playing later sections directly. */
-const startSection = Math.min(Math.max(Number(new URLSearchParams(location.search).get('section')) || 1, 1), SECTION_COUNT + 1);
+const startSection = Math.min(Math.max(props.playtest?.section ?? (Number(new URLSearchParams(location.search).get('section')) || 1), 1), SECTION_COUNT + 1);
 const section = ref(startSection);
 /** `?cards=sunBehind,whirlwind:3` starts with these cards (level after the colon): a test aid. */
-const startLevels: Levels = {};
+const startLevels: Levels = { ...props.playtest?.levels };
 for (const part of (new URLSearchParams(location.search).get('cards') ?? '').split(',')) {
   const [id, lvl] = part.split(':');
   const def = CARDS.find((c) => c.id === id);
@@ -97,7 +98,7 @@ const newBest = ref(false);
 /** Rank of the finished run in this campaign's list for this cloud (0 = not in the top 10). */
 const rank = ref(0);
 /** Test aids (`?section`, `?cards`, the boss test level) mark a test run: it never enters the high scores (plan 09 §2.1). */
-const testRun = !!props.bossTest || new URLSearchParams(location.search).has('section') || new URLSearchParams(location.search).has('cards');
+const testRun = !!props.bossTest || !!props.playtest || new URLSearchParams(location.search).has('section') || new URLSearchParams(location.search).has('cards');
 dropBackup();
 /** Wolkenbruch charge 0 to 1 and whether it is running, for the special button. */
 const charge = ref(0);
@@ -131,7 +132,8 @@ const DROP_DRAW_SCALE = 0.6;
 /** Night: fixed places of the decorative stars (x, y, radius); they appear one by one as the lights go out. */
 const DECOR_STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % FIELD_W, 20 + ((i * 89.3) % 380), 0.8 + (i % 4) * 0.35]);
 /** Reduced motion: the red blinking becomes a steady red. */
-const calm = loadA11y().reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const a11y = loadA11y();
+const calm = a11y.reduceMotion || a11y.reduceFlashing || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
@@ -253,12 +255,12 @@ function restart() {
     charge.value = 0;
     return;
   }
-  world = createWorld(buildSection(1, campaign), startLevels, 0, 1, 0, avatar, campaign);
+  world = startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign);
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
   score.value = 0;
-  section.value = 1;
+  section.value = startSection;
   offer.value = [];
   bossHp.value = null;
   newUnlock.value = null;
@@ -308,6 +310,20 @@ function pickCard(id: CardId) {
 
 /** Thundercell's inner flicker: shown until `until`, next one at `next` (game seconds). */
 const flicker = { until: 0, next: 0, seed: 1 };
+
+/** Overlays are dialogs: when one opens, focus moves to its first button; a live region announces what happened (plan 09 §8.2). */
+const host2 = host;
+watch([status, paused, offer], async () => {
+  await nextTick();
+  host2.value?.querySelector<HTMLElement>('.overlay button')?.focus();
+});
+const announce = computed(() => {
+  if (status.value === 'dead') return t('runEnded');
+  if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${newBest.value ? ` – ${t('newBest')}` : ''}`;
+  if (status.value === 'cleared') return t('sectionCleared');
+  if (status.value === 'pick') return t('elitePick');
+  return paused.value ? t('paused') : '';
+});
 
 /** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
 let boil = 0;
@@ -567,6 +583,8 @@ onMounted(async () => {
   app.ticker.add((ticker) => {
     if (paused.value) return;
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
+    if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
+    if (props.playtest?.charged && world.status === 'playing') world.special.charge = world.stats.specialCharges;
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
@@ -574,7 +592,7 @@ onMounted(async () => {
       if (world.status === 'cleared') {
         offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar, world.section + 1, campaign);
       }
-      if (world.status === 'won' && !props.bossTest) {
+      if (world.status === 'won' && !testRun) {
         const reward = CAMPAIGN_DEFS[campaign].unlocks;
         newUnlock.value = unlock(reward) ? reward : null;
       }
@@ -597,6 +615,7 @@ onMounted(async () => {
     if (on !== stormActive.value) stormActive.value = on;
 
     arcLayer.clear();
+    arcLayer.alpha = a11y.reduceFlashing ? 0.55 : 1;
     const bolts = world.arcs.map((arc) => boltPath(arc.pts, arc.seed));
     for (const [width, color, alpha] of [[7, 0xffcf3a, 0.3], [2.8, 0xffd84a, 1]] as const) {
       for (const b of bolts) polyline(arcLayer, b.main);
@@ -609,7 +628,7 @@ onMounted(async () => {
     // inside the thundercell, lightning flickers at irregular intervals (plan 01 §3)
     flickerLayer.clear();
     if (world.avatar === 'thundercell' && world.status !== 'dead') {
-      if (world.time >= flicker.next) {
+      if (!a11y.reduceFlashing && world.time >= flicker.next) {
         flicker.until = world.time + 0.07 + Math.random() * 0.06;
         flicker.next = world.time + 0.35 + Math.random() * 1.4;
         flicker.seed = Math.floor(Math.random() * 1e6);
@@ -910,6 +929,19 @@ onMounted(async () => {
     sunSprite.texture = textures.sun[boil];
     sunSprite.scale.set(cloudScale(world.player.r));
     beamLayer.clear();
+    // accessibility options (plan 09 §8.3): outlines for contrast, symbols for statuses (not colour alone)
+    if (a11y.contrast) {
+      beamLayer.circle(world.player.x, world.player.y, world.player.r).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
+      for (const sh of world.enemyShots) beamLayer.circle(sh.x, sh.y, sh.r + 2).stroke({ width: 1.5, color: 0xffffff, alpha: 0.75 });
+    }
+    if (a11y.markers) {
+      for (const e of world.enemies) {
+        const y = e.y - e.r - 6;
+        if ((e.nass ?? 0) > 0) beamLayer.poly([e.x - 9, y + 4, e.x - 6, y - 3, e.x - 3, y + 4]).fill({ color: 0x86b8ff });
+        if ((e.chill ?? 0) > 0 || (e.ice ?? 0) > 0) beamLayer.poly([e.x, y - 3, e.x + 3, y, e.x, y + 3, e.x - 3, y]).fill({ color: 0xffffff });
+        if ((e.gust ?? 0) > 0) beamLayer.moveTo(e.x + 4, y).lineTo(e.x + 11, y).stroke({ width: 2, color: 0xb4b4bc });
+      }
+    }
     if (world.beam) {
       const { angle, len } = world.beam;
       const dx = Math.cos(angle);
@@ -1170,6 +1202,13 @@ window.addEventListener('blur', onBlur);
     @pointercancel="onPointerEnd"
   >
     <div
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+    >
+      {{ announce }}
+    </div>
+    <div
       class="hud"
       :class="{ forest, mountains }"
     >
@@ -1230,6 +1269,8 @@ window.addEventListener('blur', onBlur);
     <div
       v-if="paused && status === 'playing'"
       class="overlay"
+      role="dialog"
+      aria-modal="true"
       @pointerdown.stop
     >
       <h2>{{ t('paused') }}</h2>
@@ -1250,6 +1291,8 @@ window.addEventListener('blur', onBlur);
     <div
       v-else-if="status === 'dead'"
       class="overlay"
+      role="dialog"
+      aria-modal="true"
       @pointerdown.stop
     >
       <h2>{{ t('runEnded') }}</h2>
@@ -1280,6 +1323,8 @@ window.addEventListener('blur', onBlur);
     <div
       v-else-if="status === 'won'"
       class="overlay"
+      role="dialog"
+      aria-modal="true"
       @pointerdown.stop
     >
       <h2>{{ t('bossDefeated') }}</h2>
@@ -1313,6 +1358,8 @@ window.addEventListener('blur', onBlur);
     <div
       v-else-if="status === 'cleared' || status === 'pick'"
       class="overlay"
+      role="dialog"
+      aria-modal="true"
       @pointerdown.stop
     >
       <h2 v-if="props.bossTest">
@@ -1353,6 +1400,7 @@ window.addEventListener('blur', onBlur);
 </template>
 
 <style scoped>
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .playfield { position: absolute; inset: 0; touch-action: none; user-select: none; }
 .playfield :deep(canvas) { display: block; }
 .pause { position: absolute; top: 4px; right: 8px; z-index: 1; min-width: 44px; min-height: 40px; padding: 0 10px; opacity: .8; }

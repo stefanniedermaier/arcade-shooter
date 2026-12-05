@@ -1,27 +1,33 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { applyUpdate, updateReady } from './pwa';
+import type { PlaytestOptions } from './game/playtest';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { playableAvatar, type CampaignId } from './game/campaigns';
 import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, load, type AvatarId } from './game/save';
 import { loadInputMode, type InputMode } from './game/settings';
-import PlayField from './game/PlayField.vue';
+/** The renderer (PixiJS) is loaded only when a run starts, so the start screen paints first (plan 09 §1.2). */
+const PlayField = defineAsyncComponent(() => import('./game/PlayField.vue'));
 import AboutScreen from './screens/AboutScreen.vue';
 import CampaignScreen from './screens/CampaignScreen.vue';
 import CloudScreen from './screens/CloudScreen.vue';
 import DataScreen from './screens/DataScreen.vue';
 import LegalScreen from './screens/LegalScreen.vue';
 import RecordsScreen from './screens/RecordsScreen.vue';
+import PlaytestScreen from './screens/PlaytestScreen.vue';
 import SettingsScreen from './screens/SettingsScreen.vue';
 
-type Screen = 'start' | 'campaign' | 'cloud' | 'records' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
+type Screen = 'start' | 'playtest' | 'campaign' | 'cloud' | 'records' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
 /** Where "back" (and the browser's back button) leads from each sub-screen (plan 09 §1.1). */
-const PARENT: Record<Screen, Screen> = { start: 'start', campaign: 'start', cloud: 'campaign', records: 'start', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
+const PARENT: Record<Screen, Screen> = { start: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', records: 'start', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
 
 const { t, locale } = useI18n();
 const screen = ref<Screen>('start');
 const playing = ref(false);
 /** Boss test level: pick cards first, then fight only the boss. Only with `?debug=1` or in dev builds (plan 09 §1.1). */
 const bossTest = ref(false);
+/** Options of a playtest run (debug only); null for a normal run. */
+const playtest = ref<PlaytestOptions | null>(null);
 const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
 const inputMode = ref<InputMode>(loadInputMode());
 const unlocked = ref(loadUnlocked());
@@ -63,7 +69,15 @@ function pickCloud(id: AvatarId) {
   avatar.value = id;
   saveSelected(id);
 }
+function startPlaytest(o: { campaign: CampaignId; avatar: AvatarId; boss: boolean; options: PlaytestOptions }) {
+  campaign.value = o.campaign;
+  avatar.value = o.avatar;
+  playtest.value = o.options;
+  bossTest.value = o.boss;
+  playing.value = true;
+}
 function startRun(test = false) {
+  playtest.value = null;
   bossTest.value = test;
   playing.value = true;
 }
@@ -82,6 +96,7 @@ function exit() {
       :avatar="avatar"
       :campaign="campaign"
       :boss-test="bossTest"
+      :playtest="playtest ?? undefined"
       @exit="exit"
     />
     <template v-else>
@@ -124,9 +139,9 @@ function exit() {
         <button
           v-if="debug"
           type="button"
-          @click="campaign = loadCampaign(); startRun(true)"
+          @click="go('playtest')"
         >
-          {{ t('bossTest') }}
+          {{ t('playtest.open') }}
         </button>
         <p
           v-if="best > 0"
@@ -134,6 +149,19 @@ function exit() {
         >
           {{ t('bestRunLine', { n: best, have: unlocked.length, total: 7 }) }}
         </p>
+        <div
+          v-if="updateReady"
+          class="toast"
+          role="status"
+        >
+          {{ t('newVersion') }}
+          <button
+            type="button"
+            @click="applyUpdate"
+          >
+            {{ t('reload') }}
+          </button>
+        </div>
         <footer class="foot">
           <a
             href="#imprint"
@@ -158,6 +186,13 @@ function exit() {
         @back="back"
         @pick="pickCloud"
         @start="startRun(false)"
+      />
+      <PlaytestScreen
+        v-else-if="screen === 'playtest'"
+        :campaign="campaign"
+        :avatar="avatar"
+        @back="back"
+        @start="startPlaytest"
       />
       <RecordsScreen
         v-else-if="screen === 'records'"
@@ -205,6 +240,7 @@ button:disabled { opacity: .5; }
 .start .subtitle { margin: -8px 0 0; font-size: 1.2rem; opacity: .85; }
 .controls { max-width: 22em; opacity: .75; margin: 0 auto; }
 .muted { opacity: .7; margin: 0; }
+.toast { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 8px; padding: 6px 12px; }
 .foot { margin-top: 8px; font-size: .9rem; }
 .page { width: min(100%, 34rem); height: 100%; overflow-y: auto; touch-action: pan-y; text-align: left; display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; box-sizing: border-box; }
 .head { display: flex; gap: 12px; align-items: center; }

@@ -942,18 +942,29 @@ control is at least 44 px high.
 
 ## 13. Implementation notes
 
-Done (steps 1–5 of §11 in a first version, plus the SEO basics):
+Status: implemented except the items listed under *Not done*.
 
 - **Save** (`src/game/save.ts`): one versioned key `cumulo.save` with whitelisting, migration of the old loose keys, locale and
   accessibility settings, top-10 high scores per campaign and cloud, totals, export file, import with preview (replaces everything,
-  backup + undo until the next run starts), delete all. `settings.ts` only keeps the joystick maths.
+  backup + undo until the next run starts), delete all. `settings.ts` only keeps the joystick maths. `docs/privacy.md` lists every key;
+  a test fails when the code uses an unlisted one.
 - **Screens** (`src/App.vue`, `src/screens/`): Start → Campaign → Cloud → Run; Records, Settings, Your data, About, Imprint,
-  Privacy, Accessibility, Licences; back button / browser back via `history.pushState`; the boss test only with `?debug=1` or in dev.
-  Test runs (`?section`, `?cards`, boss test) never enter the high scores.
+  Privacy, Accessibility, Licences; back button / browser back via `history.pushState`. `PlayField` (PixiJS) is lazy-loaded.
+  In-run overlays are `role="dialog"` with focus on the first button and a polite live region.
+- **Playtest** (`?debug=1` or dev build; `PlaytestScreen.vue`): any campaign, any cloud (also locked ones; the campaign's own
+  restriction still applies), start at any section or the boss, the boss test level, start cards with levels, *cannot be hit*,
+  *special always charged*. Playtest runs, `?section=` / `?cards=` runs and the boss test are never recorded and unlock nothing.
 - **Language** is remembered and sets `<html lang>`; zoom is no longer blocked.
-- **SEO basics:** title, description, canonical, Open Graph, JSON-LD, static start content, `robots.txt`, `sitemap.xml`, `noindex` on the stress test.
+- **Legal:** provider data in `src/legal.ts` (same values as Riddles); imprint and privacy in-app and as prerendered static pages
+  (`scripts/prerender.mjs` → `/imprint/`, `/privacy/`, `/de/imprint/`, `/de/privacy/`, with `hreflang`, listed in the sitemap).
+  Hosting, rights and objection texts are taken from Riddles.
+- **PWA:** `registerType: 'prompt'` (update toast on the start screen only, hourly check), install button / iOS hint in About,
+  separate maskable icon, Apple touch icon, `display_override`, manifest `id`, `lang`, `categories`.
+- **SEO:** title, description, canonical, Open Graph with `og-image.png` (not precached), JSON-LD, static start content,
+  `robots.txt`, `sitemap.xml`, `noindex` on the stress test; `npm run check-dist` (run after `npm run build`) asserts all of it.
+- **Accessibility options:** *Reduce motion* and *Reduce flashing* (no thundercell flicker, dimmer arcs, steady red at night),
+  *Stronger contrast* (outlines around the cloud's hitbox and enemy shots), *Status markers* (small symbols for wet / chilled / gusted).
 
-Not done yet: prerendered static legal
-pages (§5.3), PWA update prompt / install button / maskable icons / offline test (§4), OG image, `check-dist`, `docs/privacy.md`,
-lazy-loaded `PlayField`, dialogs with focus handling and live regions (§8.2), the effect of *reduce flashing*, *stronger contrast* and
-*status markers* (only *reduce motion* acts on the red blinking of the night campaign), axe tests and the flash audit.
+Not done: the offline Playwright test and axe tests in CI, the flash audit, a precache budget (it is about 7.6 MB because of the
+sprite SVGs, far above the 3 MB of §4.4), static pages in the precache, a card-detail panel on the cloud choice, the
+screenshots in the manifest, the German home page `/de/`.
