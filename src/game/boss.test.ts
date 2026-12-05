@@ -179,7 +179,7 @@ describe('unlocks', () => {
   });
 
   it('ignores broken storage content', () => {
-    localStorage.setItem('cumulo.unlocked', '{nope');
+    localStorage.setItem('cumulo.save', '{nope');
     expect(loadUnlocked()).toEqual(['rainCloud']);
   });
 });

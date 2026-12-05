@@ -1,36 +1,91 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { applyUpdate, updateReady } from './pwa';
+import type { PlaytestOptions } from './game/playtest';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { loadSelected, loadUnlocked, saveSelected, type AvatarId } from './game/save';
-import { loadInputMode, saveInputMode, type InputMode } from './game/settings';
-import PlayField from './game/PlayField.vue';
-import { LOCALES, type Locale } from './i18n';
+import { playableAvatar, type CampaignId } from './game/campaigns';
+import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, load, type AvatarId } from './game/save';
+import { loadInputMode, type InputMode } from './game/settings';
+/** The renderer (PixiJS) is loaded only when a run starts, so the start screen paints first (plan 09 §1.2). */
+const PlayField = defineAsyncComponent(() => import('./game/PlayField.vue'));
+import AboutScreen from './screens/AboutScreen.vue';
+import CampaignScreen from './screens/CampaignScreen.vue';
+import CloudScreen from './screens/CloudScreen.vue';
+import DataScreen from './screens/DataScreen.vue';
+import LegalScreen from './screens/LegalScreen.vue';
+import RecordsScreen from './screens/RecordsScreen.vue';
+import PlaytestScreen from './screens/PlaytestScreen.vue';
+import SettingsScreen from './screens/SettingsScreen.vue';
+
+type Screen = 'start' | 'playtest' | 'campaign' | 'cloud' | 'records' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
+/** Where "back" (and the browser's back button) leads from each sub-screen (plan 09 §1.1). */
+const PARENT: Record<Screen, Screen> = { start: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', records: 'start', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
 
 const { t, locale } = useI18n();
+const screen = ref<Screen>('start');
 const playing = ref(false);
-/** Boss test level: pick cards first, then fight only the boss. */
+/** Boss test level: pick cards first, then fight only the boss. Playtest builds show it without URL parameters (plan 09 §13). */
 const bossTest = ref(false);
-const showSettings = ref(false);
+/** Options of a playtest run (debug only); null for a normal run. */
+const playtest = ref<PlaytestOptions | null>(null);
+/** The playtest panel is on in every build until the release candidate (set `VITE_PLAYTEST=off` at build time to hide it); `?debug=1` always shows it. */
+const debug = import.meta.env.VITE_PLAYTEST !== 'off' || new URLSearchParams(location.search).has('debug');
 const inputMode = ref<InputMode>(loadInputMode());
-const MODES: InputMode[] = ['touchpad', 'joystick'];
-
-function setMode(m: InputMode) {
-  inputMode.value = m;
-  saveInputMode(m);
-}
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
-const AVATARS: AvatarId[] = ['rainCloud', 'thundercell'];
+const campaign = ref<CampaignId>(loadCampaign());
+const best = ref(0);
+const refreshSummary = () => {
+  const d = load();
+  best.value = Math.max(0, ...Object.values(d.highscores).flatMap((per) => Object.values(per ?? {}).map((l) => l?.[0]?.points ?? 0)));
+  unlocked.value = loadUnlocked();
+  avatar.value = loadSelected();
+  campaign.value = loadCampaign();
+};
+refreshSummary();
+const legalKind = computed(() => screen.value as 'a11y' | 'imprint' | 'privacy' | 'licences');
+const playing_avatar = computed(() => playableAvatar(campaign.value, avatar.value));
 
-function choose(id: AvatarId) {
-  if (!unlocked.value.includes(id)) return;
+// the page language follows the UI language (WCAG 3.1.1)
+watch(locale, (l) => { document.documentElement.lang = l; }, { immediate: true });
+
+function go(s: Screen) {
+  screen.value = s;
+  if (s !== 'start') history.pushState({ s }, '');
+}
+function back() {
+  if (history.state?.s) history.back();
+  else screen.value = PARENT[screen.value];
+}
+const onPop = () => { screen.value = PARENT[screen.value]; };
+onMounted(() => window.addEventListener('popstate', onPop));
+onBeforeUnmount(() => window.removeEventListener('popstate', onPop));
+
+function pickCampaign(id: CampaignId) {
+  campaign.value = id;
+  saveCampaign(id);
+  go('cloud');
+}
+function pickCloud(id: AvatarId) {
   avatar.value = id;
   saveSelected(id);
 }
-
+function startPlaytest(o: { campaign: CampaignId; avatar: AvatarId; boss: boolean; options: PlaytestOptions }) {
+  campaign.value = o.campaign;
+  avatar.value = o.avatar;
+  playtest.value = o.options;
+  bossTest.value = o.boss;
+  playing.value = true;
+}
+function startRun(test = false) {
+  playtest.value = null;
+  bossTest.value = test;
+  playing.value = true;
+}
 function exit() {
   playing.value = false;
-  unlocked.value = loadUnlocked();
+  screen.value = 'start';
+  refreshSummary();
 }
 </script>
 
@@ -40,79 +95,131 @@ function exit() {
       v-if="playing"
       :key="inputMode"
       :avatar="avatar"
+      :campaign="campaign"
       :boss-test="bossTest"
+      :playtest="playtest ?? undefined"
       @exit="exit"
     />
-    <template v-if="!playing">
-      <h1>{{ t('title') }}</h1>
-      <p>{{ t('tagline') }}</p>
-      <p class="controls">
-        {{ t('controlsHint') }}
-      </p>
-      <div class="avatars">
-        <h2>{{ t('avatarTitle') }}</h2>
+    <template v-else>
+      <div
+        v-if="screen === 'start'"
+        class="start"
+      >
+        <h1>{{ t('title') }}</h1>
+        <p class="subtitle">
+          {{ t('subtitle') }}
+        </p>
+        <p class="controls">
+          {{ t('tagline') }}
+        </p>
         <button
-          v-for="a in AVATARS"
-          :key="a"
+          class="primary"
           type="button"
-          class="avatar"
-          :class="{ selected: avatar === a }"
-          :disabled="!unlocked.includes(a)"
-          :aria-pressed="avatar === a"
-          @click="choose(a)"
+          @click="go('campaign')"
         >
-          <strong>{{ t(`avatars.${a}`) }}</strong>
-          <small>{{ unlocked.includes(a) ? t(`specials.${a}`) : t('locked') }}</small>
+          {{ t('play') }}
         </button>
-      </div>
-      <button
-        class="primary"
-        type="button"
-        @click="bossTest = false; playing = true"
-      >
-        {{ t('start') }}
-      </button>
-      <button
-        type="button"
-        @click="bossTest = true; playing = true"
-      >
-        {{ t('bossTest') }}
-      </button>
-      <button
-        type="button"
-        @click="showSettings = !showSettings"
-      >
-        {{ t('settings') }}
-      </button>
-      <fieldset
-        v-if="showSettings"
-        class="settings"
-      >
-        <legend>{{ t('inputMode') }}</legend>
-        <label
-          v-for="m in MODES"
-          :key="m"
+        <button
+          type="button"
+          @click="go('records')"
         >
-          <input
-            type="radio"
-            name="input"
-            :value="m"
-            :checked="inputMode === m"
-            @change="setMode(m)"
+          {{ t('records') }}
+        </button>
+        <button
+          type="button"
+          @click="go('settings')"
+        >
+          {{ t('settings') }}
+        </button>
+        <button
+          type="button"
+          @click="go('about')"
+        >
+          {{ t('about') }}
+        </button>
+        <button
+          v-if="debug"
+          type="button"
+          @click="go('playtest')"
+        >
+          {{ t('playtest.open') }}
+        </button>
+        <p
+          v-if="best > 0"
+          class="muted"
+        >
+          {{ t('bestRunLine', { n: best, have: unlocked.length, total: 7 }) }}
+        </p>
+        <div
+          v-if="updateReady"
+          class="toast"
+          role="status"
+        >
+          {{ t('newVersion') }}
+          <button
+            type="button"
+            @click="applyUpdate"
           >
-          {{ t(`inputModes.${m}`) }}
-        </label>
-      </fieldset>
-      <label class="lang">
-        {{ t('language') }}
-        <select v-model="locale">
-          <option
-            v-for="l in LOCALES"
-            :key="l"
-            :value="(l as Locale)"
-          >{{ l.toUpperCase() }}</option>
-        </select>
-      </label>
+            {{ t('reload') }}
+          </button>
+        </div>
+        <footer class="foot">
+          <a
+            href="#imprint"
+            @click.prevent="go('imprint')"
+          >{{ t('imprint') }}</a> ·
+          <a
+            href="#privacy"
+            @click.prevent="go('privacy')"
+          >{{ t('privacy') }}</a>
+        </footer>
+      </div>
+      <CampaignScreen
+        v-else-if="screen === 'campaign'"
+        :current="campaign"
+        @back="back"
+        @pick="pickCampaign"
+      />
+      <CloudScreen
+        v-else-if="screen === 'cloud'"
+        :campaign="campaign"
+        :avatar="playing_avatar"
+        @back="back"
+        @pick="pickCloud"
+        @start="startRun(false)"
+      />
+      <PlaytestScreen
+        v-else-if="screen === 'playtest'"
+        :campaign="campaign"
+        :avatar="avatar"
+        @back="back"
+        @start="startPlaytest"
+      />
+      <RecordsScreen
+        v-else-if="screen === 'records'"
+        @back="back"
+      />
+      <SettingsScreen
+        v-else-if="screen === 'settings'"
+        @back="back"
+        @open="go"
+        @input="inputMode = $event"
+      />
+      <DataScreen
+        v-else-if="screen === 'data'"
+        @back="back"
+        @changed="refreshSummary"
+      />
+      <AboutScreen
+        v-else-if="screen === 'about'"
+        @back="back"
+        @open="go"
+      />
+      <LegalScreen
+        v-else
+        :kind="legalKind"
+        @back="back"
+      />
     </template>
   </main>
 </template>
@@ -121,18 +228,39 @@ function exit() {
 html, body, #app { margin: 0; height: 100%; background: #0b0a14; color: #dfe6ff; overflow: hidden;
   font-family: system-ui, sans-serif; touch-action: none; }
 .screen { box-sizing: border-box; position: relative; height: 100%; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 16px; text-align: center; padding: 16px; }
+  justify-content: center; gap: 16px; text-align: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 h1 { font-size: 3rem; margin: 0; letter-spacing: .05em; }
-button, select { font: inherit; color: inherit; background: #26305a; border: 1px solid #4a5aa0;
+button, select, textarea { font: inherit; color: inherit; background: #26305a; border: 1px solid #4a5aa0;
   border-radius: 8px; padding: 12px 20px; min-height: 44px; }
+button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, tr:focus-visible { outline: 2px solid #bfe4ff; outline-offset: 2px; }
+a { color: #9fc4ff; }
 button.primary { background: #2f6f4f; border-color: #58b98a; font-size: 1.25rem; padding: 14px 36px; }
-.avatars { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
-.avatars h2 { width: 100%; margin: 0; font-size: 1rem; opacity: .75; }
-.avatar { display: flex; flex-direction: column; gap: 2px; }
-.avatar.selected { border-color: #bfe4ff; box-shadow: 0 0 10px #5aa8ff; }
-.avatar:disabled { opacity: .5; }
-.settings { display: flex; flex-direction: column; gap: 8px; text-align: left; border: 1px solid #4a5aa0; border-radius: 8px; }
-.settings label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
-.lang { display: flex; gap: 8px; align-items: center; }
-.controls { max-width: 22em; opacity: .75; margin: 0; }
+button.danger { border-color: #d0605a; }
+button:disabled { opacity: .5; }
+.start { display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: min(100%, 22rem); }
+.start .subtitle { margin: -8px 0 0; font-size: 1.2rem; opacity: .85; }
+.controls { max-width: 22em; opacity: .75; margin: 0 auto; }
+.muted { opacity: .7; margin: 0; }
+.toast { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 8px; padding: 6px 12px; }
+.foot { margin-top: 8px; font-size: .9rem; }
+.page { width: min(100%, 34rem); height: 100%; overflow-y: auto; touch-action: pan-y; text-align: left; display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; box-sizing: border-box; }
+.head { display: flex; gap: 12px; align-items: center; }
+.page-title { font-size: 1.6rem; letter-spacing: 0; }
+.page h2 { font-size: 1.1rem; margin: 8px 0 0; }
+.cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cards.two { display: grid; grid-template-columns: 1fr 1fr; }
+.card { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; }
+.card.selected, .tabs .selected { border-color: #bfe4ff; box-shadow: 0 0 10px #5aa8ff; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.group { display: flex; flex-direction: column; gap: 8px; border: 1px solid #4a5aa0; border-radius: 8px; }
+.row { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { padding: 8px 6px; border-bottom: 1px solid #2a3260; text-align: left; }
+.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.box { border-left: 4px solid #5aa8ff; padding: 4px 12px; background: #141a3a; border-radius: 4px; }
+.modal { position: fixed; inset: 0; background: rgba(5, 6, 16, .8); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal .box { max-width: 24rem; background: #1b2150; }
+.two-buttons { display: flex; gap: 8px; }
+.legal address { font-style: normal; }
 </style>

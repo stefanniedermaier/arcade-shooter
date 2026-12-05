@@ -1,46 +1,304 @@
-/** Avatars unlocked so far; stored on the device only (plan 01 §8). The rain cloud is always there. */
-export type AvatarId = 'rainCloud' | 'thundercell';
+import { CAMPAIGNS, type CampaignId } from './campaigns';
 
-const KEY = 'cumulo.unlocked';
+/** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
+export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud';
+const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'];
+export const ALL_AVATARS: AvatarId[] = ['rainCloud', ...UNLOCKABLE];
+export type InputMode = 'touchpad' | 'joystick';
+export type SaveLocale = 'de' | 'en';
 
-export function loadUnlocked(): AvatarId[] {
-  try {
-    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    const list = Array.isArray(raw) ? raw.filter((v): v is AvatarId => v === 'thundercell') : [];
-    return ['rainCloud', ...list];
-  } catch {
-    return ['rainCloud'];
-  }
+/** Plan 09 §3: one versioned save in one key; this module is the only one that touches `localStorage`. */
+export const SAVE_KEY = 'cumulo.save';
+export const BACKUP_KEY = 'cumulo.save.backup';
+export const SAVE_VERSION = 1;
+/** Import size limit in characters (plan 09 §3.3). */
+export const MAX_IMPORT = 64 * 1024;
+const TOP = 10;
+
+export interface RunEntry {
+  points: number;
+  date: string;
+  /** `'boss'` when the boss was defeated, else the section reached. */
+  reached: 'boss' | number;
+  kills: number;
+  cards: string[];
 }
 
-/** Remember an unlocked avatar; returns true if it is new. Storage errors are ignored. */
-export function unlock(id: AvatarId): boolean {
-  if (loadUnlocked().includes(id)) return false;
-  try {
-    const stored: string[] = loadUnlocked().filter((a) => a !== 'rainCloud');
-    localStorage.setItem(KEY, JSON.stringify([...stored, id]));
-  } catch {
-    /* private mode or full storage: the unlock simply is not remembered */
+export interface A11y {
+  reduceFlashing: boolean;
+  reduceMotion: boolean;
+  contrast: boolean;
+  markers: boolean;
+}
+
+export interface SaveData {
+  app: 'cumulo';
+  version: number;
+  /** Unlock dates; the rain cloud is implicit. */
+  unlocked: Partial<Record<AvatarId, string>>;
+  selected: { avatar: AvatarId; campaign: CampaignId };
+  settings: { input: InputMode; locale: SaveLocale | null; a11y: A11y };
+  highscores: Partial<Record<CampaignId, Partial<Record<AvatarId, RunEntry[]>>>>;
+  totals: { runs: number; bossesDefeated: number; points: number };
+}
+
+export const defaultA11y = (): A11y => ({ reduceFlashing: false, reduceMotion: false, contrast: false, markers: false });
+
+export function emptySave(): SaveData {
+  return {
+    app: 'cumulo',
+    version: SAVE_VERSION,
+    unlocked: {},
+    selected: { avatar: 'rainCloud', campaign: 'city' },
+    settings: { input: 'touchpad', locale: null, a11y: defaultA11y() },
+    highscores: {},
+    totals: { runs: 0, bossesDefeated: 0, points: 0 },
+  };
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const num = (v: unknown, max = 1e9): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0);
+const date = (v: unknown): string => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '1970-01-01');
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Whitelist everything: known ids and modes, numbers capped, lists cut; unknown fields are dropped (plan 09 §3.1). */
+export function validate(raw: unknown): SaveData {
+  const out = emptySave();
+  if (!isObj(raw)) return out;
+  if (isObj(raw.unlocked)) {
+    for (const a of UNLOCKABLE) if (a in raw.unlocked) out.unlocked[a] = date(raw.unlocked[a]);
   }
+  if (isObj(raw.selected)) {
+    const { avatar, campaign } = raw.selected;
+    if (CAMPAIGNS.includes(campaign as CampaignId)) out.selected.campaign = campaign as CampaignId;
+    if (avatar === 'rainCloud' || (UNLOCKABLE.includes(avatar as AvatarId) && (avatar as AvatarId) in out.unlocked)) out.selected.avatar = avatar as AvatarId;
+  }
+  if (isObj(raw.settings)) {
+    const s = raw.settings;
+    if (s.input === 'joystick') out.settings.input = 'joystick';
+    if (s.locale === 'de' || s.locale === 'en') out.settings.locale = s.locale;
+    if (isObj(s.a11y)) for (const k of Object.keys(out.settings.a11y) as (keyof A11y)[]) out.settings.a11y[k] = s.a11y[k] === true;
+  }
+  if (isObj(raw.highscores)) {
+    for (const c of CAMPAIGNS) {
+      const perAvatar = raw.highscores[c];
+      if (!isObj(perAvatar)) continue;
+      for (const a of ALL_AVATARS) {
+        const list = perAvatar[a];
+        if (!Array.isArray(list)) continue;
+        const entries: RunEntry[] = [];
+        for (const e of list) {
+          if (!isObj(e) || num(e.points) <= 0) continue;
+          entries.push({
+            points: num(e.points),
+            date: date(e.date),
+            reached: e.reached === 'boss' ? 'boss' : Math.min(6, Math.max(1, num(e.reached) || 1)),
+            kills: num(e.kills, 1e6),
+            cards: Array.isArray(e.cards) ? e.cards.filter((x): x is string => typeof x === 'string' && x.length < 40).slice(0, 40) : [],
+          });
+        }
+        entries.sort((x, y) => y.points - x.points);
+        if (entries.length) (out.highscores[c] ??= {})[a] = entries.slice(0, TOP);
+      }
+    }
+  }
+  if (isObj(raw.totals)) out.totals = { runs: num(raw.totals.runs, 1e7), bossesDefeated: num(raw.totals.bossesDefeated, 1e7), points: num(raw.totals.points, 1e12) };
+  return out;
+}
+
+/** Bring an older save up to date; null for a newer version than this app knows (plan 09 §3.3). */
+export function migrate(raw: unknown): SaveData | null {
+  if (!isObj(raw)) return validate(null);
+  const v = typeof raw.version === 'number' ? raw.version : 1;
+  if (v > SAVE_VERSION) return null;
+  return validate(raw);
+}
+
+/** The loose keys of the time before the versioned save: read once, then deleted (plan 09 §3.1). */
+function readLegacy(): SaveData | null {
+  const get = (k: string) => localStorage.getItem(k);
+  const keys = ['cumulo.unlocked', 'cumulo.avatar', 'cumulo.campaign', 'cumulo.input'];
+  const best = Object.keys(localStorage).filter((k) => k.startsWith('cumulo.best.'));
+  if (!keys.some((k) => get(k) !== null) && best.length === 0) return null;
+  const d = emptySave();
+  try {
+    const list: unknown = JSON.parse(get('cumulo.unlocked') ?? '[]');
+    if (Array.isArray(list)) for (const a of UNLOCKABLE) if (list.includes(a)) d.unlocked[a] = today();
+  } catch { /* broken legacy value: ignored */ }
+  const av = get('cumulo.avatar') as AvatarId | null;
+  if (av && av in d.unlocked) d.selected.avatar = av;
+  const camp = get('cumulo.campaign') as CampaignId | null;
+  if (camp && CAMPAIGNS.includes(camp)) d.selected.campaign = camp;
+  if (get('cumulo.input') === 'joystick') d.settings.input = 'joystick';
+  for (const k of best) {
+    const c = k.slice('cumulo.best.'.length) as CampaignId;
+    const n = Number(get(k));
+    if (CAMPAIGNS.includes(c) && Number.isFinite(n) && n > 0) (d.highscores[c] ??= {}).rainCloud = [{ points: Math.floor(n), date: today(), reached: 1, kills: 0, cards: [] }];
+  }
+  for (const k of [...keys, ...best]) localStorage.removeItem(k);
+  return d;
+}
+
+/** The save of this device; a missing or broken one gives defaults and never throws. */
+export function load(): SaveData {
+  try {
+    const text = localStorage.getItem(SAVE_KEY);
+    if (text !== null) return migrate(JSON.parse(text)) ?? emptySave();
+    const legacy = readLegacy();
+    if (legacy) {
+      write(legacy);
+      return legacy;
+    }
+  } catch { /* broken save: defaults */ }
+  return emptySave();
+}
+
+function write(d: SaveData): void {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+  } catch { /* private mode or full storage: simply not remembered */ }
+}
+
+/** Change the save in place and store it. */
+export function update(fn: (d: SaveData) => void): SaveData {
+  const d = load();
+  fn(d);
+  write(d);
+  return d;
+}
+
+// ---- Unlocks, selection, settings
+
+export function loadUnlocked(): AvatarId[] {
+  const u = load().unlocked;
+  return ['rainCloud', ...UNLOCKABLE.filter((a) => a in u)];
+}
+
+/** Remember an unlocked avatar; returns true if it is new. */
+export function unlock(id: AvatarId): boolean {
+  if (id === 'rainCloud' || id in load().unlocked) return false;
+  update((d) => { d.unlocked[id] = today(); });
   return true;
 }
 
-const SELECTED = 'cumulo.avatar';
-
 /** The avatar chosen last, if it is still unlocked. */
-export function loadSelected(): AvatarId {
+export const loadSelected = (): AvatarId => load().selected.avatar;
+export const saveSelected = (id: AvatarId): void => { update((d) => { d.selected.avatar = id; }); };
+export const loadCampaign = (): CampaignId => load().selected.campaign;
+export const saveCampaign = (id: CampaignId): void => { update((d) => { d.selected.campaign = id; }); };
+export const loadLocale = (): SaveLocale | null => load().settings.locale;
+export const saveLocale = (l: SaveLocale): void => { update((d) => { d.settings.locale = l; }); };
+export const loadInput = (): InputMode => load().settings.input;
+export const saveInput = (m: InputMode): void => { update((d) => { d.settings.input = m; }); };
+export const loadA11y = (): A11y => load().settings.a11y;
+export const saveA11y = (a: A11y): void => { update((d) => { d.settings.a11y = { ...a }; }); };
+
+// ---- High scores and totals (plan 09 §2)
+
+export function highscores(campaign: CampaignId, avatar: AvatarId): RunEntry[] {
+  return load().highscores[campaign]?.[avatar] ?? [];
+}
+
+/** The best score of a campaign on this device, over all clouds. */
+export function loadBest(campaign: CampaignId): number {
+  return Math.max(0, ...Object.values(load().highscores[campaign] ?? {}).map((l) => l?.[0]?.points ?? 0));
+}
+
+/** Store a finished run in the top 10 of its campaign and cloud; returns its rank (1 = best) or 0 when it did not make the list. */
+export function recordRun(campaign: CampaignId, avatar: AvatarId, entry: Omit<RunEntry, 'date'>, won: boolean): number {
+  let rank = 0;
+  update((d) => {
+    d.totals.runs++;
+    d.totals.points += Math.floor(entry.points);
+    if (won) d.totals.bossesDefeated++;
+    if (!(entry.points > 0)) return;
+    const list = ((d.highscores[campaign] ??= {})[avatar] ??= []);
+    const e: RunEntry = { ...entry, points: Math.floor(entry.points), date: today() };
+    const i = list.findIndex((x) => e.points > x.points);
+    const at = i === -1 ? list.length : i;
+    list.splice(at, 0, e);
+    list.length = Math.min(list.length, TOP);
+    rank = at < TOP ? at + 1 : 0;
+  });
+  return rank;
+}
+
+/** Remember a score if it beats the best one of the campaign; returns true if it does. */
+export function saveBest(campaign: CampaignId, score: number): boolean {
+  if (!(score > loadBest(campaign))) return false;
+  recordRun(campaign, 'rainCloud', { points: score, reached: 1, kills: 0, cards: [] }, false);
+  return true;
+}
+
+// ---- Export, import, delete (plan 09 §3.2 – §3.5)
+
+/** The export file: the save plus the export date and the app version, pretty-printed. */
+export function exportSave(appVersion: string): string {
+  return JSON.stringify({ ...load(), exportedAt: new Date().toISOString(), appVersion }, null, 2);
+}
+
+export type ImportResult =
+  | { ok: true; data: SaveData; summary: { clouds: AvatarId[]; best: { campaign: CampaignId; points: number } | null; runs: number; locale: SaveLocale | null } }
+  | { ok: false; reason: 'tooLarge' | 'notJson' | 'notCumulo' | 'tooNew' };
+
+/** Check an import before anything is replaced (size → JSON → app → version → whitelist). */
+export function parseImport(text: string): ImportResult {
+  if (text.length > MAX_IMPORT) return { ok: false, reason: 'tooLarge' };
+  let raw: unknown;
   try {
-    const id = localStorage.getItem(SELECTED);
-    return id === 'thundercell' && loadUnlocked().includes(id) ? id : 'rainCloud';
+    raw = JSON.parse(text);
   } catch {
-    return 'rainCloud';
+    return { ok: false, reason: 'notJson' };
+  }
+  if (!isObj(raw) || raw.app !== 'cumulo') return { ok: false, reason: 'notCumulo' };
+  const data = migrate(raw);
+  if (!data) return { ok: false, reason: 'tooNew' };
+  let best: { campaign: CampaignId; points: number } | null = null;
+  for (const c of CAMPAIGNS) {
+    const p = Math.max(0, ...Object.values(data.highscores[c] ?? {}).map((l) => l?.[0]?.points ?? 0));
+    if (p > 0 && (!best || p > best.points)) best = { campaign: c, points: p };
+  }
+  return { ok: true, data, summary: { clouds: ['rainCloud', ...UNLOCKABLE.filter((a) => a in data.unlocked)], best, runs: data.totals.runs, locale: data.settings.locale } };
+}
+
+/** Replace the whole save; the old one stays as a backup until the next run starts. */
+export function applyImport(data: SaveData): void {
+  try {
+    const old = localStorage.getItem(SAVE_KEY);
+    if (old !== null) localStorage.setItem(BACKUP_KEY, old);
+  } catch { /* no backup possible */ }
+  write(data);
+}
+
+export const hasBackup = (): boolean => {
+  try {
+    return localStorage.getItem(BACKUP_KEY) !== null;
+  } catch {
+    return false;
+  }
+};
+
+export function undoImport(): boolean {
+  try {
+    const b = localStorage.getItem(BACKUP_KEY);
+    if (b === null) return false;
+    localStorage.setItem(SAVE_KEY, b);
+    localStorage.removeItem(BACKUP_KEY);
+    return true;
+  } catch {
+    return false;
   }
 }
 
-export function saveSelected(id: AvatarId): void {
+export function dropBackup(): void {
   try {
-    localStorage.setItem(SELECTED, id);
-  } catch {
-    /* not remembered */
-  }
+    localStorage.removeItem(BACKUP_KEY);
+  } catch { /* nothing to do */ }
+}
+
+/** Remove everything the game stored (the offline cache is no personal data and stays). */
+export function deleteAll(): void {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('cumulo.')) localStorage.removeItem(k);
+  } catch { /* nothing to do */ }
 }

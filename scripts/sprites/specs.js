@@ -112,4 +112,156 @@ window.SPECS = [
       A.pencil('<path d="M150 76h100v4h-100z"/>', { c: '#ff9a3a', gap: 1.4, base: [0.5, 0.9], over: 0 }) +
       [160, 180, 220, 240].map((x) => `<circle cx="${x}" cy="71" r="2" fill="#a8a5b8" opacity=".8"/>`).join(''),
   },
+  // ---- Forest campaign (plan 04): kept last, so adding it did not change the hatching seeds above.
+  // The flowers have no eyes; `*Open` is the bloom (drawn briefly when a flower is watered, and as the spots of the meadow).
+  { name: 'bud0', seed: 29, variants: 2, build: (A) => A.FOREST.F.bud(0, 0, 0.9, false, 0) },
+  { name: 'bud1', seed: 30, variants: 2, build: (A) => A.FOREST.F.bud(0, 0, 0.9, false, 1) },
+  { name: 'bud2', seed: 31, variants: 2, build: (A) => A.FOREST.F.bud(0, 0, 0.9, false, 2) },
+  { name: 'budOpen0', seed: 32, variants: 2, build: (A) => A.FOREST.F.bud(0, 0, 1, true, 0) },
+  { name: 'budOpen1', seed: 33, variants: 2, build: (A) => A.FOREST.F.bud(0, 0, 1, true, 1) },
+  { name: 'budOpen2', seed: 34, variants: 2, build: (A) => A.FOREST.F.bud(0, 0, 1, true, 2) },
+  { name: 'bellflower', seed: 35, variants: 2, build: (A) => A.FOREST.F.bell(0, 0, 1.1, false) },
+  { name: 'bellflowerOpen', seed: 36, variants: 2, build: (A) => A.FOREST.F.bell(0, 0, 1.1, true) },
+  { name: 'dandelion', seed: 37, variants: 2, build: (A) => A.FOREST.F.dandelion(0, 0, 0.8, false) },
+  { name: 'dandelionOpen', seed: 38, variants: 2, build: (A) => A.FOREST.F.dandelion(0, 0, 0.8, true) },
+  { name: 'sunflower', seed: 39, variants: 2, build: (A) => A.FOREST.F.sunflower(0, 0, 1.4, false) },
+  { name: 'sunflowerOpen', seed: 40, variants: 2, build: (A) => A.FOREST.F.sunflower(0, 0, 1.2, true) },
+  { name: 'barkBeetle', seed: 41, variants: 2, build: (A) => A.FOREST.E.beetle(0, 0, 0.6) },
+  { name: 'emberSprite', seed: 42, variants: 2, build: (A) => A.FOREST.E.sprite(0, 0, 0.7) },
+  { name: 'matchstick0', seed: 43, variants: 2, build: (A) => A.FOREST.E.match(0, 0, 0.85, 0) },
+  { name: 'matchstick1', seed: 44, variants: 2, build: (A) => A.FOREST.E.match(0, 0, 0.85, 1) },
+  { name: 'matchstick2', seed: 45, variants: 2, build: (A) => A.FOREST.E.match(0, 0, 0.85, 2) },
+  { name: 'grill', seed: 46, variants: 2, build: (A) => A.FOREST.E.grill(0, 0, 0.85) },
+  { name: 'glassShard', seed: 47, variants: 2, build: (A) => A.FOREST.E.shard(0, 0, 0.55) },
+  { name: 'emberCone', seed: 48, variants: 2, build: (A) => A.FOREST.E.cone(0, 0, 1.1) },
+  // the forest's enemy shot, the rain drop and the rain cloud with the darker outlines for light paper
+  { name: 'spark', seed: 49, variants: 2, build: (A) => A.FOREST.spark(0, 0, 0.6) },
+  { name: 'dropF', seed: 50, variants: 2, build: (A) => A.FOREST.drop(0, 0, 0.9) },
+  { name: 'cloudF', seed: 51, variants: 2, build: (A) => A.FOREST.cloud(0, 0, 0.9) },
+  // the rainbow cloud: the cloud under a rainbow arc (dark-paper look, it plays in the City too)
+  { name: 'rainbowCloud', seed: 52, variants: 2, build: (A) => A.FOREST.rainbow(0, 12, 62, 6, 12, 2.4) + A.cloud(0, 0, 0.9, '#e6d8ec', '#a08aae', '#f4eefa') },
+  {
+    // the Clear-Cutter: tracks, hull and cab (the cab's top is local y -30); its centre is x 100
+    name: 'cutterBody', seed: 53, variants: 2, box: [0, -34, 200, 140],
+    build: (A) => A.FOREST.CUT.body(),
+  },
+  // saw arms: the blade's centre is at (30, 30) of the left one and (70, 30) of the right one (sprite box 100 x 100)
+  { name: 'cutterSawL', seed: 54, variants: 2, box: [-30, -30, 100, 100], build: (A) => A.FOREST.CUT.saw(false) },
+  { name: 'cutterSawR', seed: 55, variants: 2, box: [-70, -30, 100, 100], build: (A) => A.FOREST.CUT.saw(true) },
+  // the burner: the flame's middle is at (30, 40) of its 60 x 90 box
+  { name: 'cutterBurner', seed: 56, variants: 2, box: [-30, -40, 60, 90], build: (A) => A.FOREST.CUT.burner() },
+  {
+    // clear sky on cream paper; the ochre haze (bgHaze) is faded out over it as the forest blooms
+    name: 'bgMeadow', seed: 57, variants: 1, box: [0, 0, 360, 640],
+    build: (A) => A.FOREST.sky(360, 640, A.FOREST.SKY_CLEAR(360, 640)),
+  },
+  {
+    name: 'bgHaze', seed: 58, variants: 1, box: [0, 0, 360, 640],
+    build: (A) => A.FOREST.sky(360, 640, A.FOREST.SKY_HAZE(360, 640), false),
+  },
+  {
+    // trees at the edges and the forest floor, in field coordinates (it is placed at y 440)
+    name: 'bgTrees', seed: 59, variants: 1, box: [0, 440, 360, 200],
+    build: (A) => {
+      const tree = (x, y, s, c = '#6fa35a', d = '#3f6e36') =>
+        A.pencil(`<rect x="${x - 4 * s}" y="${y - 6 * s}" width="${8 * s}" height="${30 * s}"/>`, { c: '#9a7a5a', d: '#5a4030', ol: '#3a2a1a', gap: 1.8, sh: [2, 2], bg: '#d8c4a8' }) +
+        A.pencil(A.circ([[x, y - 24 * s, 20 * s], [x - 14 * s, y - 8 * s, 15 * s], [x + 14 * s, y - 8 * s, 15 * s]]), { c, d, ol: '#2e5226', gap: 2, sh: [6 * s, 6 * s], base: [0.45, 0.85], bg: '#cfe4bc' });
+      const birch = (x, y, s) =>
+        A.pencil(`<rect x="${x - 5 * s}" y="${y - 70 * s}" width="${10 * s}" height="${70 * s}"/>`, { c: '#ece4cc', d: '#b8ac90', ol: '#5a5444', gap: 2, sh: [3, 0], bg: '#faf6ea' }) +
+        `<path d="M${x - 5 * s} ${y - 56 * s}h${5 * s}M${x} ${y - 38 * s}h${5 * s}M${x - 5 * s} ${y - 20 * s}h${4 * s}" stroke="#3a3a30" stroke-width="${2 * s}"/>`;
+      return (
+        tree(30, 470, 1.15, '#7fb069', '#4f7a45') + tree(330, 462, 1.25) + birch(66, 492, 1) + birch(292, 488, 0.9) + tree(176, 484, 0.8, '#8cbc72', '#56824a') +
+        A.pencil('<path d="M0 500q70 -18 140 -6t120 -8t100 10V640H0z"/>', { c: '#9bc77c', d: '#6a9a56', ol: '#3c6230', gap: 2.4, sh: [0, -18], base: [0.4, 0.75], bg: '#dcecc6' })
+      );
+    },
+  },
+  {
+    // the rainbow that rises over the forest when the Clear-Cutter falls
+    name: 'bgRainbow', seed: 60, variants: 1, box: [0, 0, 360, 640],
+    build: (A) => A.FOREST.rainbow(180, 560, 300, 18, 560, 2.2),
+  },
+  // ---- Mountains campaign (plan 05): again appended, the seeds above stay as they are.
+  { name: 'blackSnow', seed: 61, variants: 2, build: (A) => A.ICE.E.blackSnow(0, 0, 0.55) },
+  { name: 'snowball', seed: 62, variants: 2, build: (A) => A.ICE.E.snowball(0, 0, 1.05, false) },
+  { name: 'snowballBig', seed: 63, variants: 2, build: (A) => A.ICE.E.snowball(0, 0, 1.1, true) },
+  { name: 'cup', seed: 64, variants: 2, build: (A) => A.ICE.E.cup(0, 0, 0.65) },
+  { name: 'gondola', seed: 65, variants: 2, build: (A) => A.ICE.E.gondola(0, 0, 0.8, true) },
+  { name: 'cabin', seed: 66, variants: 2, build: (A) => A.ICE.E.gondola(0, 0, 1, false) },
+  { name: 'cannon', seed: 67, variants: 2, build: (A) => A.ICE.E.cannon(0, 0, 0.9) },
+  { name: 'yeti', seed: 68, variants: 2, build: (A) => A.ICE.E.yeti(0, 0, 0.85) },
+  // the ice block drawn over a frozen enemy (the game scales it to the enemy), and the splinters when it breaks
+  { name: 'iceShell', seed: 69, variants: 2, build: (A) => A.ICE.shell(0, 0, 48, 54) },
+  { name: 'iceShards', seed: 70, variants: 2, build: (A) => A.ICE.shards(0, 0, 1) },
+  { name: 'hailCloud', seed: 71, variants: 2, build: (A) => A.ICE.hailCloud(0, 0, 0.9) },
+  { name: 'hailI', seed: 72, variants: 2, build: (A) => A.ICE.hailI(0, 0, 0.75) },
+  // the three shapes of the Smoke Dragon's shots (the spike points up, the game rotates it)
+  { name: 'smokeShot', seed: 73, variants: 2, build: (A) => A.ICE.smokeShot(0, 0, 0.9) },
+  { name: 'gustShot', seed: 74, variants: 2, build: (A) => A.ICE.gust(0, 0, 0.8, 0) },
+  { name: 'spikeShot', seed: 75, variants: 2, build: (A) => A.ICE.spikeShot(0, 0, 0.9, 0) },
+  { name: 'bgFrost', seed: 76, variants: 1, box: [0, 0, 360, 640], build: (A) => A.ICE.sky(360, 640, A.ICE.SKY_FROST(360, 640)) },
+  { name: 'bgFoehn', seed: 77, variants: 1, box: [0, 0, 360, 640], build: (A) => A.ICE.sky(360, 640, A.ICE.SKY_FOEHN(360, 640), false) },
+  { name: 'bgRidge', seed: 78, variants: 1, box: [0, 440, 360, 200], build: (A) => A.ICE.ridge(false) },
+  { name: 'bgRidgeClean', seed: 79, variants: 1, box: [0, 440, 360, 200], build: (A) => A.ICE.ridge(true) },
+  // the Smoke Dragon in sketch coordinates (400 x 300): every part is its own sprite, rotated around its joint
+  { name: 'dragonBody', seed: 80, variants: 2, box: [100, 90, 200, 200], build: (A) => A.ICE.DRAGON.body() },
+  { name: 'dragonHead', seed: 81, variants: 2, box: [40, 36, 110, 100], build: (A) => A.ICE.DRAGON.head() },
+  { name: 'dragonWingN', seed: 82, variants: 2, box: [170, 25, 185, 165], build: (A) => A.ICE.DRAGON.wingN() },
+  { name: 'dragonWingF', seed: 83, variants: 2, box: [195, 20, 185, 170], build: (A) => A.ICE.DRAGON.wingF() },
+  { name: 'dragonTail', seed: 84, variants: 2, box: [245, 160, 160, 130], build: (A) => A.ICE.DRAGON.tail() },
+  // the rain cloud for the pale mountain sky: slate-blue body and a dark outline
+  { name: 'cloudI', seed: 85, variants: 2, build: (A) => A.FOREST.cloud(0, 0, 0.9, '#8fa8c8', '#42597e', '#22324c', '#dfe9f5') },
+  // ---- Ocean campaign (plan 06): appended again. Animals have small dark dot eyes, the evil ones ember slits.
+  { name: 'microplastic', seed: 86, variants: 2, build: (A) => A.SEA.E.micro(0, 0, 0.8) },
+  { name: 'oilSlick', seed: 87, variants: 2, build: (A) => A.SEA.E.slick(0, 0, 1) },
+  { name: 'jellyBag', seed: 88, variants: 2, build: (A) => A.SEA.E.jelly(0, 0, 0.7) },
+  { name: 'toxicDrum', seed: 89, variants: 2, build: (A) => A.SEA.E.drum(0, 0, 0.95) },
+  { name: 'oilRig', seed: 90, variants: 2, build: (A) => A.SEA.E.rig(0, 0, 0.9) },
+  { name: 'plasticIslet', seed: 91, variants: 2, build: (A) => A.SEA.E.islet(0, 0, 0.95) },
+  { name: 'fish', seed: 92, variants: 2, build: (A) => A.SEA.A.fish(0, 0, 1) },
+  { name: 'fishFree', seed: 93, variants: 2, build: (A) => A.SEA.A.fishFree(0, 0, 1) },
+  { name: 'gull', seed: 94, variants: 2, build: (A) => A.SEA.A.gull(0, 0, 0.8) },
+  { name: 'gullFree', seed: 95, variants: 2, build: (A) => A.SEA.A.gullFree(0, 0, 0.8) },
+  { name: 'turtle', seed: 96, variants: 2, build: (A) => A.SEA.A.turtle(0, 0, 1.1) },
+  { name: 'turtleFree', seed: 97, variants: 2, build: (A) => A.SEA.A.turtleFree(0, 0, 1.1) },
+  { name: 'dolphin', seed: 98, variants: 2, build: (A) => A.SEA.A.dolphin(0, 0, 0.85) },
+  { name: 'dolphinFree', seed: 99, variants: 2, build: (A) => A.SEA.A.dolphinFree(0, 0, 0.85) },
+  { name: 'swirlCloud', seed: 100, variants: 2, build: (A) => A.SEA.cloud(0, 0, 0.9) },
+  { name: 'maelstromSpiral', seed: 101, variants: 2, box: [-135, -135, 270, 270], build: (A) => A.SEA.spiral() },
+  { name: 'trashKnot', seed: 102, variants: 2, build: (A) => A.SEA.knot(0, 0, 1) },
+  { name: 'bgSea', seed: 103, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.SEA.SKY_SEA(360, 640)) },
+  { name: 'bgOil', seed: 104, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.SEA.SKY_OIL(360, 640)) },
+  { name: 'bgWaves', seed: 105, variants: 1, box: [0, 440, 360, 200], build: (A) => A.SEA.wave(360, 440, 200, 40) },
+  // ---- Open-pit mine (plan 07): appended again. Evil things have ember eyes, coal has a grey glint.
+  { name: 'coalLump', seed: 106, variants: 2, build: (A) => A.MINE.E.lump(0, 0, 1) },
+  { name: 'beltLump', seed: 107, variants: 2, build: (A) => A.MINE.E.lump(0, 0, 0.9) },
+  { name: 'dustPlume', seed: 108, variants: 2, build: (A) => A.MINE.E.plume(0, 0, 0.9) },
+  { name: 'briquette', seed: 109, variants: 2, build: (A) => A.MINE.E.brick(0, 0, 0.9) },
+  { name: 'dumpTruck', seed: 110, variants: 2, build: (A) => A.MINE.E.truck(0, 0, 0.9) },
+  { name: 'blastCharge', seed: 111, variants: 2, build: (A) => A.MINE.E.charge(0, 0, 0.9) },
+  { name: 'smoulderingSeam', seed: 112, variants: 2, build: (A) => A.MINE.E.seam(0, 0, 1) },
+  { name: 'gustCloud', seed: 113, variants: 2, build: (A) => A.MINE.gustCloud(0, 0, 0.9) },
+  { name: 'gustFan', seed: 114, variants: 1, build: (A) => A.MINE.fan(0, 0, 1.2) },
+  { name: 'excHull', seed: 115, variants: 2, box: [-90, -40, 180, 90], build: (A) => A.MINE.hull(0, 0, 1) },
+  { name: 'excWheel', seed: 116, variants: 2, box: [-44, -44, 88, 88], build: (A) => A.MINE.wheel(0, 0, 1) },
+  { name: 'excBoom', seed: 117, variants: 2, box: [-60, -34, 120, 66], build: (A) => A.MINE.boom(0, 0, 1) },
+  { name: 'excCab', seed: 118, variants: 2, box: [-24, -34, 48, 52], build: (A) => A.MINE.cab(0, 0, 1) },
+  { name: 'bgMine', seed: 119, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.MINE.SKY_MINE(360, 640)).replace('#1c1b21', '#5a4f45') },
+  { name: 'bgDust', seed: 120, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.MINE.SKY_MINE(360, 640)).replace(/^<rect[^>]*\/>/, '') },
+  { name: 'bgTerraces', seed: 121, variants: 1, box: [0, 440, 360, 200], build: (A) => A.MINE.terraces(false) + A.MINE.seamFloor() },
+  { name: 'bgTerracesGreen', seed: 122, variants: 1, box: [0, 440, 360, 200], build: (A) => A.MINE.terraces(true) },
+  // ---- Starry night (plan 08): appended again. Lights are cold white, magenta or cyan; moths have dark dot eyes.
+  { name: 'showDrone', seed: 123, variants: 2, build: (A) => A.NIGHT.E.show(0, 0, 0.8) },
+  { name: 'skyLantern', seed: 124, variants: 2, build: (A) => A.NIGHT.E.lantern(0, 0, 0.95) },
+  { name: 'adDrone', seed: 125, variants: 2, build: (A) => A.NIGHT.E.ad(0, 0, 0.85) },
+  { name: 'flashCamera', seed: 126, variants: 2, build: (A) => A.NIGHT.E.camera(0, 0, 0.85) },
+  { name: 'skyBeamer', seed: 127, variants: 2, build: (A) => A.NIGHT.E.beamer(0, 0, 1) },
+  { name: 'mirrorBall', seed: 128, variants: 2, build: (A) => A.NIGHT.E.ball(0, 0, 1) },
+  { name: 'moth', seed: 129, variants: 2, build: (A) => A.NIGHT.E.moth(0, 0, 0.8) },
+  { name: 'mothFree', seed: 130, variants: 2, build: (A) => A.NIGHT.E.moth(0, 0, 1.2) },
+  { name: 'auroraCloud', seed: 131, variants: 2, build: (A) => A.NIGHT.aurora(0, 0, 0.9) },
+  { name: 'lightWing', seed: 132, variants: 2, box: [-40, -70, 80, 140], build: (A) => A.NIGHT.wing(0, 0, 1) },
+  { name: 'lightScreen', seed: 133, variants: 2, box: [-60, -46, 120, 92], build: (A) => A.NIGHT.screen(0, 0, 1) },
+  { name: 'bgNight', seed: 134, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_NIGHT(360, 640)).replace('#1c1b21', '#0c1030') },
+  { name: 'bgDome', seed: 135, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_DOME(360, 640)).replace(/^<rect[^>]*\/>/, '') },
+  { name: 'bgHill', seed: 136, variants: 1, box: [0, 440, 360, 200], build: (A) => A.NIGHT.hill(false) },
 ];

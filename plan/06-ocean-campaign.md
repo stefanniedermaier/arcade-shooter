@@ -1,6 +1,6 @@
 # Plan 06 – Ocean campaign (draft 1)
 
-Status: draft for review. Based on the owner's brief of 2026-12-04:
+Status: **implemented** (see [§11](#11-implementation-notes)); the proposals below were taken as written. Based on the owner's brief of 2026-12-04:
 
 - work out the **Ocean** campaign of [plan 01 §2](01-concept.md#2-setting-and-campaigns)
   (boss: *Garbage Maelstrom*), **including the avatar it unlocks and that avatar's skills**;
@@ -186,3 +186,33 @@ spin with it and make every enemy inside *Nass*.
 5. ~~Top-down view also for the Harbour?~~ – the Harbour was dropped; the top-down view stays the Ocean's own.
 6. Wirbelwolke numbers (ring every 0.6 s, 1 damage per 0.25 s, radius 10 → 30) – settled in
    playtests.
+
+## 11. Implementation notes
+
+- **Campaign data:** `CampaignId` gains `'ocean'`; its def lists rain, rainbow, hail and swirl cloud, excludes `NO_LIGHTNING`
+  (the thundercell is greyed out with *noLightningSea*) and unlocks `swirlCloud`. The swirl cloud may also play the City and the
+  Mountains, not the Forest.
+- **Animals** reuse the flower mechanism (`def.flower`): `fish` (plastic 2 hits, 4 %), `gull` (1, 4 %), `turtle` (5, 4 %), `dolphin`
+  (8, 10 %). Freed animals are drawn with `<kind>Free` sprites, swim off (gulls fly up). No meadow in the ocean. The plastic islet
+  uses the new `sproutKind: 'fish'` to release 3 fish.
+- **Evil enemies:** `microplastic` 10, `oilSlick` 30, `jellyBag` 20 (fan of 3 every 1.6 s), `toxicDrum` 60 (new generic `telegraph`:
+  lid up for 0.8 s, then a ring of 6), `oilRig` 120 (ground, spits oil slicks, aimed fan of 3), `plasticIslet` 300 (elite, ring of 8).
+  Ember shots use the forest's smaller radius. The flare of the rig's destruction (clear water) is not implemented.
+- **Current:** from section 4 on enemies drift sideways by up to 9 units/s (`OCEAN_DRIFT`, sine over time).
+- **Sections:** `ocean1`–`ocean5` in `waves.ts`; animals are about 30 % of section 1 and a good deal less in section 5.
+- **Garbage Maelstrom** (`maelstrom.ts`): three knots of 4000 and the eye of 3000 (×10, the plan's 40 / 40 / 40 / 30 were
+  placeholders), one health bar of the sum. Knots orbit the centre (radius 92, squashed to 0.8) with the spiral; spin 0.35 rad/s,
+  reversed and faster (−0.55) in phase 2, 0.45 in phase 3. Phase 1: every knot throws two embers outward along its arm every
+  2.6 s (only upward ones). Phase 2 (one knot down): oil slicks rise every 5.5 s, a fish or gull drifts in every 6 s. Phase 3
+  (two knots down): the eye opens (before that a cover stops shots), aimed burst of 3 every 2.4 s and a ring of 8 slow embers
+  (the upward ones, alternating) every 4.5 s. When it falls every animal on screen is freed, as in the forest.
+- **Wirbelwolke:** a ring every 0.6 s (`RING_INTERVAL_FACTOR` 4 × the drop rhythm), radius 10 → 30 over 1.4 s, sinking at 0.5× drop
+  speed; one hit per 0.25 s for everything inside any ring (rings do not stack), small enemies (radius ≤ 14) are pulled to the
+  ring's centre (60 units/s, shots are never touched). *Wasserhose*: 4 s, a funnel of ±30 units from the cloud to the bottom,
+  3 hits per second, small enemies are thrown out sideways and gusted, rings at double rate. Cards #41 *Strudel* (C, 2: rings
+  +25 % per level, pull +50 % per level), #42 *Gischt* (R, 6 droplets when a ring ends), #43 *Auge des Sturms* (R, hitbox ×0.7
+  during *Wasserhose*). *Windhose* is not offered to it. **Wirbelsturm** (rings + *Schneegestöber*): everything inside a ring is wet.
+- **Look:** dark sea paper (not the light theme), the oil haze (`bgOil`) clears to `bgSea` with the run and the freed animals,
+  a soft shadow of the cloud on the water, rings in white with a light outline. Sprites: `SEA` block in `lib.js`, seeds 86–105.
+  Not done: fish shadows under the surface and glints in the wave crests, white-core player drops, the orbiting current's curve
+  being visible in the background.

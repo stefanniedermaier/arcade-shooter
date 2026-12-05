@@ -1,6 +1,6 @@
 # Plan 09 – App shell: UI, save data, PWA, privacy, imprint, SEO, accessibility (draft 3)
 
-Status: draft 3, 2026-12-04 – the owner's decisions of 2026-12-04 are applied (see
+Status: **partly implemented** (see [§13](#13-implementation-notes)); draft 3, 2026-12-04 – the owner's decisions of 2026-12-04 are applied (see
 [§10](#10-decisions-and-open-items)); wireframes of the main screens in [§12](#12-wireframes). Covers everything around the play field: menus, points and
 high scores, save data and its export / import ([plan 01 §9](01-concept.md#9-open-items), open
 item 3), the PWA, the legal pages (privacy notice, imprint), SEO, accessibility and proposals
@@ -939,3 +939,32 @@ control is at least 44 px high.
 - Section order and the framed *right to object* box as in Riddles (§6.2). The imprint has the
   sections *Provider* (address block from `src/legal.ts`) and *Contact*.
 - Footer: the other language (`hreflang`), the other legal page, back to the game.
+
+## 13. Implementation notes
+
+Status: implemented except the items listed under *Not done*.
+
+- **Save** (`src/game/save.ts`): one versioned key `cumulo.save` with whitelisting, migration of the old loose keys, locale and
+  accessibility settings, top-10 high scores per campaign and cloud, totals, export file, import with preview (replaces everything,
+  backup + undo until the next run starts), delete all. `settings.ts` only keeps the joystick maths. `docs/privacy.md` lists every key;
+  a test fails when the code uses an unlisted one.
+- **Screens** (`src/App.vue`, `src/screens/`): Start → Campaign → Cloud → Run; Records, Settings, Your data, About, Imprint,
+  Privacy, Accessibility, Licences; back button / browser back via `history.pushState`. `PlayField` (PixiJS) is lazy-loaded.
+  In-run overlays are `role="dialog"` with focus on the first button and a polite live region.
+- **Playtest** (shown in every build without URL parameters, for the first E2E tests and phone playtests; build with `VITE_PLAYTEST=off` to hide it, `?debug=1` shows it anyway; `PlaytestScreen.vue`): any campaign, any cloud (also locked ones; the campaign's own
+  restriction still applies), start at any section or the boss, the boss test level, start cards with levels, *cannot be hit*,
+  *special always charged*. Playtest runs, `?section=` / `?cards=` runs and the boss test are never recorded and unlock nothing.
+- **Language** is remembered and sets `<html lang>`; zoom is no longer blocked.
+- **Legal:** provider data in `src/legal.ts` (same values as Riddles); imprint and privacy in-app and as prerendered static pages
+  (`scripts/prerender.mjs` → `/imprint/`, `/privacy/`, `/de/imprint/`, `/de/privacy/`, with `hreflang`, listed in the sitemap).
+  Hosting, rights and objection texts are taken from Riddles.
+- **PWA:** `registerType: 'prompt'` (update toast on the start screen only, hourly check), install button / iOS hint in About,
+  separate maskable icon, Apple touch icon, `display_override`, manifest `id`, `lang`, `categories`.
+- **SEO:** title, description, canonical, Open Graph with `og-image.png` (not precached), JSON-LD, static start content,
+  `robots.txt`, `sitemap.xml`, `noindex` on the stress test; `npm run check-dist` (run after `npm run build`) asserts all of it.
+- **Accessibility options:** *Reduce motion* and *Reduce flashing* (no thundercell flicker, dimmer arcs, steady red at night),
+  *Stronger contrast* (outlines around the cloud's hitbox and enemy shots), *Status markers* (small symbols for wet / chilled / gusted).
+
+Not done: the offline Playwright test and axe tests in CI, the flash audit, a precache budget (it is about 7.6 MB because of the
+sprite SVGs, far above the 3 MB of §4.4), static pages in the precache, a card-detail panel on the cloud choice, the
+screenshots in the manifest, the German home page `/de/`.

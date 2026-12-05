@@ -1,6 +1,6 @@
 # Plan 07 – Open-pit mine campaign (draft 1)
 
-Status: draft for review. Based on the owner's choice of 2026-12-04 from ten new settings
+Status: **implemented** (see [§11](#11-implementation-notes)); the proposals below were taken as written. Based on the owner's choice of 2026-12-04 from ten new settings
 (the Harbour felt too close to the Ocean and the City and was dropped): **a lignite open-pit mine**
 (*Braunkohle-Tagebau*). Everything marked *proposal* needs a decision ([§10](#10-open-items)).
 Numbers are starting values for playtests, in the units of [plan 03](03-city-campaign.md).
@@ -149,3 +149,34 @@ Decided (owner, 2026-12-04):
 - ~~Do gusts move the player's shots?~~ – **no, only enemy shots** drift (§3).
 - ~~Cab last, or free order?~~ – **the cab stays the last zone** (§7).
 - ~~Replacement for the Harbour?~~ – **yes**, the Harbour is dropped (plan 01 §9).
+
+## 11. Implementation notes
+
+- **Campaign:** `CampaignId` gains `'mine'`; every avatar may play it, no card is removed, the excavator unlocks `gustCloud` (also
+  playable in City, Mountains and Ocean; not in the Forest).
+- **Gusts** (`stepWind` in `sim.ts`): none in section 1, every 12 s in S2–S3, every 8 s in S4–S5, every 10 / 7 / 7 s in boss
+  phases 1 / 2 / 3. A gust is announced 1 s (`WIND_TELE`) by dust streaks and a windsock on the rim (the side it blows to), blows 2.5 s
+  at 60 units/s, in a random direction. It moves enemy shots and enemies with `light: true` (coal lumps, dust plumes), never the
+  cloud, the player's shots or machines.
+- **Enemies:** `coalLump` 1 hit, ballistic (`def.ballistic`: flung up at ~330 units/s, gravity 150, fans out by its place or the
+  spawn's `vx`, leaves without a kill when it falls back), `dustPlume` 2, `briquette` 2 (aimed fan of 3 every 1.6 s), `dumpTruck`
+  10 (ground, drives at 40 units/s along the lowest terrace, tips 3 lumps every 4 s, leaves after 18 s; the wreck with grass is not
+  drawn), `blastCharge` 3 (laid at a height, bursts after 2 s into a ring of 6 embers and 4 lumps, shot first it is defused – the
+  marker glow is the 2 s fuse, not 1 s), `conveyor` (a hazard lane, `def.belt`: for 8 s a diagonal belt of 110 units drop carries
+  `beltLump`s at 90 units/s and lets them fall at its end), `smoulderingSeam` 30 (elite, ring of 8 every 3 s, lumps with every 2nd
+  volley; it does not turn into rock with grass).
+- **Sections:** `mine1`–`mine5` in `waves.ts` as planned (trucks from S2, seam once in S2 and twice in S4, charges and belts from
+  S3, belts crossing in S5).
+- **Bucket-Wheel Excavator** (`excavator.ts`): wheel, boom and cab with 4000 (×10) each, one health bar. Attacks announced by warning
+  lamps for 0.8 s: wheel = fountain of 3–5 lumps, boom = a line of 5 lumps (plus a rising curtain of embers with two gaps, every 2nd
+  time, and always from phase 2 on), cab = aimed burst of 3. Phase 1 in turn every 2.6 s, phase 2 (one arm down) the other arm and
+  the cab as a pair every 3.2 s, phase 3 the cab alone every 1.8 s and the machine rolls faster. The cab sits behind a dust screen
+  until both arms are down. The floodlight sweep is not implemented; the excavator is not wider than the field in the drawing
+  (its zones are at ±108 units).
+- **Böenwolke:** a fan of 3 gusts every 0.35 s (`FAN_INTERVAL_FACTOR`), damage 1 each, range half the field (`FAN_RANGE`),
+  small enemies (radius ≤ 14) are pushed back and made Verweht. *Orkan* (4 s): 7 gusts over the whole field and every non-boss
+  non-ground enemy is pushed down at 90 units/s. Cards #44 *Fallböe* (C, 2: range +25 % per level), #45 *Windschatten* (R, shots
+  right below the cloud at 75 % speed), #46 *Sturmwarnung* (R, a pushed enemy that hits another one deals 3 hits to both). *Böen*
+  is not offered to it.
+- **Look:** brown-grey paper, ochre sky, terraces at both sides that turn green with the run (`bgTerracesGreen` fades in), dust haze.
+  Sprites: `MINE` block in `lib.js`, seeds 106–122. Not done: the lake, young birches and the clear blue sky at the end.

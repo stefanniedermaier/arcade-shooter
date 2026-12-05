@@ -1,6 +1,6 @@
 # Plan 05 – Mountain campaign: snow and ice (draft 1)
 
-Status: draft for review. Based on the owner's brief of 2026-12-04:
+Status: **implemented** (see [§11](#11-implementation-notes)); the open items of §10 were settled as recommended. Based on the owner's brief of 2026-12-04:
 
 - campaign 5 gets a **snow and ice** theme (it is the *Mountains* slot of
   [plan 01 §2](01-concept.md#2-setting-and-campaigns));
@@ -243,3 +243,49 @@ Open:
 
 1. *Eisregen*: keep the 1 s freeze, drawn as an ice crust (recommended, §4) – or an ice shell?
 2. Hail cloud numbers (rate 0.45 s, damage 3, pierce 2) – settled in playtests.
+
+## 11. Implementation notes
+
+Implemented in the game (campaign `mountains`, chosen on the start screen next to the City and the Forest; the choice is remembered):
+
+- **Theme:** cool pale paper, dark outlines, the föhn haze (`bgFoehn`) clears to frost blue (`bgFrost`) with the run, the snow on the
+  slopes turns from grey to white (`bgRidge` → `bgRidgeClean`, faded over each other), snowfall in the background grows with the
+  run, the control zone is a dark slate-blue band, the rain cloud and the hail use the dark-outline sprites (`cloudI`, `dropF`,
+  `hailI`), enemy shots are the City's glowing embers. Sprites are generated like the others (`scripts/sprites/`, seeds 61 to 85;
+  the existing SVG files are unchanged). After the dragon falls the ridge is white, the glacier turquoise and hail falls.
+- **Ice shells** (`ice` on an enemy): 40 hit points on the ×10 scale (= 4 hits). Damage rolls as for every fraction of a hit: a
+  drop does half damage (a 50 % chance of a whole hit), flakes, the rainbow beam, the whirlwind, trails and blasts too; shots that
+  pierce (hail, *Durchnässt* drops, also on their later hits) and lightning (bolts, sparks) do full damage. The block is 1.4× the
+  enemy's radius (it is also the hitbox); frozen enemies drift up at 12 units/s and neither shoot, hover nor spawn. When the shell
+  breaks the enemy is *Unterkühlt* for 2 s and ice splinters fly. Ice shells come from section 3 (every 3rd cup, snowball and a few
+  black snow), in sections 4 and 5 more (up to every 2nd in section 5). *Eisregen* keeps its 1 s freeze (open item 1: no HP; the
+  thin ice crust is not drawn).
+- **Enemies** (`enemies.ts`, ×10 scale): black snow 10 HP, soot snowball 30, big snowball 60 (splits into two small ones), cup 20
+  (fan of 3 every 1.6 s), gondola 60 (fast, one aimed ember every 1.2 s) and cabin 90 (slow), snow cannon 120 (ground, six embers
+  over 1 s turning by 0.2 rad each, every 3.5 s, 16 s lifetime), soot yeti 300 (ring of 8 every 3 s, throws a snowball upward with
+  every second volley, elite). Gondolas get a cable line one second before they come (`world.cables`, drawn dashed, then faintly
+  while they run); they run along it at a fixed height (190 to 330, never in the control zone) and only shoot while on screen. The
+  snow cannon leaves no patch of clean snow and the yeti does not crumble into white snow (visual extras left out).
+- **Sections** as in §6 (45 / 50 / 55 / 60 / 60 s): section 2 one yeti, gondolas every 7 s and a cabin; section 3 four snow cannons and
+  the first shells; section 4 big snowballs, two yetis, cabins; section 5 two crossing cables every 8 s, many shells, one yeti.
+- **Boss – Smoke Dragon** (`dragon.ts`): four hearths (head, near wing, far wing, tail) with **4000 / 2000 + 2000 / 4000 hit
+  points** (400 / 200 + 200 / 400 hits, the plan's 40 hits were a placeholder as with the Clear-Cutter), one health bar made of
+  their sum. The smoke is no target. The head hearth sits behind a smoke veil (`bossLid`, drawn as a dashed ring) that stops shots
+  until wings and tail are both out. Phase = zones down (the wings count as one): 0 maw → wings → tail in turn every 2.4 s; 1 the
+  maw and the remaining body zone as a pair every 3 s (the maw blows the *Föhnvorhang* – a curtain of smoke balls rising at 50
+  units/s with two 76-unit gaps, each wandering up to 50 units per curtain); 2 the maw alone every 1.6 s, fan of 5 and curtain
+  in turn, and the burnt-out hearths spit single sparks. Every attack is announced 0.8 s ahead (hearth flares, the head rises,
+  the wings lift and the dragon crouches, the tail pulls back). Shapes: smoke ball (speed 60, radius 8), gust (130, in a sideways
+  wave, from both wing tips, plus a V of three black snow; the dragon hops off the ridge by 40 units for 0.7 s and its hearths with
+  it), spike (150, narrow, aimed bursts of 3 from the spade, plus two snowballs rolling up). Zones that are out fray: wings hang down,
+  the tail smoulders. When the head falls the field is cleared and the dragon collapses (2 s). The fresh white flakes in the safe
+  lanes of phase 3 are not implemented.
+- **Hail cloud** (unlocked by the boss, stored like the others; may play the City and the Mountains, not the Forest): one
+  hailstone every 0.45 s (`HAIL_INTERVAL_FACTOR` 3 × the drop rhythm, so Heavy Rain speeds it up), damage 3 drops, pierces 2
+  (+ *Durchnässt*), speed 420, ±3° scatter. *Breite Front* adds a hailstone, *Sprühregen* and *Hagelschauer* are not offered.
+  The special *Blizzard* lasts 4 s: all non-boss enemies and every enemy shot (the dragon's too) are 40 % slower, fire rate ×2 (rain
+  cloud: ×2.5 and two extra drops), white snow drives across the field. Cards #38 *Graupel* (C, 2 levels), #39 *Eiskern* (R) and
+  #40 *Weißer Sturm* (R, freezes every enemy on screen for 1 s when Blizzard starts, the boss is no enemy) are offered to the hail
+  cloud only. *Hagelgewitter* (hail + bolts) now also works with the hail cloud's own hail.
+- **Avatars:** every avatar may play the mountains and no card is removed. The start screen shows the hail cloud as the fourth cloud.
+- Test aids as for the forest: `?section=6` starts at the boss, `?bossHp=0.3`.

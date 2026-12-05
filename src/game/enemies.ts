@@ -1,4 +1,19 @@
-export type EnemyKind = 'smogPuff' | 'sootFlake' | 'exhaustDrone' | 'plasticBag' | 'plasticBottle' | 'smokestack' | 'oilDrop' | 'pipeDrone';
+import type { CampaignId } from './campaigns';
+
+export type CityEnemyKind = 'smogPuff' | 'sootFlake' | 'exhaustDrone' | 'plasticBag' | 'plasticBottle' | 'smokestack' | 'oilDrop' | 'pipeDrone';
+/** Forest (plan 04): the flowers are harmless targets, the rest are the evil ones. */
+export type FlowerKind = 'bud' | 'bellflower' | 'dandelion' | 'sunflower';
+export type ForestEnemyKind = 'barkBeetle' | 'emberSprite' | 'matchstick' | 'grill' | 'glassShard' | 'emberCone';
+/** Mountains (plan 05 §5): soot, warmth and après-ski litter. */
+export type MountainEnemyKind = 'blackSnow' | 'snowball' | 'snowballBig' | 'cup' | 'gondola' | 'cabin' | 'cannon' | 'yeti';
+/** Ocean (plan 06 §3, §4): trapped animals are harmless targets like flowers, the oil and plastic are the evil ones. */
+export type AnimalKind = 'fish' | 'gull' | 'turtle' | 'dolphin';
+export type OceanEnemyKind = 'microplastic' | 'oilSlick' | 'jellyBag' | 'toxicDrum' | 'oilRig' | 'plasticIslet';
+/** Open-pit mine (plan 07 §5): coal, dust and machines. `conveyor` is a hazard lane, not an enemy. */
+export type MineEnemyKind = 'coalLump' | 'beltLump' | 'dustPlume' | 'briquette' | 'dumpTruck' | 'blastCharge' | 'smoulderingSeam' | 'conveyor';
+/** Starry night (plan 08 §5): every enemy carries a cold light; the moths are harmless. */
+export type NightEnemyKind = 'showDrone' | 'skyLantern' | 'adDrone' | 'flashCamera' | 'skyBeamer' | 'mirrorBall' | 'moth';
+export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind;
 
 /** How an enemy shoots: `count` shots over an `arc` (radians), aimed at the cloud or in a rotating ring. */
 export interface ShotPattern {
@@ -8,6 +23,8 @@ export interface ShotPattern {
   speed: number;
   /** Seconds between the shots of a burst: they all fly the same way, one after another, instead of fanning out. */
   burst?: number;
+  /** Each shot of the burst turns by this much (radians): the snow cannon's sweeping arc. */
+  sweep?: number;
 }
 
 export interface EnemyDef {
@@ -26,21 +43,76 @@ export interface EnemyDef {
   ground?: boolean;
   /** Seconds until it leaves on its own (0 = never). */
   lifetime?: number;
-  /** Spits a smog puff every this many seconds (smokestack). */
+  /** Spits a `spawns` enemy every this many seconds (smokestack: smog puff, disposable grill: ember sprite). */
   spawnInterval?: number;
+  spawns?: EnemyKind;
   /** Elite: defeating it offers a card pick in the middle of the section. */
   elite?: boolean;
   /** Rises to this height, then hovers there for `time` seconds once (exhaust drone, plan 03 §3). */
   hover?: { y: number; time: number };
+  /** Points for the score; defaults to the hit points (the ×10 scale makes a 2-hit enemy worth 20). */
+  points?: number;
+  /** Harmless flower (plan 04 §3): no contact damage, soaks up drops, and when its hit points are gone it blooms instead of bursting. */
+  flower?: { points: number; charge: number };
+  /** Thirsty buds that sprout where it is put out. */
+  sprouts?: number;
+  /** What sprouts instead of a bud (the plastic islet releases fish). */
+  sproutKind?: EnemyKind;
+  /** Seconds a volley is announced before it flies (the toxic drum's lid pops). */
+  telegraph?: number;
+  /** Ballistic flight (coal lumps): flung up with speed `v`, pulled back by `g`; it leaves once it fell back below the field. */
+  ballistic?: { v: number; g: number };
+  /** Light enemies drift with the pit's gusts; heavy ones (machines) do not (plan 07 §3). */
+  light?: boolean;
+  /** Ground object that drives left and right at this speed (dump truck). */
+  drive?: number;
+  /** Tips a volley of `n` lumps of `kind` every `fireInterval` seconds. */
+  lobs?: { kind: EnemyKind; n: number };
+  /** Burst charge: seconds until it bursts (ring of `pattern` plus 4 coal lumps); shooting it first defuses it. */
+  fuse?: number;
+  /** Carries a light: when it goes out, a marked one lights a star (plan 08 §3). */
+  lamp?: boolean;
+  /** Stars it lights at once when it goes out (the mirror ball). */
+  stars?: number;
+  /** Searchlight: its beam sweeps `sweep` rad/s (amplitude 0.9 rad), is `half` wide (radians) and fires 3 embers along itself every `every` s. */
+  beam?: { every: number; half: number; sweep: number };
+  /** Moth: circles a lamp, harmless, shots pass through; when the lamp goes out it flies off free. */
+  moth?: boolean;
+  /** Conveyor belt: a lane that carries `beltLump`s from one terrace to the other for `time` seconds, one every `every`. */
+  belt?: { time: number; every: number; speed: number; drop: number };
+  /** Fan width (radians) per look, for enemies that come in several looks (matchstick). */
+  lookArcs?: number[];
+  /** Glass shard: a thin sun glint is telegraphed for `telegraph` s, then a row of `count` sparks flies along it. `fireInterval` is the time between glints. */
+  glint?: { telegraph: number; count: number; speed: number; spacing: number };
+  /** Gondola: runs sideways along a cable at this speed instead of rising (plan 05 §5). */
+  cable?: { speed: number };
+  /** Splits into `n` of `kind` when defeated (big soot snowball). */
+  splits?: { kind: EnemyKind; n: number };
+  /** Every `every`th volley is a thrown `kind` instead of nothing extra (soot yeti throws a snowball upward). */
+  throws?: { kind: EnemyKind; every: number };
 }
 
 /** Plastic bags and bottles come in three looks, picked from the spawn position. */
 export const lookOf = (e: { baseX: number }) => Math.floor(Math.abs(e.baseX)) % 3;
+/** The animals of the ocean campaign (plan 06 §3). */
+export const ANIMALS: EnemyKind[] = ['fish', 'gull', 'turtle', 'dolphin', 'moth'];
+/** Kinds that come in three looks: bags and bottles in the City, buds (pink / violet / white) and matchsticks (single / pair / burnt) in the forest. */
+export const THREE_LOOKS: EnemyKind[] = ['plasticBag', 'plasticBottle', 'bud', 'matchstick'];
 /** Seconds between the caps of a bottle's burst for the three looks (water bottle, soda bottle, jug), plan 03 §3. */
 export const BOTTLE_GAPS = [0.26, 0.34, 0.44];
 
 /** Matches the drawn ember diamond (the glow around it is harmless). */
 export const ENEMY_SHOT_RADIUS = 6;
+/** The forest's sparks are a bit smaller than the City's ember shots (plan 04 §2). */
+export const SPARK_RADIUS = 5;
+/** Collision radius of an enemy shot in a campaign. */
+export const shotRadius = (campaign: CampaignId) => (campaign === 'forest' || campaign === 'ocean' ? SPARK_RADIUS : ENEMY_SHOT_RADIUS);
+
+/** Ice shell (plan 05 §3): hit points on the ×10 scale, the share of damage that gets through from non-piercing shots, the radius growth, and the seconds of Unterkühlt after it breaks. */
+export const ICE_HP = 40;
+export const ICE_HALF = 0.5;
+export const ICE_GROW = 1.4;
+export const ICE_CHILL = 2;
 
 /** Hit points are on the ×10 scale (a plain drop does BASE_DAMAGE = 10). Collision radii follow the drawn shapes (playtest 6). Starting values from plan 03 §3, raised after playtest 2 (sections 1 and 2 were far too easy). */
 export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
@@ -49,9 +121,63 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   exhaustDrone: { hp: 20, r: 13, speed: 42, swayAmp: 10, swaySpeed: 0.8, fireInterval: 2.1, pattern: { count: 3, arc: 0.45, aimed: true, speed: 105 }, hover: { y: 400, time: 1.2 } },
   plasticBag: { hp: 30, r: 14, speed: 55, swayAmp: 46, swaySpeed: 1.7, fireInterval: 0 },
   plasticBottle: { hp: 50, r: 13, speed: 48, swayAmp: 6, swaySpeed: 0.7, fireInterval: 2.4, pattern: { count: 3, arc: 0, aimed: true, speed: 80, burst: 0.3 } },
-  smokestack: { hp: 120, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4 },
+  smokestack: { hp: 120, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'smogPuff' },
   // the boss's side pipes after they broke off (phase 2); spawned by the boss only, which sets their hit
   // points (half of phase 2's share of the stack's health each); they hover and sway for good
   pipeDrone: { hp: 2000, r: 16, speed: 50, swayAmp: 34, swaySpeed: 0.9, fireInterval: 2.4, pattern: { count: 3, arc: 0.4, aimed: true, speed: 95 }, hover: { y: 380, time: Infinity } },
   oilDrop: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true },
+  // ---- Forest (plan 04 §3, §4). Flower hit points are in hits of the base drop, ×10.
+  bud: { hp: 20, r: 12, speed: 38, swayAmp: 8, swaySpeed: 0.9, fireInterval: 0, flower: { points: 50, charge: 0.04 } },
+  // one bell of a bellflower vine: the waves send three side by side, a horizontal fence of three targets
+  bellflower: { hp: 30, r: 11, speed: 42, swayAmp: 6, swaySpeed: 0.8, fireInterval: 0, flower: { points: 40, charge: 0.03 } },
+  dandelion: { hp: 10, r: 10, speed: 58, swayAmp: 46, swaySpeed: 1.5, fireInterval: 0, flower: { points: 30, charge: 0.02 } },
+  sunflower: { hp: 80, r: 26, speed: 20, swayAmp: 0, swaySpeed: 0, fireInterval: 0, flower: { points: 300, charge: 0.1 } },
+  barkBeetle: { hp: 10, r: 9, speed: 135, swayAmp: 22, swaySpeed: 2.6, fireInterval: 0 },
+  emberSprite: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
+  matchstick: { hp: 30, r: 9, speed: 50, swayAmp: 12, swaySpeed: 1.0, fireInterval: 2.4, pattern: { count: 3, arc: 0.5, aimed: true, speed: 95 }, lookArcs: [0.45, 0.9, 0.2] },
+  grill: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'emberSprite', sprouts: 2 },
+  glassShard: { hp: 40, r: 11, speed: 40, swayAmp: 8, swaySpeed: 0.7, fireInterval: 3, glint: { telegraph: 0.8, count: 5, speed: 260, spacing: 18 } },
+  // ---- Mountains (plan 05 §5)
+  blackSnow: { hp: 10, r: 9, speed: 130, swayAmp: 24, swaySpeed: 2.2, fireInterval: 0 },
+  snowball: { hp: 30, r: 15, speed: 45, swayAmp: 8, swaySpeed: 0.8, fireInterval: 0 },
+  snowballBig: { hp: 60, r: 22, speed: 38, swayAmp: 8, swaySpeed: 0.7, fireInterval: 0, splits: { kind: 'snowball', n: 2 } },
+  cup: { hp: 20, r: 13, speed: 42, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
+  // gondolas run along a cable at a fixed height; the chair lift is fast, the closed cabin slow and tough
+  gondola: { hp: 60, r: 15, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 1.2, pattern: { count: 1, arc: 0, aimed: true, speed: 110 }, cable: { speed: 105 } },
+  cabin: { hp: 90, r: 18, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 1.2, pattern: { count: 1, arc: 0, aimed: true, speed: 110 }, cable: { speed: 60 } },
+  // a slow sweeping arc of 6 embers, one after another
+  cannon: { hp: 120, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 3.5, pattern: { count: 6, arc: 0, aimed: true, speed: 62, burst: 0.2, sweep: 0.2 }, ground: true, lifetime: 16 },
+  yeti: { hp: 300, r: 26, speed: 28, swayAmp: 22, swaySpeed: 0.8, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, throws: { kind: 'snowball', every: 2 } },
+  // ---- Ocean (plan 06 §3, §4). The animals' hit points are those of the plastic that holds them.
+  fish: { hp: 20, r: 12, speed: 40, swayAmp: 22, swaySpeed: 1.1, fireInterval: 0, flower: { points: 50, charge: 0.04 } },
+  gull: { hp: 10, r: 13, speed: 62, swayAmp: 48, swaySpeed: 1.8, fireInterval: 0, flower: { points: 40, charge: 0.04 } },
+  turtle: { hp: 50, r: 22, speed: 20, swayAmp: 6, swaySpeed: 0.6, fireInterval: 0, flower: { points: 150, charge: 0.04 } },
+  dolphin: { hp: 80, r: 30, speed: 24, swayAmp: 0, swaySpeed: 0, fireInterval: 0, flower: { points: 300, charge: 0.1 } },
+  microplastic: { hp: 10, r: 9, speed: 130, swayAmp: 24, swaySpeed: 2.4, fireInterval: 0 },
+  oilSlick: { hp: 30, r: 20, speed: 40, swayAmp: 12, swaySpeed: 0.9, fireInterval: 0 },
+  jellyBag: { hp: 20, r: 15, speed: 46, swayAmp: 14, swaySpeed: 1.2, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
+  // the lid pops (0.8 s), then a ring of 6 embers
+  toxicDrum: { hp: 60, r: 15, speed: 42, swayAmp: 8, swaySpeed: 0.8, fireInterval: 3, telegraph: 0.8, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70 } },
+  oilRig: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 3, pattern: { count: 3, arc: 0.5, aimed: true, speed: 90 }, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'oilSlick' },
+  plasticIslet: { hp: 300, r: 26, speed: 28, swayAmp: 16, swaySpeed: 0.7, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 50 }, elite: true, sprouts: 3, sproutKind: 'fish' },
+  // ---- Open-pit mine (plan 07 §5)
+  coalLump: { hp: 10, r: 10, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ballistic: { v: 330, g: 150 }, light: true },
+  beltLump: { hp: 10, r: 9, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ballistic: { v: 0, g: 150 }, light: true },
+  dustPlume: { hp: 20, r: 18, speed: 40, swayAmp: 12, swaySpeed: 0.9, fireInterval: 0, light: true },
+  briquette: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
+  dumpTruck: { hp: 100, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 4, ground: true, lifetime: 18, drive: 40, lobs: { kind: 'coalLump', n: 3 } },
+  blastCharge: { hp: 30, r: 12, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, fuse: 2, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70 } },
+  conveyor: { hp: 0, r: 0, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, belt: { time: 8, every: 0.9, speed: 90, drop: 110 } },
+  // a burning block of coal seam: ring of 8 slow embers every 3 s, every second time a volley of lumps
+  smoulderingSeam: { hp: 300, r: 24, speed: 28, swayAmp: 16, swaySpeed: 0.7, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 50 }, elite: true, throws: { kind: 'coalLump', every: 2 } },
+  // ---- Starry night (plan 08 §5)
+  showDrone: { hp: 10, r: 9, speed: 130, swayAmp: 22, swaySpeed: 2.4, fireInterval: 0, lamp: true },
+  skyLantern: { hp: 20, r: 16, speed: 40, swayAmp: 14, swaySpeed: 0.9, fireInterval: 0, lamp: true },
+  adDrone: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 }, lamp: true },
+  // charges for 0.8 s (a growing white glow), then a fast line of 5 embers
+  flashCamera: { hp: 40, r: 13, speed: 44, swayAmp: 8, swaySpeed: 0.7, fireInterval: 3.2, telegraph: 0.8, pattern: { count: 5, arc: 0, aimed: true, speed: 190, burst: 0.07 }, lamp: true },
+  skyBeamer: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 18, lamp: true, beam: { every: 4, half: 0.12, sweep: 0.9 } },
+  mirrorBall: { hp: 300, r: 22, speed: 30, swayAmp: 16, swaySpeed: 0.7, fireInterval: 2.5, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, lamp: true, stars: 3 },
+  moth: { hp: 10, r: 10, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, flower: { points: 30, charge: 0.03 }, moth: true },
+  emberCone: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, sprouts: 3 },
 };

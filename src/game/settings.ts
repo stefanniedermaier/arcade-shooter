@@ -1,23 +1,10 @@
-/** Player settings, stored on the device only (plan 01 §8). */
-export type InputMode = 'touchpad' | 'joystick';
+import { loadInput, saveInput, type InputMode } from './save';
 
-const KEY = 'cumulo.input';
+/** Player settings, stored on the device only (plan 01 §8); they live in the versioned save (plan 09 §3). */
+export type { InputMode };
 
-export function loadInputMode(): InputMode {
-  try {
-    return localStorage.getItem(KEY) === 'joystick' ? 'joystick' : 'touchpad';
-  } catch {
-    return 'touchpad';
-  }
-}
-
-export function saveInputMode(mode: InputMode): void {
-  try {
-    localStorage.setItem(KEY, mode);
-  } catch {
-    /* not remembered */
-  }
-}
+export const loadInputMode = (): InputMode => loadInput();
+export const saveInputMode = (mode: InputMode): void => saveInput(mode);
 
 /** Joystick: finger offset (px) that counts as full deflection, and the cloud's top speed in field units per second. */
 export const JOY_RADIUS = 56;

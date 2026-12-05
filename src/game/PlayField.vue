@@ -1,18 +1,45 @@
 <script setup lang="ts">
 import { Application, Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
 import { BOIL_MS, boltPath, loadSprites, spriteUrl } from './sprites';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
 import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
-import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, PHASE_AT } from './boss';
+import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
+import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
+import { CAB } from './cutter';
+import { EXC_Y, cabLocked, excPart } from './excavator';
+import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
+import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
+import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
-import { unlock, type AvatarId } from './save';
-import { PICK_GRACE, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status } from './sim';
-import { ENEMY_DEFS, lookOf, type EnemyKind } from './enemies';
+import type { PlaytestOptions } from './playtest';
+import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
+import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BLOOM_TIME } from './spawn';
+import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
-const props = defineProps<{ avatar: AvatarId; bossTest?: boolean }>();
+const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions }>();
+const campaign = props.campaign;
+/** The forest: cream paper, flowers, sparks, the Clear-Cutter (plan 04). */
+const forest = campaign === 'forest';
+/** The mountains: cool pale paper, snow and ice, the Smoke Dragon (plan 05). */
+const mountains = campaign === 'mountains';
+/** Light paper (forest and mountains): dark outlines, a pale veil over the margins. */
+const light = forest || mountains;
+/** The ocean: seen from above, dark sea-green paper, light outlines, the Garbage Maelstrom (plan 06). */
+const ocean = campaign === 'ocean';
+/** Campaigns with a flat ground strip at the bottom and the forest's three picks of elites (forest, mountains, ocean). */
+/** The open-pit mine: brown-grey paper, terraces, gusts, the Bucket-Wheel Excavator (plan 07). */
+const mine = campaign === 'mine';
+/** The starry night: night-blue paper, light pollution, searchlights, the Light Eater (plan 08). */
+const night = campaign === 'night';
+const flat = light || ocean || mine || night;
+/** Only the rain cloud plays the forest (plan 04 §1). */
+const avatar: AvatarId = playableAvatar(campaign, props.avatar);
+/** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
+const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void }>();
 const { t } = useI18n();
 
@@ -20,10 +47,10 @@ const host = ref<HTMLDivElement>();
 const status = ref<Status>(props.bossTest ? 'cleared' : 'playing');
 const kills = ref(0);
 /** `?section=N` starts at section N: a test aid for playing later sections directly. */
-const startSection = Math.min(Math.max(Number(new URLSearchParams(location.search).get('section')) || 1, 1), SECTION_COUNT + 1);
+const startSection = Math.min(Math.max(props.playtest?.section ?? (Number(new URLSearchParams(location.search).get('section')) || 1), 1), SECTION_COUNT + 1);
 const section = ref(startSection);
 /** `?cards=sunBehind,whirlwind:3` starts with these cards (level after the colon): a test aid. */
-const startLevels: Levels = {};
+const startLevels: Levels = { ...props.playtest?.levels };
 for (const part of (new URLSearchParams(location.search).get('cards') ?? '').split(',')) {
   const [id, lvl] = part.split(':');
   const def = CARDS.find((c) => c.id === id);
@@ -34,29 +61,45 @@ const offer = ref<CardDef[]>([]);
  * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
  * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
  */
-const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = [
-  { section: 2 },
-  { guarantee: 'rare', section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
-  { section: 4 },
-  { guarantee: 'rare', section: 4 }, { guarantee: 'rare', section: 4 }, { section: 5 },
-  { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'epic', section: 5 },
-];
+const TEST_PICKS: { guarantee?: 'rare' | 'epic'; section: number }[] = flat
+  ? [
+    // forest: 5 section picks (the last with an epic) plus 3 elite picks (1 in section 2, 2 in section 4)
+    { section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
+    { section: 4 }, { guarantee: 'rare', section: 4 }, { guarantee: 'rare', section: 4 }, { section: 5 }, { guarantee: 'epic', section: 5 },
+  ]
+  : [
+    { section: 2 },
+    { guarantee: 'rare', section: 2 }, { guarantee: 'rare', section: 2 }, { section: 3 },
+    { section: 4 },
+    { guarantee: 'rare', section: 4 }, { guarantee: 'rare', section: 4 }, { section: 5 },
+    { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'rare', section: 5 }, { guarantee: 'epic', section: 5 },
+  ];
 const testStep = ref(0);
 let testLevels: Levels = { ...startLevels };
 function testOffer() {
   const p = TEST_PICKS[testStep.value];
-  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, props.avatar, p.section);
+  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, avatar, p.section, campaign);
 }
 /** A paused world that only shows the card pick of the boss test level. */
 function testPickWorld() {
-  const w = createWorld([], testLevels, 0, 1, 0, props.avatar);
+  const w = createWorld([], testLevels, 0, 1, 0, avatar, campaign);
   w.status = 'cleared';
   return w;
 }
 if (props.bossTest) testOffer();
 /** Boss health as a fraction, null outside the boss fight. */
 const bossHp = ref<number | null>(null);
-const newUnlock = ref(false);
+/** The avatar this run's boss unlocked for the first time, for the message after the win. */
+const newUnlock = ref<AvatarId | null>(null);
+/** Points of the run, and whether this run beat the best score of the campaign. */
+const score = ref(0);
+const best = ref(loadBest(campaign));
+const newBest = ref(false);
+/** Rank of the finished run in this campaign's list for this cloud (0 = not in the top 10). */
+const rank = ref(0);
+/** Test aids (`?section`, `?cards`, the boss test level) mark a test run: it never enters the high scores (plan 09 §2.1). */
+const testRun = !!props.bossTest || !!props.playtest || new URLSearchParams(location.search).has('section') || new URLSearchParams(location.search).has('cards');
+dropBackup();
 /** Wolkenbruch charge 0 to 1 and whether it is running, for the special button. */
 const charge = ref(0);
 /** False with Endless Rain: the special button is hidden. */
@@ -86,20 +129,34 @@ function togglePause() {
 }
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
+/** Night: fixed places of the decorative stars (x, y, radius); they appear one by one as the lights go out. */
+const DECOR_STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % FIELD_W, 20 + ((i * 89.3) % 380), 0.8 + (i % 4) * 0.35]);
+/** Reduced motion: the red blinking becomes a steady red. */
+const a11y = loadA11y();
+const calm = a11y.reduceMotion || a11y.reduceFlashing || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
+/** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
+const GROUND_TOP = flat ? 440 : GROUND_Y - 120;
+const GROUND_H = flat ? 200 : CITY_H;
+/** The rainbow beam's colours (also those of Sun Behind). */
+const RAINBOW = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
+/** Looks of the sprite that shows a flower when it blooms. */
+const bloomTexture = (kind: EnemyKind, look: number) => (ANIMALS.includes(kind) ? `${kind}Free` : kind === 'bud' ? `budOpen${look}` : `${kind}Open`);
+/** Spots of the meadow at the field's edge: a bloomed flower stays there (visual only). */
+function meadowSpot(i: number): { x: number; y: number } {
+  const h = (i * 2654435761) >>> 0;
+  const off = h % 44;
+  return { x: i % 2 ? FIELD_W - 8 - off : 8 + off, y: 488 + ((h >>> 8) % 24) };
+}
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, props.avatar) : createWorld(buildSection(startSection), startLevels, 0, startSection, 0, props.avatar);
+let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign);
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
-if (world.boss && startBossHp > 0 && startBossHp < 1) {
-  world.boss.core.hp = world.boss.core.maxHp * startBossHp;
-  // at or below phase 3, skip the drones of phase 2
-  if (startBossHp <= PHASE_AT[1]) Object.assign(world.boss, { phase: 2, pipesOut: true });
-}
+if (world.boss && startBossHp > 0 && startBossHp < 1) setBossHealth(world.boss, startBossHp);
 let scale = 1;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
@@ -189,7 +246,7 @@ function readInput(dt: number): Input {
 function restart() {
   if (props.bossTest) {
     // the boss test level repeats the boss with the chosen cards
-    world = createBossWorld(testLevels, 0, 0, props.avatar);
+    world = createBossWorld(testLevels, 0, 0, avatar, campaign);
     status.value = 'playing';
     paused.value = false;
     kills.value = 0;
@@ -198,15 +255,27 @@ function restart() {
     charge.value = 0;
     return;
   }
-  world = createWorld(buildSection(1), startLevels, 0, 1, 0, props.avatar);
+  world = startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign);
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
-  section.value = 1;
+  score.value = 0;
+  section.value = startSection;
   offer.value = [];
   bossHp.value = null;
-  newUnlock.value = false;
+  newUnlock.value = null;
+  newBest.value = false;
+  rank.value = 0;
   charge.value = 0;
+}
+
+/** The next section's world keeps what the run has gathered so far: the score and the blooms that drive the forest's sky. */
+function carry(next: World, prev: World): World {
+  next.blooms = prev.blooms;
+  next.meadow = prev.meadow;
+  next.lit = prev.lit;
+  next.constellations = prev.constellations;
+  return next;
 }
 
 /** A pick after an elite resumes the section; a pick after a section starts the next one. */
@@ -227,10 +296,10 @@ function pickCard(id: CardId) {
     applyCard(world, id);
   } else if (world.section >= SECTION_COUNT) {
     // after section 5: the epic pick, then the boss
-    world = createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge, world.avatar);
+    world = carry(createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge, world.avatar, campaign, world.score), world);
     section.value = world.section;
   } else {
-    world = createWorld(buildSection(world.section + 1), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge, world.avatar);
+    world = carry(createWorld(buildSection(world.section + 1, campaign), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge, world.avatar, campaign, world.score), world);
     section.value = world.section;
   }
   // a short grace after every pick (applyCard sets it too for elite picks; new sections need it here)
@@ -241,6 +310,20 @@ function pickCard(id: CardId) {
 
 /** Thundercell's inner flicker: shown until `until`, next one at `next` (game seconds). */
 const flicker = { until: 0, next: 0, seed: 1 };
+
+/** Overlays are dialogs: when one opens, focus moves to its first button; a live region announces what happened (plan 09 §8.2). */
+const host2 = host;
+watch([status, paused, offer], async () => {
+  await nextTick();
+  host2.value?.querySelector<HTMLElement>('.overlay button')?.focus();
+});
+const announce = computed(() => {
+  if (status.value === 'dead') return t('runEnded');
+  if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${newBest.value ? ` – ${t('newBest')}` : ''}`;
+  if (status.value === 'cleared') return t('sectionCleared');
+  if (status.value === 'pick') return t('elitePick');
+  return paused.value ? t('paused') : '';
+});
 
 /** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
 let boil = 0;
@@ -312,7 +395,7 @@ onMounted(async () => {
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
     antialias: false,
-    background: '#0b0a14',
+    background: forest ? '#efe6cf' : mountains ? '#dfe6ec' : ocean ? '#1f5a56' : mine ? '#5a4f45' : night ? '#070a1c' : '#0b0a14',
     preference: 'webgl',
   });
   if (destroyed) {
@@ -327,14 +410,25 @@ onMounted(async () => {
   const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)));
   if (destroyed) return;
   const world3 = new Container();
-  const sky = new Sprite(textures.bgClean[0]);
-  // the smog on top thins out during a section, so the indigo underneath takes over (visual only)
-  const smog = new Sprite(textures.bgSmog[0]);
-  const city = new Sprite(textures.bgCity[0]);
-  city.position.set(0, GROUND_Y - 120);
+  const themed = night ? { sky: 'bgNight', haze: 'bgDome', ground: 'bgHill' } : mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
+  const sky = new Sprite(textures[themed.sky][0]);
+  // the smog on top thins out during a section, so the indigo underneath takes over (visual only); in the forest
+  // it is the ochre haze that clears to blue as the flowers bloom
+  const smog = new Sprite(textures[themed.haze][0]);
+  const city = new Sprite(textures[themed.ground][0]);
+  city.position.set(0, GROUND_TOP);
+  // mountains: the same ridge with white snow fades in over the dirty one as the run goes on
+  const cleanRidge = new Sprite(textures[mine ? 'bgTerracesGreen' : 'bgRidgeClean']?.[0]);
+  cleanRidge.position.set(0, GROUND_TOP);
+  cleanRidge.visible = mountains || mine;
+  cleanRidge.alpha = 0;
+  // snowfall in the background and the hail after the dragon, the blizzard of the hail cloud, the cable lines of the gondolas
+  const weather = new Graphics();
+  const blizzard = new Graphics();
   // the skyline sprite reaches down to the bottom edge of the field
   const bossLayer = new Container();
   const enemyLayer = new Container();
+  const shellLayer = new Container();
   const shotLayer = new Container();
   const sunSprite = new Sprite(textures.sun[0]);
   sunSprite.anchor.set(0.5);
@@ -345,28 +439,37 @@ onMounted(async () => {
   const flickerLayer = new Graphics();
   // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
   const zoneTop = FIELD_H * 0.806;
-  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill({ color: 0x0a090c, alpha: 0.5 });
+  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(night ? { color: 0x040618, alpha: 0.5 } : mine ? { color: 0x1a1410, alpha: 0.5 } : ocean ? { color: 0x0c2a2c, alpha: 0.55 } : forest ? { color: 0x2c3a24, alpha: 0.5 } : mountains ? { color: 0x2e3e50, alpha: 0.6 } : { color: 0x0a090c, alpha: 0.5 });
   for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
   zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
   // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
   const shelfOutline = cloudOutline();
-  const shelfShape = new Graphics().poly(shelfOutline).fill({ color: '#c9d2f0', alpha: 0.3 });
-  shelfShape.poly(shelfOutline).stroke({ color: '#e6ebff', width: 1, alpha: 0.25, join: 'round' });
+  const shelfShape = new Graphics().poly(shelfOutline).fill(light ? { color: '#6f9cd4', alpha: 0.3 } : { color: '#c9d2f0', alpha: 0.3 });
+  shelfShape.poly(shelfOutline).stroke(light ? { color: '#3a5f8f', width: 1, alpha: 0.35, join: 'round' } : { color: '#e6ebff', width: 1, alpha: 0.25, join: 'round' });
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
-  const cloudSprite = new Sprite(textures.cloud[0]);
+  /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : mountains ? 'cloudI' : forest ? 'cloudF' : 'cloud'];
+  const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
-  world3.addChild(clip, sky, smog, city, bossLayer, enemyLayer, shotLayer, beamLayer, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  // forest: the rainbow rising over the field when the Clear-Cutter falls, and the blooms and meadow spots
+  const rainbowSprite = new Sprite(textures.bgRainbow?.[0]);
+  rainbowSprite.visible = false;
+  const meadowLayer = new Container();
+  const bloomLayer = new Container();
+  const starLayer = new Graphics();
+  const lightLayer = new Graphics();
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, shotLayer, beamLayer, lightLayer, blizzard, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
   // Tablets and desktop: decorated side margins – the dusk sky and skyline continue, dimmed, outside
   // the play field, with a soft pencil line at its edges (plan 01 §4)
   const margin = new Container();
-  const marginSky = new Sprite(textures.bgClean[0]);
-  const marginCity = new TilingSprite({ texture: textures.bgCity[0] });
+  const marginSky = new Sprite(textures[themed.sky][0]);
+  const marginCity = new TilingSprite({ texture: textures[themed.ground][0] });
   const marginShade = new Graphics();
   const edges = new Graphics();
   margin.addChild(marginSky, marginCity, marginShade);
@@ -381,13 +484,69 @@ onMounted(async () => {
   meltGlow.visible = false;
   // phase 2: the lid on the opening
   const lidSprite = new Sprite(textures.stackLid[0]);
-  bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
-  const kinds = Object.keys(ENEMY_DEFS) as EnemyKind[];
-  // bags and bottles come in three looks, picked from the spawn position
-  const look = (k: EnemyKind, e: { baseX: number }) => (k === 'plasticBag' || k === 'plasticBottle' ? textures[`${k}${lookOf(e)}`] : textures[k]);
+  // the Clear-Cutter: body (tracks, hull, cab), two saw arms and the burner, as in the sketch; the sprites' anchors are the arms' blades
+  const cutBody = new Sprite(textures.cutterBody[0]);
+  const cutSaws = [new Sprite(textures.cutterSawL[0]), new Sprite(textures.cutterSawR[0])];
+  cutSaws[0].anchor.set(0.3, 0.3);
+  cutSaws[1].anchor.set(0.7, 0.3);
+  const cutBurner = new Sprite(textures.cutterBurner[0]);
+  cutBurner.anchor.set(0.5, 40 / 90);
+  // the Smoke Dragon: separate sprites for the far wing, tail, body, near wing and head, drawn in sketch coordinates and rotated around their joints
+  const DRAGON_PARTS = [
+    { key: 'dragonWingF', box: [195, 20], joint: [206, 160] },
+    { key: 'dragonTail', box: [245, 160], joint: [262, 236] },
+    { key: 'dragonBody', box: [100, 90], joint: [100, 90] },
+    { key: 'dragonWingN', box: [170, 25], joint: [184, 158] },
+    { key: 'dragonHead', box: [40, 36], joint: [126, 100] },
+  ] as const;
+  const dragonSprites = mountains
+    ? DRAGON_PARTS.map((d) => {
+      const sp = new Sprite(textures[d.key][0]);
+      sp.pivot.set(d.joint[0] - d.box[0], d.joint[1] - d.box[1]);
+      sp.scale.set(DRAGON_SCALE);
+      return sp;
+    })
+    : [];
+  // the Garbage Maelstrom: the spiral turns around its centre, three trash knots ride on it, the eye sits in the middle
+  const spiralSprite = new Sprite(textures.maelstromSpiral?.[0]);
+  spiralSprite.anchor.set(0.5);
+  spiralSprite.position.set(CENTRE.x, CENTRE.y);
+  const knotSprites = ocean ? [0, 1, 2].map(() => { const sp = new Sprite(textures.trashKnot[0]); sp.anchor.set(0.5); return sp; }) : [];
+  const eyeLayer = new Graphics();
+  // the Bucket-Wheel Excavator: hull on crawlers, wheel and boom as separate sprites, the cab on top, lamps and the dust screen drawn over
+  const excHull = new Sprite(textures.excHull?.[0]);
+  excHull.anchor.set(0.5);
+  const excWheel = new Sprite(textures.excWheel?.[0]);
+  excWheel.anchor.set(0.5);
+  const excBoom = new Sprite(textures.excBoom?.[0]);
+  excBoom.anchor.set(0.5);
+  const excCab = new Sprite(textures.excCab?.[0]);
+  excCab.anchor.set(0.5);
+  const excLayer = new Graphics();
+  // the Light Eater: two floodlight wings and the screen, as in the sketch; the preview icons are drawn over the screen
+  const lightWings = [new Sprite(textures.lightWing?.[0]), new Sprite(textures.lightWing?.[0])];
+  for (const w of lightWings) w.anchor.set(0.5);
+  const lightScreen = new Sprite(textures.lightScreen?.[0]);
+  lightScreen.anchor.set(0.5);
+  const lightLayer2 = new Graphics();
+  const hearthLayer = new Graphics();
+  if (night) bossLayer.addChild(...lightWings, lightScreen, lightLayer2);
+  else if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
+  else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer);
+  else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
+  else if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner);
+  else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
+  const kinds = (Object.keys(ENEMY_DEFS) as EnemyKind[]).filter((k) => !ENEMY_DEFS[k].belt);
+  // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
+  const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : textures[k]);
   const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
-  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.cap ? textures.cap : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? 'hail' : sh.kind === 'flake' ? 'flake' : 'mist'] : textures.drop));
+  // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
+  const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
+  const shatters = new Pool<World['shatters'][number]>(shotLayer, () => textures.iceShards ?? []);
+  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.spark : textures.soot));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : 'mist'] : light ? textures.dropF : textures.drop));
+  const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
+  const meadow = new Pool<{ look: number; i: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures.whirl);
 
   const layout = () => {
@@ -408,14 +567,15 @@ onMounted(async () => {
     marginCity.tileScale.set(fit.scale);
     marginCity.tilePosition.set(fit.x, 0);
     marginCity.width = sw;
-    marginCity.height = CITY_H * fit.scale;
-    marginCity.position.set(0, fit.y + (GROUND_Y - 120) * fit.scale);
-    marginShade.clear().rect(0, 0, sw, sh).fill({ color: 0x0b0a14, alpha: 0.6 });
-    marginShade.rect(0, fit.y + GROUND_Y * fit.scale, sw, sh).fill({ color: 0x17151c, alpha: 1 });
+    marginCity.height = GROUND_H * fit.scale;
+    marginCity.position.set(0, fit.y + GROUND_TOP * fit.scale);
+    // the margins are dimmed: dark over the City's dusk, a cream veil over the forest
+    marginShade.clear().rect(0, 0, sw, sh).fill(night ? { color: 0x060818, alpha: 0.6 } : mine ? { color: 0x1a1410, alpha: 0.6 } : ocean ? { color: 0x08201f, alpha: 0.6 } : forest ? { color: 0xf6efdc, alpha: 0.5 } : mountains ? { color: 0xeef3f7, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
+    marginShade.rect(0, fit.y + (flat ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(night ? { color: 0x10142c, alpha: 1 } : mine ? { color: 0x2a2218, alpha: 1 } : ocean ? { color: 0x0f3a38, alpha: 1 } : forest ? { color: 0xc9deb0, alpha: 1 } : mountains ? { color: 0xd8dfe6, alpha: 1 } : { color: 0x17151c, alpha: 1 });
     for (const x of [fit.x, fit.x + FIELD_W * fit.scale]) {
       edges.moveTo(x, fit.y).lineTo(x, fit.y + FIELD_H * fit.scale);
     }
-    edges.stroke({ width: 2, color: 0xe6ebff, alpha: 0.25 });
+    edges.stroke(light ? { width: 2, color: forest ? 0x3c6230 : 0x3a5068, alpha: 0.35 } : { width: 2, color: 0xe6ebff, alpha: 0.25 });
   };
   app.renderer.on('resize', layout);
   layout();
@@ -423,16 +583,31 @@ onMounted(async () => {
   app.ticker.add((ticker) => {
     if (paused.value) return;
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
+    if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
+    if (props.playtest?.charged && world.status === 'playing') world.special.charge = world.stats.specialCharges;
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
-      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare', world.avatar, world.section);
+      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare', world.avatar, world.section, campaign);
       if (world.status === 'cleared') {
-        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar, world.section + 1);
+        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar, world.section + 1, campaign);
       }
-      if (world.status === 'won' && !props.bossTest) newUnlock.value = unlock('thundercell');
+      if (world.status === 'won' && !testRun) {
+        const reward = CAMPAIGN_DEFS[campaign].unlocks;
+        newUnlock.value = unlock(reward) ? reward : null;
+      }
+      // a run that ends (dead or won) may set a new best score of the campaign (not in the boss test level)
+      if ((world.status === 'dead' || world.status === 'won') && !props.bossTest) {
+        if (!testRun) {
+          const before = loadBest(campaign);
+          rank.value = recordRun(campaign, world.avatar, { points: world.score, reached: world.status === 'won' ? 'boss' : Math.min(world.section, SECTION_COUNT), kills: world.kills, cards: Object.keys(world.levels) }, world.status === 'won');
+          newBest.value = world.score > before;
+          best.value = loadBest(campaign);
+        }
+      }
     }
     if (world.kills !== kills.value) kills.value = world.kills;
+    if (world.score !== score.value) score.value = world.score;
     const c = Math.round(world.special.charge * 100) / 100;
     if (c !== charge.value) charge.value = c;
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
@@ -440,6 +615,7 @@ onMounted(async () => {
     if (on !== stormActive.value) stormActive.value = on;
 
     arcLayer.clear();
+    arcLayer.alpha = a11y.reduceFlashing ? 0.55 : 1;
     const bolts = world.arcs.map((arc) => boltPath(arc.pts, arc.seed));
     for (const [width, color, alpha] of [[7, 0xffcf3a, 0.3], [2.8, 0xffd84a, 1]] as const) {
       for (const b of bolts) polyline(arcLayer, b.main);
@@ -452,7 +628,7 @@ onMounted(async () => {
     // inside the thundercell, lightning flickers at irregular intervals (plan 01 §3)
     flickerLayer.clear();
     if (world.avatar === 'thundercell' && world.status !== 'dead') {
-      if (world.time >= flicker.next) {
+      if (!a11y.reduceFlashing && world.time >= flicker.next) {
         flicker.until = world.time + 0.07 + Math.random() * 0.06;
         flicker.next = world.time + 0.35 + Math.random() * 1.4;
         flicker.seed = Math.floor(Math.random() * 1e6);
@@ -467,14 +643,35 @@ onMounted(async () => {
       }
     }
     boil = Math.floor(performance.now() / BOIL_MS) % 2;
-    cloudSprite.texture = textures[world.avatar === 'thundercell' ? 'thundercell' : 'cloud'][boil];
+    cloudSprite.texture = cloudTextures[boil];
     // the smog thins out over the whole run, and is thin during the boss fight (visual only, plan 03 §5)
     // ...and clears completely while the defeated Factory Stack collapses
-    smog.alpha = world.boss ? 0.35 * (1 - Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME)) : 1 - 0.65 * Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
+    const progress = Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
+    // forest: the haze clears with the run and with every bloom (the "bloom meter" of plan 04 §2)
+    const clearing = forest || ocean || mine ? Math.min(1, 0.65 * progress + 0.35 * Math.min(1, world.blooms / 80)) : progress;
+    const collapse = world.boss ? Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME) : 0;
+    smog.alpha = world.boss ? (light ? 0.2 : 0.35) * (1 - collapse) : 1 - (light ? 0.8 : 0.65) * clearing;
+    // night: the dome of light is a thin veil (it thins with every light that goes out)
+    if (night) smog.alpha = world.boss ? 0.12 * (1 - collapse) : 0.5 * (1 - 0.8 * clearing);
+    // mountains: the snow on the slopes turns from grey to white as the run goes on, and all white once the dragon falls
+    if (mountains) cleanRidge.alpha = world.boss ? Math.max(0.55, collapse) : 0.55 * progress;
+    // mine: grass spreads over the terraces section by section, the pit turns green when the excavator stops
+    if (mine) cleanRidge.alpha = world.boss ? Math.max(0.7, collapse) : 0.7 * progress;
+    // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 3 (visual only)
+    if (forest && world.boss && world.boss.phase >= 2 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
+    rainbowSprite.visible = forest && !!world.boss && collapse > 0;
+    rainbowSprite.alpha = collapse;
     cloudSprite.position.set(world.player.x, world.player.y);
     // pulses softly while it cannot be hit
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : world.invulnerable > 0 ? 0.6 + 0.25 * Math.cos(world.time * 9) : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
+    // night: inside a searchlight the whole cloud turns light red; when seen it blinks (steady with reduced motion)
+    if (night) {
+      const blink = world.seen && !calm ? (Math.floor(world.time * 6) % 2 === 0 ? 1 : 0.55) : 1;
+      const k = world.seen ? blink : world.spot;
+      const g = Math.round(255 - (255 - 0x6a) * k);
+      cloudSprite.tint = (255 << 16) | (g << 8) | g;
+    }
     // flat, translucent rain layer under the cloud; wider than the cloud and growing with the drop front
     shelfSprite.position.set(world.player.x, world.player.y + SHELF_OFFSET * cloudScale(world.player.r));
     shelfSprite.width = world.stats.shelfWidth;
@@ -484,7 +681,177 @@ onMounted(async () => {
     bossLayer.visible = !!boss;
     const hp = boss ? bossHealth(boss) : null;
     if (hp !== bossHp.value) bossHp.value = hp;
-    if (boss) {
+    if (boss && boss.kind === 'cutter') {
+      const c = boss.cut!;
+      cutBody.texture = textures.cutterBody[boil];
+      cutBody.position.set(boss.x - 100, CAB.y - 33 - 34);
+      c.parts.forEach((part) => {
+        const sprite = part.id === 'burner' ? cutBurner : cutSaws[part.id === 'sawL' ? 0 : 1];
+        sprite.visible = part.hp > 0;
+        sprite.texture = textures[part.id === 'burner' ? 'cutterBurner' : part.id === 'sawL' ? 'cutterSawL' : 'cutterSawR'][boil];
+        sprite.position.set(part.x, part.y);
+        // the arm that has just thrown swings up for a moment
+        const swing = c.swing && c.swing.id === part.id ? Math.sin((c.swing.t / 0.5) * Math.PI) : 0;
+        sprite.rotation = part.id === 'sawL' ? swing * 0.45 : part.id === 'sawR' ? -swing * 0.45 : Math.sin(world.time * 9) * 0.05;
+      });
+      const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 40);
+      bossLayer.alpha = 1 - 0.7 * k;
+    } else if (boss && boss.kind === 'lighteater') {
+      const le = boss.lite!;
+      lightWings.forEach((sp, i) => {
+        const part = lightPart(boss, i === 0 ? 'wingL' : 'wingR');
+        sp.texture = textures.lightWing[boil];
+        sp.position.set(part.x, part.y + 33);
+        sp.scale.set(i === 0 ? 1 : -1, 1);
+        sp.tint = part.hp <= 0 ? 0x4a4e66 : 0xffffff;
+      });
+      const scr = lightPart(boss, 'screen');
+      lightScreen.texture = textures.lightScreen[boil];
+      lightScreen.position.set(scr.x, scr.y);
+      lightScreen.tint = scr.hp <= 0 ? 0x4a4e66 : 0xffffff;
+      lightLayer2.clear();
+      // the screen shows the next attack 1 s ahead: arrows (fan), a ring or a curtain with a gap
+      if (le.preview && scr.hp > 0) {
+        const k = 0.6 + 0.4 * Math.sin(world.time * 18);
+        const c = { x: scr.x, y: scr.y };
+        if (le.preview.attack === 'ring') {
+          lightLayer2.circle(c.x, c.y, 14).stroke({ width: 3, color: 0xffffff, alpha: k });
+          lightLayer2.circle(c.x, c.y, 5).fill({ color: 0xffffff, alpha: k });
+        } else if (le.preview.attack === 'fan') {
+          for (const dx of [-14, 0, 14]) lightLayer2.moveTo(c.x + dx * 0.5, c.y - 10).lineTo(c.x + dx, c.y + 10).moveTo(c.x + dx - 5, c.y + 4).lineTo(c.x + dx, c.y + 10).lineTo(c.x + dx + 5, c.y + 4);
+          lightLayer2.stroke({ width: 3, color: 0xffffff, alpha: k });
+        } else {
+          for (let x = -24; x <= 24; x += 8) if (Math.abs(x) > 6) lightLayer2.moveTo(c.x + x, c.y - 14).lineTo(c.x + x, c.y + 14);
+          lightLayer2.stroke({ width: 3, color: 0xffffff, alpha: k });
+        }
+      }
+      // the glass is protected (a pale ring) until both wings are dark
+      if (screenLocked(boss) && scr.hp > 0) lightLayer2.circle(scr.x, scr.y, scr.r + 8).stroke({ width: 3, color: 0xcdd6ff, alpha: 0.8 });
+      const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 30);
+      bossLayer.alpha = 1 - 0.85 * k;
+    } else if (boss && boss.kind === 'excavator') {
+      const e = boss.exc!;
+      excHull.texture = textures.excHull[boil];
+      excHull.position.set(boss.x, EXC_Y + 70);
+      excHull.scale.set(1.5);
+      const wheel = excPart(boss, 'wheel');
+      const boomP = excPart(boss, 'boom');
+      const cab = excPart(boss, 'cab');
+      excWheel.texture = textures.excWheel[boil];
+      excWheel.position.set(wheel.x, wheel.y);
+      excWheel.rotation = e.spin;
+      excWheel.visible = wheel.hp > 0;
+      excBoom.texture = textures.excBoom[boil];
+      excBoom.position.set(boomP.x, boomP.y);
+      excBoom.visible = boomP.hp > 0;
+      excCab.texture = textures.excCab[boil];
+      excCab.position.set(cab.x, cab.y);
+      excCab.visible = cab.hp > 0;
+      // warning lamps on the zone that attacks next, and the dust screen over the cab
+      excLayer.clear();
+      for (const part of e.parts) {
+        if (part.hp <= 0) {
+          excLayer.circle(part.x, part.y, part.r * 0.5).fill({ color: 0x3a322a, alpha: 0.7 });
+          continue;
+        }
+        if (e.tele && e.tele.attacks.includes(part.id)) {
+          const k = 0.5 + 0.5 * Math.sin(world.time * 22);
+          excLayer.circle(part.x, part.y - part.r - 6, 5 + 2 * k).fill({ color: 0xff7a1a, alpha: 0.6 + 0.4 * k });
+          excLayer.circle(part.x, part.y, part.r * (1.5 + 0.3 * k)).stroke({ width: 2, color: 0xff7a1a, alpha: 0.5 });
+        }
+      }
+      if (cabLocked(boss) && cab.hp > 0) {
+        for (let k = 0; k < 10; k++) {
+          const a0 = (k / 10) * Math.PI * 2 + world.time * 0.5;
+          excLayer.moveTo(cab.x + Math.cos(a0) * (cab.r + 3), cab.y + Math.sin(a0) * (cab.r + 3)).arc(cab.x, cab.y, cab.r + 3, a0, a0 + 0.42);
+        }
+        excLayer.stroke({ width: 3, color: 0xcdbf9f, alpha: 0.9 });
+      }
+      const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 30);
+      bossLayer.alpha = 1 - 0.8 * k;
+    } else if (boss && boss.kind === 'maelstrom') {
+      const m = boss.mael!;
+      spiralSprite.texture = textures.maelstromSpiral[boil];
+      spiralSprite.rotation = m.angle;
+      const ks = m.parts.filter((p) => p.id === 'knot');
+      knotSprites.forEach((sp, i) => {
+        sp.visible = ks[i].hp > 0;
+        sp.texture = textures.trashKnot[boil];
+        sp.position.set(ks[i].x, ks[i].y);
+        sp.scale.set((KNOT_R * 2) / 44);
+      });
+      // the eye: a dark lid while two knots are still up, then an ember eye that pulses
+      const eye = m.parts.find((p) => p.id === 'eye')!;
+      eyeLayer.clear();
+      if (eye.hp > 0) {
+        if (eyeOpen(boss)) {
+          const pulse = 1 + 0.12 * Math.sin(world.time * 7);
+          eyeLayer.circle(eye.x, eye.y, EYE_R * 1.7 * pulse).fill({ color: 0xff7a1a, alpha: 0.3 });
+          eyeLayer.circle(eye.x, eye.y, EYE_R * 0.9).fill({ color: 0xff9a2a }).stroke({ width: 1.4, color: 0x6a2406 });
+          eyeLayer.circle(eye.x, eye.y, EYE_R * 0.35).fill({ color: 0x1a0a04 });
+        } else {
+          eyeLayer.circle(eye.x, eye.y, EYE_R).fill({ color: 0x1a1816 }).stroke({ width: 2, color: 0x8a8a80 });
+          eyeLayer.moveTo(eye.x - EYE_R * 0.8, eye.y).lineTo(eye.x + EYE_R * 0.8, eye.y).stroke({ width: 2, color: 0x8a8a80 });
+        }
+      }
+      const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 40);
+      bossLayer.alpha = 1 - 0.9 * k;
+    } else if (boss && boss.kind === 'dragon') {
+      const d = boss.drg!;
+      const lift = Math.sin((Math.PI * Math.min(d.hop, HOP_TIME)) / HOP_TIME) * (d.hop < HOP_TIME ? 40 : 0);
+      const tele = d.tele;
+      const prep = tele ? Math.min(1, (TELEGRAPH - tele.left) / 0.5) : 0;
+      const announced = (a: 'maw' | 'wings' | 'tail') => !!tele && tele.attacks.includes(a);
+      // wing beat: the wings lift and the dragon crouches, then the downstroke lifts it off the ridge
+      const hopS = Math.min(1, d.hop / HOP_TIME);
+      const wingAngle = announced('wings') ? -0.21 * prep : d.hop < HOP_TIME ? -0.21 * (1 - hopS) + 0.52 * Math.sin(Math.PI * hopS) : Math.sin(world.time * 1.2) * 0.04;
+      const crouch = announced('wings') ? 6 * prep : 0;
+      // head: raised before the maw fires, then swung forward; in between it turns slowly from side to side
+      const sw = Math.min(1, d.swing / 0.5);
+      const headAngle = announced('maw') ? 0.26 * prep : d.swing < 0.5 ? 0.26 * (1 - sw) - 0.2 * Math.sin(Math.PI * sw) : Math.sin(world.time * 0.8) * 0.06;
+      const tailAngle = announced('tail') ? 0.15 * prep : Math.sin(world.time * 1.1) * 0.07;
+      const angles = [wingAngle, tailAngle, 0, wingAngle, headAngle];
+      const down = (id: ZoneId) => dragonPart(boss, id).hp <= 0;
+      DRAGON_PARTS.forEach((dp, i) => {
+        const sp = dragonSprites[i];
+        sp.texture = textures[dp.key][boil];
+        sp.position.set(DRAGON_SCALE * dp.joint[0], DRAGON_Y + DRAGON_SCALE * dp.joint[1] - lift + crouch);
+        const gone = (dp.key === 'dragonWingN' && down('wingN')) || (dp.key === 'dragonWingF' && down('wingF')) || (dp.key === 'dragonTail' && down('tail'));
+        // a zone whose hearth is out frays: the wings hang down as thin wisps, the tail only smoulders
+        sp.rotation = angles[i] + (gone && dp.key !== 'dragonTail' ? 0.95 : 0);
+        sp.alpha = gone ? 0.4 : 1;
+        sp.tint = gone ? 0x8a8076 : announced(dp.key === 'dragonHead' ? 'maw' : dp.key === 'dragonTail' ? 'tail' : dp.key === 'dragonBody' ? 'maw' : 'wings') && dp.key !== 'dragonBody' ? 0xffd0a0 : 0xffffff;
+      });
+      // the hearths: the real targets; the one about to attack flares, the head's is veiled until wings and tail are out
+      hearthLayer.clear();
+      for (const part of d.parts) {
+        const attack = part.id === 'head' ? 'maw' : part.id === 'tail' ? 'tail' : 'wings';
+        if (part.hp <= 0) {
+          hearthLayer.circle(part.x, part.y, part.r * 0.4).fill({ color: 0x3a322a, alpha: 0.7 });
+          continue;
+        }
+        const flare = announced(attack) ? 0.6 + 0.4 * Math.sin(world.time * 25) : 0;
+        const pulse = 1 + 0.08 * Math.sin(world.time * 5 + part.x);
+        hearthLayer.circle(part.x, part.y, part.r * (1.7 + flare * 1.3) * pulse).fill({ color: 0xff7a1a, alpha: 0.25 + 0.35 * flare });
+        hearthLayer.circle(part.x, part.y, part.r * 0.62 * pulse).fill({ color: 0xff9a2a }).stroke({ width: 1.2, color: 0x6a2406 });
+        hearthLayer.circle(part.x - part.r * 0.2, part.y - part.r * 0.2, part.r * 0.2).fill({ color: 0xfff3c0, alpha: 0.85 });
+        if (part.id === 'head' && headLocked(boss)) {
+          // the smoke veil: a dashed ring of smoke around the throat
+          for (let k = 0; k < 10; k++) {
+            const a0 = (k / 10) * Math.PI * 2 + world.time * 0.4;
+            hearthLayer.moveTo(part.x + Math.cos(a0) * (part.r + 1), part.y + Math.sin(a0) * (part.r + 1)).arc(part.x, part.y, part.r + 1, a0, a0 + 0.42);
+          }
+          hearthLayer.stroke({ width: 3, color: 0x4a423a, alpha: 0.9 });
+        }
+      }
+      const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(0, k * k * 30);
+      bossLayer.alpha = 1 - 0.8 * k;
+    } else if (boss) {
       towerSprite.texture = textures.stackTower[boil];
       towerSprite.position.set(boss.x - 80, 20 + 340);
       pipeSprites[0].texture = textures.stackPipeL[boil];
@@ -519,10 +886,33 @@ onMounted(async () => {
     }
     for (const k of kinds) enemyPools.get(k)!.sync(world.enemies.filter((e) => e.kind === k), (sp, e) => {
       sp.position.set(e.x, e.y);
-      // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3)
-      sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : 0xffffff;
+      // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3); a matchstick's head flares before each shot
+      sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : e.kind === 'matchstick' && e.fireCd < 0.35 && e.y < FIELD_H - 40 ? 0xffb070 : 0xffffff;
+      sp.rotation = e.kind === 'glassShard' ? e.age * 1.2 : e.kind === 'toxicDrum' ? e.age * 1.4 : e.kind === 'plasticIslet' ? e.age * 0.5 : 0;
+      // the toxic drum's lid pops: it flares and swells for the 0.8 s before the ring flies
+      if (e.tele !== undefined) {
+        sp.tint = e.kind === 'flashCamera' ? 0xffffff : 0xffb070;
+        sp.scale.set(1.15 + 0.1 * Math.sin(world.time * 30));
+      } else sp.scale.set(1);
+      sp.alpha = (e.ice ?? 0) > 0 ? 0.85 : 1;
     });
-    embers.sync(world.enemyShots, (s, sh) => s.position.set(sh.x, sh.y));
+    // ice blocks over the frozen enemies; the enemy shows through, its eyes glowing
+    shells.sync(world.enemies.filter((e) => (e.ice ?? 0) > 0), (sp, e) => {
+      sp.position.set(e.x, e.y);
+      sp.scale.set((e.r * 2.1) / 48);
+      sp.alpha = 0.55 + 0.45 * Math.min(1, (e.ice ?? 0) / 40);
+    });
+    shatters.sync(world.shatters, (sp, f) => {
+      const k = 1 - f.life / 0.5;
+      sp.position.set(f.x, f.y);
+      sp.scale.set((f.r / 22) * (0.8 + 0.9 * k));
+      sp.alpha = 1 - k * k;
+    });
+    embers.sync(world.enemyShots, (s, sh) => {
+      s.position.set(sh.x, sh.y);
+      // the dragon's gusts and spikes point where they fly
+      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : 0;
+    });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
       s.scale.set(sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
@@ -539,6 +929,19 @@ onMounted(async () => {
     sunSprite.texture = textures.sun[boil];
     sunSprite.scale.set(cloudScale(world.player.r));
     beamLayer.clear();
+    // accessibility options (plan 09 §8.3): outlines for contrast, symbols for statuses (not colour alone)
+    if (a11y.contrast) {
+      beamLayer.circle(world.player.x, world.player.y, world.player.r).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
+      for (const sh of world.enemyShots) beamLayer.circle(sh.x, sh.y, sh.r + 2).stroke({ width: 1.5, color: 0xffffff, alpha: 0.75 });
+    }
+    if (a11y.markers) {
+      for (const e of world.enemies) {
+        const y = e.y - e.r - 6;
+        if ((e.nass ?? 0) > 0) beamLayer.poly([e.x - 9, y + 4, e.x - 6, y - 3, e.x - 3, y + 4]).fill({ color: 0x86b8ff });
+        if ((e.chill ?? 0) > 0 || (e.ice ?? 0) > 0) beamLayer.poly([e.x, y - 3, e.x + 3, y, e.x, y + 3, e.x - 3, y]).fill({ color: 0xffffff });
+        if ((e.gust ?? 0) > 0) beamLayer.moveTo(e.x + 4, y).lineTo(e.x + 11, y).stroke({ width: 2, color: 0xb4b4bc });
+      }
+    }
     if (world.beam) {
       const { angle, len } = world.beam;
       const dx = Math.cos(angle);
@@ -564,6 +967,206 @@ onMounted(async () => {
       if (sh.color === undefined || sh.r <= 0) continue;
       beamLayer.circle(sh.x, sh.y, 4.5).fill({ color: sh.color, alpha: 0.3 });
       beamLayer.circle(sh.x, sh.y, 2.2).fill({ color: sh.color, alpha: 1 });
+    }
+    // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits
+    for (const pts of world.rbeams) {
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1];
+        const [bx, by] = pts[i];
+        const len = Math.hypot(bx - ax, by - ay) || 1;
+        const nx = -(by - ay) / len;
+        const ny = (bx - ax) / len;
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9, color: 0xffffff, alpha: 0.14, cap: 'round' });
+        RAINBOW.forEach((c, k) => {
+          const o = (k - 2.5) * 1.7;
+          beamLayer.moveTo(ax + nx * o, ay + ny * o).lineTo(bx + nx * o, by + ny * o).stroke({ width: 1.9, color: c, alpha: 0.85, cap: 'butt' });
+        });
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 1, color: 0xffffff, alpha: 0.45 });
+      }
+      const [ex, ey] = pts[pts.length - 1];
+      beamLayer.circle(ex, ey, 4).fill({ color: 0xffffff, alpha: 0.5 });
+    }
+    // glass shard: the thin line of sunlight, dashed, brighter as the sparks get ready
+    for (const e of world.enemies) {
+      if (!e.glint) continue;
+      const k = 1 - e.glint.left / (ENEMY_DEFS[e.kind].glint?.telegraph ?? 1);
+      const dx = Math.cos(e.glint.angle);
+      const dy = Math.sin(e.glint.angle);
+      for (let d = 14; d < 560; d += 16) beamLayer.moveTo(e.x + dx * d, e.y + dy * d).lineTo(e.x + dx * (d + 8), e.y + dy * (d + 8));
+      beamLayer.stroke({ width: 1.6, color: 0xff7a1a, alpha: 0.35 + 0.5 * k, cap: 'round' });
+    }
+    // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
+    blooms.sync(world.bloomFx, (sp, b) => {
+      const k = 1 - b.life / BLOOM_TIME;
+      // a freed animal swims or flies off (gulls upwards, out of the field), a flower sinks
+      if (ANIMALS.includes(b.kind)) sp.position.set(b.x + (b.look % 2 ? 1 : -1) * 20 * k, b.y - (b.kind === 'gull' ? 120 : 50) * k);
+      else sp.position.set(b.x, b.y + 30 * k);
+      sp.scale.set(ANIMALS.includes(b.kind) ? 1 : 1.1 - 0.5 * k);
+      sp.alpha = 1 - k * k;
+    });
+    meadow.sync((ocean ? [] : world.meadow).map((look, i) => ({ look, i })), (sp, m) => {
+      const spot = meadowSpot(m.i);
+      sp.position.set(spot.x, spot.y);
+      sp.scale.set(0.42);
+    });
+    // mine: dust streaks and a windsock announce a gust 1 s ahead, and blow with it; belts show their line
+    if (mine && world.gust) {
+      const g = world.gust;
+      const strength = g.tele > 0 ? 0.35 * (1 - g.tele / WIND_TELE) : 1;
+      for (let i = 0; i < 18; i++) {
+        const y = ((i * 53 + world.time * 40) % (GROUND_Y - 40)) + 10;
+        const x = ((((i * 83 + world.time * 220 * g.dir * strength) % (FIELD_W + 60)) + FIELD_W + 60) % (FIELD_W + 60)) - 30;
+        beamLayer.moveTo(x, y).lineTo(x + g.dir * (14 + (i % 3) * 8) * strength, y + 1);
+      }
+      beamLayer.stroke({ width: 1.6, color: 0xe8dcc0, alpha: 0.55 * strength, cap: 'round' });
+      // the windsock on the rim: turns and stiffens
+      const px = g.dir > 0 ? 28 : FIELD_W - 28;
+      beamLayer.moveTo(px, 60).lineTo(px, 38).stroke({ width: 2, color: 0xe8dcc0 });
+      const len = 10 + 16 * strength;
+      beamLayer.poly([px, 38, px + g.dir * len, 41 + (1 - strength) * 8, px + g.dir * len, 47 + (1 - strength) * 8, px, 46]).fill({ color: 0xe0824a, alpha: 0.95 }).stroke({ width: 1, color: 0xf6efdc });
+    }
+    for (const b of world.belts) {
+      beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 6, color: 0x1a1614, alpha: 0.7, cap: 'round' });
+      beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 1.2, color: 0xcfc8bc, alpha: 0.7 });
+    }
+    // night: stars, searchlight cones, the flash camera's glow and the aurora curtain
+    if (night) {
+      starLayer.clear();
+      lightLayer.clear();
+      const progress2 = Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
+      const total = world.boss ? 1 : progress2;
+      const count = Math.min(DECOR_STARS.length, Math.round(DECOR_STARS.length * Math.min(1, 0.12 + 0.7 * total + world.lit / 70)));
+      for (let i = 0; i < count; i++) {
+        const [x, y, r] = DECOR_STARS[i];
+        starLayer.circle(x, y, r * (0.8 + 0.2 * Math.sin(world.time * 2 + i))).fill({ color: 0xf4f6ff, alpha: 0.85 });
+      }
+      // section 5 and the boss: the Milky Way as a band of fine dots
+      if (world.section >= SECTION_COUNT) {
+        const band = world.boss ? Math.min(1, 0.4 + (world.boss.down ?? 0) / COLLAPSE_TIME) : Math.min(1, world.time / world.length);
+        for (let i = 0; i < 90; i++) {
+          const u = i / 89;
+          const x = -10 + u * (FIELD_W + 20);
+          const y = 330 - u * 250 + Math.sin(i * 7.3) * 26;
+          starLayer.circle(x + Math.cos(i * 3.1) * 12, y, 0.9 + (i % 3) * 0.4).fill({ color: 0xdfe6ff, alpha: 0.5 * band });
+        }
+      }
+      // the section's constellation: a dotted outline, lit stars, joined by lines when all five are lit
+      const cs = world.stars;
+      const done = cs.length > 0 && cs.every((c) => c.lit);
+      for (let i = 0; i + 1 < cs.length; i++) {
+        const a = cs[i];
+        const b = cs[i + 1];
+        if (done) starLayer.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1.2, color: 0xcfd8ff, alpha: 0.8 });
+        else for (let t = 0.1; t < 1; t += 0.16) starLayer.circle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 0.8).fill({ color: 0xcfd8ff, alpha: 0.28 });
+      }
+      for (const c of cs) {
+        if (!c.lit) starLayer.circle(c.x, c.y, 2.2).stroke({ width: 1, color: 0xcfd8ff, alpha: 0.4 });
+        else {
+          starLayer.poly([c.x, c.y - 6, c.x + 1.8, c.y - 1.8, c.x + 6, c.y, c.x + 1.8, c.y + 1.8, c.x, c.y + 6, c.x - 1.8, c.y + 1.8, c.x - 6, c.y, c.x - 1.8, c.y - 1.8]).fill({ color: 0xffffff });
+        }
+      }
+      // after the Light Eater: the aurora waves over the hill
+      if (world.boss && (world.boss.down ?? 0) > 0) {
+        const k = Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME);
+        for (let band = 0; band < 3; band++) {
+          for (let x = 0; x <= FIELD_W; x += 12) {
+            const y = 120 + band * 26 + Math.sin(x * 0.03 + world.time * 0.8 + band) * 18;
+            starLayer.moveTo(x, y).lineTo(x, y + 60 + 20 * Math.sin(x * 0.07 + band));
+          }
+          starLayer.stroke({ width: 10, color: band === 1 ? 0xa890ff : 0x5fe0a0, alpha: 0.22 * k });
+        }
+      }
+      // searchlight cones: soft, cold white, harmless
+      for (const b of beams(world)) {
+        const a0 = b.angle - b.half;
+        const a1 = b.angle + b.half;
+        lightLayer.poly([b.x, b.y, b.x + Math.cos(a0) * 640, b.y + Math.sin(a0) * 640, b.x + Math.cos(a1) * 640, b.y + Math.sin(a1) * 640]).fill({ color: 0xe6ecff, alpha: 0.16 });
+        lightLayer.poly([b.x, b.y, b.x + Math.cos(b.angle - b.half * 0.4) * 640, b.y + Math.sin(b.angle - b.half * 0.4) * 640, b.x + Math.cos(b.angle + b.half * 0.4) * 640, b.y + Math.sin(b.angle + b.half * 0.4) * 640]).fill({ color: 0xffffff, alpha: 0.12 });
+      }
+      // the flash camera charges: a growing white glow
+      for (const e of world.enemies) {
+        if (e.kind === 'flashCamera' && e.tele !== undefined) {
+          const k = 1 - e.tele / (ENEMY_DEFS.flashCamera.telegraph ?? 0.8);
+          lightLayer.circle(e.x, e.y, 6 + 22 * k).fill({ color: 0xffffff, alpha: 0.2 + 0.5 * k });
+        }
+      }
+      // the aurora cloud's light curtain
+      if (avatar === 'auroraCloud' && world.status !== 'dead') {
+        const r = curtainRect(world);
+        const w = r.x1 - r.x0;
+        const storm = world.special.active > 0;
+        for (let i = 0; i < 8; i++) {
+          const x = r.x0 + (w * (i + 0.5)) / 8 + Math.sin(world.time * 2.2 + i) * 4;
+          const col = i % 2 === 0 ? 0x5fe0a0 : 0xa890ff;
+          lightLayer.moveTo(x, r.y0).lineTo(x + Math.sin(world.time * 1.6 + i * 0.7) * 5, r.y1).stroke({ width: w / 8 + 1, color: col, alpha: storm ? 0.3 : 0.2 });
+        }
+        lightLayer.rect(r.x0, r.y0, w, r.y1 - r.y0).stroke({ width: 1, color: 0xcff8e4, alpha: 0.35 });
+      }
+    }
+    // ocean: the cloud's soft shadow on the water (helps to judge its position)
+    if (ocean && world.status !== 'dead') {
+      const k = cloudScale(world.player.r);
+      beamLayer.ellipse(world.player.x + 8, world.player.y + 26, 30 * k, 10 * k).fill({ color: 0x06201f, alpha: 0.28 });
+    }
+    // swirl cloud: the rings (white core, light outline, so they stand out on the green-blue sea) and the waterspout
+    for (const r of world.rings) {
+      const rad = ringRadius(world, r.age);
+      const fade = Math.min(1, (1.4 - r.age) / 0.4);
+      beamLayer.ellipse(r.x, r.y, rad, rad * 0.8).stroke({ width: 4.5, color: 0xffffff, alpha: 0.18 * fade });
+      beamLayer.ellipse(r.x, r.y, rad, rad * 0.8).stroke({ width: 1.8, color: 0xe8fbff, alpha: 0.9 * fade });
+      for (let a = 0; a < 3; a++) {
+        const an = world.time * 6 + (a * Math.PI * 2) / 3;
+        beamLayer.circle(r.x + Math.cos(an) * rad, r.y + Math.sin(an) * rad * 0.8, 1.8).fill({ color: 0xffffff, alpha: 0.9 * fade });
+      }
+    }
+    if (swirlStorm(world)) {
+      const { x, y } = world.player;
+      const wob = Math.sin(world.time * 5) * 4;
+      beamLayer.poly([x - 8, y + 12, x + 8, y + 12, x + FUNNEL_HALF + wob, FIELD_H, x - FUNNEL_HALF + wob, FIELD_H]).fill({ color: 0xcfeff0, alpha: 0.2 });
+      for (let i = 0; i < 6; i++) {
+        const yy = y + 20 + ((i * 97 + world.time * 220) % (FIELD_H - y - 20));
+        const half = 8 + ((yy - y) / (FIELD_H - y)) * (FUNNEL_HALF - 8);
+        beamLayer.moveTo(x - half + wob * (yy / FIELD_H), yy).lineTo(x + half + wob * (yy / FIELD_H), yy + 6).stroke({ width: 1.6, color: 0xffffff, alpha: 0.6 });
+      }
+    }
+    // gondola cables: the line is shown a second before the gondola comes, and stays faintly while it runs
+    for (const c of world.cables) {
+      const k = 1 - c.left / 1;
+      for (let x = 0; x < FIELD_W; x += 14) beamLayer.moveTo(x, c.y - 28).lineTo(x + 8, c.y - 28);
+      beamLayer.stroke({ width: 1.6, color: 0x2e3640, alpha: 0.25 + 0.6 * k, cap: 'round' });
+    }
+    for (const e of world.enemies) {
+      if (!ENEMY_DEFS[e.kind].cable) continue;
+      const hang = e.kind === 'cabin' ? 34 : 27;
+      beamLayer.moveTo(0, e.y - hang).lineTo(FIELD_W, e.y - hang).stroke({ width: 1, color: 0x2e3640, alpha: 0.4 });
+    }
+    // weather of the mountains: snow falls in the background (more as the run clears), hail falls once the dragon is down
+    weather.clear();
+    if (mountains) {
+      const flakes = Math.round(10 + 40 * progress);
+      for (let i = 0; i < flakes; i++) {
+        const x = (i * 97 + Math.sin(world.time * 0.7 + i) * 14 + FIELD_W) % FIELD_W;
+        const y = (i * 61 + world.time * (22 + (i % 4) * 8)) % (GROUND_Y + 20);
+        weather.circle(x, y, 1 + (i % 3) * 0.45).fill({ color: 0xffffff, alpha: 0.85 }).stroke({ width: 0.5, color: 0x9fb2c4, alpha: 0.7 });
+      }
+      if (world.boss && world.boss.down !== undefined) {
+        for (let i = 0; i < Math.round(70 * collapse); i++) {
+          const x = (i * 53) % FIELD_W;
+          const y = (i * 37 + (world.boss.down ?? 0) * (240 + (i % 5) * 40)) % (FIELD_H + 30) - 15;
+          weather.circle(x, y, 2.4).fill({ color: 0xeef6fb }).stroke({ width: 0.8, color: 0x46637a });
+        }
+      }
+    }
+    // Blizzard: white snow drives across the field
+    blizzard.clear();
+    if (world.avatar === 'hailCloud' && world.special.active > 0) {
+      for (let i = 0; i < 46; i++) {
+        const len = 14 + ((i * 7) % 5) * 6;
+        const x = ((i * 83 + world.time * (260 + (i % 4) * 60)) % (FIELD_W + 80)) - 40;
+        const y = (i * 53 + world.time * 40 * (1 + (i % 3))) % FIELD_H;
+        blizzard.moveTo(x, y).lineTo(x + len, y + len * 0.18);
+      }
+      blizzard.stroke({ width: 2.2, color: 0xffffff, alpha: 0.85, cap: 'round' });
     }
     // Heat Storm: an ember ring grows and fades where an enemy exploded
     for (const b of world.blasts) {
@@ -598,8 +1201,18 @@ window.addEventListener('blur', onBlur);
     @pointerup="onPointerEnd"
     @pointercancel="onPointerEnd"
   >
-    <div class="hud">
-      {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }}
+    <div
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+    >
+      {{ announce }}
+    </div>
+    <div
+      class="hud"
+      :class="{ forest, mountains }"
+    >
+      {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}
     </div>
     <div
       v-if="joy"
@@ -631,7 +1244,7 @@ window.addEventListener('blur', onBlur);
       @pointerdown.stop
       @click="activateSpecial(world)"
     >
-      {{ t(`specials.${props.avatar}`) }}
+      {{ t(`specials.${avatar}`) }}
       <span
         v-if="charge >= 2"
         class="charges"
@@ -647,7 +1260,7 @@ window.addEventListener('blur', onBlur);
       />
       <!-- marks where phases 2 and 3 start -->
       <div
-        v-for="at in PHASE_AT"
+        v-for="at in marks"
         :key="at"
         class="bossbar-mark"
         :style="{ left: `${at * 100}%` }"
@@ -656,6 +1269,8 @@ window.addEventListener('blur', onBlur);
     <div
       v-if="paused && status === 'playing'"
       class="overlay"
+      role="dialog"
+      aria-modal="true"
       @pointerdown.stop
     >
       <h2>{{ t('paused') }}</h2>
@@ -676,10 +1291,21 @@ window.addEventListener('blur', onBlur);
     <div
       v-else-if="status === 'dead'"
       class="overlay"
+      role="dialog"
+      aria-modal="true"
       @pointerdown.stop
     >
       <h2>{{ t('runEnded') }}</h2>
-      <p>{{ t('kills', { n: kills }) }}</p>
+      <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <p v-if="rank > 0">
+        {{ t('rankLine', { n: rank }) }}
+      </p>
+      <p v-if="newBest">
+        {{ t('newBest') }}
+      </p>
+      <p v-else-if="best > 0">
+        {{ t('bestScore', { n: best }) }}
+      </p>
       <button
         class="primary"
         type="button"
@@ -697,13 +1323,24 @@ window.addEventListener('blur', onBlur);
     <div
       v-else-if="status === 'won'"
       class="overlay"
+      role="dialog"
+      aria-modal="true"
       @pointerdown.stop
     >
       <h2>{{ t('bossDefeated') }}</h2>
       <p v-if="newUnlock">
-        {{ t('thundercellUnlocked') }}
+        {{ t(`${newUnlock}Unlocked`) }}
       </p>
-      <p>{{ t('kills', { n: kills }) }}</p>
+      <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <p v-if="rank > 0">
+        {{ t('rankLine', { n: rank }) }}
+      </p>
+      <p v-if="newBest">
+        {{ t('newBest') }}
+      </p>
+      <p v-else-if="best > 0">
+        {{ t('bestScore', { n: best }) }}
+      </p>
       <button
         class="primary"
         type="button"
@@ -721,6 +1358,8 @@ window.addEventListener('blur', onBlur);
     <div
       v-else-if="status === 'cleared' || status === 'pick'"
       class="overlay"
+      role="dialog"
+      aria-modal="true"
       @pointerdown.stop
     >
       <h2 v-if="props.bossTest">
@@ -761,10 +1400,13 @@ window.addEventListener('blur', onBlur);
 </template>
 
 <style scoped>
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .playfield { position: absolute; inset: 0; touch-action: none; user-select: none; }
 .playfield :deep(canvas) { display: block; }
 .pause { position: absolute; top: 4px; right: 8px; z-index: 1; min-width: 44px; min-height: 40px; padding: 0 10px; opacity: .8; }
 .hud { position: absolute; top: 8px; left: 12px; z-index: 1; pointer-events: none; font-weight: bold; }
+.hud.forest { color: #2d3326; text-shadow: 0 0 4px #f6efdc, 0 0 2px #f6efdc; }
+.hud.mountains { color: #26303a; text-shadow: 0 0 4px #eef3f7, 0 0 2px #eef3f7; }
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
 .overlay h2, .overlay p { margin: 0; }
