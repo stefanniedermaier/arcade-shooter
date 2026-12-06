@@ -1,3 +1,4 @@
+import { ENEMY_SHOT_SCALE } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { shoot } from './shots';
 import { addEnemy, makeEnemy } from './spawn';
@@ -120,7 +121,7 @@ export function setDragonHealth(b: Boss, share: number): void {
 
 function emit(w: World, x: number, y: number, a: number, speed: number, shape: 'smoke' | 'gust' | 'spike', r: number, wave?: boolean): void {
   const v = speed * w.stats.enemyShotSpeed;
-  w.enemyShots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, shape, wave: wave ? { t: 0, amp: 70, freq: 4 } : undefined });
+  w.enemyShots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: r * ENEMY_SHOT_SCALE, shape, wave: wave ? { t: 0, amp: 70, freq: 4 } : undefined });
 }
 
 const aim = (w: World, x: number, y: number) => Math.atan2(w.player.y - y, w.player.x - x);
@@ -144,7 +145,7 @@ function curtain(w: World, b: Boss): void {
   const v = CURTAIN_SPEED * w.stats.enemyShotSpeed;
   for (let x = 10; x <= FIELD_W - 10; x += CURTAIN_STEP) {
     if (d.gaps.some((g) => Math.abs(x - g) < GAP_W / 2)) continue;
-    w.enemyShots.push({ x, y: FIELD_H - 20, vx: 0, vy: -v, r: 8, shape: 'smoke' });
+    w.enemyShots.push({ x, y: FIELD_H - 20, vx: 0, vy: -v, r: 8 * ENEMY_SHOT_SCALE, shape: 'smoke' });
   }
 }
 

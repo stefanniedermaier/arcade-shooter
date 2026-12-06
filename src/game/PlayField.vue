@@ -18,7 +18,7 @@ import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
 import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
-import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
+import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
 import { COIN_LIFE } from './coins';
@@ -1036,6 +1036,7 @@ onMounted(async () => {
     });
     embers.sync(world.enemyShots, (s, sh) => {
       s.position.set(sh.x, sh.y);
+      s.scale.set(ENEMY_SHOT_SCALE);
       // the dragon's gusts and spikes point where they fly
       // forest flames trail their tip behind them
       s.rotation = sh.shape === 'spike' || sh.shape === 'gust' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : forest && !sh.shape ? Math.atan2(-sh.vx, sh.vy) : 0;
@@ -1458,29 +1459,32 @@ window.addEventListener('blur', onBlur);
     >
       ❚❚
     </button>
-    <!-- the special: a ring fills as it charges; a tap on it (or on the cloud, or Space) starts it -->
-    <button
-      v-if="status === 'playing' && !paused && hasSpecial"
-      class="special-btn"
-      :class="{ ready: charge >= 1, active: stormActive }"
-      type="button"
-      :disabled="charge < 1"
-      :aria-label="t(`specials.${avatar}`)"
-      :title="t(`specials.${avatar}`)"
-      :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%` }"
-      @pointerdown.stop
-      @click="triggerSpecial"
-    >
-      <img
-        v-if="specialIcon"
-        :src="specialIcon"
-        alt=""
+    <!-- the special: a ring fills as it charges; a tap on it (top right, the big one bottom left, the cloud, or Space) starts it -->
+    <template v-if="status === 'playing' && !paused && hasSpecial">
+      <button
+        v-for="place in ['top', 'big']"
+        :key="place"
+        class="special-btn"
+        :class="{ big: place === 'big', ready: charge >= 1, active: stormActive }"
+        type="button"
+        :disabled="charge < 1"
+        :aria-label="t(`specials.${avatar}`)"
+        :title="t(`specials.${avatar}`)"
+        :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%` }"
+        @pointerdown.stop
+        @click="triggerSpecial"
       >
-      <span
-        v-if="charge >= 2"
-        class="charges"
-      >×2</span>
-    </button>
+        <img
+          v-if="specialIcon"
+          :src="specialIcon"
+          alt=""
+        >
+        <span
+          v-if="charge >= 2"
+          class="charges"
+        >×2</span>
+      </button>
+    </template>
     <div
       v-if="paused && status === 'playing'"
       class="overlay"
@@ -1752,6 +1756,11 @@ window.addEventListener('blur', onBlur);
 .special-btn.ready img, .special-btn.active img { opacity: 1; }
 .special-btn.ready::before { background: #2a3a78; }
 .special-btn.active { background: #bfe4ff; }
+/* the big special button bottom left, easy to reach with the left thumb */
+.special-btn.big { top: auto; right: auto; bottom: calc(14px + env(safe-area-inset-bottom)); left: 14px; width: 84px; height: 84px; opacity: .75; }
+.special-btn.big::before { inset: 6px; }
+.special-btn.big img { width: 62px; height: 62px; }
+.special-btn.big.ready { opacity: 1; }
 .card.projectile { border-color: #4ac8e0; }
 .card.element { border-color: #a070e0; }
 .card.special { border-color: #d8c050; }

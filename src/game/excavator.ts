@@ -1,3 +1,4 @@
+import { ENEMY_SHOT_SCALE } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { shoot } from './shots';
 import { makeEnemy } from './spawn';
@@ -105,7 +106,7 @@ function boomPour(w: World, b: Boss): void {
     const v = 55 * w.stats.enemyShotSpeed;
     for (let x = 12; x <= FIELD_W - 12; x += 24) {
       if (gaps.some((g) => Math.abs(x - g) < 38)) continue;
-      w.enemyShots.push({ x, y: FIELD_H - 20, vx: 0, vy: -v, r: 6 });
+      w.enemyShots.push({ x, y: FIELD_H - 20, vx: 0, vy: -v, r: 6 * ENEMY_SHOT_SCALE });
     }
   }
 }

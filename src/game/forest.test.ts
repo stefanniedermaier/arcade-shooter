@@ -3,7 +3,7 @@ import { ELITE_COINS } from './coins';
 import { BLADE_BACK, BLADE_OUT, CAB, CUTTER_HP, CUTTER_PARTS, PART_HP, SWEEP_ARC, SWEEP_TIME, TELEGRAPH, WALL_GAP, cutPart, cutterZones, type CutterPart } from './cutter';
 import { CARDS, computeStats, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { ENEMY_DEFS, MATCH_GAPS, SPARK_RADIUS, type EnemyKind } from './enemies';
+import { ENEMY_DEFS, ENEMY_SHOT_SCALE, MATCH_GAPS, SPARK_RADIUS, type EnemyKind } from './enemies';
 import { GROUND_Y, FIELD_H } from './field';
 import { loadBest, loadCampaign, loadSelected, loadUnlocked, saveBest, saveCampaign, saveSelected, unlock } from './save';
 import { BLOOM_TIME, MEADOW_EVERY, MEADOW_MAX, meadowSpot, WIN_BONUS, makeEnemy } from './spawn';
@@ -254,7 +254,7 @@ describe('evil enemies', () => {
     w.enemies.push(makeEnemy('emberSprite', 180, 300));
     run(w, 0.6);
     expect(w.enemyShots).toHaveLength(3);
-    for (const s of w.enemyShots) expect(s.r).toBe(SPARK_RADIUS);
+    for (const s of w.enemyShots) expect(s.r).toBeCloseTo(SPARK_RADIUS * ENEMY_SHOT_SCALE);
     expect(SPARK_RADIUS).toBeLessThan(6);
   });
 
@@ -265,7 +265,7 @@ describe('evil enemies', () => {
     w.enemies.push(makeEnemy('exhaustDrone', 180, 300));
     run(w, 0.6);
     expect(w.enemyShots.length).toBeGreaterThan(0);
-    for (const s of w.enemyShots) expect(s.r).toBe(6);
+    for (const s of w.enemyShots) expect(s.r).toBeCloseTo(6 * ENEMY_SHOT_SCALE);
   });
 
   it('matchsticks fire salvos of 3 sparks on one line, like the bottles, at a gap per look (single, crossed pair, burnt)', () => {
@@ -499,7 +499,7 @@ describe('Clear-Cutter', () => {
     run(w, 1.5 + TELEGRAPH + 0.05);
     expect(b.phase).toBe(0);
     expect(w.enemyShots).toHaveLength(5); // the first fan of sawdust
-    for (const s of w.enemyShots) expect(s.r).toBe(SPARK_RADIUS);
+    for (const s of w.enemyShots) expect(s.r).toBeCloseTo(SPARK_RADIUS * ENEMY_SHOT_SCALE);
     // the third attack is a thrown blade: it is announced with its line, then flies, and its zone flies along
     for (let i = 0; i < 400 && !b.cut!.blades.length; i++) step(w, 0.02, idle);
     const bl = b.cut!.blades[0];

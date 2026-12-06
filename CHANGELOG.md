@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A big special button at the bottom left, in addition to the icon at the top right.
+- Enemy shots are 30 % smaller (drawn and hit), bosses' included.
+- Ordinary enemies wait 20 % longer between their volleys; bosses keep their rhythm.
+
 ## 0.3.0 – coins and shop, new HUD, balance
 
 - **Coins and shop:** defeated enemies drop coins that the cloud collects with a magnet (elites drop a pile). After every

@@ -8,7 +8,7 @@ import type { MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
 import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
-import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
+import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
@@ -1365,7 +1365,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (def.beam && e.hp > 0 && e.y < FIELD_H - 40) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
-        e.fireCd = def.beam.every;
+        e.fireCd = def.beam.every * ENEMY_FIRE_SLOW;
         const a = -Math.PI / 2 + Math.sin(e.age * def.beam.sweep + e.phase) * BEAM_SWEEP;
         for (let i = 0; i < 3; i++) w.enemyShots.push({ x: e.x + Math.cos(a) * (e.r + i * 14), y: e.y - e.r + Math.sin(a) * (e.r + i * 14), vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, r: shotRadius(w.campaign) });
       }
@@ -1387,7 +1387,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (def.lobs && e.hp > 0 && e.y < FIELD_H) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
-        e.fireCd = def.fireInterval;
+        e.fireCd = fireGap(def);
         for (let i = 0; i < def.lobs.n; i++) {
           const lump = makeEnemy(def.lobs.kind, e.x, e.y - e.r);
           lump.bvx = (i - (def.lobs.n - 1) / 2) * 60;
@@ -1407,13 +1407,13 @@ export function step(w: World, dt: number, input: Input): void {
       } else {
         e.fireCd -= dt * slowF;
         if (e.fireCd <= 0) {
-          e.fireCd = def.fireInterval;
+          e.fireCd = fireGap(def);
           if (def.telegraph) e.tele = def.telegraph;
           else fireVolley(w, e, def.pattern);
         }
       }
     }
-    if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, def.fireInterval, dt * slowF);
+    if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, fireGap(def), dt * slowF);
     // Afterimage: the beam's colour trail keeps hurting for a moment
     if ((e.trail ?? 0) > 0 && e.hp > 0) {
       e.trail! -= dt;

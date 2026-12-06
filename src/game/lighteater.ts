@@ -1,3 +1,4 @@
+import { ENEMY_SHOT_SCALE } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { fan, shoot } from './shots';
 import type { Boss, BossPart, BossZone, World } from './sim';
@@ -105,7 +106,7 @@ function attack(w: World, b: Boss, a: Preview): void {
     const v = 50 * w.stats.enemyShotSpeed;
     for (let x = 10; x <= FIELD_W - 10; x += 22) {
       if (l.gaps.some((g) => Math.abs(x - g) < 40)) continue;
-      w.enemyShots.push({ x, y: FIELD_H - 20, vx: 0, vy: -v, r: 6 });
+      w.enemyShots.push({ x, y: FIELD_H - 20, vx: 0, vy: -v, r: 6 * ENEMY_SHOT_SCALE });
     }
   }
 }

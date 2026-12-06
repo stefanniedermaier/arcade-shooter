@@ -110,8 +110,14 @@ export const MATCH_GAPS = [0.3, 0.22, 0.4];
 export const ENEMY_SHOT_RADIUS = 6;
 /** The forest's sparks are a bit smaller than the City's ember shots (plan 04 §2). */
 export const SPARK_RADIUS = 5;
+/** Enemy shots (bosses included) are drawn and hit at 70 % of their former size (owner, 2026-12-06). */
+export const ENEMY_SHOT_SCALE = 0.7;
 /** Collision radius of an enemy shot in a campaign. */
-export const shotRadius = (campaign: CampaignId) => (campaign === 'forest' || campaign === 'ocean' ? SPARK_RADIUS : ENEMY_SHOT_RADIUS);
+export const shotRadius = (campaign: CampaignId) => (campaign === 'forest' || campaign === 'ocean' ? SPARK_RADIUS : ENEMY_SHOT_RADIUS) * ENEMY_SHOT_SCALE;
+/** Ordinary enemies fire 20 % less often than their `fireInterval` says (owner, 2026-12-06); bosses keep their rhythm. */
+export const ENEMY_FIRE_SLOW = 1.2;
+/** Seconds between two volleys (or lobs, or glints) of an enemy. */
+export const fireGap = (def: EnemyDef) => def.fireInterval * ENEMY_FIRE_SLOW;
 
 /** Ice shell (plan 05 §3): hit points on the ×10 scale, the share of damage that gets through from non-piercing shots, the radius growth, and the seconds of Unterkühlt after it breaks. */
 export const ICE_HP = 40;

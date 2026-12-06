@@ -80,7 +80,8 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   - **Touchpad** (default): relative dragging – the cloud moves by the finger's delta.
   - **Virtual joystick.**
 - **Fire:** continuous and automatic, no button and no finger needed (decided after the first
-  playtest, 2026-12-03); a tap on the **special icon** at the top right, or a short tap on the
+  playtest, 2026-12-03); a tap on the **special icon** at the top right, on the **big special
+  button** at the bottom left (for the left thumb, added 2026-12-06), or a short tap on the
   cloud itself, triggers the charged weather special.
 - Keyboard (desktop): arrow keys / WASD, Space for the special, Escape or P to pause –
   implemented. A pause button sits at the top right, next to the special icon; leaving the window pauses too.
