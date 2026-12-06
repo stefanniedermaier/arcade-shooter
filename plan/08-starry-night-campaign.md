@@ -147,7 +147,7 @@ No face.
 
 | # | Name (DE / EN) | R | Effect | Max |
 | - | -------------- | - | ------ | --- |
-| 47 | Korona / Corona | C | the curtain is 20 % wider. L2: +40 % | 2 |
+| 47 | Korona / Corona | C | the curtain is 20 % wider and hurts 20 % more. L2: +40 % / +40 % | 2 |
 | 48 | Sternenstaub / Stardust | R | an enemy defeated inside the curtain adds 2 % special charge | 1 |
 | 49 | Magnetsturm / Magnetic Storm | R | the curtain is 30 % longer, and enemies inside move 15 % slower | 1 |
 

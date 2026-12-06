@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_H, GROUND_Y } from './field';
-import { BASE_HITBOX } from './cards';
+import { BASE_HITBOX, BOLT_DAMAGE } from './cards';
 import { FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
 
@@ -237,7 +237,8 @@ describe('Wolkenbruch (special)', () => {
     expect(w.special.active).toBeCloseTo(6);
     step(w, 0.016, idle);
     expect(w.shots.length).toBe(3);
-    expect(w.fireCooldown).toBeCloseTo(FIRE_INTERVAL / 2.5, 3);
+    // the volley was due at the start of the step: the next one comes FIRE_INTERVAL / 2.5 after that
+    expect(w.fireCooldown + 0.016).toBeCloseTo(FIRE_INTERVAL / 2.5, 3);
     step(w, 6.1, idle);
     expect(w.special.active).toBe(0);
   });
@@ -277,9 +278,11 @@ describe('thundercell', () => {
     const w = world({ chainReaction: 1, flashover: 1 }, 6);
     w.fireCooldown = 0;
     step(w, 0.001, idle);
-    // 3 jumps + the first target = 4 struck at full damage 20: all dead, 2 untouched
-    expect(w.kills).toBe(4);
-    expect(w.enemies.length).toBe(2);
+    // 2 + 2 jumps + the first target = 5 struck, all at the full damage of the first hit; 1 untouched
+    const hurtHp = w.enemies.filter((e) => e.hp < 20).map((e) => e.hp);
+    expect(hurtHp).toHaveLength(5);
+    // whole hits: 13.3 damage rolls 13 or 14 on every target
+    expect(hurtHp.every((hp) => hp === 6 || hp === 7)).toBe(true);
   });
 
   it('Thunderclap stuns enemies on screen when the special starts', () => {
@@ -321,7 +324,7 @@ describe('statuses (Element cards)', () => {
     expect(g.enemies[0].y).toBeGreaterThan(310);
   });
 
-  it('bolts do 25 % more to wet enemies: 25 instead of 20', () => {
+  it('bolts do 25 % more to wet enemies', () => {
     const lost = (nass: number, roll: number) => {
       const w = createWorld([{ t: 0, kind: 'oilDrop', x: 180 }], {}, 0, 1, 0, 'thundercell');
       step(w, 0.001, idle);
@@ -332,9 +335,11 @@ describe('statuses (Element cards)', () => {
       step(w, 0.001, idle);
       return 300 - w.enemies[0].hp;
     };
-    expect(lost(0, 0)).toBe(20);
-    expect(lost(3, 0)).toBe(25);
-    expect(lost(3, 0.99)).toBe(25);
+    // whole hits: a bolt of 13.3 rolls 13 or 14, on a wet enemy 16.6 rolls 16 or 17
+    const bolt = BOLT_DAMAGE * 10;
+    expect(lost(0, 0)).toBe(Math.ceil(bolt));
+    expect(lost(3, 0)).toBe(Math.ceil(bolt * 1.25));
+    expect(lost(3, 0.99)).toBe(Math.floor(bolt * 1.25));
   });
 });
 

@@ -20,7 +20,7 @@ describe('computeStats', () => {
     const s = computeStats({ heavyRain: 1, broadFront: 1, spray: 1, compact: 1, soakedThrough: 2 });
     expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 1.2);
     expect(s.drops).toBe(4);
-    expect(s.damage).toBeCloseTo((BASE_DAMAGE * 1.6) / 4); // 4 drops deal 1.6 drops' worth together
+    expect(s.damage).toBeCloseTo((BASE_DAMAGE * 1.75) / 4); // 4 drops deal 1.75 drops' worth together
     expect(s.hitbox).toBeCloseTo(BASE_HITBOX * 0.85);
     expect(s.pierce).toBe(2);
   });
@@ -148,11 +148,12 @@ describe('cards in the simulation', () => {
     for (const pierce of [0, 1]) {
       const w = createWorld([], pierce ? { soakedThrough: 1 } : {});
       w.fireCooldown = 99;
-      // two enemies on the same spot: a piercing drop damages both, a plain one only the first
+      // two enemies on the same spot: a piercing drop damages both (the second for half: a whole hit, rolled up here), a plain one only the first
+      w.rand = () => 0;
       for (let i = 0; i < 2; i++) w.enemies.push({ kind: 'smogPuff', x: 180, y: 150, baseX: 180, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
       w.shots.push({ x: 180, y: 150, vx: 0, vy: 0, r: 3, dmg: 10, pierce: w.stats.pierce, hit: new Set() });
       step(w, 0.001, idle);
-      expect(w.enemies.filter((e) => e.hp === 10)).toHaveLength(pierce ? 2 : 1);
+      expect(w.enemies.filter((e) => e.hp < 20)).toHaveLength(pierce ? 2 : 1);
     }
   });
 

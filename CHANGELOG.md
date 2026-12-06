@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Balance:** all seven clouds measured in the simulation (single target and waves) and brought within ±3 % of the rain
+  cloud; rain and rainbow cloud stay the single-target clouds, the others are stronger against groups. Generic cards work
+  the same for every cloud; each cloud's own weapon cards bring about +20 % per level. *Großwetterlage* no longer costs
+  damage. Details in plan 02 §8.
 - Mountains: the Smoke Dragon's hit zones are natural-looking ember nests instead of orange dots.
 - Backgrounds: the bands of every sky blend into each other without a hard edge.
 - Mountains: the chair lifts run around the middle of the field.

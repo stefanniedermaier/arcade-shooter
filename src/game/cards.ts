@@ -149,7 +149,7 @@ export interface Stats {
   afterglow: number;
   /** Wolkenbruch drops make enemies wet (Puddles). */
   puddles: boolean;
-  /** Every 5th base volley splits into 3 droplets on hit (Aftershower). */
+  /** Every 2nd base volley splits into 3 droplets on hit (Aftershower). */
   aftershower: boolean;
   /** Drops put out soot balls they touch (Quench). */
   quench: boolean;
@@ -170,16 +170,18 @@ export const SPECIAL_CHARGE_TIME = 25;
 /** Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. */
 export const BOLT_INTERVAL_FACTOR = 2;
 /** Bolt damage as a multiple of the drop damage. */
-export const BOLT_DAMAGE = 2;
+export const BOLT_DAMAGE = 1.33;
 export const BASE_CHAIN_JUMPS = 2;
+/** Chain Reaction: extra jumps per level. */
+export const CHAIN_REACTION_JUMPS = 2;
 export const SPECIAL_BASE_DURATION = 4;
 /** During Wolkenbruch the cloud fires this much faster and with this many extra drops. */
 export const SPECIAL_FIRE_FACTOR = 2.5;
 export const SPECIAL_EXTRA_DROPS = 2;
 
 /** Each extra drop of a volley adds only this much of a drop's damage: a wider front hits more, it does not multiply the damage. */
-export const EXTRA_DROP_VALUE = 0.2;
-/** Damage share of each drop in a volley of `n`, so the whole volley deals 1 + 0.2 × (n − 1) drops' worth. */
+export const EXTRA_DROP_VALUE = 0.25;
+/** Damage share of each drop in a volley of `n`, so the whole volley deals 1 + 0.25 × (n − 1) drops' worth. */
 export const dropShare = (n: number) => (1 + EXTRA_DROP_VALUE * (n - 1)) / n;
 
 /** Derive all numbers from the owned cards; the formulas follow plan 02. */
@@ -192,7 +194,7 @@ export function computeStats(levels: Levels): Stats {
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? 3 : 1),
-    damage: BASE_DAMAGE * (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * dropShare(drops) * 0.8 ** L('weatherFront'),
+    damage: BASE_DAMAGE * (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * dropShare(drops),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
     pierce: L('soakedThrough'),
@@ -203,8 +205,8 @@ export function computeStats(levels: Levels): Stats {
     shelfWidth: Math.max(CLOUD_WIDTH * cloudScale(hitbox) * SHELF_MIN_FACTOR, front + 2 * SHELF_MARGIN),
     chargeRate: 1 + 0.25 * L('humidAir'),
     killCharge: 0.03 * L('staticBuildup'),
-    chainJumps: BASE_CHAIN_JUMPS + L('chainReaction'),
-    jumpKeep: L('flashover') > 0 ? 1 : 0.8,
+    chainJumps: BASE_CHAIN_JUMPS + CHAIN_REACTION_JUMPS * L('chainReaction'),
+    jumpKeep: L('flashover') > 0 ? 1 : 0.5,
     stun: L('thunderclap'),
     wet: L('wetness') > 0,
     chill: L('chilled') > 0,

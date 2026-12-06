@@ -308,7 +308,8 @@ describe('Böenwolke (plan 07 §8)', () => {
     const shots = w.shots.filter((s) => s.kind === 'gust');
     expect(shots).toHaveLength(3);
     expect(w.rings).toHaveLength(0);
-    expect(w.fireCooldown).toBeCloseTo(0.35, 2);
+    // the volley was due at the start of the step: the next one 0.35 s after that
+    expect(w.fireCooldown + 0.05).toBeCloseTo(0.35, 2);
     expect((shots[0].life! + 0.05) * FAN_SPEED).toBeCloseTo(FAN_RANGE);
     run(w, 1);
     expect(w.shots.every((s) => s.y < w.player.y + FAN_RANGE + 60)).toBe(true);

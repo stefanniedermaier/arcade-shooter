@@ -128,9 +128,9 @@ Pushing only moves enemies, never enemy shots (plan 02 §1).
 
 | # | Name (DE / EN) | R | Effect | Max |
 | - | -------------- | - | ------ | --- |
-| 44 | Fallböe / Downburst | C | gusts fly 25 % further. L2: +50 % | 2 |
+| 44 | Fallböe / Downburst | C | gusts fly 25 % further and hit 5 % harder. L2: +50 % / +10 % | 2 |
 | 45 | Windschatten / Slipstream | R | enemy shots directly below the cloud (within its width) fly 25 % slower | 1 |
-| 46 | Sturmwarnung / Gale Warning | R | a pushed enemy that hits another enemy deals 3 damage to both | 1 |
+| 46 | Sturmwarnung / Gale Warning | R | a pushed enemy that hits another enemy deals 5 damage to both | 1 |
 
 ## 9. Unlock and progression
 

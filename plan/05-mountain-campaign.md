@@ -208,7 +208,7 @@ cloud (beam).
 
 | # | Name (DE / EN) | R | Effect | Max |
 | - | -------------- | - | ------ | --- |
-| 38 | Graupel / Graupel | C | every 4th hailstone shatters on its last hit into 4 small ice splinters (damage 1). L2: every 3rd | 2 |
+| 38 | Graupel / Graupel | C | every 2nd hailstone shatters on its last hit into 4 ice splinters (3.5 drops each). L2: every one | 2 |
 | 39 | Eiskern / Ice Core | R | hailstones pierce +1 and gain +20 % damage for every enemy they have passed | 1 |
 | 40 | Weißer Sturm / Whiteout | R | *Blizzard* freezes every non-boss enemy on screen for 1 s when it starts | 1 |
 

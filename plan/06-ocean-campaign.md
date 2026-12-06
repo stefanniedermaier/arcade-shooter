@@ -157,7 +157,7 @@ type blocks shots unless a card says so).
 | # | Name (DE / EN) | R | Effect | Max |
 | - | -------------- | - | ------ | --- |
 | 41 | Strudel / Whirlpool | C | rings grow 25 % larger and pull harder. L2: +50 % | 2 |
-| 42 | Gischt / Sea Spray | R | when a ring ends it bursts into 6 droplets (damage 1 each) | 1 |
+| 42 | Gischt / Sea Spray | R | when a ring ends it bursts into 6 droplets (1.6 drops each) | 1 |
 | 43 | Auge des Sturms / Eye of the Storm | R | during *Wasserhose* the cloud's hitbox is 30 % smaller | 1 |
 
 Synergies that fit: *Wirbelregen* (drops + whirlwind) is replaced for this avatar by
