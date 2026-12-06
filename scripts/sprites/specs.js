@@ -136,6 +136,10 @@ window.SPECS = [
   { name: 'emberCone', seed: 48, variants: 2, build: (A) => A.FOREST.E.cone(0, 0, 1.1) },
   // the forest's enemy shot, the rain drop and the rain cloud with the darker outlines for light paper
   { name: 'flameShot', seed: 138, variants: 2, build: (A) => A.FOREST.flame(0, 0, 0.6) },
+  // the Clear-Cutter's arms with the blade thrown (same box as cutterSawL / R), and the flying blade (centre at the origin)
+  { name: 'cutterArmL', seed: 139, variants: 2, box: [-30, -30, 100, 100], build: (A) => A.FOREST.CUT.arm(false) },
+  { name: 'cutterArmR', seed: 140, variants: 2, box: [-70, -30, 100, 100], build: (A) => A.FOREST.CUT.arm(true) },
+  { name: 'cutterBlade', seed: 141, variants: 2, box: [-32, -32, 64, 64], build: (A) => A.FOREST.CUT.blade() },
   { name: 'dropF', seed: 50, variants: 2, build: (A) => A.FOREST.drop(0, 0, 0.9) },
   { name: 'cloudF', seed: 51, variants: 2, build: (A) => A.FOREST.cloud(0, 0, 0.9) },
   // the rainbow cloud: the cloud under a rainbow arc (dark-paper look, it plays in the City too)

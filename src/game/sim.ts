@@ -1,6 +1,6 @@
 import type { AvatarId } from './save';
 import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
-import { bossBeams, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
+import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
 import type { DragonState } from './dragon';
@@ -1496,6 +1496,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (es.r <= 0) continue;
       if (hitsPlayer(w, es.x, es.y, es.r)) w.status = 'dead';
     }
+    for (const h of bossHazards(w.boss)) if (hitsPlayer(w, h.x, h.y, h.r)) w.status = 'dead';
     // a glass shard's burning focus
     for (const e of w.enemies) {
       const g = e.glint;

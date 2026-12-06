@@ -1,5 +1,5 @@
 import type { CampaignId } from './campaigns';
-import { CUTTER_MARKS, cutterShield, cutterZones, createCutter, setCutterHealth, stepCutter, syncCutter } from './cutter';
+import { CUTTER_MARKS, cutterHazards, cutterShield, cutterZones, createCutter, setCutterHealth, stepCutter, syncCutter } from './cutter';
 import { LIGHT_EATER_MARKS, createLightEater, lightEaterBeams, lightEaterGlass, lightEaterZones, setLightEaterHealth, stepLightEater, syncLightEater } from './lighteater';
 import { EXCAVATOR_MARKS, createExcavator, excavatorScreen, excavatorZones, setExcavatorHealth, stepExcavator, syncExcavator } from './excavator';
 import { createMaelstrom, MAELSTROM_MARKS, maelstromVeil, maelstromZones, setMaelstromHealth, stepMaelstrom, syncMaelstrom } from './maelstrom';
@@ -127,6 +127,9 @@ export function setBossHealth(b: Boss, share: number): void {
   // at or below phase 3, skip the drones of phase 2
   if (share <= PHASE_AT[1]) Object.assign(b, { phase: 2, pipesOut: true });
 }
+
+/** What hurts the cloud besides shots and enemies: the Clear-Cutter's flying saw blades. */
+export const bossHazards = (b: Boss | null): { x: number; y: number; r: number }[] => (b && b.kind === 'cutter' && b.core.hp > 0 ? cutterHazards(b) : []);
 
 /** Where the boss bar shows its marks (the stack's phase 2 and 3, the Clear-Cutter's second and third part). */
 export const bossMarks = (b: Boss): number[] => (b.kind === 'cutter' ? CUTTER_MARKS : b.kind === 'dragon' ? [] : b.kind === 'maelstrom' ? MAELSTROM_MARKS : b.kind === 'excavator' ? EXCAVATOR_MARKS : b.kind === 'lighteater' ? LIGHT_EATER_MARKS : PHASE_AT);

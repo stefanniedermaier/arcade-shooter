@@ -141,6 +141,9 @@ const CUT={
   +`<path d="M20 52h160" stroke="#e8c84a" stroke-width="6" stroke-dasharray="12 10" opacity=".9"/>`,
  /* a saw arm with its blade; the blade's centre is the origin, the arm reaches towards +x / +y (mirrored for the right one) */
  saw:(mirror)=>`<g transform="${mirror?'scale(-1 1)':''}">`+pencil(`<path d="M6 -4L58 56l-12 10L-6 6z"/>`,{c:'#5e7a3e',d:'#344a20',ol:'#1e2c0c',sh:[4,4],bg:'#b4c89a'})+blade(0,0,24)+`</g>`,
+ /* the same arm with its blade thrown: an empty hub at the origin, and the blade alone (it flies like a boomerang) */
+ arm:(mirror)=>`<g transform="${mirror?'scale(-1 1)':''}">`+pencil(`<path d="M6 -4L58 56l-12 10L-6 6z"/>`,{c:'#5e7a3e',d:'#344a20',ol:'#1e2c0c',sh:[4,4],bg:'#b4c89a'})+`<circle cx="0" cy="0" r="7" fill="#3a4046" stroke="#8a9096" stroke-width="2"/></g>`,
+ blade:()=>blade(0,0,24),
  burner:()=>pencil(`<rect x="-11" y="12" width="22" height="28" rx="3"/>`,{c:'#8a8e92',d:'#4a4e52',ol:'#22262a',sh:[3,3],bg:'#d4d6d8'})+glow(0,0,20,'#ff7a1a',.55)+pencil(`<path d="M0 -28q10 14 8 26q-4 10 -8 12q-6 -2 -9 -12q-2 -12 9 -26z"/>`,{c:'#ffa83a',d:'#d4501a',ol:'#7a2206',gap:1.3,sh:[2,2],bg:'#ffe08a'})
 };
 return {eyes,sky,SKY_CLEAR,SKY_HAZE,flame,drop,cloud,rainbow,F,E,CUT,stem,halo};

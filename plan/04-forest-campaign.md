@@ -118,15 +118,15 @@ even when it gets busy.
 ## 6. Boss – Der Kahlschläger / The Clear-Cutter
 
 A big forest machine rolls along the floor of the field, half hidden in the control zone, with
-**two saw arms** and a **burner** on its back. These three parts are separate targets (as the
-three chimneys of the Factory Stack); the cab is invulnerable until all three are down. HP about
-40 / 40 / 40 (*proposal*).
+**two saw arms**, a **burner** on its back and an armoured **cab**. The fight runs in three phases,
+each with **its own target and its own attacks** (changed 2026-12-06: before, all three parts could
+be hit at once and every phase threw fans of sparks). Every attack is announced for 0.7 s.
 
-| Phase | Trigger | Behaviour |
-| ----- | ------- | --------- |
-| 1 | start | the saw arms swing up in turn and throw fans of 5 sparks (flying sawdust); the machine rolls slowly left and right |
-| 2 | first saw arm down | the burner lights the undergrowth: lines of 3 ember sprites rise; the remaining arm throws faster |
-| 3 | second target down | heat shimmer over the field (visual only), aimed bursts plus a slow ring of 6 sparks; buds sprout in the safe lanes as a hint where to fly |
+| Phase | Target | Attacks |
+| ----- | ------ | ------- |
+| 1 *Sägen* | the two saw blades | the arms take turns: the arm shakes and throws a **fan of 5 sawdust sparks**; every third attack the arm draws back, a dashed line and a ring show where it aims, and it **hurls its blade like a boomerang** (out and back, 1.6 s). The flying blade hurts the cloud – and can be hit, its zone flies along. The last saw attacks faster. |
+| 2 *Brandrodung* | the burner (cold and grey until now, now lit) | **flame sweep**: an orange wedge shows the arc, then a stream of flames sweeps over the cloud from one side to the other (alternating); **undergrowth fire**: the ground glows in three spots, then a line of 3 ember sprites rises. Heat shimmer over the field. |
+| 3 *Kahlschlag* | the cab (its armour falls; a glowing ring marks it) | the machine races left and right at full throttle; **spark wall**: two buds sprout in the gap and the line of the wall glows, then a wall of sparks rises with one gap near the cloud; **exhaust ring**: a ring of 9 slow sparks over the upper half, turned a little each time, with an aimed pair. |
 | End | last target down | the machine stalls, the last rain puts out every glow, all flowers on screen bloom at once, the sun breaks through and a **rainbow** forms – the rainbow cloud is unlocked |
 
 As in the City, every pattern leaves safe lanes and can be passed with the small hitbox and no
@@ -211,13 +211,14 @@ Implemented in the game (campaign `forest`, chosen on the start screen next to t
 - **Score** (open item 1): enemies give their hit points on the ×10 scale (beetle 10, sprite 20, grill 120, cone 300), flowers
   their bloom points, a won boss 2000. The HUD shows it; the best score per campaign is stored on the device
   (`cumulo.best.<campaign>`, set when a run ends, not in the boss test level).
-- **Boss – Clear-Cutter** (`cutter.ts`): two saw arms and a burner, each with **5000 hit points (500 hits)**, one health bar.
-  The plan's 40 hits per part were a placeholder (the whole fight would last 20 s); 500 matches the City boss's order of
-  magnitude and is a starting value for playtests. The cab (a circle on the floor) stops shots, the machine rolls 50 units left and
-  right. Phase = parts down: 0 saws throw fans of 5 aimed sparks in turn (every 1.8 s); 1 the burner sends a line of 3 ember sprites
-  every 5.5 s and the remaining arm throws every 1.1 s; 2 aimed bursts of 3 (every 2 s) and an arc of 6 slow sparks (every
-  3.6 s, shifted each round) with two buds in the gaps. When the last part falls the field is cleared, every flower on screen
-  blooms at once and the rainbow rises while the machine collapses (2 s), then the run is won.
+- **Boss – Clear-Cutter** (`cutter.ts`): saw arms, burner and cab, each with **4000 hit points (400 hits)**, one health bar with marks
+  at 1/2 and 1/4. Phases follow the targets (changed 2026-12-06, see §6): 1 saws (attack every 1.5 s, the last saw every 1.05 s;
+  sawdust fans of 5 at 90, every third attack a thrown blade, radius 16, at most 360 px out); 2 burner (attack every 2.1 s: flame
+  sweep of 1.3 rad over 1.3 s, a flame every 0.075 s at 150, alternating with 3 ember sprites); 3 cab (attack every 1.9 s: a wall
+  of sparks every 22 px rising at 58 with an 84 px gap, two buds in the gap while it is announced, alternating with an exhaust ring
+  of 9 at 64 plus an aimed pair; the machine rolls 115 units instead of 50). A new phase begins with a 1.4 s breath. The cab stops
+  shots until phase 3. `?bossHp=` fills the parts that fall last first (0.4 starts in phase 2). When the last part falls the field
+  is cleared, every flower on screen blooms at once and the rainbow rises while the machine collapses (2 s), then the run is won.
 - **Cards:** *Wetterleuchten* and *Elektrisiert* (`heatLightning`, `charged`) are never offered in the forest
   (`CAMPAIGN_DEFS.forest.excluded`); *Löschwasser* puts out sparks as it does soot balls. The forest only lets the rain cloud
   play: the avatar choice greys out the thundercell with *"Kein Blitz im trockenen Wald"* and the rainbow cloud with a note.
