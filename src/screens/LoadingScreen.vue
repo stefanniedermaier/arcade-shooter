@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n';
 import type { CampaignId } from '../game/campaigns';
 import { loadA11y, type AvatarId } from '../game/save';
-import { spriteUrl } from '../game/spriteUrls';
+import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 import { pickTip, tipPicture } from '../game/tips';
 
 /**
@@ -20,9 +20,7 @@ const picture = tipPicture(tip).map(spriteUrl).find(Boolean);
 const name = tip.kind === 'boss' ? t(`campaignBosses.${tip.campaign}`) : t(`foes.${tip.id}.name`);
 const text = tip.kind === 'boss' ? t(`bossTips.${tip.campaign}`) : t(`foes.${tip.id}.tip`);
 
-/** The cloud as it looks in this campaign (the rain cloud has its own look on light paper). */
-const CLOUD_SPRITES: Partial<Record<AvatarId, string>> = { thundercell: 'thundercell', rainbowCloud: 'rainbowCloud', hailCloud: 'hailCloud', swirlCloud: 'swirlCloud', gustCloud: 'gustCloud', auroraCloud: 'auroraCloud' };
-const cloud = spriteUrl(CLOUD_SPRITES[props.avatar] ?? (props.campaign === 'forest' ? 'cloudF' : props.campaign === 'mountains' ? 'cloudI' : 'cloud'));
+const cloud = spriteUrl(cloudSprite(props.avatar, props.campaign));
 const light = props.campaign === 'forest' || props.campaign === 'mountains';
 const a11y = loadA11y();
 const calm = a11y.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);

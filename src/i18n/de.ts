@@ -135,6 +135,7 @@ const de: typeof en = {
   back: 'Zurück',
   language: 'Sprache',
   kills: 'Besiegt: {n}',
+  waveOf: 'Welle {n}/{total}',
   score: 'Punkte: {n}',
   bestScore: 'Beste: {n}',
   newBest: 'Neue Bestmarke!',

@@ -137,8 +137,10 @@ function smokeFan(w: World, b: Boss, count: number): void {
 /** The Föhnvorhang: a slow rising curtain of smoke balls across the field with two moving gaps. */
 function curtain(w: World, b: Boss): void {
   const d = b.drg!;
-  // each gap wanders sideways by up to 50 units per curtain, the left one on the left half, the right one on the right
-  d.gaps = [Math.min(150, Math.max(50, d.gaps[0] + (w.rand() - 0.5) * 100)), Math.min(310, Math.max(210, d.gaps[1] + (w.rand() - 0.5) * 100))];
+  // each gap wanders sideways by up to 50 units per curtain, the left one on the left half, the right one on the right;
+  // both gaps stay clear of the field's edges and keep a wall of smoke between them, so there are always two
+  const left = Math.min(150, Math.max(70, d.gaps[0] + (w.rand() - 0.5) * 100));
+  d.gaps = [left, Math.min(290, Math.max(210, left + GAP_W + 30, d.gaps[1] + (w.rand() - 0.5) * 100))];
   const v = CURTAIN_SPEED * w.stats.enemyShotSpeed;
   for (let x = 10; x <= FIELD_W - 10; x += CURTAIN_STEP) {
     if (d.gaps.some((g) => Math.abs(x - g) < GAP_W / 2)) continue;

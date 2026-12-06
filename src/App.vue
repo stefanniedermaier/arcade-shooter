@@ -120,7 +120,7 @@ function exit() {
       :ready="loader.ready"
       @start="loader = null"
     />
-    <template v-else>
+    <template v-if="!playing">
       <div
         v-if="screen === 'start'"
         class="start"

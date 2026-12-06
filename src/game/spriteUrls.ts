@@ -6,3 +6,9 @@ export const SPRITE_FILES = import.meta.glob('../assets/sprites/*.svg', { query:
 export function spriteUrl(name: string): string | undefined {
   return Object.entries(SPRITE_FILES).find(([path]) => path.endsWith(`/${name}-0.svg`))?.[1];
 }
+
+/** The sprite of a cloud as it looks in a campaign: the rain cloud has its own look on light paper, the others one look. */
+export function cloudSprite(avatar: string, campaign: string): string {
+  if (avatar !== 'rainCloud') return avatar;
+  return campaign === 'forest' ? 'cloudF' : campaign === 'mountains' ? 'cloudI' : 'cloud';
+}

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Application, Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
 import { BOIL_MS, boltPath, loadSprites, spriteUrl } from './sprites';
+import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, TELEGRAPH as CUT_TELEGRAPH, WALL_GAP, armAt } from './cutter';
@@ -123,6 +124,10 @@ const knob = computed(() => {
   return { x: dx * k, y: dy * k };
 });
 const stormActive = ref(false);
+/** Progress through the current wave, 0 to 1, for the bar at the top left. */
+const wave = ref(0);
+/** The avatar's cloud as the special icon (the rain cloud in its campaign's look). */
+const specialIcon = spriteUrl(cloudSprite(avatar, campaign));
 /** Paused by the player (Escape / P / pause button) or because the window lost focus. */
 const paused = ref(false);
 function togglePause() {
@@ -204,6 +209,9 @@ let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? cr
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
 if (world.boss && startBossHp > 0 && startBossHp < 1) setBossHealth(world.boss, startBossHp);
 let scale = 1;
+/** Where the field starts inside the play area (client pixels), to find what a tap hit. */
+let fitX = 0;
+let fitY = 0;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
 const inputMode = loadInputMode();
@@ -221,16 +229,23 @@ const MOVE_KEYS: Record<string, [number, number]> = {
   ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1],
 };
 
+/** A tap (short, hardly moved) on the cloud triggers the special, like the icon at the top right. */
+const TAP_TIME = 300;
+const TAP_SLOP = 12;
+let down = { x: 0, y: 0, t: 0, moved: 0 };
+
 function onPointerDown(e: PointerEvent) {
   if (pointerId !== null || paused.value) return;
   pointerId = e.pointerId;
   lastX = e.clientX;
   lastY = e.clientY;
+  down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 };
   if (inputMode === 'joystick') joy.value = { ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
   host.value?.setPointerCapture(e.pointerId);
 }
 function onPointerMove(e: PointerEvent) {
   if (e.pointerId !== pointerId) return;
+  down.moved = Math.max(down.moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
   if (joy.value) {
     joy.value = { ...joy.value, x: e.clientX, y: e.clientY };
     return;
@@ -244,7 +259,20 @@ function onPointerEnd(e: PointerEvent) {
   if (e.pointerId === pointerId) {
     pointerId = null;
     joy.value = null;
+    if (e.type === 'pointerup' && down.moved < TAP_SLOP && performance.now() - down.t < TAP_TIME && tapsCloud(e)) triggerSpecial();
   }
+}
+/** Whether a tap landed on the cloud (its drawn width, at least a finger's size). */
+function tapsCloud(e: PointerEvent): boolean {
+  const rect = host.value?.getBoundingClientRect();
+  if (!rect || status.value !== 'playing') return false;
+  const x = (e.clientX - rect.left - fitX) / scale;
+  const y = (e.clientY - rect.top - fitY) / scale;
+  const half = Math.max(28, (CLOUD_WIDTH * cloudScale(world.player.r)) / 2);
+  return Math.abs(x - world.player.x) <= half && Math.abs(y - world.player.y) <= Math.max(24, half * 0.7);
+}
+function triggerSpecial() {
+  if (status.value === 'playing' && !paused.value && !props.hold) activateSpecial(world);
 }
 function onKeyDown(e: KeyboardEvent) {
   if (props.hold) return;
@@ -255,7 +283,7 @@ function onKeyDown(e: KeyboardEvent) {
   } else if (paused.value) {
     return;
   } else if (k === ' ') {
-    activateSpecial(world);
+    triggerSpecial();
     e.preventDefault();
   } else if (k in MOVE_KEYS) {
     keys.add(k);
@@ -485,11 +513,6 @@ onMounted(async () => {
   const arcLayer = new Graphics();
   /** Lightning flickering inside the thundercell, drawn over the cloud. */
   const flickerLayer = new Graphics();
-  // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
-  const zoneTop = FIELD_H * 0.806;
-  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(night ? { color: 0x040618, alpha: 0.5 } : mine ? { color: 0x1a1410, alpha: 0.5 } : ocean ? { color: 0x0c2a2c, alpha: 0.55 } : forest ? { color: 0x2c3a24, alpha: 0.5 } : mountains ? { color: 0x2e3e50, alpha: 0.6 } : { color: 0x0a090c, alpha: 0.5 });
-  for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
-  zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
   // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
   const shelfOutline = cloudOutline();
   const shelfShape = new Graphics().poly(shelfOutline).fill(light ? { color: '#6f9cd4', alpha: 0.3 } : { color: '#c9d2f0', alpha: 0.3 });
@@ -509,7 +532,7 @@ onMounted(async () => {
   const bloomLayer = new Container();
   const starLayer = new Graphics();
   const lightLayer = new Graphics();
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, shotLayer, beamLayer, lightLayer, blizzard, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, shotLayer, beamLayer, lightLayer, blizzard, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -603,6 +626,8 @@ onMounted(async () => {
   const layout = () => {
     const fit = fitField(app!.screen.width, app!.screen.height);
     scale = fit.scale;
+    fitX = fit.x;
+    fitY = fit.y;
     world3.scale.set(fit.scale);
     world3.position.set(fit.x, fit.y);
     const sw = app!.screen.width;
@@ -664,6 +689,8 @@ onMounted(async () => {
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
     const on = world.special.active > 0;
     if (on !== stormActive.value) stormActive.value = on;
+    const wv = world.boss ? 1 : Math.round(Math.min(1, world.time / world.length) * 100) / 100;
+    if (wv !== wave.value) wave.value = wv;
 
     arcLayer.clear();
     arcLayer.alpha = a11y.reduceFlashing ? 0.55 : 1;
@@ -1328,7 +1355,38 @@ window.addEventListener('blur', onBlur);
       class="hud"
       :class="{ forest, mountains }"
     >
-      {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}
+      <div class="hud-label">
+        {{ section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT }) }}
+      </div>
+      <!-- the wave's progress; in the boss fight the boss's health with the marks where its phases start -->
+      <div
+        class="hud-bar"
+        :class="{ boss: bossHp !== null }"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-valuenow="Math.round((bossHp ?? wave) * 100)"
+        :aria-label="section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT })"
+      >
+        <div
+          class="hud-fill"
+          :style="{ width: `${Math.round((bossHp ?? wave) * 100)}%` }"
+        />
+        <template v-if="bossHp !== null">
+          <div
+            v-for="at in marks"
+            :key="at"
+            class="hud-mark"
+            :style="{ left: `${at * 100}%` }"
+          />
+        </template>
+      </div>
+      <div
+        class="hud-score"
+        :aria-label="t('score', { n: score })"
+      >
+        {{ score }}
+      </div>
     </div>
     <div
       v-if="joy"
@@ -1350,38 +1408,29 @@ window.addEventListener('blur', onBlur);
     >
       ❚❚
     </button>
+    <!-- the special: a ring fills as it charges; a tap on it (or on the cloud, or Space) starts it -->
     <button
       v-if="status === 'playing' && !paused && hasSpecial"
       class="special-btn"
       :class="{ ready: charge >= 1, active: stormActive }"
       type="button"
       :disabled="charge < 1"
+      :aria-label="t(`specials.${avatar}`)"
+      :title="t(`specials.${avatar}`)"
       :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%` }"
       @pointerdown.stop
-      @click="activateSpecial(world)"
+      @click="triggerSpecial"
     >
-      {{ t(`specials.${avatar}`) }}
+      <img
+        v-if="specialIcon"
+        :src="specialIcon"
+        alt=""
+      >
       <span
         v-if="charge >= 2"
         class="charges"
       >×2</span>
     </button>
-    <div
-      v-if="bossHp !== null"
-      class="bossbar"
-    >
-      <div
-        class="bossbar-fill"
-        :style="{ width: `${Math.round(bossHp * 100)}%` }"
-      />
-      <!-- marks where phases 2 and 3 start -->
-      <div
-        v-for="at in marks"
-        :key="at"
-        class="bossbar-mark"
-        :style="{ left: `${at * 100}%` }"
-      />
-    </div>
     <div
       v-if="paused && status === 'playing'"
       class="overlay"
@@ -1519,16 +1568,21 @@ window.addEventListener('blur', onBlur);
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .playfield { position: absolute; inset: 0; touch-action: none; user-select: none; }
 .playfield :deep(canvas) { display: block; }
-.pause { position: absolute; top: 4px; right: 8px; z-index: 1; min-width: 44px; min-height: 40px; padding: 0 10px; opacity: .8; }
-.hud { position: absolute; top: 8px; left: 12px; z-index: 1; pointer-events: none; font-weight: bold; }
+.pause { position: absolute; top: 10px; right: 72px; z-index: 1; min-width: 44px; min-height: 44px; padding: 0 10px; opacity: .8; }
+.hud { position: absolute; top: 8px; left: 12px; z-index: 1; width: min(42vw, 170px); pointer-events: none; font-weight: bold; text-align: left; }
+.hud-label { font-size: .85rem; }
+.hud-bar { position: relative; height: 8px; margin: 3px 0 4px; border-radius: 4px; background: rgba(0, 0, 0, .45); }
+.hud-fill { height: 100%; border-radius: 4px; background: #5aa8ff; transition: width .2s linear; }
+.hud-bar.boss .hud-fill { background: #e0584a; }
+.hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .55); }
+.hud-score { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.hud.forest .hud-bar, .hud.mountains .hud-bar { background: rgba(38, 48, 58, .2); }
+.hud.forest .hud-fill, .hud.mountains .hud-fill { background: #3a6ea8; }
 .hud.forest { color: #2d3326; text-shadow: 0 0 4px #f6efdc, 0 0 2px #f6efdc; }
 .hud.mountains { color: #26303a; text-shadow: 0 0 4px #eef3f7, 0 0 2px #eef3f7; }
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
 .overlay h2, .overlay p { margin: 0; }
-.bossbar { position: absolute; top: 34px; left: 12px; right: 12px; height: 8px; z-index: 1; background: rgba(0,0,0,.5); border-radius: 4px; pointer-events: none; }
-.bossbar-fill { height: 100%; background: #e0584a; border-radius: 4px; }
-.bossbar-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: rgba(255,255,255,.55); }
 .card { display: flex; flex-direction: column; gap: 4px; width: min(300px, 86vw); text-align: left; background: #1d2447;
   border-width: 2px; }
 .card span { opacity: .9; }
@@ -1537,10 +1591,15 @@ window.addEventListener('blur', onBlur);
 .joy { position: absolute; z-index: 1; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
   border: 2px solid rgba(191, 228, 255, .5); background: rgba(191, 228, 255, .08); pointer-events: none; }
 .joy-knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: rgba(191, 228, 255, .6); }
-.special-btn { position: absolute; right: 12px; bottom: 16px; z-index: 1; min-width: 96px; min-height: 56px;
-  background: linear-gradient(to top, #3a6fb0 var(--charge), #26305a var(--charge)); opacity: .85; }
-.special-btn.ready { border-color: #bfe4ff; box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
-.special-btn.active { background: #5aa8ff; }
+.special-btn { position: absolute; top: 6px; right: 10px; z-index: 1; width: 56px; height: 56px; padding: 0; border-radius: 50%;
+  border: none; background: conic-gradient(#5aa8ff var(--charge), rgba(20, 26, 58, .55) var(--charge)); opacity: .9; }
+.special-btn::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #1d2447; }
+.special-btn img { position: relative; width: 42px; height: 42px; object-fit: contain; opacity: .45; }
+.special-btn:disabled { cursor: default; }
+.special-btn.ready { box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
+.special-btn.ready img, .special-btn.active img { opacity: 1; }
+.special-btn.ready::before { background: #2a3a78; }
+.special-btn.active { background: #bfe4ff; }
 .card.projectile { border-color: #4ac8e0; }
 .card.element { border-color: #a070e0; }
 .card.special { border-color: #d8c050; }
@@ -1553,5 +1612,5 @@ window.addEventListener('blur', onBlur);
 .card { position: relative; }
 .card:has(.picture) { padding-right: 60px; }
 .card .picture { position: absolute; right: 10px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); pointer-events: none; }
-.special-btn .charges { position: absolute; top: 2px; right: 6px; font-size: .75em; font-weight: bold; }
+.special-btn .charges { position: absolute; right: -4px; bottom: -2px; padding: 0 4px; border-radius: 8px; background: #1d2447; font-size: .75em; font-weight: bold; }
 </style>

@@ -69,19 +69,21 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 - **Portrait only.** Tablets and desktop show decorated side margins.
 - **Inverted vertical layout:** the cloud moves in the upper part of the field and fires
   downwards; enemies enter from below.
-- **Control zone at the bottom**, overlaid semi-transparently on the lowest part of the field.
-  Since playtest 7 nothing lives there: the skyline and the smokestacks stand on a ground line
-  above it, so the thumb hides neither threats nor the city.
+- **No control zone any more** (2026-12-06): the whole field is visible; the finger can drag anywhere. The ground line stays
+  where it was (playtest 7), so a thumb at the bottom still hides neither threats nor the city.
+- **HUD:** top left a progress bar of the current wave with its number ("Welle 2/5"; in the boss fight the boss's health
+  with its phase marks), the score below it. Top right the special as a round icon (the avatar's cloud) with a ring that
+  fills as it charges, the pause button next to it.
 - Tablets and desktop: the dusk sky and the skyline continue dimmed in the side margins, with a
   thin pencil line along the field's edges – implemented.
-- Input in the control zone, selectable in the settings:
+- Input anywhere on the field, selectable in the settings:
   - **Touchpad** (default): relative dragging – the cloud moves by the finger's delta.
   - **Virtual joystick.**
 - **Fire:** continuous and automatic, no button and no finger needed (decided after the first
-  playtest, 2026-12-03); a **special button** on the right of the control
-  zone triggers the charged weather special.
+  playtest, 2026-12-03); a tap on the **special icon** at the top right, or a short tap on the
+  cloud itself, triggers the charged weather special.
 - Keyboard (desktop): arrow keys / WASD, Space for the special, Escape or P to pause –
-  implemented. A pause button sits in the top right corner; leaving the window pauses too.
+  implemented. A pause button sits at the top right, next to the special icon; leaving the window pauses too.
 
 ## 5. Runs and progression
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **In-game HUD:** the control zone at the bottom is gone. Top left: the wave's progress bar with its number (the boss's
+  health in the boss fight) and the score below; top right: the special as a round icon with a charge ring. A tap on the
+  icon or on the cloud starts the special.
+- Fix: the menu no longer stays rendered (and catches taps) behind the play field after the loading screen.
 - **Balance:** all seven clouds measured in the simulation (single target and waves) and brought within ±3 % of the rain
   cloud; rain and rainbow cloud stay the single-target clouds, the others are stronger against groups. Generic cards work
   the same for every cloud; each cloud's own weapon cards bring about +20 % per level. *Großwetterlage* no longer costs

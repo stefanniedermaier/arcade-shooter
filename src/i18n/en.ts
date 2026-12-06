@@ -133,6 +133,7 @@ export default {
   back: 'Back',
   language: 'Language',
   kills: 'Defeated: {n}',
+  waveOf: 'Wave {n}/{total}',
   score: 'Score: {n}',
   bestScore: 'Best: {n}',
   newBest: 'New best score!',
