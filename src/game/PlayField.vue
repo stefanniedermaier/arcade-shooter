@@ -147,6 +147,55 @@ const bloomTexture = (kind: EnemyKind, look: number) => (ANIMALS.includes(kind) 
 /** Draw size of a meadow flower (its sprite is 110 × 132). */
 const MEADOW_SCALE = 0.3;
 
+/**
+ * The Smoke Dragon's ember nests (its hit zones): a sooty hollow with irregular coals that glow and flicker on their own,
+ * a soft warm haze and a few sparks drifting up – instead of flat orange discs. Fixed layout per nest, in units of its radius.
+ */
+const NEST_COALS = Array.from({ length: 4 }, (_, n) => {
+  let seed = 7 + n * 31;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const coals = Array.from({ length: 11 }, (_, i) => {
+    const a = i * 2.4 + rnd() * 0.8;
+    const d = i === 0 ? 0 : 0.16 + 0.5 * Math.sqrt(i / 11);
+    const size = 0.2 + 0.14 * rnd() - d * 0.12;
+    const corners = 5 + Math.floor(rnd() * 3);
+    const shape = Array.from({ length: corners }, (_, k) => [(k / corners) * Math.PI * 2 + rnd() * 0.5, 0.7 + 0.45 * rnd()]);
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.7, size, shape, rate: 2 + rnd() * 5, off: rnd() * 10 };
+  });
+  // the soot around them: a ragged patch, no clean edge
+  const soot = Array.from({ length: 14 }, (_, k) => [(k / 14) * Math.PI * 2, 0.75 + 0.35 * rnd()]);
+  return { coals, soot };
+});
+const lerpColor = (a: number, b: number, k: number) => {
+  const c = (sh: number) => Math.round(((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * k) << sh;
+  return c(16) | c(8) | c(0);
+};
+function emberNest(g: Graphics, x: number, y: number, r: number, n: number, time: number, flare: number, out: boolean): void {
+  const { coals, soot } = NEST_COALS[n % NEST_COALS.length];
+  // soft warm haze (none once it is out)
+  if (!out) for (const [k, al] of [[1.9, 0.05], [1.45, 0.08], [1.05, 0.12]] as const) g.ellipse(x, y, r * k * (1 + 0.5 * flare), r * k * 0.8 * (1 + 0.5 * flare)).fill({ color: 0xff6a1a, alpha: al * (1 + flare) });
+  // a ragged patch of soot under the coals, in two soft layers so it has no hard edge
+  for (const [k, al] of [[1, 0.22], [0.72, 0.4]] as const) g.poly(soot.flatMap(([a, d]) => [x + Math.cos(a) * d * r * 0.85 * k, y + Math.sin(a) * d * r * 0.62 * k])).fill({ color: 0x2a221e, alpha: out ? al * 0.8 : al });
+  for (const c of coals) {
+    const glow = out ? 0.15 * Math.max(0, Math.sin(time * c.rate * 0.4 + c.off)) : 0.55 + 0.45 * Math.sin(time * c.rate + c.off) * Math.sin(time * c.rate * 0.37 + c.off * 2);
+    const heat = Math.min(1, glow * (0.75 + 0.5 * flare) + flare * 0.3);
+    const cx = x + c.x * r;
+    const cy = y + c.y * r;
+    const pts = c.shape.flatMap(([a, k]) => [cx + Math.cos(a) * k * c.size * r, cy + Math.sin(a) * k * c.size * r * 0.8]);
+    // dark coal, then its glowing core: deep red to orange to pale yellow as it gets hotter
+    g.poly(pts).fill({ color: out ? 0x5a524a : 0x3a1a10 });
+    const core = out ? lerpColor(0x5a524a, 0x9a3a1a, heat) : heat < 0.5 ? lerpColor(0x8a1e0a, 0xff6a1a, heat * 2) : lerpColor(0xff6a1a, 0xffd27a, (heat - 0.5) * 2);
+    g.poly(pts.map((v, i) => (i % 2 ? cy + (v - cy) * 0.62 : cx + (v - cx) * 0.62))).fill({ color: core, alpha: out ? 0.6 : 0.85 });
+  }
+  if (out) return;
+  // a few sparks drift up from the nest and fade
+  for (let i = 0; i < 3 + Math.round(flare * 3); i++) {
+    const t = (time * 0.6 + i * 0.37 + n * 0.21) % 1;
+    const sx = x + Math.sin(i * 2.1 + time * 1.3) * r * 0.5;
+    g.circle(sx, y - r * 0.3 - t * r * 1.6, 1.1 * (1 - t) + 0.4).fill({ color: 0xffb04a, alpha: (1 - t) * 0.8 });
+  }
+}
+
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
@@ -850,17 +899,12 @@ onMounted(async () => {
       });
       // the hearths: the real targets; the one about to attack flares, the head's is veiled until wings and tail are out
       hearthLayer.clear();
-      for (const part of d.parts) {
+      d.parts.forEach((part, n) => {
         const attack = part.id === 'head' ? 'maw' : part.id === 'tail' ? 'tail' : 'wings';
-        if (part.hp <= 0) {
-          hearthLayer.circle(part.x, part.y, part.r * 0.4).fill({ color: 0x3a322a, alpha: 0.7 });
-          continue;
-        }
-        const flare = announced(attack) ? 0.6 + 0.4 * Math.sin(world.time * 25) : 0;
-        const pulse = 1 + 0.08 * Math.sin(world.time * 5 + part.x);
-        hearthLayer.circle(part.x, part.y, part.r * (1.7 + flare * 1.3) * pulse).fill({ color: 0xff7a1a, alpha: 0.25 + 0.35 * flare });
-        hearthLayer.circle(part.x, part.y, part.r * 0.62 * pulse).fill({ color: 0xff9a2a }).stroke({ width: 1.2, color: 0x6a2406 });
-        hearthLayer.circle(part.x - part.r * 0.2, part.y - part.r * 0.2, part.r * 0.2).fill({ color: 0xfff3c0, alpha: 0.85 });
+        const out = part.hp <= 0;
+        const flare = !out && announced(attack) ? 0.6 + 0.4 * Math.sin(world.time * 25) : 0;
+        emberNest(hearthLayer, part.x, part.y, part.r, n, calm ? 0 : world.time, flare, out);
+        if (out) return;
         if (part.id === 'head' && headLocked(boss)) {
           // the smoke veil: a dashed ring of smoke around the throat
           for (let k = 0; k < 10; k++) {
@@ -869,7 +913,7 @@ onMounted(async () => {
           }
           hearthLayer.stroke({ width: 3, color: 0x4a423a, alpha: 0.9 });
         }
-      }
+      });
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(0, k * k * 30);
       bossLayer.alpha = 1 - 0.8 * k;

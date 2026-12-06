@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Mountains: the Smoke Dragon's hit zones are natural-looking ember nests instead of orange dots.
 - Backgrounds: the bands of every sky blend into each other without a hard edge.
 - Mountains: the chair lifts run around the middle of the field.
 - Enemies never spawn inside each other: a new one moves a little sideways or starts a bit further down.

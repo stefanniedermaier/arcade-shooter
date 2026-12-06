@@ -138,6 +138,9 @@ orange still means danger.
 | **Flügel** (wings) | one at each wing root; one zone (decided), 20 + 20 | 40 | **Windböe** / gust: a sickle of hot air, pale orange with swirl lines; fast (≈ 1.3×), flies in a sideways wave | per wing beat one gust from each wing tip, plus a V of *Schwarzschnee* shaken off the wings. Gusts are normal hits – they **do not push** the cloud (control stays the player's) |
 | **Schwanz** (tail) | at the spade tip | 40 | **Stachel** / spike: a thin soot-black thorn with a glowing tip, always pointing where it flies; the fastest (≈ 1.5×) but narrow | aimed bursts of 3 spikes from the spade; the spade slams the ridge and 2–3 soot snowballs roll up |
 
+- The hearths are drawn as **ember nests** (changed 2026-12-06 from flat orange discs): a ragged patch of soot with about ten
+  irregular coals that glow and flicker each on their own (deep red to orange to pale yellow), a soft warm haze and a few sparks
+  drifting up. A nest about to attack glows hotter and wider; a nest that is out lies as grey ash with a faint red flicker.
 - The smoke itself is **no target**; shots pass through it, only the hearths take damage. The
   dragon's outline is solid for the player's cloud (touching it ends the run), but it stays in
   the lower part of the field.
