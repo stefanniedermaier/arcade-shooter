@@ -160,8 +160,8 @@ window.SPECS = [
     build: (A) => A.FOREST.sky(360, 640, A.FOREST.SKY_HAZE(360, 640), false),
   },
   {
-    // trees at the edges and the forest floor, in field coordinates (it is placed at y 440)
-    name: 'bgTrees', seed: 59, variants: 1, box: [0, 440, 360, 200],
+    // trees at the edges and the forest floor, in field coordinates (it is placed at y 400, so the tree tops are not cut off)
+    name: 'bgTrees', seed: 59, variants: 1, box: [0, 400, 360, 240],
     build: (A) => {
       const tree = (x, y, s, c = '#6fa35a', d = '#3f6e36') =>
         A.pencil(`<rect x="${x - 4 * s}" y="${y - 6 * s}" width="${8 * s}" height="${30 * s}"/>`, { c: '#9a7a5a', d: '#5a4030', ol: '#3a2a1a', gap: 1.8, sh: [2, 2], bg: '#d8c4a8' }) +

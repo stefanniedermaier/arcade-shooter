@@ -1,4 +1,4 @@
-import { ENEMY_DEFS, ICE_GROW, ICE_HP, lookOf, type EnemyKind } from './enemies';
+import { ANIMALS, ENEMY_DEFS, ICE_GROW, ICE_HP, lookOf, type EnemyKind } from './enemies';
 import type { Enemy, World } from './sim';
 
 export function makeEnemy(kind: EnemyKind, x: number, y: number, ice = false): Enemy {
@@ -21,6 +21,8 @@ export function makeEnemy(kind: EnemyKind, x: number, y: number, ice = false): E
 /** Seconds a bloom is drawn, and how many bloomed flowers the meadow at the field's edge keeps. */
 export const BLOOM_TIME = 1.2;
 export const MEADOW_MAX = 40;
+/** Only every n-th bloomed flower leaves a spot in the meadow, so it fills up slowly over the run. */
+export const MEADOW_EVERY = 5;
 /** Extra points when a boss falls. */
 export const WIN_BONUS = 2000;
 
@@ -35,8 +37,11 @@ export function bloom(w: World, e: Enemy): void {
   w.score += flower.points;
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + flower.charge);
   w.bloomFx.push({ x: e.x, y: e.y, kind: e.kind, look, life: BLOOM_TIME });
-  w.meadow.push(look);
-  if (w.meadow.length > MEADOW_MAX) w.meadow.shift();
+  // freed animals fly or swim off; only flowers stay in the meadow, and only every MEADOW_EVERY-th of them
+  if (!ANIMALS.includes(e.kind) && w.blooms % MEADOW_EVERY === 0) {
+    w.meadow.push(look);
+    if (w.meadow.length > MEADOW_MAX) w.meadow.shift();
+  }
 }
 
 /** `n` thirsty buds sprout where an enemy was put out (disposable grill, ember cone). */

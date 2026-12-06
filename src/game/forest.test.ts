@@ -5,7 +5,7 @@ import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { ENEMY_DEFS, SPARK_RADIUS, type EnemyKind } from './enemies';
 import { GROUND_Y, FIELD_H } from './field';
 import { loadBest, loadCampaign, loadSelected, loadUnlocked, saveBest, saveCampaign, saveSelected, unlock } from './save';
-import { BLOOM_TIME, MEADOW_MAX, WIN_BONUS, makeEnemy } from './spawn';
+import { BLOOM_TIME, MEADOW_EVERY, MEADOW_MAX, WIN_BONUS, makeEnemy } from './spawn';
 import { applyCard, createBossWorld, createWorld, step, type World } from './sim';
 import { bossLid, bossZones } from './boss';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
@@ -156,12 +156,13 @@ describe('flowers', () => {
     expect(w.special.charge).toBeCloseTo(0.04, 2); // plus the special's own slow charging
     expect(w.bloomFx).toHaveLength(1);
     expect(w.bloomFx[0].kind).toBe('bud');
-    expect(w.meadow).toHaveLength(1);
+    // only every MEADOW_EVERY-th flower leaves a spot in the meadow
+    expect(w.meadow).toHaveLength(0);
     expect(w.enemies).toHaveLength(0);
     // the bloom is drawn for a while, then it is gone
     run(w, BLOOM_TIME + 0.1);
     expect(w.bloomFx).toHaveLength(0);
-    expect(w.meadow).toHaveLength(1);
+    expect(w.meadow).toHaveLength(0);
   });
 
   it('a sunflower is worth more points and 10 % special charge', () => {
@@ -208,16 +209,27 @@ describe('flowers', () => {
     expect(w.kills).toBe(0);
   });
 
-  it('the meadow keeps a limited number of spots', () => {
+  it('the meadow gets a spot for every fifth flower and keeps a limited number of spots', () => {
+    const bloomOne = (w: World) => {
+      const bud = makeEnemy('bud', 180, 300);
+      bud.hp = 10;
+      w.enemies.push(bud);
+      w.shots.push(drop(180, 300));
+      step(w, 0.01, idle);
+    };
     const w = quiet();
-    for (let i = 0; i < MEADOW_MAX + 10; i++) {
+    for (let i = 0; i < 4; i++) bloomOne(w);
+    expect(w.meadow).toHaveLength(0);
+    bloomOne(w);
+    expect(w.meadow).toHaveLength(1);
+    for (let i = 5; i < (MEADOW_MAX + 10) * MEADOW_EVERY; i++) {
       const bud = makeEnemy('bud', 180, 300);
       bud.hp = 10;
       w.enemies.push(bud);
       w.shots.push(drop(180, 300));
       step(w, 0.01, idle);
     }
-    expect(w.blooms).toBe(MEADOW_MAX + 10);
+    expect(w.blooms).toBe((MEADOW_MAX + 10) * MEADOW_EVERY);
     expect(w.meadow).toHaveLength(MEADOW_MAX);
   });
 

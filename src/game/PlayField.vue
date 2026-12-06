@@ -137,8 +137,8 @@ const calm = a11y.reduceMotion || a11y.reduceFlashing || (typeof matchMedia === 
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
-const GROUND_TOP = flat ? 440 : GROUND_Y - 120;
-const GROUND_H = flat ? 200 : CITY_H;
+const GROUND_TOP = forest ? 400 : flat ? 440 : GROUND_Y - 120;
+const GROUND_H = forest ? 240 : flat ? 200 : CITY_H;
 /** The rainbow beam's colours (also those of Sun Behind). */
 const RAINBOW = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
 /** Looks of the sprite that shows a flower when it blooms. */
