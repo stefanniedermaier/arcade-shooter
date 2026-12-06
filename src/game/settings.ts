@@ -1,10 +1,9 @@
-import { loadInput, saveInput, type InputMode } from './save';
+import { loadInput, type InputMode } from './save';
 
 /** Player settings, stored on the device only (plan 01 §8); they live in the versioned save (plan 09 §3). */
 export type { InputMode };
 
 export const loadInputMode = (): InputMode => loadInput();
-export const saveInputMode = (mode: InputMode): void => saveInput(mode);
 
 /** Joystick: finger offset (px) that counts as full deflection, and the cloud's top speed in field units per second. */
 export const JOY_RADIUS = 56;

@@ -12,7 +12,6 @@ import type { Boss, BossPart, BossZone, World } from './sim';
  */
 export const ZONE_HP = 4000;
 export const EXCAVATOR_HP = 3 * ZONE_HP;
-export const EXCAVATOR_MARKS = [2 / 3, 1 / 3];
 export const ROLL = 30;
 
 export type ArmId = 'wheel' | 'boom' | 'cab';

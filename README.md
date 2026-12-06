@@ -5,15 +5,26 @@ free, offline-capable PWA. Concept and plans: [`plan/`](plan/README.md). Design 
 [`design/sketches/`](design/sketches/README.md).
 
 Stack: Vue 3 (menus) + PixiJS (play field), TypeScript, Vite, vite-plugin-pwa, vue-i18n
-(German / English), Vitest, ESLint.
+(German / English), Vitest, Playwright + axe, ESLint, knip, SonarQube Cloud.
 
 ```bash
 npm install
 npm run dev        # dev server, also reachable from a phone on the same network
-npm run lint && npm run typecheck && npm test && npm run build
+npm run lint && npm run typecheck && npm run knip && npm test && npm run build
+npm run e2e        # after the build: axe accessibility checks of all screens (Playwright)
 ```
 
-`npm run sprites` regenerates the sprite SVGs from the sketch generator (`scripts/sprites/`); it needs Playwright, which is not a project dependency (`npm i --no-save playwright`, or a global install found through `NODE_PATH`). The generated files are committed. The output is deterministic: every sprite has a fixed `seed` in `scripts/sprites/specs.js` and its own id counter, so a rerun without changes rewrites no file, and adding or removing a sprite leaves the others untouched.
+Quality tools, all run in CI (`.github/workflows/ci.yml`):
+
+- **knip** (`npm run knip`, config `knip.json`) – unused files, exports and dependencies.
+- **Playwright + axe** (`npm run e2e`, `e2e/`) – serves `dist/` and checks every menu screen, the pause
+  overlay and the four static legal pages for serious or critical WCAG 2.2 A/AA violations (plan 09 §8.4).
+  Needs a Chromium once: `npx playwright install chromium`.
+- **Coverage** (`npm run test:coverage`) – Vitest with V8 coverage, written to `coverage/lcov.info`.
+- **SonarQube Cloud** (`sonar-project.properties`) – scans after the tests and imports the coverage. The step is
+  skipped until the repository secret `SONAR_TOKEN` exists; the setup steps are in `sonar-project.properties`.
+
+`npm run sprites` regenerates the sprite SVGs from the sketch generator (`scripts/sprites/`); it needs Playwright (a dev dependency) and a Chromium (`npx playwright install chromium`). The generated files are committed. The output is deterministic: every sprite has a fixed `seed` in `scripts/sprites/specs.js` and its own id counter, so a rerun without changes rewrites no file, and adding or removing a sprite leaves the others untouched.
 
 `stress-test/` is the separate PixiJS performance test (see its README); it has its own
 `package.json`.

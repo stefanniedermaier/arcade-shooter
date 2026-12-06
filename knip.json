@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/*.mjs", "scripts/sprites/*.js"],
+  "project": ["src/**/*.{ts,vue}", "scripts/**/*.{mjs,js}", "e2e/**/*.ts"],
+  "ignoreExportsUsedInFile": true
+}

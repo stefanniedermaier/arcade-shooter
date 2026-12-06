@@ -14,7 +14,6 @@ export const CONSTELLATIONS: [number, number][][] = [
   // 5 Leier / Lyra
   [[280, 220], [250, 190], [300, 180], [262, 250], [304, 244]],
 ];
-export const CONSTELLATION_NAMES = ['littleDipper', 'cassiopeia', 'cygnus', 'orion', 'lyra'] as const;
 /** What a finished constellation gives: special charge and points. */
 export const CONSTELLATION_CHARGE = 0.15;
 export const CONSTELLATION_POINTS = 500;

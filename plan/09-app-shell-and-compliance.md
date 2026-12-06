@@ -965,6 +965,6 @@ Status: implemented except the items listed under *Not done*.
 - **Accessibility options:** *Reduce motion* and *Reduce flashing* (no thundercell flicker, dimmer arcs, steady red at night),
   *Stronger contrast* (outlines around the cloud's hitbox and enemy shots), *Status markers* (small symbols for wet / chilled / gusted).
 
-Not done: the offline Playwright test and axe tests in CI, the flash audit, a precache budget (it is about 7.6 MB because of the
+Not done: the offline Playwright test (the axe tests run in CI since then), the flash audit, a precache budget (it is about 7.6 MB because of the
 sprite SVGs, far above the 3 MB of §4.4), static pages in the precache, a card-detail panel on the cloud choice, the
 screenshots in the manifest, the German home page `/de/`.

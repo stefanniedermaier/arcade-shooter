@@ -1,6 +1,6 @@
 /**
  * Writes the sprite SVG files in src/assets/sprites/ from the approved sketch generator.
- * Needs Playwright (not a project dependency): `npm i --no-save playwright` and a Chromium, then `npm run sprites`.
+ * Needs Playwright (a dev dependency) and a Chromium (`npx playwright install chromium`), then `npm run sprites`.
  * A Playwright installed globally (found through NODE_PATH or `npm root -g`) works too.
  * The output is deterministic: running it again without changes to lib.js or specs.js changes no file.
  */

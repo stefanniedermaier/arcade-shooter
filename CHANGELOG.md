@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- QA tools in CI: knip (unused code and dependencies), Playwright + axe accessibility tests of all screens and the
+  static legal pages, Vitest coverage, SonarQube Cloud scan (runs once the `SONAR_TOKEN` secret is set).
+
 ## 0.2.0 – first playtest release
 
 - Six campaigns (City, Forest, Mountains, Ocean, Open-pit mine, Starry night) with their bosses, seven clouds and 49 cards.
