@@ -51,7 +51,8 @@ describe('spawning', () => {
       for (let n = 1; n <= SECTION_COUNT; n++) {
         const w = quiet(createWorld(buildSection(n, c), {}, 0, n, 0, 'rainCloud', c));
         const seen = new Set<Enemy>();
-        for (let i = 0; i < 1300 && w.status === 'playing'; i++) {
+        // until every enemy of the script has come in (cables and belts bring theirs a little later)
+        for (let i = 0; i < 1300 && w.status === 'playing' && (w.nextSpawn < w.script.length || w.cables.length > 0 || w.belts.length > 0); i++) {
           step(w, 0.05, idle);
           for (const e of w.enemies) {
             if (seen.has(e)) continue;
@@ -61,9 +62,11 @@ describe('spawning', () => {
             for (const o of w.enemies) if (o !== e && !ENEMY_DEFS[o.kind].moth && !ENEMY_DEFS[o.kind].ballistic && o.hp > 0) expect(touching(e, o), `${c} ${n} ${e.kind} at ${e.x} vs ${o.kind}`).toBe(false);
           }
         }
+        expect(w.nextSpawn, `${c} ${n}`).toBe(w.script.length);
       }
     }
-  });
+    // simulates every section of every campaign: slower on a shared CI runner than the default 5 s allow
+  }, 30000);
 
   it('a lone enemy keeps its place', () => {
     const w = quiet(createWorld([{ t: 0, kind: 'sootFlake', x: 90 }]));
