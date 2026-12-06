@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { ELITE_COINS } from './coins';
 import { BLADE_BACK, BLADE_OUT, CAB, CUTTER_HP, CUTTER_PARTS, PART_HP, SWEEP_ARC, SWEEP_TIME, TELEGRAPH, WALL_GAP, cutPart, cutterZones, type CutterPart } from './cutter';
 import { CARDS, computeStats, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
@@ -6,7 +7,7 @@ import { ENEMY_DEFS, MATCH_GAPS, SPARK_RADIUS, type EnemyKind } from './enemies'
 import { GROUND_Y, FIELD_H } from './field';
 import { loadBest, loadCampaign, loadSelected, loadUnlocked, saveBest, saveCampaign, saveSelected, unlock } from './save';
 import { BLOOM_TIME, MEADOW_EVERY, MEADOW_MAX, meadowSpot, WIN_BONUS, makeEnemy } from './spawn';
-import { applyCard, createBossWorld, createWorld, step, type World } from './sim';
+import { createBossWorld, createWorld, step, type World } from './sim';
 import { bossLid, bossZones, setBossHealth } from './boss';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
 
@@ -87,23 +88,18 @@ describe('forest waves', () => {
 });
 
 describe('forest runs', () => {
-  it('every section can be played through: it ends in a clear (with card picks after the elites)', () => {
+  it('every section can be played through: it ends in a clear, with coins collected', () => {
     for (let n = 1; n <= SECTION_COUNT; n++) {
       const w = createWorld(buildSection(n, 'forest'), {}, 0, n, 0, 'rainCloud', 'forest');
       w.invulnerable = 1e9;
-      let picks = 0;
       for (let t = 0; t < 200 && w.status !== 'cleared'; t += 0.05) {
         // the cloud sweeps left and right, so the drops cover the field
         step(w, 0.05, { dx: Math.cos(t * 0.8) * 8, dy: 0 });
-        if (w.status === 'pick') {
-          applyCard(w, 'heavyRain');
-          picks++;
-        }
       }
       expect(w.status, `section ${n}`).toBe('cleared');
       expect(w.blooms, `section ${n}`).toBeGreaterThan(5);
       expect(w.score).toBeGreaterThan(0);
-      expect(picks).toBeLessThanOrEqual([0, 1, 0, 2, 0][n - 1]);
+      expect(w.coins, `section ${n}`).toBeGreaterThan(0);
     }
   });
 
@@ -370,14 +366,14 @@ describe('evil enemies', () => {
     expect(Math.hypot(shard.glint!.x - shard.x, shard.glint!.y - shard.y)).toBeLessThanOrEqual(range + 30); // the shard drifts a little
   });
 
-  it('the ember cone is an elite: a card pick after it, and 3 seeds sprout into buds', () => {
+  it('the ember cone is an elite: a pile of coins, and 3 seeds sprout into buds', () => {
     const w = quiet();
     const cone = makeEnemy('emberCone', 180, 300);
     cone.hp = 10;
     w.enemies.push(cone);
     w.shots.push(drop(180, 300));
     step(w, 0.01, idle);
-    expect(w.status).toBe('pick');
+    expect(w.coinDrops.reduce((s, c) => s + c.value, 0)).toBeGreaterThanOrEqual(ELITE_COINS);
     expect(w.enemies.filter((e) => e.kind === 'bud')).toHaveLength(3);
     expect(ENEMY_DEFS.emberCone.elite).toBe(true);
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ELITE_COINS } from './coins';
 import { FIELD_H, GROUND_Y } from './field';
 import { BASE_HITBOX, BOLT_DAMAGE } from './cards';
 import { FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
@@ -196,7 +197,7 @@ describe('step', () => {
     expect(w.kills).toBe(0);
   });
 
-  it('an oil drop fires a ring of eight, and defeating it pauses for a card pick', () => {
+  it('an oil drop fires a ring of eight, and defeating it drops a pile of coins', () => {
     const w = quietWorld();
     w.enemies.push({ kind: 'oilDrop', x: 300, y: 400, baseX: 300, hp: 300, r: 20, age: 0, phase: 0, fireCd: 0 });
     step(w, 0.001, idle);
@@ -205,12 +206,9 @@ describe('step', () => {
     w.enemies[0].hp = 10;
     w.shots.push({ x: 300, y: 400, vx: 0, vy: 0, r: 3, dmg: 10, pierce: 0, hit: new Set() });
     step(w, 0.001, idle);
-    expect(w.status).toBe('pick');
-    const t = w.time;
-    step(w, 1, idle);
-    expect(w.time).toBe(t);
-    applyCard(w, 'compact');
     expect(w.status).toBe('playing');
+    expect(w.coinDrops.reduce((s, c) => s + c.value, 0)).toBeGreaterThanOrEqual(ELITE_COINS);
+    applyCard(w, 'compact');
     expect(w.levels.compact).toBe(1);
     expect(w.player.r).toBeLessThan(BASE_HITBOX);
   });
@@ -421,10 +419,9 @@ describe('section end and card pick grace', () => {
     expect(w.status).toBe('cleared');
   });
 
-  it('after a card pick the cloud cannot be hit for a moment', () => {
+  it('after a card is taken the cloud cannot be hit for a moment', () => {
     const w = createWorld([], {}, 0, 1);
     w.fireCooldown = 99;
-    w.status = 'pick';
     applyCard(w, 'heavyRain');
     expect(w.invulnerable).toBe(PICK_GRACE);
     w.enemyShots.push({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 6 });

@@ -11,6 +11,7 @@ import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './ni
 import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy, sprout } from './spawn';
+import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 
 export { makeEnemy };
@@ -152,7 +153,7 @@ export interface Boss {
   down?: number;
 }
 
-export type Status = 'playing' | 'dead' | 'cleared' | 'pick' | 'won';
+export type Status = 'playing' | 'dead' | 'cleared' | 'won';
 
 export interface World {
   time: number;
@@ -229,6 +230,12 @@ export interface World {
   /** Aurora cloud (plan 08 §8): where the curtain hangs (it trails the cloud) and the time to its next damage tick. */
   curtain: { x: number; y: number };
   curtainTick: number;
+  /** Coins of the run (plan 02 §9), the ones still flying on the field, and the share of a coin not dropped yet. */
+  coins: number;
+  coinDrops: Coin[];
+  coinFrac: number;
+  /** Coins per enemy point in this section. */
+  coinRate: number;
 }
 
 /** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
@@ -282,6 +289,10 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     campaign,
     score,
     blooms: 0,
+    coins: 0,
+    coinDrops: [],
+    coinFrac: 0,
+    coinRate: coinRate(script),
     bloomFx: [],
     meadow: [],
     rbeams: [],
@@ -656,12 +667,11 @@ export function createBossWorld(levels: Levels, kills: number, charge = 0, avata
   return w;
 }
 
-/** Take a card in the middle of a section (after an elite): update stats and hitbox, resume play. */
+/** Take a card into a running world: update stats and hitbox, a moment of grace. */
 export function applyCard(w: World, id: CardId): void {
   w.levels = takeCard(w.levels, id);
   w.stats = computeStats(w.levels);
   w.player.r = w.stats.hitbox;
-  if (w.status === 'pick') w.status = 'playing';
   w.invulnerable = PICK_GRACE;
 }
 
@@ -1061,7 +1071,7 @@ function addKill(w: World, e: Enemy): void {
   // a big soot snowball splits into two small ones (plan 05 §5)
   if (def.splits) for (let i = 0; i < def.splits.n; i++) addEnemy(w, makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
-  if (ENEMY_DEFS[e.kind].elite) w.status = 'pick';
+  dropCoins(w, e);
   if (w.stats.explode) {
     w.blasts.push({ x: e.x, y: e.y, r: BLAST_R + e.r, life: 0.3 });
     for (const o of w.enemies) {
@@ -1436,6 +1446,7 @@ export function step(w: World, dt: number, input: Input): void {
       es.x += Math.cos(es.wave.t * es.wave.freq) * es.wave.amp * dt * f;
     }
   }
+  stepCoins(w, dt);
   for (const b of w.blasts) b.life -= dt;
   w.blasts = w.blasts.filter((b) => b.life > 0);
   for (const b of w.bloomFx) b.life -= dt;
@@ -1546,5 +1557,5 @@ export function step(w: World, dt: number, input: Input): void {
 
   // A section ends once its time is up and every enemy is gone (defeated or flown off), so the card
   // pick never cuts off enemies on screen.
-  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0 && w.cables.length === 0 && w.belts.length === 0) w.status = 'cleared';
+  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0 && w.coinDrops.length === 0 && w.cables.length === 0 && w.belts.length === 0) w.status = 'cleared';
 }

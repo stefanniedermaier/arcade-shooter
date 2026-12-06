@@ -5,13 +5,13 @@ German card names are the in-game names; English names are for the code and the 
 
 ## 1. Rules
 
-- **When:** after each of the 5 sections of a run, and after every elite enemy (e.g. the oil
-  drop), the run pauses and offers **3 cards; the player takes 1**. That is about 8–12 picks
-  per run.
-- **Rarity:** common / rare / epic, weighted about 70 / 25 / 5. After an elite enemy at least
-  one card is rare or better; the weights shift slightly towards rare in later sections.
-- **Before the boss:** the offer after the last section always contains **at least one epic**.
-- **No re-roll** of an offer (for now).
+- **When:** since 2026-12-06 the cards are bought in the **shop** after each of the 5 sections
+  (§9). Elite enemies drop a pile of coins instead of a free pick. (Before: 3 cards, take 1,
+  after every section and every elite.)
+- **Rarity:** common / rare / epic, weighted about 70 / 25 / 5; the weights shift slightly
+  towards rare in later sections.
+- **Before the boss:** the shop after the last section always holds **at least one epic**.
+- **Reroll** for a growing fee, and offers can be **locked** (§9).
 - **No unlockable cards:** the whole pool is available from the first run; only avatars are
   unlocked permanently (plan 01).
 - **Levels:** many cards can be taken several times ("max N"). A card at its maximum level no
@@ -219,7 +219,25 @@ really +20 %.
   hailstone (level 2: every one) with splinters of 3.5 drops, *Gischt* droplets of 1.6 drops, *Sturmwarnung* 5 damage,
   *Fallböe* also +5 % damage per level, *Korona* also +20 % damage per level, *Nachleuchten* trail 0.12 drops per tick.
 
-## 9. Open questions
+## 9. Coins and the shop (2026-12-06)
+
+Decided with the owner: coins are collected with a magnet, the shop replaces every free pick, 4 offers, coins only count
+within a run, prices by rarity only, about 1–2 cards per shop when most coins are collected, reroll fee ×1.5 per reroll and
+reset in every shop, offers can be locked.
+
+- **Coins** (`src/game/coins.ts`): every section is worth **60 coins**, spread over its enemies in proportion to their
+  points (flowers and animals are saved, not defeated: none). An elite adds **20**. A defeated enemy bursts into coins
+  (at most 6 per enemy, bigger ones carry more); they drift up to the cloud's height and hover there, blink out after
+  9 s. Within **80 units** they fly to the cloud. A section only ends once its coins are collected or gone.
+- **Shop** (`src/game/shop.ts`): 4 different cards. **Prices:** common 25, rare 40, epic 60. Any number can be bought;
+  a bought place shows *Bought* until the next reroll. **Reroll** replaces every offer that is not locked: 8 coins, each
+  further one in the same shop 1.5× the one before (8, 12, 18, 27 …), back to 8 in the next shop. A **locked** offer
+  stays through rerolls and opens the next shop (unless it reached its maximum level).
+- Measured with the balance bot, which chases enemies and never goes for coins: 25–64 coins per section (city, forest,
+  ocean, mine). A player who collects on purpose gets more: 1–2 common cards or a rare one per shop, saving for an epic.
+- HUD: the coins under the score. The boss test level keeps its free picks.
+
+## 10. Open questions
 
 None at the moment; numbers are settled in playtests.
 

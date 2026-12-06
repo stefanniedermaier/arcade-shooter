@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { ELITE_COINS } from './coins';
 import { CARDS, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { applyCard, createBossWorld, createWorld, activateSpecial, step, type Enemy, type World, WHITEOUT_STUN, BLIZZARD_SLOW, HAIL_INTERVAL_FACTOR, CABLE_TELEGRAPH, HAIL_DAMAGE, HAIL_PIERCE, SPLINTER_DAMAGE } from './sim';
+import { createBossWorld, createWorld, activateSpecial, step, type Enemy, type World, WHITEOUT_STUN, BLIZZARD_SLOW, HAIL_INTERVAL_FACTOR, CABLE_TELEGRAPH, HAIL_DAMAGE, HAIL_PIERCE, SPLINTER_DAMAGE } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth } from './boss';
 import { DRAGON_HP, GAP_W, HEAD_HP, TAIL_HP, WING_HP, dragonPart, dragonZones, headLocked, stepDragon, wingsDown } from './dragon';
 import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HP } from './enemies';
@@ -191,7 +192,7 @@ describe('Mountain enemies (plan 05 §5)', () => {
     expect(ENEMY_DEFS.yeti.elite).toBe(true);
     w.shots.push(drop(e.x, e.y, 10000));
     step(w, 0.001, idle);
-    expect(w.status).toBe('pick');
+    expect(w.coinDrops.reduce((s, c) => s + c.value, 0)).toBeGreaterThanOrEqual(ELITE_COINS);
   });
 });
 
@@ -655,17 +656,11 @@ describe('mountain runs', () => {
       for (let n = 1; n <= SECTION_COUNT; n++) {
         const w = createWorld(buildSection(n, 'mountains'), {}, 0, n, 0, avatar, 'mountains');
         w.invulnerable = 1e9;
-        let picks = 0;
         for (let t = 0; t < 260 && w.status !== 'cleared'; t += 0.05) {
           step(w, 0.05, { dx: Math.cos(t * 0.8) * 8, dy: 0 });
-          if (w.status === 'pick') {
-            applyCard(w, 'heavyRain');
-            picks++;
-          }
         }
         expect(w.status, `${avatar} section ${n}`).toBe('cleared');
         expect(w.score).toBeGreaterThan(0);
-        expect(picks).toBeLessThanOrEqual([0, 1, 0, 2, 1][n - 1]);
       }
     }
   });

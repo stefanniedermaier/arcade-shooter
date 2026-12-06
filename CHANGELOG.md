@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Coins and shop:** defeated enemies drop coins that the cloud collects with a magnet (elites drop a pile). After every
+  section a shop sells 4 cards (common 25, rare 40, epic 60); buy as many as the coins allow, lock offers, reroll the rest
+  for a fee that grows by half each time. The free card picks are gone.
 - Start screen: an install box (*Install app* / *Later*; on iOS the Home Screen hint).
 - Settings → App: version and a *Check for updates* button that loads and applies a new version by hand.
 - **In-game HUD:** the control zone at the bottom is gone. Top left: the wave's progress bar with its number (the boss's

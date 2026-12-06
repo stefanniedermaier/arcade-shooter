@@ -16,10 +16,12 @@ import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, ty
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
-import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
+import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
+import { COIN_LIFE } from './coins';
 
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
@@ -59,6 +61,10 @@ for (const part of (new URLSearchParams(location.search).get('cards') ?? '').spl
   if (def) startLevels[def.id] = Math.min(def.max, Number(lvl) || 1);
 }
 const offer = ref<CardDef[]>([]);
+/** The shop between the sections (plan 02 §9), the run's coins, and the cards locked in the last shop. */
+const shop = ref<Shop | null>(null);
+const coins = ref(0);
+let kept: CardId[] = [];
 /**
  * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
  * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
@@ -337,6 +343,9 @@ function restart() {
   score.value = 0;
   section.value = startSection;
   offer.value = [];
+  shop.value = null;
+  coins.value = 0;
+  kept = [];
   bossHp.value = null;
   newUnlock.value = null;
   newBest.value = false;
@@ -350,10 +359,48 @@ function carry(next: World, prev: World): World {
   next.meadow = prev.meadow;
   next.lit = prev.lit;
   next.constellations = prev.constellations;
+  next.coins = prev.coins;
   return next;
 }
 
-/** A pick after an elite resumes the section; a pick after a section starts the next one. */
+/** The shop's context: the coming section sets the rarity weights; before the boss it holds an epic card. */
+const shopContext = (): ShopContext => ({ avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : undefined });
+function buyOffer(i: number) {
+  const r = shop.value && buy(shop.value, i, world.levels, world.coins);
+  if (!r) return;
+  shop.value = r.shop;
+  world.levels = r.levels;
+  world.coins = coins.value = r.coins;
+}
+function rerollShop() {
+  const r = shop.value && reroll(shop.value, world.levels, world.coins, shopContext());
+  if (!r) return;
+  shop.value = r.shop;
+  world.coins = coins.value = r.coins;
+}
+function lockOffer(i: number) {
+  if (shop.value) shop.value = toggleLock(shop.value, i);
+}
+/** Leaving the shop starts the next section (after section 5 the boss) with the cards bought. */
+function leaveShop() {
+  if (!shop.value) return;
+  kept = keptCards(shop.value);
+  shop.value = null;
+  next(world.levels);
+}
+function next(levels: Levels) {
+  if (world.section >= SECTION_COUNT) {
+    world = carry(createBossWorld(levels, world.kills, world.special.charge, world.avatar, campaign, world.score), world);
+  } else {
+    world = carry(createWorld(buildSection(world.section + 1, campaign), levels, world.kills, world.section + 1, world.special.charge, world.avatar, campaign, world.score), world);
+  }
+  section.value = world.section;
+  // a short grace at the start of every section
+  world.invulnerable = PICK_GRACE;
+  status.value = world.status;
+}
+
+/** The boss test level: a free pick of 1 of 3, then the next pick or the boss. */
 function pickCard(id: CardId) {
   if (props.bossTest) {
     testLevels = takeCard(testLevels, id);
@@ -367,20 +414,8 @@ function pickCard(id: CardId) {
     world.invulnerable = PICK_GRACE;
     return;
   }
-  if (world.status === 'pick') {
-    applyCard(world, id);
-  } else if (world.section >= SECTION_COUNT) {
-    // after section 5: the epic pick, then the boss
-    world = carry(createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge, world.avatar, campaign, world.score), world);
-    section.value = world.section;
-  } else {
-    world = carry(createWorld(buildSection(world.section + 1, campaign), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge, world.avatar, campaign, world.score), world);
-    section.value = world.section;
-  }
-  // a short grace after every pick (applyCard sets it too for elite picks; new sections need it here)
-  world.invulnerable = PICK_GRACE;
   offer.value = [];
-  status.value = world.status;
+  next(takeCard(world.levels, id));
 }
 
 /** Thundercell's inner flicker: shown until `until`, next one at `next` (game seconds). */
@@ -388,7 +423,7 @@ const flicker = { until: 0, next: 0, seed: 1 };
 
 /** Overlays are dialogs: when one opens, focus moves to its first button; a live region announces what happened (plan 09 §8.2). */
 const host2 = host;
-watch([status, paused, offer], async () => {
+watch([status, paused, offer, () => !!shop.value], async () => {
   await nextTick();
   host2.value?.querySelector<HTMLElement>('.overlay button')?.focus();
 });
@@ -396,7 +431,6 @@ const announce = computed(() => {
   if (status.value === 'dead') return t('runEnded');
   if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${newBest.value ? ` – ${t('newBest')}` : ''}`;
   if (status.value === 'cleared') return t('sectionCleared');
-  if (status.value === 'pick') return t('elitePick');
   return paused.value ? t('paused') : '';
 });
 
@@ -530,9 +564,10 @@ onMounted(async () => {
   rainbowSprite.visible = false;
   const meadowLayer = new Container();
   const bloomLayer = new Container();
+  const coinLayer = new Graphics();
   const starLayer = new Graphics();
   const lightLayer = new Graphics();
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, shotLayer, beamLayer, lightLayer, blizzard, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, coinLayer, shotLayer, beamLayer, lightLayer, blizzard, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -664,10 +699,7 @@ onMounted(async () => {
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
-      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare', world.avatar, world.section, campaign);
-      if (world.status === 'cleared') {
-        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar, world.section + 1, campaign);
-      }
+      if (world.status === 'cleared') shop.value = openShop(world.levels, kept, shopContext());
       if (world.status === 'won' && !testRun) {
         const reward = CAMPAIGN_DEFS[campaign].unlocks;
         newUnlock.value = unlock(reward) ? reward : null;
@@ -684,6 +716,7 @@ onMounted(async () => {
     }
     if (world.kills !== kills.value) kills.value = world.kills;
     if (world.score !== score.value) score.value = world.score;
+    if (world.coins !== coins.value) coins.value = world.coins;
     const c = Math.round(world.special.charge * 100) / 100;
     if (c !== charge.value) charge.value = c;
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
@@ -1308,6 +1341,14 @@ onMounted(async () => {
       }
       blizzard.stroke({ width: 2.2, color: 0xffffff, alpha: 0.85, cap: 'round' });
     }
+    // coins: small gold discs, bigger for more value; they blink out in their last second and a half
+    coinLayer.clear();
+    for (const c of world.coinDrops) {
+      if (c.age > COIN_LIFE - 1.5 && Math.floor(c.age * 8) % 2 === 0) continue;
+      const rr = c.value > 1 ? 5.5 : 4.2;
+      coinLayer.circle(c.x, c.y, rr).fill(0xf2c94c).stroke({ width: 1.2, color: 0x9a6b12 });
+      coinLayer.circle(c.x - rr * 0.3, c.y - rr * 0.3, rr * 0.3).fill({ color: 0xfff4c0, alpha: 0.9 });
+    }
     // Heat Storm: an ember ring grows and fades where an enemy exploded
     for (const b of world.blasts) {
       const k = 1 - b.life / 0.3;
@@ -1386,6 +1427,15 @@ window.addEventListener('blur', onBlur);
         :aria-label="t('score', { n: score })"
       >
         {{ score }}
+      </div>
+      <div
+        class="hud-coins"
+        :aria-label="t('shop.coins', { n: coins })"
+      >
+        <span
+          class="coin"
+          aria-hidden="true"
+        />{{ coins }}
       </div>
     </div>
     <div
@@ -1520,18 +1570,107 @@ window.addEventListener('blur', onBlur);
         {{ t('back') }}
       </button>
     </div>
+    <!-- the shop between the sections (plan 02 §9): buy any number, lock offers, reroll the rest -->
     <div
-      v-else-if="status === 'cleared' || status === 'pick'"
+      v-else-if="status === 'cleared' && shop"
+      class="overlay shop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shop-title"
+      @pointerdown.stop
+    >
+      <h2 id="shop-title">
+        {{ section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}
+      </h2>
+      <p
+        class="purse"
+        role="status"
+      >
+        <span
+          class="coin"
+          aria-hidden="true"
+        />{{ t('shop.coins', { n: coins }) }}
+      </p>
+      <div
+        v-for="(card, i) in shop.offers"
+        :key="card ? card.id : `sold${i}`"
+        class="offer"
+      >
+        <button
+          v-if="card"
+          class="card"
+          :class="[card.category, card.rarity, { dear: priceOf(card) > coins }]"
+          type="button"
+          :disabled="priceOf(card) > coins"
+          @click="buyOffer(i)"
+        >
+          <img
+            v-if="pictureOf(card)"
+            class="picture"
+            :src="pictureOf(card)"
+            alt=""
+          >
+          <strong>{{ t(`cards.${card.id}.name`) }}</strong>
+          <span>{{ t(`cards.${card.id}.desc`) }}</span>
+          <em
+            v-for="syn in synergiesFor(card)"
+            :key="syn"
+            class="synergy"
+          >{{ t('completesSynergy', { name: t(`synergies.${syn}`) }) }}</em>
+          <small><span
+            class="pips"
+            :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
+          >{{ pips(card) }}</span> {{ t(`rarity.${card.rarity}`) }}</small>
+          <b class="price"><span
+            class="coin"
+            aria-hidden="true"
+          />{{ t('shop.price', { n: priceOf(card) }) }}</b>
+        </button>
+        <div
+          v-else
+          class="card sold"
+        >
+          {{ t('shop.sold') }}
+        </div>
+        <button
+          v-if="card"
+          class="lock"
+          :class="{ on: shop.locked[i] }"
+          type="button"
+          :aria-pressed="shop.locked[i]"
+          :aria-label="t('shop.lock', { name: t(`cards.${card.id}.name`) })"
+          :title="t('shop.lockHint')"
+          @click="lockOffer(i)"
+        >
+          {{ shop.locked[i] ? '🔒' : '🔓' }}
+        </button>
+      </div>
+      <div class="shop-actions">
+        <button
+          type="button"
+          :disabled="rerollCost(shop.rerolls) > coins || shop.offers.every((c, i) => c && shop!.locked[i])"
+          @click="rerollShop"
+        >
+          {{ t('shop.reroll', { n: rerollCost(shop.rerolls) }) }}
+        </button>
+        <button
+          class="primary"
+          type="button"
+          @click="leaveShop"
+        >
+          {{ section >= SECTION_COUNT ? t('shop.toBoss') : t('shop.next') }}
+        </button>
+      </div>
+    </div>
+    <div
+      v-else-if="status === 'cleared'"
       class="overlay"
       role="dialog"
       aria-modal="true"
       @pointerdown.stop
     >
-      <h2 v-if="props.bossTest">
+      <h2>
         {{ t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
-      </h2>
-      <h2 v-else>
-        {{ status === 'pick' ? t('elitePick') : section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}
       </h2>
       <p>{{ t('pickCard') }}</p>
       <button
@@ -1576,6 +1715,19 @@ window.addEventListener('blur', onBlur);
 .hud-bar.boss .hud-fill { background: #e0584a; }
 .hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .55); }
 .hud-score { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.hud-coins { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.coin { display: inline-block; width: .8em; height: .8em; margin-right: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4c0 0 18%, #f2c94c 22%); border: 1px solid #9a6b12; vertical-align: -0.05em; }
+.shop { justify-content: flex-start; overflow-y: auto; padding: 16px 0 24px; gap: 8px; }
+.shop .purse { font-size: 1.1rem; font-weight: bold; }
+.offer { display: flex; gap: 6px; align-items: stretch; width: min(340px, 92vw); }
+.offer .card { flex: 1; width: auto; min-width: 0; }
+.card.dear { opacity: .55; }
+.card .price { align-self: flex-start; font-size: .95em; color: #ffe27a; }
+.card.sold { display: flex; align-items: center; justify-content: center; min-height: 56px; border: 2px dashed #4a5aa0; border-radius: 8px; opacity: .6; }
+.lock { width: 44px; padding: 0; font-size: 1.1rem; }
+.lock.on { background: #4a3a10; border-color: #ffe27a; }
+.shop-actions { display: flex; gap: 8px; width: min(340px, 92vw); }
+.shop-actions button { flex: 1; }
 .hud.forest .hud-bar, .hud.mountains .hud-bar { background: rgba(38, 48, 58, .2); }
 .hud.forest .hud-fill, .hud.mountains .hud-fill { background: #3a6ea8; }
 .hud.forest { color: #2d3326; text-shadow: 0 0 4px #f6efdc, 0 0 2px #f6efdc; }

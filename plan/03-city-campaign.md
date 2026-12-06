@@ -84,7 +84,7 @@ then the run is won.
 
 Implemented after playtest 7 (2026-12-04): about 10 % fewer enemies (every 6th puff, drone, bag
 and bottle is left out), no spawns in the last 6 s of a section, a section ends only once every
-enemy is defeated or gone, and the cloud cannot be hit for 2.5 s after every card pick.
+enemy is defeated or gone, and the cloud cannot be hit for 2.5 s after every card pick (since 2026-12-06 the shop replaces the picks, plan 02 §9).
 
 ## 5. Difficulty curve
 

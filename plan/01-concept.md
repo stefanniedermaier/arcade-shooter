@@ -92,8 +92,8 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   its drawn shape, a flat ellipse (decided after playtest 6; the first version had a tiny
   bullet-hell hitbox). No checkpoints, no shield
   cushioning by design – balancing happens in playtests.
-- **Roguelike upgrades:** after every section and after elite enemies, pick **one of three
-  cards**. Cards combine into synergies (e.g. rain + lightning = conductive drops).
+- **Roguelike upgrades:** defeated enemies drop coins; after every section a **shop** sells cards
+  for coins (plan 02 §9). Cards combine into synergies (e.g. rain + lightning = conductive drops).
 - **Permanent progression: avatars only.** Each avatar has its own **base weapon and special**:
 
   The **rain cloud** is the starting avatar; the Factory Stack (City) unlocks the **thundercell**,

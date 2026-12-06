@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ELITE_COINS } from './coins';
 import { CARDS, SYNERGIES, offerCards, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, NO_LIGHTNING, playableAvatar } from './campaigns';
 import { FUNNEL_HALF, RING_INTERVAL_FACTOR, RING_LIFE, OCEAN_DRIFT, activateSpecial, applyCard, createBossWorld, createWorld, hitsPlayer, ringRadius, step, type World } from './sim';
@@ -99,7 +100,7 @@ describe('animals in need (plan 06 §3)', () => {
     islet.hp = 1;
     w.shots.push(drop(180, 300));
     step(w, 0.001, idle);
-    expect(w.status).toBe('pick');
+    expect(w.coinDrops.reduce((s, c) => s + c.value, 0)).toBeGreaterThanOrEqual(ELITE_COINS);
     expect(w.enemies.filter((e) => e.kind === 'fish')).toHaveLength(3);
     expect(w.enemies.some((e) => e.kind === 'bud')).toBe(false);
   });

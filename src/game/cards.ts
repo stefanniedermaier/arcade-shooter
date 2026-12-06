@@ -274,14 +274,15 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
 /**
  * Offer `count` different cards, weighted by rarity (see rarityWeights), never cards at their maximum.
  * `guarantee`: at least one offered card has this rarity or better (rare after an elite, epic
- * before the boss), as far as the pool has one. `random` returns a number in [0, 1).
+ * before the boss), as far as the pool has one. `random` returns a number in [0, 1). `exclude`: cards already on offer
+ * (the shop's locked ones).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, campaign: CampaignId = 'city'): CardDef[] {
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, campaign: CampaignId = 'city', exclude: CardId[] = []): CardDef[] {
   const WEIGHTS = rarityWeights(section);
   const slots = projectileSlots(levels);
   // once the slots are full, only level-ups of the owned projectile types are offered
   const pool = CARDS.filter(
-    (c) => (levels[c.id] ?? 0) < c.max && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
+    (c) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
   );
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {
