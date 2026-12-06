@@ -264,4 +264,6 @@ window.SPECS = [
   { name: 'bgNight', seed: 134, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_NIGHT(360, 640)).replace('#1c1b21', '#0c1030') },
   { name: 'bgDome', seed: 135, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_DOME(360, 640)).replace(/^<rect[^>]*\/>/, '') },
   { name: 'bgHill', seed: 136, variants: 1, box: [0, 440, 360, 200], build: (A) => A.NIGHT.hill(false) },
+  // whirlwind with dark lines for the light paper of forest and mountains (the light one vanishes there)
+  { name: 'whirlDark', seed: 137, variants: 2, build: (A) => A.whirl(0, 0, 0.9, true) },
 ];
