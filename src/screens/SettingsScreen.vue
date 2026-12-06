@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { applyUpdate, checkForUpdate, updateReady, type UpdateCheck } from '../pwa';
 import { useI18n } from 'vue-i18n';
 import { loadA11y, loadInput, saveA11y, saveInput, saveLocale, type A11y, type InputMode } from '../game/save';
 import { LOCALES, type Locale } from '../i18n';
@@ -17,6 +18,16 @@ function setMode(m: InputMode) {
   emit('input', m);
 }
 watch(a11y, (v) => saveA11y(v), { deep: true });
+/** Manual update (plan 09 §4.2): check, then reload into the new version. */
+const version = __APP_VERSION__;
+const checking = ref(false);
+const result = ref<UpdateCheck | null>(null);
+async function check() {
+  checking.value = true;
+  result.value = null;
+  result.value = await checkForUpdate();
+  checking.value = false;
+}
 watch(locale, (l) => saveLocale(l as Locale));
 </script>
 
@@ -74,6 +85,30 @@ watch(locale, (l) => saveLocale(l as Locale));
       >
         {{ t('settingsPage.statement') }} →
       </button>
+    </fieldset>
+    <fieldset class="group">
+      <legend>{{ t('settingsPage.app') }}</legend>
+      <small class="muted">{{ t('aboutPage.version', { v: version }) }}</small>
+      <button
+        v-if="updateReady"
+        class="primary"
+        type="button"
+        @click="applyUpdate"
+      >
+        {{ t('settingsPage.updateNow') }}
+      </button>
+      <button
+        v-else
+        type="button"
+        :disabled="checking"
+        @click="check"
+      >
+        {{ checking ? t('settingsPage.checking') : t('settingsPage.checkUpdate') }}
+      </button>
+      <small
+        class="muted"
+        role="status"
+      >{{ updateReady ? t('settingsPage.updateReady') : result ? t(`settingsPage.update_${result}`) : '' }}</small>
     </fieldset>
     <fieldset class="group">
       <legend>{{ t('settingsPage.yourData') }}</legend>

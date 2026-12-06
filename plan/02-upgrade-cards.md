@@ -5,13 +5,13 @@ German card names are the in-game names; English names are for the code and the 
 
 ## 1. Rules
 
-- **When:** after each of the 5 sections of a run, and after every elite enemy (e.g. the oil
-  drop), the run pauses and offers **3 cards; the player takes 1**. That is about 8–12 picks
-  per run.
-- **Rarity:** common / rare / epic, weighted about 70 / 25 / 5. After an elite enemy at least
-  one card is rare or better; the weights shift slightly towards rare in later sections.
-- **Before the boss:** the offer after the last section always contains **at least one epic**.
-- **No re-roll** of an offer (for now).
+- **When:** since 2026-12-06 the cards are bought in the **shop** after each of the 5 sections
+  (§9). Elite enemies drop a pile of coins instead of a free pick. (Before: 3 cards, take 1,
+  after every section and every elite.)
+- **Rarity:** common / rare / epic, weighted about 70 / 25 / 5; the weights shift slightly
+  towards rare in later sections.
+- **Before the boss:** the shop after the last section always holds **at least one epic**.
+- **Reroll** for a growing fee, and offers can be **locked** (§9).
 - **No unlockable cards:** the whole pool is available from the first run; only avatars are
   unlocked permanently (plan 01).
 - **Levels:** many cards can be taken several times ("max N"). A card at its maximum level no
@@ -88,8 +88,8 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | 8  | Dicke Tropfen / Fat Drops   | C | +25 % damage, projectiles 15 % larger                     | 3   |
 | 9  | Fallwind / Downdraft        | C | projectiles 30 % faster, +10 % damage                     | 2   |
 | 10 | Breite Front / Broad Front  | E | base weapon: +1 projectile in the spread, +1 jump or +1 hailstone | 2 |
-| 11 | Durchnässt / Soaked Through | R | projectiles pierce 1 more enemy                           | 2   |
-| 12 | Nachregen / Aftershower     | R | every 5th base weapon shot splits into 3 droplets on hit  | 1   |
+| 11 | Durchnässt / Soaked Through | R | drops pierce 1 more enemy, keeping 50 % damage per enemy passed | 2   |
+| 12 | Nachregen / Aftershower     | R | every 2nd volley splits into 3 droplets (80 % damage each) on hit | 1 |
 
 ### Element – adds a status to the shots
 
@@ -125,13 +125,13 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | 25 | Sturmfront / Storm Front    | E | +50 % damage, but the hitbox is 25 % larger               | 1   |
 | 26 | Dauerregen / Endless Rain   | E | fire rate ×3, but no special any more                     | 1   |
 | 27 | Hitzegewitter / Heat Storm  | R | enemies explode on death (area damage), but enemy projectiles are 15 % faster | 1 |
-| 28 | Großwetterlage / Weather Front | R | a third slot for an extra projectile type, but −20 % damage for all projectiles | 1 |
+| 28 | Großwetterlage / Weather Front | R | a third slot for an extra projectile type (no damage malus since 2026-12-06) | 1 |
 
 ### Avatar: Regenwolke (rain cloud, start avatar)
 
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
-| 29 | Sprühregen / Spray          | E | +2 drops per volley, −15 % damage per drop                | 2   |
+| 29 | Sprühregen / Spray          | E | +2 drops per volley (each extra drop counts for 25 %)     | 2   |
 | 30 | Platzregen / Downpour       | R | *Wolkenbruch* lasts 50 % longer                           | 1   |
 | 31 | Pfützen / Puddles           | R | *Wolkenbruch* makes every enemy it hits *Nass*            | 1   |
 
@@ -139,8 +139,8 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
-| 32 | Kettenreaktion / Chain Reaction | C | the chain lightning jumps +1 time                     | 3   |
-| 33 | Überschlag / Flashover      | R | jumps keep full damage (default −20 % per jump)           | 1   |
+| 32 | Kettenreaktion / Chain Reaction | C | the chain lightning jumps +2 times                    | 3   |
+| 33 | Überschlag / Flashover      | R | jumps keep full damage (default: every jump 50 % of the first hit) | 1 |
 | 34 | Donnerschlag / Thunderclap  | R | *Unwetter* stuns all enemies on screen for 1 s            | 1   |
 
 Hagelwolke and Regenbogenwolke get three avatar cards each with their campaigns; the
@@ -180,7 +180,64 @@ Synergies can now also come from **projectile types**, base weapon or extra:
 - At most 2 extra projectile types, a third only with *Großwetterlage*; extra projectile types
   fire on their own rhythm.
 
-## 8. Open questions
+## 8. Balance (2026-12-06)
+
+Every cloud is measured in the simulation (`src/game/balance.ts`), not computed from its numbers, so aim, reach, area and
+pierce all count. No special, no extra projectiles, the cloud cannot be hit.
+
+- **Single target:** one tough enemy held 150, 250 and 400 units below the cloud (near / mid / far), average DPS.
+- **Waves:** every section of City and Mountains with enemies at 3× hit points, played by a bot that keeps the cloud
+  above the nearest enemy below it at a fixed height; damage per second over all sections.
+- **Index:** half single target, half waves, next to the rain cloud (1.00). `balance.test.ts` keeps every cloud within
+  ±8 %; `BALANCE=1 npx vitest run src/game/balance.report.test.ts` prints the table, `balance.cards.test.ts` the card
+  gains (`CARDS=…`, `LEVEL=…`).
+
+| Cloud | near / mid / far | single | waves | index |
+| --- | --- | --- | --- | --- |
+| Regenwolke | 66 / 66 / 65 | 65.3 | 69.6 | 1.00 |
+| Gewitterzelle | 45 / 45 / 45 | 44.6 | 95.2 | 1.03 |
+| Regenbogenwolke | 67 / 67 / 67 | 66.8 | 70.4 | 1.02 |
+| Hagelwolke | 51 / 46 / 41 | 46.0 | 89.2 | 0.99 |
+| Wirbelwolke | 34 / 41 / 43 | 39.6 | 95.0 | 0.99 |
+| Böenwolke | 73 / 42 / 0 | 38.3 | 101.5 | 1.02 |
+| Polarlichtwolke | 47 / 47 / 0 | 31.1 | 103.6 | 0.98 |
+
+Rain and rainbow cloud are the single-target clouds; the others trade single-target damage for damage in waves.
+Numbers changed for this: bolt 1.33 drops (was 2), every jump 50 % of the first hit (was −20 % per jump, compounding);
+hailstone 2.2 drops, pierces 1 (was 3 and 2); swirl ring 1.31 drops per tick, lives 2.4 s, sinks at 35 % of a drop's speed;
+gust 1.5 drops; curtain 1.16 drops per tick. The fire rhythm keeps the fraction of a frame it overshot, so +20 % fire rate is
+really +20 %.
+
+**Cards:** a card does the same for every cloud.
+
+- Generic cards: *Starkregen* +20 % (it also speeds up the damage ticks of curtain and rings), *Dicke Tropfen* +25 %,
+  *Fallwind* +10 % (rings sink at a fixed speed, so faster projectiles no longer weaken the swirl cloud), *Sturmfront* +50 %.
+  *Großwetterlage* has no damage malus any more: a card without a direct effect is drawback enough, above all early on.
+- Each cloud's own weapon cards bring about +20 % per level (average of single target and waves; cards that only work on
+  groups bring +25 to +40 % in waves): *Kettenreaktion* +2 jumps, *Nachregen* every 2nd volley (80 % droplets),
+  *Durchnässt* keeps 50 % per enemy passed, *Breite Front* / *Sprühregen* each extra projectile 25 %, *Graupel* every 2nd
+  hailstone (level 2: every one) with splinters of 3.5 drops, *Gischt* droplets of 1.6 drops, *Sturmwarnung* 5 damage,
+  *Fallböe* also +5 % damage per level, *Korona* also +20 % damage per level, *Nachleuchten* trail 0.12 drops per tick.
+
+## 9. Coins and the shop (2026-12-06)
+
+Decided with the owner: coins are collected with a magnet, the shop replaces every free pick, 4 offers, coins only count
+within a run, prices by rarity only, about 1–2 cards per shop when most coins are collected, reroll fee ×1.5 per reroll and
+reset in every shop, offers can be locked.
+
+- **Coins** (`src/game/coins.ts`): every section is worth **60 coins**, spread over its enemies in proportion to their
+  points (flowers and animals are saved, not defeated: none). An elite adds **20**. A defeated enemy bursts into coins
+  (at most 6 per enemy, bigger ones carry more); they drift up to the cloud's height and hover there, blink out after
+  9 s. Within **80 units** they fly to the cloud. A section only ends once its coins are collected or gone.
+- **Shop** (`src/game/shop.ts`): 4 different cards. **Prices:** common 25, rare 40, epic 60. Any number can be bought;
+  a bought place shows *Bought* until the next reroll. **Reroll** replaces every offer that is not locked: 8 coins, each
+  further one in the same shop 1.5× the one before (8, 12, 18, 27 …), back to 8 in the next shop. A **locked** offer
+  stays through rerolls and opens the next shop (unless it reached its maximum level).
+- Measured with the balance bot, which chases enemies and never goes for coins: 25–64 coins per section (city, forest,
+  ocean, mine). A player who collects on purpose gets more: 1–2 common cards or a rare one per shop, saving for an epic.
+- HUD: the coins under the score. The boss test level keeps its free picks.
+
+## 10. Open questions
 
 None at the moment; numbers are settled in playtests.
 

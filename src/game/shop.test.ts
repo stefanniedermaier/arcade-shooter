@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { CARDS, type Levels } from './cards';
+import { COLLECT_R, ELITE_COINS, MAGNET_R, SECTION_COINS, coinPoints, coinRate } from './coins';
+import { createWorld, step } from './sim';
+import { makeEnemy } from './spawn';
+import { PRICES, REROLL_BASE, SHOP_SIZE, buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type ShopContext } from './shop';
+import { buildSection } from './waves';
+
+const ctx: ShopContext = { avatar: 'rainCloud', campaign: 'city', section: 2, random: () => 0.37 };
+const idle = { dx: 0, dy: 0 };
+
+describe('the shop (plan 02 §9)', () => {
+  it('offers 4 different cards, priced by rarity', () => {
+    const shop = openShop({}, [], ctx);
+    expect(shop.offers).toHaveLength(SHOP_SIZE);
+    expect(new Set(shop.offers.map((c) => c!.id)).size).toBe(SHOP_SIZE);
+    expect(PRICES.common).toBeLessThan(PRICES.rare);
+    expect(PRICES.rare).toBeLessThan(PRICES.epic);
+    for (const c of shop.offers) expect(priceOf(c!)).toBe(PRICES[c!.rarity]);
+  });
+
+  it('several cards can be bought while the coins reach; a bought place is sold out', () => {
+    const shop = openShop({}, [], ctx);
+    const total = shop.offers.reduce((s, c) => s + priceOf(c!), 0);
+    let state = { shop, levels: {} as Levels, coins: total };
+    for (let i = 0; i < SHOP_SIZE; i++) {
+      const r = buy(state.shop, i, state.levels, state.coins)!;
+      expect(r).not.toBeNull();
+      state = r;
+    }
+    expect(state.coins).toBe(0);
+    expect(state.shop.offers.every((c) => c === null)).toBe(true);
+    expect(Object.keys(state.levels)).toHaveLength(SHOP_SIZE);
+    expect(buy(state.shop, 0, state.levels, 999)).toBeNull();
+    // too dear
+    const fresh = openShop({}, [], ctx);
+    expect(buy(fresh, 0, {}, priceOf(fresh.offers[0]!) - 1)).toBeNull();
+  });
+
+  it('a reroll costs 1.5× the one before within a shop, and keeps the locked offers', () => {
+    expect([0, 1, 2, 3].map(rerollCost)).toEqual([REROLL_BASE, 12, 18, 27]);
+    let shop = toggleLock(openShop({}, [], { ...ctx, random: Math.random }), 1);
+    const locked = shop.offers[1]!;
+    let coins = 100;
+    for (let n = 0; n < 3; n++) {
+      const r = reroll(shop, {}, coins, { ...ctx, random: Math.random })!;
+      expect(r.coins).toBe(coins - rerollCost(n));
+      ({ shop, coins } = r);
+      expect(shop.offers[1]).toBe(locked);
+      expect(shop.locked[1]).toBe(true);
+      expect(new Set(shop.offers.map((c) => c!.id)).size).toBe(SHOP_SIZE);
+    }
+    expect(reroll(shop, {}, rerollCost(3) - 1, ctx)).toBeNull();
+    // the next shop starts cheap again and opens with the locked card in its place
+    const next = openShop({}, keptCards(shop), ctx);
+    expect(next.rerolls).toBe(0);
+    expect(next.offers[0]).toBe(locked);
+    expect(next.locked[0]).toBe(true);
+  });
+
+  it('a locked card that reached its maximum is not kept', () => {
+    const card = CARDS.find((c) => c.id === 'aftershower')!;
+    const next = openShop({ aftershower: card.max }, ['aftershower'], ctx);
+    expect(next.offers.some((c) => c?.id === 'aftershower')).toBe(false);
+  });
+
+  it('before the boss the shop holds an epic card', () => {
+    for (let i = 0; i < 20; i++) expect(openShop({}, [], { ...ctx, section: 6, guarantee: 'epic', random: Math.random }).offers.some((c) => c!.rarity === 'epic')).toBe(true);
+  });
+});
+
+describe('coins (plan 02 §9)', () => {
+  it('a section is worth SECTION_COINS whatever its enemies', () => {
+    for (const campaign of ['city', 'forest', 'ocean'] as const) for (const n of [1, 5]) {
+      const script = buildSection(n, campaign);
+      const points = script.reduce((sum, sp) => sum + coinPoints(sp.kind), 0);
+      expect(points * coinRate(script)).toBeCloseTo(SECTION_COINS);
+    }
+    expect(coinRate([])).toBe(0);
+  });
+
+  it('defeated enemies drop coins that drift up and fly to the cloud within the magnet radius', () => {
+    const w = createWorld(buildSection(1, 'city'), {}, 0, 1);
+    w.fireCooldown = 1e9;
+    w.rand = () => 0.5;
+    w.coinDrops.push({ x: w.player.x, y: w.player.y + MAGNET_R - 5, vx: 0, vy: 0, value: 3, age: 0 });
+    w.coinDrops.push({ x: w.player.x + 150, y: 400, vx: 0, vy: 0, value: 1, age: 0 });
+    for (let i = 0; i < 60; i++) step(w, 1 / 60, idle);
+    expect(w.coins).toBe(3);
+    // the far coin rose, it was not pulled
+    expect(w.coinDrops).toHaveLength(1);
+    expect(w.coinDrops[0].y).toBeLessThan(400);
+    expect(Math.abs(w.coinDrops[0].x - (w.player.x + 150))).toBeLessThan(1);
+    expect(COLLECT_R).toBeLessThan(MAGNET_R);
+  });
+
+  it('an elite drops a pile, and the coins carry no further than the run', () => {
+    const w = createWorld([], {}, 0, 1);
+    const e = makeEnemy('oilDrop', 180, 400);
+    e.hp = 1;
+    w.enemies.push(e);
+    w.shots.push({ x: 180, y: 400, vx: 0, vy: 0, r: 3, dmg: 10, pierce: 0, hit: new Set() });
+    step(w, 0.001, idle);
+    expect(w.coinDrops.reduce((s, c) => s + c.value, 0)).toBe(ELITE_COINS);
+    expect(SECTION_COINS).toBeGreaterThan(PRICES.common);
+  });
+});

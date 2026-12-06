@@ -269,9 +269,9 @@ function flurries(from: number, to: number, every: number, n: number, seedStep =
 /** A gondola on a cable at height `y`, coming from the left or the right; the cable shows a second earlier. */
 const gondola = (t: number, y: number, fromLeft: boolean, kind: EnemyKind = 'gondola'): Spawn => ({ t, kind, x: fromLeft ? 0 : FIELD_W, y });
 
-/** Gondolas every `every` seconds on rotating cable heights, alternating sides. */
+/** Gondolas every `every` seconds on rotating cable heights around the middle of the field (changed 2026-12-06 from 190 to 330), alternating sides. */
 function gondolas(from: number, to: number, every: number, kind: EnemyKind = 'gondola', phase = 0): Spawn[] {
-  const heights = [190, 260, 330, 220, 300];
+  const heights = [310, 350, 290, 370, 330];
   const out: Spawn[] = [];
   for (let i = 0, t = from; t < to; i++, t += every) out.push(gondola(t, heights[(i + phase) % heights.length], (i + phase) % 2 === 0, kind));
   return out;
@@ -300,7 +300,7 @@ function mountains2(): Spawn[] {
   s.push(...flurries(4, 44, 4.5, 5, 131));
   s.push(...stream('cup', 2, 44, 2.8, 6, 5));
   s.push(...gondolas(6, 44, 7));
-  s.push(gondola(30, 240, false, 'cabin'));
+  s.push(gondola(30, 340, false, 'cabin'));
   for (let i = 0, t = 8; t < 44; i++, t += 5.5) s.push(at(t, 'cup', lane(wrap(i * 2, 5), 5)), at(t, 'cup', FIELD_W - lane(wrap(i * 2, 5), 5)));
   s.push(at(16, 'yeti', 180));
   return sorted(s);
@@ -313,7 +313,7 @@ function mountains3(): Spawn[] {
   s.push(...freeze(flurries(4, 49, 5, 5, 113), ['blackSnow'], 11, 5));
   s.push(...freeze(stream('cup', 2, 49, 2.6, 6, 5), ['cup'], 3));
   s.push(...gondolas(7, 49, 7, 'gondola', 1));
-  s.push(gondola(26, 270, true, 'cabin'));
+  s.push(gondola(26, 300, true, 'cabin'));
   s.push(at(6, 'cannon', 90), at(8, 'cannon', 270), at(28, 'cannon', 180), at(30, 'cannon', 60));
   for (let i = 0, t = 10; t < 49; i++, t += 5) s.push(at(t, 'cup', lane(wrap(i * 2, 5), 5)), at(t, 'cup', FIELD_W - lane(wrap(i * 2, 5), 5)));
   return sorted(s);
@@ -327,7 +327,7 @@ function mountains4(): Spawn[] {
   s.push(...freeze(flurries(4, 54, 5.5, 5, 89), ['blackSnow'], 9, 4));
   s.push(...freeze(stream('cup', 2, 54, 2.3, 6, 5), ['cup'], 3, 1));
   s.push(...gondolas(5, 54, 6.5, 'gondola', 2));
-  s.push(gondola(22, 300, false, 'cabin'), gondola(44, 200, true, 'cabin'));
+  s.push(gondola(22, 360, false, 'cabin'), gondola(44, 300, true, 'cabin'));
   s.push(at(5, 'cannon', 270), at(7, 'cannon', 90), at(26, 'cannon', 90), at(28, 'cannon', 270), at(44, 'cannon', 180));
   for (let i = 0, t = 6; t < 54; i++, t += 4.5) s.push(at(t, 'cup', lane(wrap(i * 2, 5), 5)), at(t, 'cup', FIELD_W - lane(wrap(i * 2, 5), 5)));
   s.push(at(14, 'yeti', 110), at(38, 'yeti', 250));
@@ -342,7 +342,7 @@ function mountains5(): Spawn[] {
   s.push(...freeze(flurries(3, 54, 5, 5, 101), ['blackSnow'], 7, 3));
   s.push(...freeze(stream('cup', 2, 54, 2, 6, 5), ['cup'], 2, 1));
   // two cables cross each other: one from each side, at different heights
-  for (let i = 0, t = 6; t < 54; i++, t += 8) s.push(gondola(t, 200 + (i % 3) * 40, true), gondola(t + 1.5, 300 - (i % 3) * 30, false, i % 2 ? 'cabin' : 'gondola'));
+  for (let i = 0, t = 6; t < 54; i++, t += 8) s.push(gondola(t, 290 + (i % 3) * 25, true), gondola(t + 1.5, 370 + (i % 3) * 15, false, i % 2 ? 'cabin' : 'gondola'));
   s.push(at(4, 'cannon', 90), at(6, 'cannon', 270), at(22, 'cannon', 270), at(24, 'cannon', 90), at(40, 'cannon', 180), at(42, 'cannon', 60));
   for (let i = 0, t = 4; t < 54; i++, t += 4) s.push(at(t, 'cup', lane(wrap(i * 2, 5), 5)), at(t, 'cup', FIELD_W - lane(wrap(i * 2, 5), 5)));
   s.push(at(20, 'yeti', 180));

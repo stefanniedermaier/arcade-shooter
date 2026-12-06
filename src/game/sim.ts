@@ -1,6 +1,6 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
-import { bossBeams, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
+import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
 import type { DragonState } from './dragon';
@@ -8,9 +8,10 @@ import type { MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
 import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
-import { BOTTLE_GAPS, ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
+import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
-import { bloom, makeEnemy, sprout } from './spawn';
+import { addEnemy, bloom, makeEnemy, sprout } from './spawn';
+import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 
 export { makeEnemy };
@@ -69,8 +70,8 @@ export interface Enemy {
   gust?: number;
   /** Seconds of hovering left (drone); undefined until it reached its hover height. */
   hoverLeft?: number;
-  /** Glass shard: a glint is on its way (seconds until the sparks fly, and the line's direction). */
-  glint?: { left: number; angle: number };
+  /** Glass shard: a cone of sunlight towards a fixed focus; `left` s until it burns (or, once `burning`, until it goes out). */
+  glint?: { left: number; x: number; y: number; burning: boolean };
   /** Afterimage (rainbow cloud): seconds the beam's colour trail keeps hurting, and the time since its last tick. */
   trail?: number;
   trailAcc?: number;
@@ -152,7 +153,7 @@ export interface Boss {
   down?: number;
 }
 
-export type Status = 'playing' | 'dead' | 'cleared' | 'pick' | 'won';
+export type Status = 'playing' | 'dead' | 'cleared' | 'won';
 
 export interface World {
   time: number;
@@ -229,6 +230,12 @@ export interface World {
   /** Aurora cloud (plan 08 §8): where the curtain hangs (it trails the cloud) and the time to its next damage tick. */
   curtain: { x: number; y: number };
   curtainTick: number;
+  /** Coins of the run (plan 02 §9), the ones still flying on the field, and the share of a coin not dropped yet. */
+  coins: number;
+  coinDrops: Coin[];
+  coinFrac: number;
+  /** Coins per enemy point in this section. */
+  coinRate: number;
 }
 
 /** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
@@ -282,6 +289,10 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     campaign,
     score,
     blooms: 0,
+    coins: 0,
+    coinDrops: [],
+    coinFrac: 0,
+    coinRate: coinRate(script),
     bloomFx: [],
     meadow: [],
     rbeams: [],
@@ -387,6 +398,12 @@ export function lightStars(w: World, n: number): void {
   }
 }
 
+/**
+ * Fire-rate cards (Heavy Rain, Endless Rain, Afterglow) speed up every weapon alike (plan 02 §8): the weapons that fire
+ * volleys through the fire interval, the curtain and the rings through their tick. This is the tick's share of its base.
+ */
+export const rateFactor = (w: World) => w.stats.fireInterval / BASE_FIRE_INTERVAL / (w.special.afterglow > 0 ? 1.5 : 1);
+
 // ---- Aurora cloud (plan 08 §8): a curtain of light hangs below the cloud; Sonnensturm as its special.
 export const isAurora = (w: World) => w.avatar === 'auroraCloud';
 export const CURTAIN_TICK = 0.25;
@@ -395,12 +412,17 @@ export const CURTAIN_WIDTH = [1.5, 2.5];
 export const CURTAIN_LEN = 0.4;
 export const CURTAIN_LAG = 5;
 export const MAGNET_SLOW = 0.85;
+/** Damage of a curtain tick, in drops (balanced against the rain cloud, plan 02 §8). */
+export const CURTAIN_DAMAGE = 1.16;
+/** Corona: per level the curtain is this much wider and hurts this much more. */
+export const CORONA_WIDTH = 0.2;
+export const CORONA_DAMAGE = 0.2;
 
 /** The area of the curtain: x range and y range. */
 export function curtainRect(w: World): { x0: number; x1: number; y0: number; y1: number } {
   const storm = w.special.active > 0;
   const cw = CLOUD_WIDTH * cloudScale(w.player.r);
-  const half = (cw * CURTAIN_WIDTH[storm ? 1 : 0] * (1 + 0.2 * lv(w, 'corona'))) / 2;
+  const half = (cw * CURTAIN_WIDTH[storm ? 1 : 0] * (1 + CORONA_WIDTH * lv(w, 'corona'))) / 2;
   const y0 = w.curtain.y + 8;
   const len = storm ? FIELD_H - y0 : FIELD_H * CURTAIN_LEN * (1 + 0.3 * lv(w, 'magnetStorm'));
   return { x0: w.curtain.x - half, x1: w.curtain.x + half, y0, y1: Math.min(FIELD_H, y0 + len) };
@@ -420,14 +442,14 @@ function stepCurtain(w: World, dt: number): void {
   for (const e of w.enemies) e.inCurtain = e.hp > 0 && !ENEMY_DEFS[e.kind].moth && e.y - e.r < FIELD_H && inRect(rect, e.x, e.y, e.r);
   w.curtainTick -= dt;
   if (w.curtainTick > 0) return;
-  w.curtainTick = CURTAIN_TICK;
+  w.curtainTick = Math.max(-dt, w.curtainTick) + CURTAIN_TICK * rateFactor(w);
   for (const e of w.enemies) {
     if (!e.inCurtain) continue;
     // Solar Storm: dazzled, the aim is thrown off (Verweht without the push)
     if (storm) e.gust = GUST_TIME;
-    hurt(w, e, w.stats.damage, false);
+    hurt(w, e, CURTAIN_DAMAGE * (1 + CORONA_DAMAGE * lv(w, 'corona')) * w.stats.damage, false);
   }
-  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) damageBoss(w.boss, z, rollDamage(w.stats.damage, w.rand));
+  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) damageBoss(w.boss, z, rollDamage(CURTAIN_DAMAGE * (1 + CORONA_DAMAGE * lv(w, 'corona')) * w.stats.damage, w.rand));
 }
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
@@ -463,7 +485,12 @@ export const FAN_SPEED = 420;
 export const FAN_RANGE = FIELD_H / 2;
 export const FAN_ARC = [0.5, 1.2];
 export const HURRICANE_PUSH = 90;
-export const GALE_DAMAGE = 3 * BASE_DAMAGE;
+/** Gale Warning: damage to both enemies of a collision. */
+export const GALE_DAMAGE = 5 * BASE_DAMAGE;
+/** Damage of one gust, in drops (balanced against the rain cloud, plan 02 §8). */
+export const FAN_DAMAGE = 1.5;
+/** Downburst: per level the gusts hit this much harder (besides flying further). */
+export const DOWNBURST_DAMAGE = 0.05;
 /** Slipstream: enemy shots right below the cloud fly this much of their speed. */
 export const SLIPSTREAM = 0.75;
 export const isGust = (w: World) => w.avatar === 'gustCloud';
@@ -475,7 +502,7 @@ function fireFan(w: World, storm: boolean): void {
   const arc = FAN_ARC[storm ? 1 : 0];
   for (let i = 0; i < n; i++) {
     const a = (i / (n - 1) - 0.5) * arc;
-    w.shots.push({ x: w.player.x, y: w.player.y + 10, vx: Math.sin(a) * FAN_SPEED, vy: Math.cos(a) * FAN_SPEED, r: 5, dmg: st.damage, pierce: 0, hit: new Set(), kind: 'gust', life: range / FAN_SPEED });
+    w.shots.push({ x: w.player.x, y: w.player.y + 10, vx: Math.sin(a) * FAN_SPEED, vy: Math.cos(a) * FAN_SPEED, r: 5, dmg: FAN_DAMAGE * (1 + DOWNBURST_DAMAGE * lv(w, 'downburst')) * st.damage, pierce: 0, hit: new Set(), kind: 'gust', life: range / FAN_SPEED });
   }
 }
 
@@ -507,9 +534,14 @@ export const RING_STORM_FIRE = 2;
 /** A ring grows from RING_R0 to RING_R1 over RING_LIFE seconds, sinks at this share of a drop's speed, and hurts every RING_TICK s. */
 export const RING_R0 = 10;
 export const RING_R1 = 30;
-export const RING_LIFE = 1.4;
-export const RING_SINK = 0.5;
+export const RING_LIFE = 2.4;
+export const RING_SINK = 0.35;
 export const RING_TICK = 0.25;
+/** Sea Spray: a ring that ends bursts into this many droplets with this share of a drop's damage each. */
+export const SEA_SPRAY_DROPS = 6;
+export const SEA_SPRAY_DAMAGE = 1.6;
+/** Damage of a ring per tick, in drops (balanced against the rain cloud, plan 02 §8). */
+export const RING_DAMAGE = 1.31;
 /** Pull towards a ring's centre in units per second (small enemies only: radius up to RING_SMALL). */
 export const RING_PULL = 60;
 export const RING_SMALL = 14;
@@ -530,7 +562,8 @@ const fireRing = (w: World) => w.rings.push({ x: w.player.x, y: w.player.y + 12,
 
 function stepRings(w: World, dt: number): void {
   const st = w.stats;
-  const sink = st.dropSpeed * RING_SINK;
+  // rings sink at a fixed speed: Downdraft speeds up projectiles, and a ring that sank faster would touch less
+  const sink = BASE_DROP_SPEED * RING_SINK;
   const pull = RING_PULL * (1 + 0.5 * lv(w, 'whirlpool'));
   const left: typeof w.rings = [];
   for (const r of w.rings) {
@@ -539,9 +572,9 @@ function stepRings(w: World, dt: number): void {
     if (r.age < RING_LIFE && r.y < FIELD_H + 40) left.push(r);
     // Sea Spray: a ring that ends bursts into 6 droplets
     else if (lv(w, 'seaSpray') > 0 && r.age >= RING_LIFE) {
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        w.shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, r: 3, dmg: st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: 0.6 });
+      for (let i = 0; i < SEA_SPRAY_DROPS; i++) {
+        const a = (i / SEA_SPRAY_DROPS) * Math.PI * 2;
+        w.shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, r: 3, dmg: SEA_SPRAY_DAMAGE * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: 0.6 });
       }
     }
   }
@@ -560,7 +593,7 @@ function stepRings(w: World, dt: number): void {
   }
   w.ringTick -= dt;
   if (w.ringTick > 0) return;
-  w.ringTick = RING_TICK;
+  w.ringTick = Math.max(-dt, w.ringTick) + RING_TICK * rateFactor(w) ** 0.4;
   const inRing = (x: number, y: number, rad: number) => w.rings.some((r) => (r.x - x) ** 2 + (r.y - y) ** 2 <= (ringRadius(w, r.age) + rad) ** 2);
   const inFunnel = (x: number, y: number, rad: number) => funnel && y >= w.player.y && Math.abs(x - w.player.x) <= FUNNEL_HALF + rad;
   for (const e of w.enemies) {
@@ -570,7 +603,7 @@ function stepRings(w: World, dt: number): void {
     if (!ring && !fun) continue;
     if (ring && synergy(w, 'cyclone')) e.nass = NASS_TIME;
     // the funnel hits with the whole of its damage per second; the rings with one hit per tick
-    const dmg = (ring ? st.damage : 0) + (fun ? (FUNNEL_DPS * RING_TICK * st.damage) : 0);
+    const dmg = (ring ? RING_DAMAGE * st.damage : 0) + (fun ? (FUNNEL_DPS * RING_TICK * st.damage) : 0);
     if (fun && e.r <= RING_SMALL) {
       e.gust = GUST_TIME;
       e.baseX += (e.x >= w.player.x ? 1 : -1) * FUNNEL_THROW;
@@ -579,7 +612,7 @@ function stepRings(w: World, dt: number): void {
   }
   if (w.boss) {
     for (const z of bossZones(w.boss)) {
-      const dmg = (inRing(z.x, z.y, z.r) ? st.damage : 0) + (inFunnel(z.x, z.y, z.r) ? FUNNEL_DPS * RING_TICK * st.damage : 0);
+      const dmg = (inRing(z.x, z.y, z.r) ? RING_DAMAGE * st.damage : 0) + (inFunnel(z.x, z.y, z.r) ? FUNNEL_DPS * RING_TICK * st.damage : 0);
       if (dmg > 0) damageBoss(w.boss, z, rollDamage(dmg, w.rand));
     }
   }
@@ -588,16 +621,20 @@ function stepRings(w: World, dt: number): void {
 // ---- Hail cloud (plan 05 §8): one heavy piercing hailstone every 0.45 s, Blizzard as its special.
 /** Seconds between hailstones relative to the drop rhythm, damage in drops, pass-throughs, speed relative to a drop, and scatter (radians). */
 export const HAIL_INTERVAL_FACTOR = 3;
-export const HAIL_DAMAGE = 3;
-export const HAIL_PIERCE = 2;
+export const HAIL_DAMAGE = 2.2;
+export const HAIL_PIERCE = 1;
 export const HAIL_SPEED = 420 / 520;
 export const HAIL_SCATTER = 0.052;
 /** Blizzard: speed of all non-boss enemies and every enemy shot, the fire-rate factor, and the share of damage Ice Core adds per enemy passed. */
 export const BLIZZARD_SLOW = 0.6;
 export const BLIZZARD_FIRE = 2;
 export const ICE_CORE_BONUS = 1.2;
-/** Graupel: the splinters, their damage (one drop's worth) and how often a hailstone shatters (every 4th, level 2: every 3rd). */
+/** Soaked Through: a drop keeps this share of its damage for every enemy it passes. */
+export const PIERCE_KEEP = 0.5;
+/** Graupel: the splinters, the damage of each in drops, and how often a hailstone shatters (every 2nd, level 2: every one). */
 export const SPLINTERS = 4;
+export const SPLINTER_DAMAGE = 3.5;
+export const GRAUPEL_EVERY = [2, 1];
 
 const blizzard = (w: World) => w.avatar === 'hailCloud' && w.special.active > 0;
 
@@ -611,7 +648,7 @@ function fireHail(w: World): void {
     const a = (w.rand() - 0.5) * 2 * HAIL_SCATTER;
     const v = st.dropSpeed * HAIL_SPEED;
     w.hailCount++;
-    const every = lv(w, 'graupel') >= 2 ? 3 : 4;
+    const every = GRAUPEL_EVERY[Math.min(2, lv(w, 'graupel')) - 1] ?? 1;
     w.shots.push({
       x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: st.dropRadius * 1.1,
       dmg: HAIL_DAMAGE * st.damage, pierce: HAIL_PIERCE + st.pierce + lv(w, 'iceCore'), hit: new Set(), kind: 'hail', shatter: lv(w, 'graupel') > 0 && w.hailCount % every === 0,
@@ -630,12 +667,11 @@ export function createBossWorld(levels: Levels, kills: number, charge = 0, avata
   return w;
 }
 
-/** Take a card in the middle of a section (after an elite): update stats and hitbox, resume play. */
+/** Take a card into a running world: update stats and hitbox, a moment of grace. */
 export function applyCard(w: World, id: CardId): void {
   w.levels = takeCard(w.levels, id);
   w.stats = computeStats(w.levels);
   w.player.r = w.stats.hitbox;
-  if (w.status === 'pick') w.status = 'playing';
   w.invulnerable = PICK_GRACE;
 }
 
@@ -684,7 +720,8 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
     hits.push([t, dmg]);
     pts.push([t.x, t.y]);
     from = t;
-    dmg *= st.jumpKeep;
+    // every jump deals the same share of the first hit (it does not halve again and again)
+    dmg = baseDmg * st.jumpKeep;
   }
   if (hits.length === 0) return;
   w.arcs.push({ pts, life: 0.12, seed: Math.floor(w.time * 1000) });
@@ -818,12 +855,16 @@ const PRISM = [0xe0524a, 0xe8cf48];
 /** Haze: enemy shots this close to the cloud slow down (plan 02 #20). */
 export const HAZE_RANGE = 60;
 
+/** Aftershower: every this many volleys split into 3 droplets, each with this share of a drop's damage. */
+export const AFTERSHOWER_EVERY = 2;
+export const AFTERSHOWER_DAMAGE = 0.8;
+
 /** Effects of a shot hitting an enemy, after the damage: Aftershower droplets, Hailstorm sparks. */
 function onHit(w: World, sh: Shot, e: Enemy): void {
   if (sh.split) {
     sh.split = false;
     for (const vx of [-110, 0, 110]) {
-      w.shots.push({ x: sh.x, y: sh.y + 4, vx, vy: 260, r: 3, dmg: 0.4 * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.4 });
+      w.shots.push({ x: sh.x, y: sh.y + 4, vx, vy: 260, r: 3, dmg: AFTERSHOWER_DAMAGE * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.4 });
     }
   }
   // Graupel: the marked hailstone shatters into ice splinters on its last hit
@@ -831,7 +872,7 @@ function onHit(w: World, sh: Shot, e: Enemy): void {
     sh.shatter = false;
     for (let i = 0; i < SPLINTERS; i++) {
       const a = Math.PI * (0.15 + (0.7 * i) / (SPLINTERS - 1));
-      w.shots.push({ x: sh.x, y: sh.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 3, dmg: BASE_DAMAGE, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.45 });
+      w.shots.push({ x: sh.x, y: sh.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 3, dmg: SPLINTER_DAMAGE * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.45 });
     }
   }
   // Hailstorm: charged hailstones discharge a spark on hit
@@ -1028,9 +1069,9 @@ function addKill(w: World, e: Enemy): void {
   if (e.inCurtain && lv(w, 'stardust') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + 0.02);
   if (def.sprouts) sprout(w, e, def.sprouts, def.sproutKind);
   // a big soot snowball splits into two small ones (plan 05 §5)
-  if (def.splits) for (let i = 0; i < def.splits.n; i++) w.enemies.push(makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
+  if (def.splits) for (let i = 0; i < def.splits.n; i++) addEnemy(w, makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
-  if (ENEMY_DEFS[e.kind].elite) w.status = 'pick';
+  dropCoins(w, e);
   if (w.stats.explode) {
     w.blasts.push({ x: e.x, y: e.y, r: BLAST_R + e.r, life: 0.3 });
     for (const o of w.enemies) {
@@ -1058,7 +1099,7 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
     stepBurst(w, e, p, 0);
     return;
   }
-  const arc = ENEMY_DEFS[e.kind].lookArcs?.[lookOf(e)] ?? p.arc;
+  const arc = p.arc;
   for (let i = 0; i < p.count; i++) {
     const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * arc : 0) : base + (i * arc) / p.count;
     w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle' });
@@ -1074,27 +1115,32 @@ function stepBurst(w: World, e: Enemy, p: ShotPattern, dt: number): void {
   const a = e.burstAngle ?? 0;
   w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle' });
   e.burstLeft--;
-  // the three bottle looks shoot their caps at different gaps
   if (p.sweep) e.burstAngle = a + p.sweep;
-  e.burstCd = e.kind === 'plasticBottle' ? BOTTLE_GAPS[lookOf(e)] : (p.burst ?? 0.3);
+  // the looks of bottles and matchsticks fire their salvos at different gaps
+  e.burstCd = ENEMY_DEFS[e.kind].lookGaps?.[lookOf(e)] ?? p.burst ?? 0.3;
 }
 
-/** Glass shard: after `interval` s a thin line of sunlight is shown for `glint.telegraph` s, then a row of sparks flies along it. */
+/** Glass shard: after `interval` s a cone of sunlight gathers for `g.telegraph` s towards the cloud's place, then its focus burns for `g.burn` s. */
 function stepGlint(w: World, e: Enemy, g: NonNullable<(typeof ENEMY_DEFS)[EnemyKind]['glint']>, interval: number, dt: number): void {
   if (e.glint) {
     e.glint.left -= dt;
     if (e.glint.left > 0) return;
-    const { angle } = e.glint;
+    if (!e.glint.burning) {
+      e.glint.burning = true;
+      e.glint.left = g.burn;
+      return;
+    }
     e.glint = undefined;
     e.fireCd = interval;
-    const v = g.speed * w.stats.enemyShotSpeed;
-    for (let i = 0; i < g.count; i++) {
-      w.enemyShots.push({ x: e.x + Math.cos(angle) * i * g.spacing, y: e.y + Math.sin(angle) * i * g.spacing, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, r: shotRadius(w.campaign) });
-    }
     return;
   }
   e.fireCd -= dt;
-  if (e.fireCd <= 0) e.glint = { left: g.telegraph, angle: Math.atan2(w.player.y - e.y, w.player.x - e.x) };
+  if (e.fireCd > 0) return;
+  // the focus lies where the cloud is now, but no farther than the glass can focus
+  const dx = w.player.x - e.x;
+  const dy = w.player.y - e.y;
+  const k = Math.min(1, g.range / Math.max(1, Math.hypot(dx, dy)));
+  e.glint = { left: g.telegraph, x: e.x + dx * k, y: e.y + dy * k, burning: false };
 }
 
 /** Seconds the cable of a gondola is shown before the gondola appears. */
@@ -1105,7 +1151,7 @@ export const FROZEN_DRIFT = 12;
 
 /** Afterimage: the trail ticks this often for this share of a drop's damage. */
 const TRAIL_TICK = 0.1;
-const TRAIL_DAMAGE = 0.2;
+export const TRAIL_DAMAGE = 0.12;
 
 /** A circle touches the cloud's elliptical hitbox (approximated by growing both axes by the radius). */
 export function hitsPlayer(w: World, x: number, y: number, r: number): boolean {
@@ -1143,7 +1189,7 @@ export function step(w: World, dt: number, input: Input): void {
     const hail = w.avatar === 'hailCloud';
     const swirl = isSwirl(w);
     const gustAv = isGust(w);
-    w.fireCooldown = ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : gustAv ? 1 : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : gustAv ? FAN_INTERVAL_FACTOR : 1);
+    w.fireCooldown = Math.max(-dt, w.fireCooldown) + ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : gustAv ? 1 : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : gustAv ? FAN_INTERVAL_FACTOR : 1);
     if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
     else if (w.avatar === 'rainbowCloud') hitBeams(w, storm);
     else if (hail) fireHail(w);
@@ -1156,7 +1202,7 @@ export function step(w: World, dt: number, input: Input): void {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
     const spacing = drops > 1 ? DROP_SPACING : 0;
     w.volleys++;
-    const split = st.aftershower && w.volleys % 5 === 0;
+    const split = st.aftershower && w.volleys % AFTERSHOWER_EVERY === 0;
     for (let i = 0; i < drops; i++) {
       const off = (i - (drops - 1) / 2) * spacing;
       // Puddles: Wolkenbruch drops make enemies wet
@@ -1190,7 +1236,7 @@ export function step(w: World, dt: number, input: Input): void {
       const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
       if (s.vx !== undefined) e.bvx = s.vx;
       if (s.star) e.star = true;
-      w.enemies.push(e);
+      addEnemy(w, e, !!(def.ground || def.fuse));
       // moths circle every second lamp of these kinds (the searchlight only from section 3)
       if (w.campaign === 'night' && MOTH_HOSTS.includes(s.kind) && (s.kind !== 'skyBeamer' || w.section >= 3) && w.mothCount++ % 2 === 0) {
         const moth = makeEnemy('moth', e.x + 20, e.y);
@@ -1400,6 +1446,7 @@ export function step(w: World, dt: number, input: Input): void {
       es.x += Math.cos(es.wave.t * es.wave.freq) * es.wave.amp * dt * f;
     }
   }
+  stepCoins(w, dt);
   for (const b of w.blasts) b.life -= dt;
   w.blasts = w.blasts.filter((b) => b.life > 0);
   for (const b of w.bloomFx) b.life -= dt;
@@ -1447,6 +1494,8 @@ export function step(w: World, dt: number, input: Input): void {
           sh.hit?.add(e);
           // Ice Core: every enemy passed makes the hailstone hit harder
           if (sh.kind === 'hail' && lv(w, 'iceCore') > 0) sh.dmg = (sh.dmg ?? 0) * ICE_CORE_BONUS;
+          // Soaked Through: a drop that passed an enemy goes on weaker
+          if (sh.kind === undefined) sh.dmg = (sh.dmg ?? 0) * PIERCE_KEEP;
           continue;
         }
         sh.r = -1; // consumed
@@ -1491,6 +1540,12 @@ export function step(w: World, dt: number, input: Input): void {
       if (es.r <= 0) continue;
       if (hitsPlayer(w, es.x, es.y, es.r)) w.status = 'dead';
     }
+    for (const h of bossHazards(w.boss)) if (hitsPlayer(w, h.x, h.y, h.r)) w.status = 'dead';
+    // a glass shard's burning focus
+    for (const e of w.enemies) {
+      const g = e.glint;
+      if (g?.burning && e.hp > 0 && hitsPlayer(w, g.x, g.y, ENEMY_DEFS[e.kind].glint!.focusR)) w.status = 'dead';
+    }
   }
 
   const inField = (s: Shot) => s.y > -10 && s.y < FIELD_H + 10 && s.x > -10 && s.x < FIELD_W + 10;
@@ -1502,5 +1557,5 @@ export function step(w: World, dt: number, input: Input): void {
 
   // A section ends once its time is up and every enemy is gone (defeated or flown off), so the card
   // pick never cuts off enemies on screen.
-  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0 && w.cables.length === 0 && w.belts.length === 0) w.status = 'cleared';
+  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0 && w.coinDrops.length === 0 && w.cables.length === 0 && w.belts.length === 0) w.status = 'cleared';
 }

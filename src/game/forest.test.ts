@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CAB, CUTTER_HP, PART_HP, cutterZones, type CutterPart } from './cutter';
+import { ELITE_COINS } from './coins';
+import { BLADE_BACK, BLADE_OUT, CAB, CUTTER_HP, CUTTER_PARTS, PART_HP, SWEEP_ARC, SWEEP_TIME, TELEGRAPH, WALL_GAP, cutPart, cutterZones, type CutterPart } from './cutter';
 import { CARDS, computeStats, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { ENEMY_DEFS, SPARK_RADIUS, type EnemyKind } from './enemies';
+import { ENEMY_DEFS, MATCH_GAPS, SPARK_RADIUS, type EnemyKind } from './enemies';
 import { GROUND_Y, FIELD_H } from './field';
 import { loadBest, loadCampaign, loadSelected, loadUnlocked, saveBest, saveCampaign, saveSelected, unlock } from './save';
-import { BLOOM_TIME, MEADOW_MAX, WIN_BONUS, makeEnemy } from './spawn';
-import { applyCard, createBossWorld, createWorld, step, type World } from './sim';
-import { bossLid, bossZones } from './boss';
+import { BLOOM_TIME, MEADOW_EVERY, MEADOW_MAX, meadowSpot, WIN_BONUS, makeEnemy } from './spawn';
+import { createBossWorld, createWorld, step, type World } from './sim';
+import { bossLid, bossZones, setBossHealth } from './boss';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
@@ -87,23 +88,18 @@ describe('forest waves', () => {
 });
 
 describe('forest runs', () => {
-  it('every section can be played through: it ends in a clear (with card picks after the elites)', () => {
+  it('every section can be played through: it ends in a clear, with coins collected', () => {
     for (let n = 1; n <= SECTION_COUNT; n++) {
       const w = createWorld(buildSection(n, 'forest'), {}, 0, n, 0, 'rainCloud', 'forest');
       w.invulnerable = 1e9;
-      let picks = 0;
       for (let t = 0; t < 200 && w.status !== 'cleared'; t += 0.05) {
         // the cloud sweeps left and right, so the drops cover the field
         step(w, 0.05, { dx: Math.cos(t * 0.8) * 8, dy: 0 });
-        if (w.status === 'pick') {
-          applyCard(w, 'heavyRain');
-          picks++;
-        }
       }
       expect(w.status, `section ${n}`).toBe('cleared');
       expect(w.blooms, `section ${n}`).toBeGreaterThan(5);
       expect(w.score).toBeGreaterThan(0);
-      expect(picks).toBeLessThanOrEqual([0, 1, 0, 2, 0][n - 1]);
+      expect(w.coins, `section ${n}`).toBeGreaterThan(0);
     }
   });
 
@@ -156,12 +152,13 @@ describe('flowers', () => {
     expect(w.special.charge).toBeCloseTo(0.04, 2); // plus the special's own slow charging
     expect(w.bloomFx).toHaveLength(1);
     expect(w.bloomFx[0].kind).toBe('bud');
-    expect(w.meadow).toHaveLength(1);
+    // only every MEADOW_EVERY-th flower leaves a spot in the meadow
+    expect(w.meadow).toHaveLength(0);
     expect(w.enemies).toHaveLength(0);
     // the bloom is drawn for a while, then it is gone
     run(w, BLOOM_TIME + 0.1);
     expect(w.bloomFx).toHaveLength(0);
-    expect(w.meadow).toHaveLength(1);
+    expect(w.meadow).toHaveLength(0);
   });
 
   it('a sunflower is worth more points and 10 % special charge', () => {
@@ -208,17 +205,39 @@ describe('flowers', () => {
     expect(w.kills).toBe(0);
   });
 
-  it('the meadow keeps a limited number of spots', () => {
+  it('the meadow gets a spot for every fifth flower and keeps a limited number of spots', () => {
+    const bloomOne = (w: World) => {
+      const bud = makeEnemy('bud', 180, 300);
+      bud.hp = 10;
+      w.enemies.push(bud);
+      w.shots.push(drop(180, 300));
+      step(w, 0.01, idle);
+    };
     const w = quiet();
-    for (let i = 0; i < MEADOW_MAX + 10; i++) {
+    for (let i = 0; i < 4; i++) bloomOne(w);
+    expect(w.meadow).toHaveLength(0);
+    bloomOne(w);
+    expect(w.meadow).toHaveLength(1);
+    for (let i = 5; i < (MEADOW_MAX + 10) * MEADOW_EVERY; i++) {
       const bud = makeEnemy('bud', 180, 300);
       bud.hp = 10;
       w.enemies.push(bud);
       w.shots.push(drop(180, 300));
       step(w, 0.01, idle);
     }
-    expect(w.blooms).toBe(MEADOW_MAX + 10);
+    expect(w.blooms).toBe((MEADOW_MAX + 10) * MEADOW_EVERY);
     expect(w.meadow).toHaveLength(MEADOW_MAX);
+  });
+
+  it('the meadow slots lie in the field and never overlap', () => {
+    const spots = Array.from({ length: MEADOW_MAX }, (_, i) => meadowSpot(i));
+    for (const s of spots) {
+      expect(s.x).toBeGreaterThan(0);
+      expect(s.x).toBeLessThan(360);
+    }
+    for (let i = 0; i < spots.length; i++) {
+      for (let j = i + 1; j < spots.length; j++) expect(Math.hypot(spots[i].x - spots[j].x, spots[i].y - spots[j].y)).toBeGreaterThanOrEqual(16);
+    }
   });
 
   it('use no orange: they never look like enemy shots (hit points follow plan 04 §3)', () => {
@@ -249,17 +268,26 @@ describe('evil enemies', () => {
     for (const s of w.enemyShots) expect(s.r).toBe(6);
   });
 
-  it('matchsticks spread their fan by look: single, crossed pair, burnt', () => {
-    const spread = (baseX: number) => {
+  it('matchsticks fire salvos of 3 sparks on one line, like the bottles, at a gap per look (single, crossed pair, burnt)', () => {
+    const salvo = (baseX: number) => {
       const w = quiet();
       w.enemies.push(makeEnemy('matchstick', baseX, 300));
-      run(w, 0.6);
+      let first = -1;
+      let second = -1;
+      for (let t = 0; t < 1.6; t += 0.01) {
+        step(w, 0.01, idle);
+        if (first < 0 && w.enemyShots.length >= 1) first = t;
+        if (second < 0 && w.enemyShots.length >= 2) second = t;
+      }
       const angles = w.enemyShots.map((s) => Math.atan2(s.vy, s.vx));
-      return Math.max(...angles) - Math.min(...angles);
+      return { n: w.enemyShots.length, spread: Math.max(...angles) - Math.min(...angles), gap: second - first };
     };
-    expect(spread(0)).toBeCloseTo(0.45, 1);
-    expect(spread(1)).toBeCloseTo(0.9, 1);
-    expect(spread(2)).toBeCloseTo(0.2, 1);
+    for (const baseX of [0, 1, 2]) {
+      const s = salvo(baseX);
+      expect(s.n).toBe(3);
+      expect(s.spread).toBeCloseTo(0, 5);
+      expect(s.gap).toBeCloseTo(MATCH_GAPS[baseX], 1);
+    }
   });
 
   it('a matchstick fires only inside the field, never from far below it', () => {
@@ -296,34 +324,56 @@ describe('evil enemies', () => {
     expect(v.kills).toBe(0);
   });
 
-  it('the glass shard shows a line for 0.8 s, then a fast row of 5 sparks flies along it', () => {
+  it('the glass shard focuses a cone of sunlight on where the cloud was, then the focus burns', () => {
     const w = quiet();
     const shard = makeEnemy('glassShard', 180, 300);
     w.enemies.push(shard);
     run(w, 0.6);
-    expect(shard.glint).toBeDefined();
-    expect(shard.glint!.angle).toBeCloseTo(-Math.PI / 2, 1); // the cloud is straight above
-    const aimed = shard.glint!.angle;
-    expect(w.enemyShots).toHaveLength(0);
-    run(w, 0.5); // still telegraphing
-    expect(w.enemyShots).toHaveLength(0);
+    expect(shard.glint).toMatchObject({ burning: false });
+    // the cloud is straight above, 220 px away: within the range, so the focus lies on it
+    expect(shard.glint!.x).toBeCloseTo(w.player.x, 0);
+    expect(shard.glint!.y).toBeCloseTo(w.player.y, 0);
+    const focus = { x: shard.glint!.x, y: shard.glint!.y };
+    run(w, 0.5); // still gathering
+    expect(shard.glint!.burning).toBe(false);
     run(w, 0.5);
-    expect(w.enemyShots).toHaveLength(5);
+    expect(shard.glint).toMatchObject({ burning: true, ...focus }); // fixed when the cone began: it does not follow the cloud
+    expect(w.enemyShots).toHaveLength(0); // light, no shots
+    run(w, 0.6);
     expect(shard.glint).toBeUndefined();
-    for (const s of w.enemyShots) expect(Math.atan2(s.vy, s.vx)).toBeCloseTo(aimed, 5);
-    const ys = w.enemyShots.map((s) => s.y).sort((a, b) => a - b);
-    expect(ys[4] - ys[0]).toBeGreaterThan(40);
-    // the line does not follow the cloud: it was fixed when the telegraph began
   });
 
-  it('the ember cone is an elite: a card pick after it, and 3 seeds sprout into buds', () => {
+  it('a burning focus on the cloud ends the run, one beside it does not', () => {
+    const w = quiet();
+    const shard = makeEnemy('glassShard', 180, 300);
+    shard.fireCd = 99;
+    shard.glint = { left: 0.4, x: w.player.x + 40, y: w.player.y, burning: true };
+    w.enemies.push(shard);
+    w.invulnerable = 0;
+    run(w, 0.2);
+    expect(w.status).toBe('playing');
+    shard.glint = { left: 0.4, x: w.player.x, y: w.player.y, burning: true };
+    run(w, 0.1);
+    expect(w.status).toBe('dead');
+  });
+
+  it('the focus lies no farther than the glass can focus', () => {
+    const w = quiet();
+    const shard = makeEnemy('glassShard', 180, 560);
+    w.enemies.push(shard);
+    run(w, 0.6);
+    const range = ENEMY_DEFS.glassShard.glint!.range;
+    expect(Math.hypot(shard.glint!.x - shard.x, shard.glint!.y - shard.y)).toBeLessThanOrEqual(range + 30); // the shard drifts a little
+  });
+
+  it('the ember cone is an elite: a pile of coins, and 3 seeds sprout into buds', () => {
     const w = quiet();
     const cone = makeEnemy('emberCone', 180, 300);
     cone.hp = 10;
     w.enemies.push(cone);
     w.shots.push(drop(180, 300));
     step(w, 0.01, idle);
-    expect(w.status).toBe('pick');
+    expect(w.coinDrops.reduce((s, c) => s + c.value, 0)).toBeGreaterThanOrEqual(ELITE_COINS);
     expect(w.enemies.filter((e) => e.kind === 'bud')).toHaveLength(3);
     expect(ENEMY_DEFS.emberCone.elite).toBe(true);
   });
@@ -405,15 +455,15 @@ describe('Clear-Cutter', () => {
     return w;
   };
 
-  it('has two saw arms and a burner, each with its own hit points, on one health bar', () => {
+  it('has two saw arms, a burner and the cab, each with its own hit points, on one health bar; first only the saws can be hit', () => {
     const w = boss();
     const b = w.boss!;
     expect(b.kind).toBe('cutter');
-    expect(b.cut!.parts.map((p) => p.id).sort()).toEqual(['burner', 'sawL', 'sawR']);
+    expect(b.cut!.parts.map((p) => p.id).sort()).toEqual(['burner', 'cab', 'sawL', 'sawR']);
     for (const p of b.cut!.parts) expect(p.hp).toBe(PART_HP);
     expect(b.core.hp).toBe(CUTTER_HP);
     expect(CUTTER_HP).toBeGreaterThanOrEqual(10000);
-    expect(bossZones(b)).toHaveLength(3);
+    expect(bossZones(b).map((z) => (z.part as CutterPart).id).sort()).toEqual(['sawL', 'sawR']);
   });
 
   it('rolls along the floor, half hidden in the control zone', () => {
@@ -443,40 +493,88 @@ describe('Clear-Cutter', () => {
     expect(b.core.hp).toBe(CUTTER_HP - 10);
   });
 
-  it('phase 1: the saw arms take turns throwing fans of 5 sparks', () => {
-    const w = boss();
-    run(w, 1.7);
-    expect(w.enemyShots.length).toBeGreaterThanOrEqual(5);
-    expect(w.enemyShots.length % 5).toBe(0);
-    for (const s of w.enemyShots) expect(s.r).toBe(SPARK_RADIUS);
-    expect(w.boss!.phase).toBe(0);
-  });
-
-  it('phase 2 (first part down): the burner sends lines of 3 ember sprites, the remaining arm throws faster', () => {
+  it('phase 1 (Sägen): the arms take turns, sawdust fans and a thrown blade that flies out and back', () => {
     const w = boss();
     const b = w.boss!;
-    b.cut!.parts.find((p) => p.id === 'sawL')!.hp = 0;
+    run(w, 1.5 + TELEGRAPH + 0.05);
+    expect(b.phase).toBe(0);
+    expect(w.enemyShots).toHaveLength(5); // the first fan of sawdust
+    for (const s of w.enemyShots) expect(s.r).toBe(SPARK_RADIUS);
+    // the third attack is a thrown blade: it is announced with its line, then flies, and its zone flies along
+    for (let i = 0; i < 400 && !b.cut!.blades.length; i++) step(w, 0.02, idle);
+    const bl = b.cut!.blades[0];
+    expect(bl).toBeDefined();
+    run(w, BLADE_OUT);
+    const saw = cutPart(b, bl.id);
+    expect(Math.hypot(saw.x - bl.tx, saw.y - bl.ty)).toBeLessThan(25);
+    expect(bossZones(b).some((z) => z.part === saw && z.y < 450)).toBe(true);
+    run(w, BLADE_BACK + 0.1);
+    expect(b.cut!.blades.some((x) => x.id === bl.id)).toBe(false);
+    expect(saw.y).toBe(CUTTER_PARTS.find((p) => p.id === saw.id)!.y);
+  });
+
+  it('a flying blade hurts the cloud', () => {
+    const w = boss();
+    const b = w.boss!;
+    w.invulnerable = 0;
+    b.cut!.cd = 99;
+    b.cut!.blades.push({ id: 'sawL', x0: w.player.x, y0: w.player.y, tx: w.player.x, ty: w.player.y, t: 0 });
+    step(w, 0.02, idle);
+    expect(w.status).toBe('dead');
+  });
+
+  it('phase 2 (Brandrodung, both saws down): only the burner can be hit; it sweeps flames over the cloud and sets the undergrowth alight', () => {
+    const w = boss();
+    const b = w.boss!;
+    cutPart(b, 'sawL').hp = 0;
+    cutPart(b, 'sawR').hp = 0;
     step(w, 0.05, idle);
     expect(b.phase).toBe(1);
-    run(w, 6);
-    const sprites = w.enemies.filter((e) => e.kind === 'emberSprite');
-    expect(sprites.length).toBeGreaterThanOrEqual(3);
-    expect(sprites.length % 3).toBe(0);
-    // only the right arm is left: it fires every 1.1 s
-    expect(b.cut!.sawCd).toBeLessThanOrEqual(1.1);
+    expect(bossZones(b).map((z) => (z.part as CutterPart).id)).toEqual(['burner']);
+    run(w, 1.4 + TELEGRAPH + 0.1);
+    expect(b.cut!.sweep).not.toBeNull();
+    run(w, SWEEP_TIME);
+    // a stream of flames whose directions turn across the arc
+    const angles = w.enemyShots.map((s) => Math.atan2(s.vy, s.vx));
+    expect(w.enemyShots.length).toBeGreaterThanOrEqual(12);
+    expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(SWEEP_ARC * 0.8);
+    run(w, 2.1 + SWEEP_TIME + TELEGRAPH + 0.2);
+    expect(w.enemies.filter((e) => e.kind === 'emberSprite')).toHaveLength(3);
   });
 
-  it('phase 3 (second part down): aimed bursts, a slow arc of 6 sparks and buds in the safe lanes', () => {
+  it('phase 3 (Kahlschlag, burner down): the cab is the target, the machine races, a spark wall with a gap marked by buds, then a ring', () => {
     const w = boss();
     const b = w.boss!;
-    b.cut!.parts.find((p) => p.id === 'sawL')!.hp = 0;
-    b.cut!.parts.find((p) => p.id === 'sawR')!.hp = 0;
-    run(w, 4);
+    for (const id of ['sawL', 'sawR', 'burner'] as const) cutPart(b, id).hp = 0;
+    step(w, 0.05, idle);
     expect(b.phase).toBe(2);
-    expect(w.enemies.filter((e) => e.kind === 'bud').length).toBeGreaterThanOrEqual(2);
-    expect(w.enemyShots.length).toBeGreaterThan(0);
-    // a slow ring leaves lanes: speed of the arc's sparks is low
-    expect(Math.min(...w.enemyShots.map((s) => Math.hypot(s.vx, s.vy)))).toBeLessThan(60);
+    expect(bossLid(b)).toBeNull();
+    expect(bossZones(b).map((z) => (z.part as CutterPart).id)).toEqual(['cab']);
+    run(w, 1.4);
+    const gap = b.cut!.tele!.gap!;
+    expect(b.cut!.tele!.attack).toBe('wall');
+    const buds = w.enemies.filter((e) => e.kind === 'bud');
+    expect(buds).toHaveLength(2);
+    for (const e of buds) expect(Math.abs(e.x - gap)).toBeLessThan(WALL_GAP / 2);
+    run(w, TELEGRAPH + 0.05);
+    expect(w.enemyShots.length).toBeGreaterThan(10);
+    for (const s of w.enemyShots) expect(Math.abs(s.x - gap)).toBeGreaterThan(WALL_GAP / 2);
+    const xs: number[] = [];
+    for (let i = 0; i < 200; i++) {
+      step(w, 0.05, idle);
+      xs.push(b.x);
+    }
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(200); // full throttle
+    expect(w.enemyShots.some((s) => s.vy < 0 && s.vx !== 0)).toBe(true); // the ring
+  });
+
+  it('a share of health starts in the later phases (?bossHp=)', () => {
+    const w = boss();
+    setBossHealth(w.boss!, 0.4);
+    step(w, 0.02, idle);
+    expect(w.boss!.phase).toBe(1);
+    expect(cutPart(w.boss!, 'cab').hp).toBe(PART_HP);
+    expect(w.boss!.core.hp).toBeCloseTo(CUTTER_HP * 0.4);
   });
 
   it('falls with its last part: every flower on screen blooms at once, the rainbow rises, the run is won', () => {

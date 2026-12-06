@@ -53,6 +53,12 @@ Rules that keep the control zone fair (plan 01 §4): airborne enemies never spaw
 lowest part of the field, and no enemy aimed shot is fired at the control zone from closer than
 a fixed distance.
 
+Enemies never spawn inside each other (added 2026-12-06, all campaigns, `placeFree` in `spawn.ts`): a new enemy that would
+touch one already there (10 units of room, measured where its sway puts it) moves sideways by at most 40 units so the wave
+keeps its shape; if that is not enough, an enemy from below starts further down and enters a moment later. Ground objects
+only move sideways. The same holds for sprouting buds, split snowballs and what the bosses send up; things that come out of
+another enemy (smog puffs from a stack, thrown lumps) still start at it.
+
 ## 4. Boss – Factory Stack
 
 Matched to the approved sketch (*Boss: Fabrikschlot* in
@@ -78,7 +84,7 @@ then the run is won.
 
 Implemented after playtest 7 (2026-12-04): about 10 % fewer enemies (every 6th puff, drone, bag
 and bottle is left out), no spawns in the last 6 s of a section, a section ends only once every
-enemy is defeated or gone, and the cloud cannot be hit for 2.5 s after every card pick.
+enemy is defeated or gone, and the cloud cannot be hit for 2.5 s after every card pick (since 2026-12-06 the shop replaces the picks, plan 02 §9).
 
 ## 5. Difficulty curve
 

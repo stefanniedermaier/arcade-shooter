@@ -1,6 +1,6 @@
 import { FIELD_H, FIELD_W } from './field';
 import { shoot } from './shots';
-import { makeEnemy } from './spawn';
+import { addEnemy, makeEnemy } from './spawn';
 import type { Boss, BossPart, BossZone, World } from './sim';
 
 /**
@@ -137,8 +137,10 @@ function smokeFan(w: World, b: Boss, count: number): void {
 /** The Föhnvorhang: a slow rising curtain of smoke balls across the field with two moving gaps. */
 function curtain(w: World, b: Boss): void {
   const d = b.drg!;
-  // each gap wanders sideways by up to 50 units per curtain, the left one on the left half, the right one on the right
-  d.gaps = [Math.min(150, Math.max(50, d.gaps[0] + (w.rand() - 0.5) * 100)), Math.min(310, Math.max(210, d.gaps[1] + (w.rand() - 0.5) * 100))];
+  // each gap wanders sideways by up to 50 units per curtain, the left one on the left half, the right one on the right;
+  // both gaps stay clear of the field's edges and keep a wall of smoke between them, so there are always two
+  const left = Math.min(150, Math.max(70, d.gaps[0] + (w.rand() - 0.5) * 100));
+  d.gaps = [left, Math.min(290, Math.max(210, left + GAP_W + 30, d.gaps[1] + (w.rand() - 0.5) * 100))];
   const v = CURTAIN_SPEED * w.stats.enemyShotSpeed;
   for (let x = 10; x <= FIELD_W - 10; x += CURTAIN_STEP) {
     if (d.gaps.some((g) => Math.abs(x - g) < GAP_W / 2)) continue;
@@ -152,7 +154,7 @@ function wingBeat(w: World, b: Boss): void {
   d.hop = 0;
   for (const tip of WING_TIPS) emit(w, tip.x, tip.y - HOP_HEIGHT, aim(w, tip.x, tip.y), GUST_SPEED, 'gust', 8, true);
   const tip = WING_TIPS[0];
-  for (let i = -1; i <= 1; i++) w.enemies.push(makeEnemy('blackSnow', tip.x - 40 + i * 26, tip.y + Math.abs(i) * 16));
+  for (let i = -1; i <= 1; i++) addEnemy(w, makeEnemy('blackSnow', tip.x - 40 + i * 26, tip.y + Math.abs(i) * 16));
 }
 
 /** The tail: aimed burst of 3 spikes from the spade, then it slams the ridge and two soot snowballs roll up. */
@@ -162,7 +164,7 @@ function tailSlam(w: World, b: Boss): void {
   const y = tail.y + SPADE.dy;
   const base = aim(w, x, y);
   for (let i = -1; i <= 1; i++) emit(w, x, y, base + i * 0.16, SPIKE_SPEED, 'spike', 4.5);
-  for (let i = 0; i < 2; i++) w.enemies.push(makeEnemy('snowball', 250 + w.rand() * 80 + i * 10, FIELD_H + 19));
+  for (let i = 0; i < 2; i++) addEnemy(w, makeEnemy('snowball', 250 + w.rand() * 80 + i * 10, FIELD_H + 19));
 }
 
 function fire(w: World, b: Boss, attacks: Attack[]): void {

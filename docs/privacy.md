@@ -9,6 +9,7 @@ offline use. A unit test (`src/game/save.test.ts`) fails when the code uses a ke
 | `cumulo.save` | The versioned save: unlocked clouds, last chosen cloud and campaign, settings (control, language, accessibility), top-10 high scores, totals |
 | `cumulo.save.backup` | The save that an import replaced; kept until the next run starts (for *Undo import*) |
 | `cumulo.unlocked`, `cumulo.avatar`, `cumulo.campaign`, `cumulo.input`, `cumulo.best.` | Loose keys of older versions; read once for the migration and then deleted |
+| `cumulo.installLater` | Only in `sessionStorage`, gone when the tab is closed: the player tapped *Later* on the start screen's install box |
 
 - **Export** creates a JSON file that only the player handles; **import** reads it locally.
 - **Delete all data** (Settings → Your data) removes every `cumulo.*` key.

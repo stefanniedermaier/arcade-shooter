@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { ELITE_COINS } from './coins';
 import { CARDS, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { applyCard, createBossWorld, createWorld, activateSpecial, step, type Enemy, type World, WHITEOUT_STUN, BLIZZARD_SLOW, HAIL_INTERVAL_FACTOR, CABLE_TELEGRAPH } from './sim';
+import { createBossWorld, createWorld, activateSpecial, step, type Enemy, type World, WHITEOUT_STUN, BLIZZARD_SLOW, HAIL_INTERVAL_FACTOR, CABLE_TELEGRAPH, HAIL_DAMAGE, HAIL_PIERCE, SPLINTER_DAMAGE } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth } from './boss';
 import { DRAGON_HP, GAP_W, HEAD_HP, TAIL_HP, WING_HP, dragonPart, dragonZones, headLocked, stepDragon, wingsDown } from './dragon';
 import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HP } from './enemies';
@@ -80,7 +81,7 @@ describe('ice shells (plan 05 §3)', () => {
     bolt.enemies.push(c);
     bolt.fireCooldown = 0;
     step(bolt, 0.001, idle);
-    expect(c.ice).toBeLessThan(ICE_HP - 15);
+    expect(c.ice).toBeLessThan(ICE_HP - 12);
   });
 
   it('break: the enemy is free, shrinks back, is chilled for 2 s and the splinters fly', () => {
@@ -191,7 +192,7 @@ describe('Mountain enemies (plan 05 §5)', () => {
     expect(ENEMY_DEFS.yeti.elite).toBe(true);
     w.shots.push(drop(e.x, e.y, 10000));
     step(w, 0.001, idle);
-    expect(w.status).toBe('pick');
+    expect(w.coinDrops.reduce((s, c) => s + c.value, 0)).toBeGreaterThanOrEqual(ELITE_COINS);
   });
 });
 
@@ -227,6 +228,16 @@ describe('mountain waves', () => {
     expect(shells(2)).toBe(0);
     expect(shells(3)).toBeGreaterThan(0);
     expect(shells(5)).toBeGreaterThan(shells(3));
+  });
+
+  it('run the chair lifts around the middle of the field (about 50 % height), crossing cables apart', () => {
+    for (const n of sections) {
+      const ys = all(n).filter((s) => ENEMY_DEFS[s.kind].cable).map((s) => s.y!);
+      for (const y of ys) {
+        expect(y).toBeGreaterThanOrEqual(FIELD_H * 0.44);
+        expect(y).toBeLessThanOrEqual(FIELD_H * 0.63);
+      }
+    }
   });
 
   it('keep gondola cables out of the control zone and ground enemies on the ground', () => {
@@ -448,8 +459,8 @@ describe('hail cloud (plan 05 §8)', () => {
     expect(w.shots).toHaveLength(1);
     const s = w.shots[0];
     expect(s.kind).toBe('hail');
-    expect(s.pierce).toBe(2);
-    expect(s.dmg).toBe(30);
+    expect(s.pierce).toBe(HAIL_PIERCE);
+    expect(s.dmg).toBeCloseTo(HAIL_DAMAGE * 10);
     expect(s.vy).toBeCloseTo(420);
     expect(w.fireCooldown).toBeCloseTo(0.15 * HAIL_INTERVAL_FACTOR, 1);
     w.fireCooldown = 0;
@@ -459,7 +470,7 @@ describe('hail cloud (plan 05 §8)', () => {
     expect(Math.abs(w.shots[1].vx)).toBeLessThan(420 * 0.06);
   });
 
-  it('does the rain cloud\'s damage per second on a single target', () => {
+  it('trades single-target damage for piercing: 60 to 85 % of the rain cloud on one target (plan 02 §8)', () => {
     const dps = (avatar: 'rainCloud' | 'hailCloud') => {
       const w = quiet({}, avatar);
       const e = makeEnemy('yeti', 180, 400);
@@ -478,8 +489,8 @@ describe('hail cloud (plan 05 §8)', () => {
     };
     const rain = dps('rainCloud');
     const hail = dps('hailCloud');
-    expect(hail).toBeGreaterThan(rain * 0.8);
-    expect(hail).toBeLessThan(rain * 1.2);
+    expect(hail).toBeGreaterThan(rain * 0.6);
+    expect(hail).toBeLessThan(rain * 0.85);
   });
 
   it('Broad Front adds a hailstone, Spray and Hail Shower are not offered, its own cards are', () => {
@@ -540,29 +551,29 @@ describe('hail cloud (plan 05 §8)', () => {
     expect(none.enemies[0].stun).toBeUndefined();
   });
 
-  it('Graupel: every 4th hailstone (level 2: every 3rd) shatters into 4 splinters on its last hit', () => {
+  it('Graupel: every 2nd hailstone (level 2: every one) shatters into 4 splinters on its last hit', () => {
     const w = quiet({ graupel: 1 }, 'hailCloud');
     for (let i = 0; i < 4; i++) {
       w.fireCooldown = 0;
       step(w, 0.001, idle);
     }
     const marked = w.shots.filter((s) => s.shatter);
-    expect(marked).toHaveLength(1);
-    expect(w.shots.indexOf(marked[0])).toBe(3);
+    expect(marked).toHaveLength(2);
+    expect(marked.map((m) => w.shots.indexOf(m))).toEqual([1, 3]);
     const l2 = quiet({ graupel: 2 }, 'hailCloud');
     for (let i = 0; i < 6; i++) {
       l2.fireCooldown = 0;
       step(l2, 0.001, idle);
     }
-    expect(l2.shots.filter((s) => s.shatter)).toHaveLength(2);
-    // on its last hit: splinters of damage 1
+    expect(l2.shots.filter((s) => s.shatter)).toHaveLength(6);
+    // on its last hit: splinters of SPLINTER_DAMAGE drops each
     const e = makeEnemy('yeti', 180, 300);
     w.enemies = [e];
     w.shots = [{ ...hailstone(180, 300, 30, 0), shatter: true }];
     step(w, 0.001, idle);
     const splinters = w.shots.filter((s) => s.kind === 'mist');
     expect(splinters).toHaveLength(4);
-    expect(splinters.every((s) => s.dmg === 10)).toBe(true);
+    expect(splinters.every((s) => s.dmg === SPLINTER_DAMAGE * 10)).toBe(true);
   });
 
   it('Graupel does not shatter while the hailstone can still pierce', () => {
@@ -577,7 +588,7 @@ describe('hail cloud (plan 05 §8)', () => {
     const w = quiet({ iceCore: 1 }, 'hailCloud');
     w.fireCooldown = 0;
     step(w, 0.001, idle);
-    expect(w.shots[0].pierce).toBe(3);
+    expect(w.shots[0].pierce).toBe(HAIL_PIERCE + 1);
     const a = makeEnemy('yeti', 180, 300);
     const b = makeEnemy('yeti', 180, 260);
     w.shots = [hailstone(180, 300, 30, 3)];
@@ -645,17 +656,11 @@ describe('mountain runs', () => {
       for (let n = 1; n <= SECTION_COUNT; n++) {
         const w = createWorld(buildSection(n, 'mountains'), {}, 0, n, 0, avatar, 'mountains');
         w.invulnerable = 1e9;
-        let picks = 0;
         for (let t = 0; t < 260 && w.status !== 'cleared'; t += 0.05) {
           step(w, 0.05, { dx: Math.cos(t * 0.8) * 8, dy: 0 });
-          if (w.status === 'pick') {
-            applyCard(w, 'heavyRain');
-            picks++;
-          }
         }
         expect(w.status, `${avatar} section ${n}`).toBe('cleared');
         expect(w.score).toBeGreaterThan(0);
-        expect(picks).toBeLessThanOrEqual([0, 1, 0, 2, 1][n - 1]);
       }
     }
   });

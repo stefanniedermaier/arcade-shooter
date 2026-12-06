@@ -138,6 +138,9 @@ orange still means danger.
 | **Flügel** (wings) | one at each wing root; one zone (decided), 20 + 20 | 40 | **Windböe** / gust: a sickle of hot air, pale orange with swirl lines; fast (≈ 1.3×), flies in a sideways wave | per wing beat one gust from each wing tip, plus a V of *Schwarzschnee* shaken off the wings. Gusts are normal hits – they **do not push** the cloud (control stays the player's) |
 | **Schwanz** (tail) | at the spade tip | 40 | **Stachel** / spike: a thin soot-black thorn with a glowing tip, always pointing where it flies; the fastest (≈ 1.5×) but narrow | aimed bursts of 3 spikes from the spade; the spade slams the ridge and 2–3 soot snowballs roll up |
 
+- The hearths are drawn as **ember nests** (changed 2026-12-06 from flat orange discs): a ragged patch of soot with about ten
+  irregular coals that glow and flicker each on their own (deep red to orange to pale yellow), a soft warm haze and a few sparks
+  drifting up. A nest about to attack glows hotter and wider; a nest that is out lies as grey ash with a faint red flicker.
 - The smoke itself is **no target**; shots pass through it, only the hearths take damage. The
   dragon's outline is solid for the player's cloud (touching it ends the run), but it stays in
   the lower part of the field.
@@ -205,7 +208,7 @@ cloud (beam).
 
 | # | Name (DE / EN) | R | Effect | Max |
 | - | -------------- | - | ------ | --- |
-| 38 | Graupel / Graupel | C | every 4th hailstone shatters on its last hit into 4 small ice splinters (damage 1). L2: every 3rd | 2 |
+| 38 | Graupel / Graupel | C | every 2nd hailstone shatters on its last hit into 4 ice splinters (3.5 drops each). L2: every one | 2 |
 | 39 | Eiskern / Ice Core | R | hailstones pierce +1 and gain +20 % damage for every enemy they have passed | 1 |
 | 40 | Weißer Sturm / Whiteout | R | *Blizzard* freezes every non-boss enemy on screen for 1 s when it starts | 1 |
 
@@ -268,6 +271,8 @@ Implemented in the game (campaign `mountains`, chosen on the start screen next t
   snow cannon leaves no patch of clean snow and the yeti does not crumble into white snow (visual extras left out).
 - **Sections** as in §6 (45 / 50 / 55 / 60 / 60 s): section 2 one yeti, gondolas every 7 s and a cabin; section 3 four snow cannons and
   the first shells; section 4 big snowballs, two yetis, cabins; section 5 two crossing cables every 8 s, many shells, one yeti.
+  The cables run around the middle of the field, 290 to 400 (about 50 % height; changed 2026-12-06 from 190 to 330); the two
+  crossing cables of section 5 stay at least 30 apart.
 - **Boss – Smoke Dragon** (`dragon.ts`): four hearths (head, near wing, far wing, tail) with **4000 / 2000 + 2000 / 4000 hit
   points** (400 / 200 + 200 / 400 hits, the plan's 40 hits were a placeholder as with the Clear-Cutter), one health bar made of
   their sum. The smoke is no target. The head hearth sits behind a smoke veil (`bossLid`, drawn as a dashed ring) that stops shots

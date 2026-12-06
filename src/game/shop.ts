@@ -1,0 +1,82 @@
+import { CARDS, offerCards, type CardDef, type CardId, type Levels, type Rarity } from './cards';
+import type { CampaignId } from './campaigns';
+import type { AvatarId } from './save';
+
+/**
+ * The shop between the sections (plan 02 §9): defeated enemies drop coins, after every section the shop offers 4
+ * cards for coins, the rarer the dearer. Any number can be bought; a reroll replaces every offer that is not locked,
+ * for a fee that grows by half with every reroll in the same shop. A locked offer stays through rerolls and into the
+ * next shop. Coins only count within a run.
+ */
+
+export const SHOP_SIZE = 4;
+/** Prices by rarity only (the player's choice): about 1 to 2 cards per shop when most coins are collected. */
+export const PRICES: Record<Rarity, number> = { common: 25, rare: 40, epic: 60 };
+/** The first reroll of a shop costs this much, every further one in the same shop 1.5× the one before. */
+export const REROLL_BASE = 8;
+export const REROLL_GROWTH = 1.5;
+
+export const rerollCost = (rerolls: number) => Math.round(REROLL_BASE * REROLL_GROWTH ** rerolls);
+export const priceOf = (card: CardDef) => PRICES[card.rarity];
+
+export interface Shop {
+  /** The offers; null where a card was bought (sold out until the next reroll or shop). */
+  offers: (CardDef | null)[];
+  locked: boolean[];
+  /** Rerolls in this shop so far (the fee grows with them). */
+  rerolls: number;
+}
+
+export interface ShopContext {
+  avatar: AvatarId;
+  campaign: CampaignId;
+  /** The section that comes next (it sets the rarity weights, like the card picks did). */
+  section: number;
+  /** Before the boss the shop holds at least one epic card. */
+  guarantee?: Rarity;
+  random?: () => number;
+}
+
+/** Fill the free (not locked) places with new cards, never one that is already on offer or at its maximum. */
+function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
+  const keep = shop.offers.map((c, i) => (shop.locked[i] && c && (levels[c.id] ?? 0) < c.max ? c : null));
+  const free = keep.filter((c) => !c).length;
+  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, ctx.campaign, keep.filter((c): c is CardDef => !!c).map((c) => c.id));
+  const offers = keep.map((c) => c ?? fresh.shift() ?? null);
+  return { offers, locked: offers.map((c, i) => !!c && keep[i] === c), rerolls: shop.rerolls };
+}
+
+/** A new shop; `kept` are the cards locked in the last shop. */
+export function openShop(levels: Levels, kept: CardId[], ctx: ShopContext): Shop {
+  const offers = Array.from({ length: SHOP_SIZE }, (_, i) => CARDS.find((c) => c.id === kept[i]) ?? null);
+  return fill({ offers, locked: offers.map((c) => !!c), rerolls: 0 }, levels, ctx);
+}
+
+/** Reroll every offer that is not locked; returns null when the coins do not reach. */
+export function reroll(shop: Shop, levels: Levels, coins: number, ctx: ShopContext): { shop: Shop; coins: number } | null {
+  const cost = rerollCost(shop.rerolls);
+  if (coins < cost) return null;
+  const next = fill({ ...shop, rerolls: shop.rerolls + 1 }, levels, ctx);
+  return { shop: next, coins: coins - cost };
+}
+
+/** Buy offer `i`: the card goes up a level, its place is sold out. Null when it is gone or too dear. */
+export function buy(shop: Shop, i: number, levels: Levels, coins: number): { shop: Shop; levels: Levels; coins: number } | null {
+  const card = shop.offers[i];
+  if (!card || coins < priceOf(card) || (levels[card.id] ?? 0) >= card.max) return null;
+  const offers = shop.offers.slice();
+  offers[i] = null;
+  const locked = shop.locked.slice();
+  locked[i] = false;
+  return { shop: { ...shop, offers, locked }, levels: { ...levels, [card.id]: (levels[card.id] ?? 0) + 1 }, coins: coins - priceOf(card) };
+}
+
+export function toggleLock(shop: Shop, i: number): Shop {
+  if (!shop.offers[i]) return shop;
+  const locked = shop.locked.slice();
+  locked[i] = !locked[i];
+  return { ...shop, locked };
+}
+
+/** The cards locked when the shop closes: they open the next shop. */
+export const keptCards = (shop: Shop): CardId[] => shop.offers.flatMap((c, i) => (c && shop.locked[i] ? [c.id] : []));

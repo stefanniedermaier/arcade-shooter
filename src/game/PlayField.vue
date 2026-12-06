@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { Application, Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
 import { BOIL_MS, boltPath, loadSprites, spriteUrl } from './sprites';
+import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { BASE_DROP_RADIUS, CARDS, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
-import { CAB } from './cutter';
+import { CAB, SWEEP_ARC, TELEGRAPH as CUT_TELEGRAPH, WALL_GAP, armAt } from './cutter';
 import { EXC_Y, cabLocked, excPart } from './excavator';
 import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
@@ -15,12 +16,15 @@ import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, ty
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
-import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
-import { BLOOM_TIME } from './spawn';
+import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
+import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
+import { COIN_LIFE } from './coins';
 
-const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions }>();
+/** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
+const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
 const campaign = props.campaign;
 /** The forest: cream paper, flowers, sparks, the Clear-Cutter (plan 04). */
 const forest = campaign === 'forest';
@@ -40,7 +44,7 @@ const flat = light || ocean || mine || night;
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
-const emit = defineEmits<{ (e: 'exit'): void }>();
+const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void }>();
 const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
@@ -57,6 +61,10 @@ for (const part of (new URLSearchParams(location.search).get('cards') ?? '').spl
   if (def) startLevels[def.id] = Math.min(def.max, Number(lvl) || 1);
 }
 const offer = ref<CardDef[]>([]);
+/** The shop between the sections (plan 02 §9), the run's coins, and the cards locked in the last shop. */
+const shop = ref<Shop | null>(null);
+const coins = ref(0);
+let kept: CardId[] = [];
 /**
  * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
  * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
@@ -122,6 +130,10 @@ const knob = computed(() => {
   return { x: dx * k, y: dy * k };
 });
 const stormActive = ref(false);
+/** Progress through the current wave, 0 to 1, for the bar at the top left. */
+const wave = ref(0);
+/** The avatar's cloud as the special icon (the rain cloud in its campaign's look). */
+const specialIcon = spriteUrl(cloudSprite(avatar, campaign));
 /** Paused by the player (Escape / P / pause button) or because the window lost focus. */
 const paused = ref(false);
 function togglePause() {
@@ -137,17 +149,62 @@ const calm = a11y.reduceMotion || a11y.reduceFlashing || (typeof matchMedia === 
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
-const GROUND_TOP = flat ? 440 : GROUND_Y - 120;
-const GROUND_H = flat ? 200 : CITY_H;
+const GROUND_TOP = forest ? 400 : flat ? 440 : GROUND_Y - 120;
+const GROUND_H = forest ? 240 : flat ? 200 : CITY_H;
 /** The rainbow beam's colours (also those of Sun Behind). */
 const RAINBOW = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
 /** Looks of the sprite that shows a flower when it blooms. */
 const bloomTexture = (kind: EnemyKind, look: number) => (ANIMALS.includes(kind) ? `${kind}Free` : kind === 'bud' ? `budOpen${look}` : `${kind}Open`);
-/** Spots of the meadow at the field's edge: a bloomed flower stays there (visual only). */
-function meadowSpot(i: number): { x: number; y: number } {
-  const h = (i * 2654435761) >>> 0;
-  const off = h % 44;
-  return { x: i % 2 ? FIELD_W - 8 - off : 8 + off, y: 488 + ((h >>> 8) % 24) };
+/** Draw size of a meadow flower (its sprite is 110 × 132). */
+const MEADOW_SCALE = 0.3;
+
+/**
+ * The Smoke Dragon's ember nests (its hit zones): a sooty hollow with irregular coals that glow and flicker on their own,
+ * a soft warm haze and a few sparks drifting up – instead of flat orange discs. Fixed layout per nest, in units of its radius.
+ */
+const NEST_COALS = Array.from({ length: 4 }, (_, n) => {
+  let seed = 7 + n * 31;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const coals = Array.from({ length: 11 }, (_, i) => {
+    const a = i * 2.4 + rnd() * 0.8;
+    const d = i === 0 ? 0 : 0.16 + 0.5 * Math.sqrt(i / 11);
+    const size = 0.2 + 0.14 * rnd() - d * 0.12;
+    const corners = 5 + Math.floor(rnd() * 3);
+    const shape = Array.from({ length: corners }, (_, k) => [(k / corners) * Math.PI * 2 + rnd() * 0.5, 0.7 + 0.45 * rnd()]);
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.7, size, shape, rate: 2 + rnd() * 5, off: rnd() * 10 };
+  });
+  // the soot around them: a ragged patch, no clean edge
+  const soot = Array.from({ length: 14 }, (_, k) => [(k / 14) * Math.PI * 2, 0.75 + 0.35 * rnd()]);
+  return { coals, soot };
+});
+const lerpColor = (a: number, b: number, k: number) => {
+  const c = (sh: number) => Math.round(((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * k) << sh;
+  return c(16) | c(8) | c(0);
+};
+function emberNest(g: Graphics, x: number, y: number, r: number, n: number, time: number, flare: number, out: boolean): void {
+  const { coals, soot } = NEST_COALS[n % NEST_COALS.length];
+  // soft warm haze (none once it is out)
+  if (!out) for (const [k, al] of [[1.9, 0.05], [1.45, 0.08], [1.05, 0.12]] as const) g.ellipse(x, y, r * k * (1 + 0.5 * flare), r * k * 0.8 * (1 + 0.5 * flare)).fill({ color: 0xff6a1a, alpha: al * (1 + flare) });
+  // a ragged patch of soot under the coals, in two soft layers so it has no hard edge
+  for (const [k, al] of [[1, 0.22], [0.72, 0.4]] as const) g.poly(soot.flatMap(([a, d]) => [x + Math.cos(a) * d * r * 0.85 * k, y + Math.sin(a) * d * r * 0.62 * k])).fill({ color: 0x2a221e, alpha: out ? al * 0.8 : al });
+  for (const c of coals) {
+    const glow = out ? 0.15 * Math.max(0, Math.sin(time * c.rate * 0.4 + c.off)) : 0.55 + 0.45 * Math.sin(time * c.rate + c.off) * Math.sin(time * c.rate * 0.37 + c.off * 2);
+    const heat = Math.min(1, glow * (0.75 + 0.5 * flare) + flare * 0.3);
+    const cx = x + c.x * r;
+    const cy = y + c.y * r;
+    const pts = c.shape.flatMap(([a, k]) => [cx + Math.cos(a) * k * c.size * r, cy + Math.sin(a) * k * c.size * r * 0.8]);
+    // dark coal, then its glowing core: deep red to orange to pale yellow as it gets hotter
+    g.poly(pts).fill({ color: out ? 0x5a524a : 0x3a1a10 });
+    const core = out ? lerpColor(0x5a524a, 0x9a3a1a, heat) : heat < 0.5 ? lerpColor(0x8a1e0a, 0xff6a1a, heat * 2) : lerpColor(0xff6a1a, 0xffd27a, (heat - 0.5) * 2);
+    g.poly(pts.map((v, i) => (i % 2 ? cy + (v - cy) * 0.62 : cx + (v - cx) * 0.62))).fill({ color: core, alpha: out ? 0.6 : 0.85 });
+  }
+  if (out) return;
+  // a few sparks drift up from the nest and fade
+  for (let i = 0; i < 3 + Math.round(flare * 3); i++) {
+    const t = (time * 0.6 + i * 0.37 + n * 0.21) % 1;
+    const sx = x + Math.sin(i * 2.1 + time * 1.3) * r * 0.5;
+    g.circle(sx, y - r * 0.3 - t * r * 1.6, 1.1 * (1 - t) + 0.4).fill({ color: 0xffb04a, alpha: (1 - t) * 0.8 });
+  }
 }
 
 const KEY_SPEED = 260;
@@ -158,6 +215,9 @@ let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? cr
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
 if (world.boss && startBossHp > 0 && startBossHp < 1) setBossHealth(world.boss, startBossHp);
 let scale = 1;
+/** Where the field starts inside the play area (client pixels), to find what a tap hit. */
+let fitX = 0;
+let fitY = 0;
 
 // ---- input: relative touchpad drag; arrows / WASD on desktop. The cloud fires all the time.
 const inputMode = loadInputMode();
@@ -175,16 +235,23 @@ const MOVE_KEYS: Record<string, [number, number]> = {
   ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1],
 };
 
+/** A tap (short, hardly moved) on the cloud triggers the special, like the icon at the top right. */
+const TAP_TIME = 300;
+const TAP_SLOP = 12;
+let down = { x: 0, y: 0, t: 0, moved: 0 };
+
 function onPointerDown(e: PointerEvent) {
   if (pointerId !== null || paused.value) return;
   pointerId = e.pointerId;
   lastX = e.clientX;
   lastY = e.clientY;
+  down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 };
   if (inputMode === 'joystick') joy.value = { ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
   host.value?.setPointerCapture(e.pointerId);
 }
 function onPointerMove(e: PointerEvent) {
   if (e.pointerId !== pointerId) return;
+  down.moved = Math.max(down.moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
   if (joy.value) {
     joy.value = { ...joy.value, x: e.clientX, y: e.clientY };
     return;
@@ -198,9 +265,23 @@ function onPointerEnd(e: PointerEvent) {
   if (e.pointerId === pointerId) {
     pointerId = null;
     joy.value = null;
+    if (e.type === 'pointerup' && down.moved < TAP_SLOP && performance.now() - down.t < TAP_TIME && tapsCloud(e)) triggerSpecial();
   }
 }
+/** Whether a tap landed on the cloud (its drawn width, at least a finger's size). */
+function tapsCloud(e: PointerEvent): boolean {
+  const rect = host.value?.getBoundingClientRect();
+  if (!rect || status.value !== 'playing') return false;
+  const x = (e.clientX - rect.left - fitX) / scale;
+  const y = (e.clientY - rect.top - fitY) / scale;
+  const half = Math.max(28, (CLOUD_WIDTH * cloudScale(world.player.r)) / 2);
+  return Math.abs(x - world.player.x) <= half && Math.abs(y - world.player.y) <= Math.max(24, half * 0.7);
+}
+function triggerSpecial() {
+  if (status.value === 'playing' && !paused.value && !props.hold) activateSpecial(world);
+}
 function onKeyDown(e: KeyboardEvent) {
+  if (props.hold) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === 'Escape' || k === 'p') {
     togglePause();
@@ -208,7 +289,7 @@ function onKeyDown(e: KeyboardEvent) {
   } else if (paused.value) {
     return;
   } else if (k === ' ') {
-    activateSpecial(world);
+    triggerSpecial();
     e.preventDefault();
   } else if (k in MOVE_KEYS) {
     keys.add(k);
@@ -220,7 +301,7 @@ function onKeyUp(e: KeyboardEvent) {
 }
 
 function onBlur() {
-  if (status.value === 'playing') paused.value = true;
+  if (status.value === 'playing' && !props.hold) paused.value = true;
   keys.clear();
   pointerId = null;
   joy.value = null;
@@ -262,6 +343,9 @@ function restart() {
   score.value = 0;
   section.value = startSection;
   offer.value = [];
+  shop.value = null;
+  coins.value = 0;
+  kept = [];
   bossHp.value = null;
   newUnlock.value = null;
   newBest.value = false;
@@ -275,10 +359,48 @@ function carry(next: World, prev: World): World {
   next.meadow = prev.meadow;
   next.lit = prev.lit;
   next.constellations = prev.constellations;
+  next.coins = prev.coins;
   return next;
 }
 
-/** A pick after an elite resumes the section; a pick after a section starts the next one. */
+/** The shop's context: the coming section sets the rarity weights; before the boss it holds an epic card. */
+const shopContext = (): ShopContext => ({ avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : undefined });
+function buyOffer(i: number) {
+  const r = shop.value && buy(shop.value, i, world.levels, world.coins);
+  if (!r) return;
+  shop.value = r.shop;
+  world.levels = r.levels;
+  world.coins = coins.value = r.coins;
+}
+function rerollShop() {
+  const r = shop.value && reroll(shop.value, world.levels, world.coins, shopContext());
+  if (!r) return;
+  shop.value = r.shop;
+  world.coins = coins.value = r.coins;
+}
+function lockOffer(i: number) {
+  if (shop.value) shop.value = toggleLock(shop.value, i);
+}
+/** Leaving the shop starts the next section (after section 5 the boss) with the cards bought. */
+function leaveShop() {
+  if (!shop.value) return;
+  kept = keptCards(shop.value);
+  shop.value = null;
+  next(world.levels);
+}
+function next(levels: Levels) {
+  if (world.section >= SECTION_COUNT) {
+    world = carry(createBossWorld(levels, world.kills, world.special.charge, world.avatar, campaign, world.score), world);
+  } else {
+    world = carry(createWorld(buildSection(world.section + 1, campaign), levels, world.kills, world.section + 1, world.special.charge, world.avatar, campaign, world.score), world);
+  }
+  section.value = world.section;
+  // a short grace at the start of every section
+  world.invulnerable = PICK_GRACE;
+  status.value = world.status;
+}
+
+/** The boss test level: a free pick of 1 of 3, then the next pick or the boss. */
 function pickCard(id: CardId) {
   if (props.bossTest) {
     testLevels = takeCard(testLevels, id);
@@ -292,20 +414,8 @@ function pickCard(id: CardId) {
     world.invulnerable = PICK_GRACE;
     return;
   }
-  if (world.status === 'pick') {
-    applyCard(world, id);
-  } else if (world.section >= SECTION_COUNT) {
-    // after section 5: the epic pick, then the boss
-    world = carry(createBossWorld(takeCard(world.levels, id), world.kills, world.special.charge, world.avatar, campaign, world.score), world);
-    section.value = world.section;
-  } else {
-    world = carry(createWorld(buildSection(world.section + 1, campaign), takeCard(world.levels, id), world.kills, world.section + 1, world.special.charge, world.avatar, campaign, world.score), world);
-    section.value = world.section;
-  }
-  // a short grace after every pick (applyCard sets it too for elite picks; new sections need it here)
-  world.invulnerable = PICK_GRACE;
   offer.value = [];
-  status.value = world.status;
+  next(takeCard(world.levels, id));
 }
 
 /** Thundercell's inner flicker: shown until `until`, next one at `next` (game seconds). */
@@ -313,7 +423,7 @@ const flicker = { until: 0, next: 0, seed: 1 };
 
 /** Overlays are dialogs: when one opens, focus moves to its first button; a live region announces what happened (plan 09 §8.2). */
 const host2 = host;
-watch([status, paused, offer], async () => {
+watch([status, paused, offer, () => !!shop.value], async () => {
   await nextTick();
   host2.value?.querySelector<HTMLElement>('.overlay button')?.focus();
 });
@@ -321,7 +431,6 @@ const announce = computed(() => {
   if (status.value === 'dead') return t('runEnded');
   if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${newBest.value ? ` – ${t('newBest')}` : ''}`;
   if (status.value === 'cleared') return t('sectionCleared');
-  if (status.value === 'pick') return t('elitePick');
   return paused.value ? t('paused') : '';
 });
 
@@ -407,7 +516,8 @@ onMounted(async () => {
 
   // rasterise the sprite SVGs at the size they will be shown (screen scale times pixel ratio)
   const fit0 = fitField(created.screen.width, created.screen.height);
-  const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)));
+  // the loading screen's bar: drawing the sprites is most of the wait
+  const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)), (k) => emit('progress', 0.1 + 0.85 * k));
   if (destroyed) return;
   const world3 = new Container();
   const themed = night ? { sky: 'bgNight', haze: 'bgDome', ground: 'bgHill' } : mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
@@ -437,11 +547,6 @@ onMounted(async () => {
   const arcLayer = new Graphics();
   /** Lightning flickering inside the thundercell, drawn over the cloud. */
   const flickerLayer = new Graphics();
-  // control zone: darkened lowest fifth with a dashed upper edge (plan 01 §4); airborne enemies stay visible through it
-  const zoneTop = FIELD_H * 0.806;
-  const zone = new Graphics().rect(0, zoneTop, FIELD_W, FIELD_H - zoneTop).fill(night ? { color: 0x040618, alpha: 0.5 } : mine ? { color: 0x1a1410, alpha: 0.5 } : ocean ? { color: 0x0c2a2c, alpha: 0.55 } : forest ? { color: 0x2c3a24, alpha: 0.5 } : mountains ? { color: 0x2e3e50, alpha: 0.6 } : { color: 0x0a090c, alpha: 0.5 });
-  for (let x = 0; x < FIELD_W; x += 12) zone.moveTo(x, zoneTop).lineTo(x + 6, zoneTop);
-  zone.stroke({ width: 1.5, color: 0xffffff, alpha: 0.33 });
   // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
   const shelfOutline = cloudOutline();
   const shelfShape = new Graphics().poly(shelfOutline).fill(light ? { color: '#6f9cd4', alpha: 0.3 } : { color: '#c9d2f0', alpha: 0.3 });
@@ -459,9 +564,10 @@ onMounted(async () => {
   rainbowSprite.visible = false;
   const meadowLayer = new Container();
   const bloomLayer = new Container();
+  const coinLayer = new Graphics();
   const starLayer = new Graphics();
   const lightLayer = new Graphics();
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, shotLayer, beamLayer, lightLayer, blizzard, zone, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, coinLayer, shotLayer, beamLayer, lightLayer, blizzard, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -491,6 +597,9 @@ onMounted(async () => {
   cutSaws[1].anchor.set(0.7, 0.3);
   const cutBurner = new Sprite(textures.cutterBurner[0]);
   cutBurner.anchor.set(0.5, 40 / 90);
+  // the saw blades in flight (phase 1), drawn over everything of the machine
+  const cutBlades = [new Sprite(textures.cutterBlade[0]), new Sprite(textures.cutterBlade[0])];
+  for (const sp of cutBlades) sp.anchor.set(0.5);
   // the Smoke Dragon: separate sprites for the far wing, tail, body, near wing and head, drawn in sketch coordinates and rotated around their joints
   const DRAGON_PARTS = [
     { key: 'dragonWingF', box: [195, 20], joint: [206, 160] },
@@ -534,7 +643,7 @@ onMounted(async () => {
   else if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
   else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer);
   else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
-  else if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner);
+  else if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner, ...cutBlades);
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = (Object.keys(ENEMY_DEFS) as EnemyKind[]).filter((k) => !ENEMY_DEFS[k].belt);
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
@@ -543,15 +652,17 @@ onMounted(async () => {
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
   const shatters = new Pool<World['shatters'][number]>(shotLayer, () => textures.iceShards ?? []);
-  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.spark : textures.soot));
+  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
   const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
-  const meadow = new Pool<{ look: number; i: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
-  const whirls = new Pool<[number, number]>(shotLayer, () => textures.whirl);
+  const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
+  const whirls = new Pool<[number, number]>(shotLayer, () => textures[light ? 'whirlDark' : 'whirl']);
 
   const layout = () => {
     const fit = fitField(app!.screen.width, app!.screen.height);
     scale = fit.scale;
+    fitX = fit.x;
+    fitY = fit.y;
     world3.scale.set(fit.scale);
     world3.position.set(fit.x, fit.y);
     const sw = app!.screen.width;
@@ -581,17 +692,14 @@ onMounted(async () => {
   layout();
 
   app.ticker.add((ticker) => {
-    if (paused.value) return;
+    if (paused.value || props.hold) return;
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
     if (props.playtest?.charged && world.status === 'playing') world.special.charge = world.stats.specialCharges;
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
-      if (world.status === 'pick') offer.value = offerCards(world.levels, Math.random, 3, 'rare', world.avatar, world.section, campaign);
-      if (world.status === 'cleared') {
-        offer.value = offerCards(world.levels, Math.random, 3, world.section >= SECTION_COUNT ? 'epic' : undefined, world.avatar, world.section + 1, campaign);
-      }
+      if (world.status === 'cleared') shop.value = openShop(world.levels, kept, shopContext());
       if (world.status === 'won' && !testRun) {
         const reward = CAMPAIGN_DEFS[campaign].unlocks;
         newUnlock.value = unlock(reward) ? reward : null;
@@ -608,11 +716,14 @@ onMounted(async () => {
     }
     if (world.kills !== kills.value) kills.value = world.kills;
     if (world.score !== score.value) score.value = world.score;
+    if (world.coins !== coins.value) coins.value = world.coins;
     const c = Math.round(world.special.charge * 100) / 100;
     if (c !== charge.value) charge.value = c;
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
     const on = world.special.active > 0;
     if (on !== stormActive.value) stormActive.value = on;
+    const wv = world.boss ? 1 : Math.round(Math.min(1, world.time / world.length) * 100) / 100;
+    if (wv !== wave.value) wave.value = wv;
 
     arcLayer.clear();
     arcLayer.alpha = a11y.reduceFlashing ? 0.55 : 1;
@@ -657,8 +768,8 @@ onMounted(async () => {
     if (mountains) cleanRidge.alpha = world.boss ? Math.max(0.55, collapse) : 0.55 * progress;
     // mine: grass spreads over the terraces section by section, the pit turns green when the excavator stops
     if (mine) cleanRidge.alpha = world.boss ? Math.max(0.7, collapse) : 0.7 * progress;
-    // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 3 (visual only)
-    if (forest && world.boss && world.boss.phase >= 2 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
+    // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 2 (visual only)
+    if (forest && world.boss && world.boss.phase === 1 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
     rainbowSprite.visible = forest && !!world.boss && collapse > 0;
     rainbowSprite.alpha = collapse;
     cloudSprite.position.set(world.player.x, world.player.y);
@@ -685,14 +796,34 @@ onMounted(async () => {
       const c = boss.cut!;
       cutBody.texture = textures.cutterBody[boil];
       cutBody.position.set(boss.x - 100, CAB.y - 33 - 34);
+      const tele = c.tele;
       c.parts.forEach((part) => {
+        if (part.id === 'cab') return;
         const sprite = part.id === 'burner' ? cutBurner : cutSaws[part.id === 'sawL' ? 0 : 1];
         sprite.visible = part.hp > 0;
-        sprite.texture = textures[part.id === 'burner' ? 'cutterBurner' : part.id === 'sawL' ? 'cutterSawL' : 'cutterSawR'][boil];
-        sprite.position.set(part.x, part.y);
-        // the arm that has just thrown swings up for a moment
+        const at = armAt(boss, part);
+        sprite.position.set(at.x, at.y);
+        if (part.id === 'burner') {
+          sprite.texture = textures.cutterBurner[boil];
+          // cold and grey while the saws work; lit in phase 2, flaring while an attack is announced
+          const flare = tele?.id === 'burner' ? 1 + 0.12 * Math.sin(world.time * 30) : 1;
+          sprite.tint = boss.phase === 0 ? 0x9a9a9a : 0xffffff;
+          sprite.scale.set(flare);
+          sprite.rotation = boss.phase === 0 ? 0 : Math.sin(world.time * 9) * 0.05;
+          return;
+        }
+        const blade = cutBlades[part.id === 'sawL' ? 0 : 1];
+        const flying = c.blades.some((bl) => bl.id === part.id);
+        sprite.texture = textures[flying ? (part.id === 'sawL' ? 'cutterArmL' : 'cutterArmR') : part.id === 'sawL' ? 'cutterSawL' : 'cutterSawR'][boil];
+        blade.visible = flying && part.hp > 0;
+        blade.texture = textures.cutterBlade[boil];
+        blade.position.set(part.x, part.y);
+        blade.rotation = world.time * (part.id === 'sawL' ? 14 : -14);
+        // the arm that has just thrown sawdust swings up for a moment; before a throw it draws back, before sawdust it shakes
+        const side = part.id === 'sawL' ? 1 : -1;
         const swing = c.swing && c.swing.id === part.id ? Math.sin((c.swing.t / 0.5) * Math.PI) : 0;
-        sprite.rotation = part.id === 'sawL' ? swing * 0.45 : part.id === 'sawR' ? -swing * 0.45 : Math.sin(world.time * 9) * 0.05;
+        const ready = tele?.id === part.id ? (tele.attack === 'blade' ? -0.35 * (1 - tele.left / CUT_TELEGRAPH) : Math.sin(world.time * 45) * 0.06) : 0;
+        sprite.rotation = side * (swing * 0.45 + ready);
       });
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 40);
@@ -828,17 +959,12 @@ onMounted(async () => {
       });
       // the hearths: the real targets; the one about to attack flares, the head's is veiled until wings and tail are out
       hearthLayer.clear();
-      for (const part of d.parts) {
+      d.parts.forEach((part, n) => {
         const attack = part.id === 'head' ? 'maw' : part.id === 'tail' ? 'tail' : 'wings';
-        if (part.hp <= 0) {
-          hearthLayer.circle(part.x, part.y, part.r * 0.4).fill({ color: 0x3a322a, alpha: 0.7 });
-          continue;
-        }
-        const flare = announced(attack) ? 0.6 + 0.4 * Math.sin(world.time * 25) : 0;
-        const pulse = 1 + 0.08 * Math.sin(world.time * 5 + part.x);
-        hearthLayer.circle(part.x, part.y, part.r * (1.7 + flare * 1.3) * pulse).fill({ color: 0xff7a1a, alpha: 0.25 + 0.35 * flare });
-        hearthLayer.circle(part.x, part.y, part.r * 0.62 * pulse).fill({ color: 0xff9a2a }).stroke({ width: 1.2, color: 0x6a2406 });
-        hearthLayer.circle(part.x - part.r * 0.2, part.y - part.r * 0.2, part.r * 0.2).fill({ color: 0xfff3c0, alpha: 0.85 });
+        const out = part.hp <= 0;
+        const flare = !out && announced(attack) ? 0.6 + 0.4 * Math.sin(world.time * 25) : 0;
+        emberNest(hearthLayer, part.x, part.y, part.r, n, calm ? 0 : world.time, flare, out);
+        if (out) return;
         if (part.id === 'head' && headLocked(boss)) {
           // the smoke veil: a dashed ring of smoke around the throat
           for (let k = 0; k < 10; k++) {
@@ -847,7 +973,7 @@ onMounted(async () => {
           }
           hearthLayer.stroke({ width: 3, color: 0x4a423a, alpha: 0.9 });
         }
-      }
+      });
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(0, k * k * 30);
       bossLayer.alpha = 1 - 0.8 * k;
@@ -911,7 +1037,8 @@ onMounted(async () => {
     embers.sync(world.enemyShots, (s, sh) => {
       s.position.set(sh.x, sh.y);
       // the dragon's gusts and spikes point where they fly
-      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : 0;
+      // forest flames trail their tip behind them
+      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : forest && !sh.shape ? Math.atan2(-sh.vx, sh.vy) : 0;
     });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
@@ -986,14 +1113,60 @@ onMounted(async () => {
       const [ex, ey] = pts[pts.length - 1];
       beamLayer.circle(ex, ey, 4).fill({ color: 0xffffff, alpha: 0.5 });
     }
-    // glass shard: the thin line of sunlight, dashed, brighter as the sparks get ready
+    // glass shard as a magnifying glass: a cone of sunlight from the glass to its focus, faint while it gathers, bright while the focus burns
     for (const e of world.enemies) {
-      if (!e.glint) continue;
-      const k = 1 - e.glint.left / (ENEMY_DEFS[e.kind].glint?.telegraph ?? 1);
-      const dx = Math.cos(e.glint.angle);
-      const dy = Math.sin(e.glint.angle);
-      for (let d = 14; d < 560; d += 16) beamLayer.moveTo(e.x + dx * d, e.y + dy * d).lineTo(e.x + dx * (d + 8), e.y + dy * (d + 8));
-      beamLayer.stroke({ width: 1.6, color: 0xff7a1a, alpha: 0.35 + 0.5 * k, cap: 'round' });
+      const g = e.glint;
+      const def = ENEMY_DEFS[e.kind].glint;
+      if (!g || !def) continue;
+      const len = Math.hypot(g.x - e.x, g.y - e.y) || 1;
+      const nx = -(g.y - e.y) / len;
+      const ny = (g.x - e.x) / len;
+      const half = e.r * 1.1;
+      const k = g.burning ? 1 : 1 - g.left / def.telegraph;
+      const flicker = g.burning ? 0.85 + 0.15 * Math.sin(world.time * 40) : 1;
+      beamLayer.poly([e.x + nx * half, e.y + ny * half, g.x, g.y, e.x - nx * half, e.y - ny * half]).fill({ color: 0xfff2b0, alpha: (g.burning ? 0.55 : 0.1 + 0.25 * k) * flicker });
+      beamLayer.moveTo(e.x + nx * half, e.y + ny * half).lineTo(g.x, g.y).lineTo(e.x - nx * half, e.y - ny * half);
+      beamLayer.stroke({ width: 1, color: 0xffb02a, alpha: g.burning ? 0.8 : 0.25 + 0.4 * k });
+      // the focus: a small point of light that grows hot, then a burning spot of the focus radius
+      if (g.burning) {
+        beamLayer.circle(g.x, g.y, def.focusR * 1.6 * flicker).fill({ color: 0xff7a1a, alpha: 0.35 });
+        beamLayer.circle(g.x, g.y, def.focusR).fill({ color: 0xffb02a, alpha: 0.85 });
+        beamLayer.circle(g.x, g.y, def.focusR * 0.45).fill({ color: 0xfff6d0, alpha: 1 });
+      } else beamLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffd060, alpha: 0.4 + 0.5 * k });
+    }
+    // the Clear-Cutter's announcements: the blade's dashed line and landing ring, the arc the flames will sweep,
+    // glowing ground where the undergrowth catches fire, the line where the spark wall rises, the exhaust before a ring;
+    // in phase 3 the bare cab glows as the target
+    if (world.boss?.kind === 'cutter' && world.boss.down === undefined) {
+      const b = world.boss;
+      const t = b.cut!.tele;
+      const k = t ? 1 - t.left / CUT_TELEGRAPH : 0;
+      const pulse = 0.5 + 0.5 * Math.sin(world.time * 20);
+      if (t?.attack === 'blade') {
+        const p = armAt(b, b.cut!.parts.find((q) => q.id === t.id)!);
+        const len = Math.hypot(t.x! - p.x, t.y! - p.y);
+        const ux = (t.x! - p.x) / len;
+        const uy = (t.y! - p.y) / len;
+        for (let d = 20; d < len; d += 16) beamLayer.moveTo(p.x + ux * d, p.y + uy * d).lineTo(p.x + ux * Math.min(len, d + 8), p.y + uy * Math.min(len, d + 8));
+        beamLayer.stroke({ width: 3, color: 0x3a4046, alpha: 0.45 + 0.5 * k, cap: 'round' });
+        beamLayer.circle(t.x!, t.y!, 20).stroke({ width: 3, color: 0x3a4046, alpha: 0.45 + 0.5 * k });
+      } else if (t?.attack === 'sweep') {
+        const p = b.cut!.parts.find((q) => q.id === 'burner')!;
+        const r = 520;
+        const pts = [p.x, p.y - 26];
+        for (let i = 0; i <= 12; i++) {
+          const a = t.a! - SWEEP_ARC / 2 + (i / 12) * SWEEP_ARC;
+          pts.push(p.x + Math.cos(a) * r, p.y - 26 + Math.sin(a) * r);
+        }
+        beamLayer.poly(pts).fill({ color: 0xff7a1a, alpha: 0.05 + 0.1 * k });
+      } else if (t?.attack === 'seed') {
+        for (let i = -1; i <= 1; i++) beamLayer.ellipse(t.x! + i * 50, FIELD_H - 18, 16, 6).fill({ color: 0xff7a1a, alpha: (0.3 + 0.4 * k) * (0.7 + 0.3 * pulse) });
+      } else if (t?.attack === 'wall') {
+        for (let x = 10; x <= FIELD_W - 10; x += 22) if (Math.abs(x - t.gap!) > WALL_GAP / 2) beamLayer.circle(x, FIELD_H - 30, 2 + 2 * k).fill({ color: 0xff7a1a, alpha: 0.35 + 0.5 * k });
+      } else if (t?.attack === 'ring') {
+        beamLayer.circle(b.x + 18, CAB.y - CAB.r - 10, 6 + 8 * k).fill({ color: 0xff9a2a, alpha: 0.3 + 0.4 * pulse });
+      }
+      if (b.phase === 2) beamLayer.circle(b.x, CAB.y, CAB.r).stroke({ width: 2.5, color: 0xff7a1a, alpha: 0.35 + 0.3 * pulse });
     }
     // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
     blooms.sync(world.bloomFx, (sp, b) => {
@@ -1004,10 +1177,10 @@ onMounted(async () => {
       sp.scale.set(ANIMALS.includes(b.kind) ? 1 : 1.1 - 0.5 * k);
       sp.alpha = 1 - k * k;
     });
-    meadow.sync((ocean ? [] : world.meadow).map((look, i) => ({ look, i })), (sp, m) => {
-      const spot = meadowSpot(m.i);
-      sp.position.set(spot.x, spot.y);
-      sp.scale.set(0.42);
+    // the back row first, so the front row is drawn over it; the order never changes between frames
+    meadow.sync((ocean ? [] : world.meadow).map((look, i) => ({ look, i, ...meadowSpot(i) })).sort((a, b) => a.y - b.y || a.x - b.x), (sp, m) => {
+      sp.position.set(m.x, m.y);
+      sp.scale.set(MEADOW_SCALE);
     });
     // mine: dust streaks and a windsock announce a gust 1 s ahead, and blow with it; belts show their line
     if (mine && world.gust) {
@@ -1168,6 +1341,14 @@ onMounted(async () => {
       }
       blizzard.stroke({ width: 2.2, color: 0xffffff, alpha: 0.85, cap: 'round' });
     }
+    // coins: small gold discs, bigger for more value; they blink out in their last second and a half
+    coinLayer.clear();
+    for (const c of world.coinDrops) {
+      if (c.age > COIN_LIFE - 1.5 && Math.floor(c.age * 8) % 2 === 0) continue;
+      const rr = c.value > 1 ? 5.5 : 4.2;
+      coinLayer.circle(c.x, c.y, rr).fill(0xf2c94c).stroke({ width: 1.2, color: 0x9a6b12 });
+      coinLayer.circle(c.x - rr * 0.3, c.y - rr * 0.3, rr * 0.3).fill({ color: 0xfff4c0, alpha: 0.9 });
+    }
     // Heat Storm: an ember ring grows and fades where an enemy exploded
     for (const b of world.blasts) {
       const k = 1 - b.life / 0.3;
@@ -1175,6 +1356,9 @@ onMounted(async () => {
       beamLayer.circle(b.x, b.y, b.r * (0.5 + 0.5 * k)).stroke({ width: 2, color: 0xffb060, alpha: 0.8 * (1 - k) });
     }
   });
+  // everything is drawn and the scene is built: the loading screen may let the player start
+  emit('progress', 1);
+  emit('ready');
 });
 
 onBeforeUnmount(() => {
@@ -1212,7 +1396,47 @@ window.addEventListener('blur', onBlur);
       class="hud"
       :class="{ forest, mountains }"
     >
-      {{ section > SECTION_COUNT ? t('boss') : t('section', { n: section }) }} · {{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}
+      <div class="hud-label">
+        {{ section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT }) }}
+      </div>
+      <!-- the wave's progress; in the boss fight the boss's health with the marks where its phases start -->
+      <div
+        class="hud-bar"
+        :class="{ boss: bossHp !== null }"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-valuenow="Math.round((bossHp ?? wave) * 100)"
+        :aria-label="section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT })"
+      >
+        <div
+          class="hud-fill"
+          :style="{ width: `${Math.round((bossHp ?? wave) * 100)}%` }"
+        />
+        <template v-if="bossHp !== null">
+          <div
+            v-for="at in marks"
+            :key="at"
+            class="hud-mark"
+            :style="{ left: `${at * 100}%` }"
+          />
+        </template>
+      </div>
+      <div
+        class="hud-score"
+        :aria-label="t('score', { n: score })"
+      >
+        {{ score }}
+      </div>
+      <div
+        class="hud-coins"
+        :aria-label="t('shop.coins', { n: coins })"
+      >
+        <span
+          class="coin"
+          aria-hidden="true"
+        />{{ coins }}
+      </div>
     </div>
     <div
       v-if="joy"
@@ -1234,38 +1458,29 @@ window.addEventListener('blur', onBlur);
     >
       ❚❚
     </button>
+    <!-- the special: a ring fills as it charges; a tap on it (or on the cloud, or Space) starts it -->
     <button
       v-if="status === 'playing' && !paused && hasSpecial"
       class="special-btn"
       :class="{ ready: charge >= 1, active: stormActive }"
       type="button"
       :disabled="charge < 1"
+      :aria-label="t(`specials.${avatar}`)"
+      :title="t(`specials.${avatar}`)"
       :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%` }"
       @pointerdown.stop
-      @click="activateSpecial(world)"
+      @click="triggerSpecial"
     >
-      {{ t(`specials.${avatar}`) }}
+      <img
+        v-if="specialIcon"
+        :src="specialIcon"
+        alt=""
+      >
       <span
         v-if="charge >= 2"
         class="charges"
       >×2</span>
     </button>
-    <div
-      v-if="bossHp !== null"
-      class="bossbar"
-    >
-      <div
-        class="bossbar-fill"
-        :style="{ width: `${Math.round(bossHp * 100)}%` }"
-      />
-      <!-- marks where phases 2 and 3 start -->
-      <div
-        v-for="at in marks"
-        :key="at"
-        class="bossbar-mark"
-        :style="{ left: `${at * 100}%` }"
-      />
-    </div>
     <div
       v-if="paused && status === 'playing'"
       class="overlay"
@@ -1355,18 +1570,107 @@ window.addEventListener('blur', onBlur);
         {{ t('back') }}
       </button>
     </div>
+    <!-- the shop between the sections (plan 02 §9): buy any number, lock offers, reroll the rest -->
     <div
-      v-else-if="status === 'cleared' || status === 'pick'"
+      v-else-if="status === 'cleared' && shop"
+      class="overlay shop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shop-title"
+      @pointerdown.stop
+    >
+      <h2 id="shop-title">
+        {{ section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}
+      </h2>
+      <p
+        class="purse"
+        role="status"
+      >
+        <span
+          class="coin"
+          aria-hidden="true"
+        />{{ t('shop.coins', { n: coins }) }}
+      </p>
+      <div
+        v-for="(card, i) in shop.offers"
+        :key="card ? card.id : `sold${i}`"
+        class="offer"
+      >
+        <button
+          v-if="card"
+          class="card"
+          :class="[card.category, card.rarity, { dear: priceOf(card) > coins }]"
+          type="button"
+          :disabled="priceOf(card) > coins"
+          @click="buyOffer(i)"
+        >
+          <img
+            v-if="pictureOf(card)"
+            class="picture"
+            :src="pictureOf(card)"
+            alt=""
+          >
+          <strong>{{ t(`cards.${card.id}.name`) }}</strong>
+          <span>{{ t(`cards.${card.id}.desc`) }}</span>
+          <em
+            v-for="syn in synergiesFor(card)"
+            :key="syn"
+            class="synergy"
+          >{{ t('completesSynergy', { name: t(`synergies.${syn}`) }) }}</em>
+          <small><span
+            class="pips"
+            :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
+          >{{ pips(card) }}</span> {{ t(`rarity.${card.rarity}`) }}</small>
+          <b class="price"><span
+            class="coin"
+            aria-hidden="true"
+          />{{ t('shop.price', { n: priceOf(card) }) }}</b>
+        </button>
+        <div
+          v-else
+          class="card sold"
+        >
+          {{ t('shop.sold') }}
+        </div>
+        <button
+          v-if="card"
+          class="lock"
+          :class="{ on: shop.locked[i] }"
+          type="button"
+          :aria-pressed="shop.locked[i]"
+          :aria-label="t('shop.lock', { name: t(`cards.${card.id}.name`) })"
+          :title="t('shop.lockHint')"
+          @click="lockOffer(i)"
+        >
+          {{ shop.locked[i] ? '🔒' : '🔓' }}
+        </button>
+      </div>
+      <div class="shop-actions">
+        <button
+          type="button"
+          :disabled="rerollCost(shop.rerolls) > coins || shop.offers.every((c, i) => c && shop!.locked[i])"
+          @click="rerollShop"
+        >
+          {{ t('shop.reroll', { n: rerollCost(shop.rerolls) }) }}
+        </button>
+        <button
+          class="primary"
+          type="button"
+          @click="leaveShop"
+        >
+          {{ section >= SECTION_COUNT ? t('shop.toBoss') : t('shop.next') }}
+        </button>
+      </div>
+    </div>
+    <div
+      v-else-if="status === 'cleared'"
       class="overlay"
       role="dialog"
       aria-modal="true"
       @pointerdown.stop
     >
-      <h2 v-if="props.bossTest">
+      <h2>
         {{ t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
-      </h2>
-      <h2 v-else>
-        {{ status === 'pick' ? t('elitePick') : section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}
       </h2>
       <p>{{ t('pickCard') }}</p>
       <button
@@ -1403,16 +1707,34 @@ window.addEventListener('blur', onBlur);
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .playfield { position: absolute; inset: 0; touch-action: none; user-select: none; }
 .playfield :deep(canvas) { display: block; }
-.pause { position: absolute; top: 4px; right: 8px; z-index: 1; min-width: 44px; min-height: 40px; padding: 0 10px; opacity: .8; }
-.hud { position: absolute; top: 8px; left: 12px; z-index: 1; pointer-events: none; font-weight: bold; }
+.pause { position: absolute; top: 10px; right: 72px; z-index: 1; min-width: 44px; min-height: 44px; padding: 0 10px; opacity: .8; }
+.hud { position: absolute; top: 8px; left: 12px; z-index: 1; width: min(42vw, 170px); pointer-events: none; font-weight: bold; text-align: left; }
+.hud-label { font-size: .85rem; }
+.hud-bar { position: relative; height: 8px; margin: 3px 0 4px; border-radius: 4px; background: rgba(0, 0, 0, .45); }
+.hud-fill { height: 100%; border-radius: 4px; background: #5aa8ff; transition: width .2s linear; }
+.hud-bar.boss .hud-fill { background: #e0584a; }
+.hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .55); }
+.hud-score { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.hud-coins { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.coin { display: inline-block; width: .8em; height: .8em; margin-right: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4c0 0 18%, #f2c94c 22%); border: 1px solid #9a6b12; vertical-align: -0.05em; }
+.shop { justify-content: flex-start; overflow-y: auto; padding: 16px 0 24px; gap: 8px; }
+.shop .purse { font-size: 1.1rem; font-weight: bold; }
+.offer { display: flex; gap: 6px; align-items: stretch; width: min(340px, 92vw); }
+.offer .card { flex: 1; width: auto; min-width: 0; }
+.card.dear { opacity: .55; }
+.card .price { align-self: flex-start; font-size: .95em; color: #ffe27a; }
+.card.sold { display: flex; align-items: center; justify-content: center; min-height: 56px; border: 2px dashed #4a5aa0; border-radius: 8px; opacity: .6; }
+.lock { width: 44px; padding: 0; font-size: 1.1rem; }
+.lock.on { background: #4a3a10; border-color: #ffe27a; }
+.shop-actions { display: flex; gap: 8px; width: min(340px, 92vw); }
+.shop-actions button { flex: 1; }
+.hud.forest .hud-bar, .hud.mountains .hud-bar { background: rgba(38, 48, 58, .2); }
+.hud.forest .hud-fill, .hud.mountains .hud-fill { background: #3a6ea8; }
 .hud.forest { color: #2d3326; text-shadow: 0 0 4px #f6efdc, 0 0 2px #f6efdc; }
 .hud.mountains { color: #26303a; text-shadow: 0 0 4px #eef3f7, 0 0 2px #eef3f7; }
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
 .overlay h2, .overlay p { margin: 0; }
-.bossbar { position: absolute; top: 34px; left: 12px; right: 12px; height: 8px; z-index: 1; background: rgba(0,0,0,.5); border-radius: 4px; pointer-events: none; }
-.bossbar-fill { height: 100%; background: #e0584a; border-radius: 4px; }
-.bossbar-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: rgba(255,255,255,.55); }
 .card { display: flex; flex-direction: column; gap: 4px; width: min(300px, 86vw); text-align: left; background: #1d2447;
   border-width: 2px; }
 .card span { opacity: .9; }
@@ -1421,10 +1743,15 @@ window.addEventListener('blur', onBlur);
 .joy { position: absolute; z-index: 1; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
   border: 2px solid rgba(191, 228, 255, .5); background: rgba(191, 228, 255, .08); pointer-events: none; }
 .joy-knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: rgba(191, 228, 255, .6); }
-.special-btn { position: absolute; right: 12px; bottom: 16px; z-index: 1; min-width: 96px; min-height: 56px;
-  background: linear-gradient(to top, #3a6fb0 var(--charge), #26305a var(--charge)); opacity: .85; }
-.special-btn.ready { border-color: #bfe4ff; box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
-.special-btn.active { background: #5aa8ff; }
+.special-btn { position: absolute; top: 6px; right: 10px; z-index: 1; width: 56px; height: 56px; padding: 0; border-radius: 50%;
+  border: none; background: conic-gradient(#5aa8ff var(--charge), rgba(20, 26, 58, .55) var(--charge)); opacity: .9; }
+.special-btn::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #1d2447; }
+.special-btn img { position: relative; width: 42px; height: 42px; object-fit: contain; opacity: .45; }
+.special-btn:disabled { cursor: default; }
+.special-btn.ready { box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
+.special-btn.ready img, .special-btn.active img { opacity: 1; }
+.special-btn.ready::before { background: #2a3a78; }
+.special-btn.active { background: #bfe4ff; }
 .card.projectile { border-color: #4ac8e0; }
 .card.element { border-color: #a070e0; }
 .card.special { border-color: #d8c050; }
@@ -1437,5 +1764,5 @@ window.addEventListener('blur', onBlur);
 .card { position: relative; }
 .card:has(.picture) { padding-right: 60px; }
 .card .picture { position: absolute; right: 10px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); pointer-events: none; }
-.special-btn .charges { position: absolute; top: 2px; right: 6px; font-size: .75em; font-weight: bold; }
+.special-btn .charges { position: absolute; right: -4px; bottom: -2px; padding: 0 4px; border-radius: 8px; background: #1d2447; font-size: .75em; font-weight: bold; }
 </style>

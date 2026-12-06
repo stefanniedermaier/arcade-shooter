@@ -66,15 +66,15 @@ describe('special cards', () => {
 });
 
 describe('weapon and control cards', () => {
-  it('Aftershower: every 5th volley splits into 3 droplets on hit', () => {
+  it('Aftershower: every 2nd volley splits into 3 droplets on hit', () => {
     const w = quiet({ aftershower: 1 });
     for (let i = 0; i < 5; i++) {
       w.fireCooldown = 0;
       step(w, 0.001, idle);
     }
     const split = w.shots.filter((s) => s.split);
-    expect(split).toHaveLength(1);
-    w.shots = split;
+    expect(split).toHaveLength(2);
+    w.shots = [split[0]];
     w.enemies.push(enemy(split[0].x, split[0].y, 100));
     step(w, 0.001, idle);
     expect(w.shots.filter((s) => s.kind === 'mist')).toHaveLength(3);

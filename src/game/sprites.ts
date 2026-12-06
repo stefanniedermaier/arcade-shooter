@@ -1,20 +1,15 @@
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
+import { SPRITE_FILES as FILES } from './spriteUrls';
+
+export { spriteUrl } from './spriteUrls';
 
 /** Hatching variants swap about every 150 ms: the lines "boil" like a hand-drawn animation (design sketches). */
 export const BOIL_MS = 150;
-
-// Sprite SVGs are generated from the approved sketches by `npm run sprites` (scripts/).
-const FILES = import.meta.glob('../assets/sprites/*.svg', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 
 /** Highest pixels per field unit for the full-screen backgrounds. */
 const BG_RES = 1.25;
 
 export type Sprites = Record<string, Texture[]>;
-
-/** URL of a sprite's first hatching variant, for images outside the play field (card pictures). */
-export function spriteUrl(name: string): string | undefined {
-  return Object.entries(FILES).find(([path]) => path.endsWith(`/${name}-0.svg`))?.[1];
-}
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -137,9 +132,11 @@ function pack(items: Raster[], res: number, out: Sprites): void {
  * Game sprites are packed into shared atlas pages; the full-screen backgrounds keep their own textures.
  * A variant that cannot be drawn is replaced by another variant of the same sprite, so nothing blinks.
  */
-export async function loadSprites(res: number): Promise<Sprites> {
+export async function loadSprites(res: number, onProgress?: (share: number) => void): Promise<Sprites> {
   const out: Sprites = {};
   const sprites: Raster[] = [];
+  const total = Object.keys(FILES).length;
+  let done = 0;
   await Promise.all(
     Object.entries(FILES).map(async ([path, url]) => {
       const m = /([^/]+)-(\d+)\.svg$/.exec(path);
@@ -150,6 +147,7 @@ export async function loadSprites(res: number): Promise<Sprites> {
       // keeps the textures small (very large canvas textures were not shown on some GPUs).
       const r = bg && m[1] !== 'bgCity' ? Math.min(res, BG_RES) : res;
       const cv = await rasterise(img, Math.ceil(img.naturalWidth * r), Math.ceil(img.naturalHeight * r));
+      onProgress?.(++done / total);
       if (!cv) return;
       if (bg) (out[m[1]] ??= [])[Number(m[2])] = new Texture({ source: canvasSource(cv, r) });
       else sprites.push({ name: m[1], variant: Number(m[2]), cv });

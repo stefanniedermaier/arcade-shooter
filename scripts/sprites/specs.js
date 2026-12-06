@@ -135,7 +135,11 @@ window.SPECS = [
   { name: 'glassShard', seed: 47, variants: 2, build: (A) => A.FOREST.E.shard(0, 0, 0.55) },
   { name: 'emberCone', seed: 48, variants: 2, build: (A) => A.FOREST.E.cone(0, 0, 1.1) },
   // the forest's enemy shot, the rain drop and the rain cloud with the darker outlines for light paper
-  { name: 'spark', seed: 49, variants: 2, build: (A) => A.FOREST.spark(0, 0, 0.6) },
+  { name: 'flameShot', seed: 138, variants: 2, build: (A) => A.FOREST.flame(0, 0, 0.6) },
+  // the Clear-Cutter's arms with the blade thrown (same box as cutterSawL / R), and the flying blade (centre at the origin)
+  { name: 'cutterArmL', seed: 139, variants: 2, box: [-30, -30, 100, 100], build: (A) => A.FOREST.CUT.arm(false) },
+  { name: 'cutterArmR', seed: 140, variants: 2, box: [-70, -30, 100, 100], build: (A) => A.FOREST.CUT.arm(true) },
+  { name: 'cutterBlade', seed: 141, variants: 2, box: [-32, -32, 64, 64], build: (A) => A.FOREST.CUT.blade() },
   { name: 'dropF', seed: 50, variants: 2, build: (A) => A.FOREST.drop(0, 0, 0.9) },
   { name: 'cloudF', seed: 51, variants: 2, build: (A) => A.FOREST.cloud(0, 0, 0.9) },
   // the rainbow cloud: the cloud under a rainbow arc (dark-paper look, it plays in the City too)
@@ -160,8 +164,8 @@ window.SPECS = [
     build: (A) => A.FOREST.sky(360, 640, A.FOREST.SKY_HAZE(360, 640), false),
   },
   {
-    // trees at the edges and the forest floor, in field coordinates (it is placed at y 440)
-    name: 'bgTrees', seed: 59, variants: 1, box: [0, 440, 360, 200],
+    // trees at the edges and the forest floor, in field coordinates (it is placed at y 400, so the tree tops are not cut off)
+    name: 'bgTrees', seed: 59, variants: 1, box: [0, 400, 360, 240],
     build: (A) => {
       const tree = (x, y, s, c = '#6fa35a', d = '#3f6e36') =>
         A.pencil(`<rect x="${x - 4 * s}" y="${y - 6 * s}" width="${8 * s}" height="${30 * s}"/>`, { c: '#9a7a5a', d: '#5a4030', ol: '#3a2a1a', gap: 1.8, sh: [2, 2], bg: '#d8c4a8' }) +
@@ -264,4 +268,6 @@ window.SPECS = [
   { name: 'bgNight', seed: 134, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_NIGHT(360, 640)).replace('#1c1b21', '#0c1030') },
   { name: 'bgDome', seed: 135, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_DOME(360, 640)).replace(/^<rect[^>]*\/>/, '') },
   { name: 'bgHill', seed: 136, variants: 1, box: [0, 440, 360, 200], build: (A) => A.NIGHT.hill(false) },
+  // whirlwind with dark lines for the light paper of forest and mountains (the light one vanishes there)
+  { name: 'whirlDark', seed: 137, variants: 2, build: (A) => A.whirl(0, 0, 0.9, true) },
 ];

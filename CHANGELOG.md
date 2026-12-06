@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.3.0 – coins and shop, new HUD, balance
+
+- **Coins and shop:** defeated enemies drop coins that the cloud collects with a magnet (elites drop a pile). After every
+  section a shop sells 4 cards (common 25, rare 40, epic 60); buy as many as the coins allow, lock offers, reroll the rest
+  for a fee that grows by half each time. The free card picks are gone.
+- Start screen: an install box (*Install app* / *Later*; on iOS the Home Screen hint).
+- Settings → App: version and a *Check for updates* button that loads and applies a new version by hand.
+- **In-game HUD:** the control zone at the bottom is gone. Top left: the wave's progress bar with its number (the boss's
+  health in the boss fight) and the score below; top right: the special as a round icon with a charge ring. A tap on the
+  icon or on the cloud starts the special.
+- Release: CI builds the stress test too; the deploy checks that it is in the site and that the app and `/stress-test/` are
+  online after publishing.
+- Fix: the menu no longer stays rendered (and catches taps) behind the play field after the loading screen.
+- **Balance:** all seven clouds measured in the simulation (single target and waves) and brought within ±3 % of the rain
+  cloud; rain and rainbow cloud stay the single-target clouds, the others are stronger against groups. Generic cards work
+  the same for every cloud; each cloud's own weapon cards bring about +20 % per level. *Großwetterlage* no longer costs
+  damage. Details in plan 02 §8.
+- Mountains: the Smoke Dragon's hit zones are natural-looking ember nests instead of orange dots.
+- Backgrounds: the bands of every sky blend into each other without a hard edge.
+- Mountains: the chair lifts run around the middle of the field.
+- Enemies never spawn inside each other: a new one moves a little sideways or starts a bit further down.
+- **Loading screen** at the start of a run: a raining cloud, a progress bar and a tip on a random enemy of the section (or the
+  boss); tap to start.
+- Forest: enemy shots are small flames; the glass shard focuses a cone of sunlight on where the cloud was.
+- Forest boss: the Clear-Cutter fights in three phases with their own targets and attacks (saws with a thrown blade, the
+  burner's flame sweep, the racing cab with spark walls).
+- Forest: the tree silhouette is fully visible; only every 5th bloomed flower stays in the meadow, in fixed slots; matchsticks
+  fire salvos; darker whirlwind on light paper.
+
 ## 0.2.0 – first playtest release
 
 - Six campaigns (City, Forest, Mountains, Ocean, Open-pit mine, Starry night) with their bosses, seven clouds and 49 cards.

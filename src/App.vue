@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { applyUpdate, updateReady } from './pwa';
+import { applyUpdate, canInstall, dismissInstall, install, installDismissed, needsIosHint, updateReady } from './pwa';
 import type { PlaytestOptions } from './game/playtest';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -16,6 +16,7 @@ import LegalScreen from './screens/LegalScreen.vue';
 import RecordsScreen from './screens/RecordsScreen.vue';
 import PlaytestScreen from './screens/PlaytestScreen.vue';
 import SettingsScreen from './screens/SettingsScreen.vue';
+import LoadingScreen from './screens/LoadingScreen.vue';
 
 type Screen = 'start' | 'playtest' | 'campaign' | 'cloud' | 'records' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
 /** Where "back" (and the browser's back button) leads from each sub-screen (plan 09 §1.1). */
@@ -70,20 +71,27 @@ function pickCloud(id: AvatarId) {
   avatar.value = id;
   saveSelected(id);
 }
+/** Loading screen at the start of a run (null once the player started it): how far the sprites are, and whether all is ready. */
+const loader = ref<{ progress: number; ready: boolean } | null>(null);
+/** The section the run starts in, for the loading screen's tip (past the last one: the boss). */
+const startSection = computed(() => playtest.value?.section ?? (bossTest.value ? 6 : Number(new URLSearchParams(location.search).get('section')) || 1));
 function startPlaytest(o: { campaign: CampaignId; avatar: AvatarId; boss: boolean; options: PlaytestOptions }) {
   campaign.value = o.campaign;
   avatar.value = o.avatar;
   playtest.value = o.options;
   bossTest.value = o.boss;
+  loader.value = { progress: 0, ready: false };
   playing.value = true;
 }
 function startRun(test = false) {
   playtest.value = null;
   bossTest.value = test;
+  loader.value = { progress: 0, ready: false };
   playing.value = true;
 }
 function exit() {
   playing.value = false;
+  loader.value = null;
   screen.value = 'start';
   refreshSummary();
 }
@@ -98,9 +106,21 @@ function exit() {
       :campaign="campaign"
       :boss-test="bossTest"
       :playtest="playtest ?? undefined"
+      :hold="!!loader"
+      @progress="(p: number) => loader && (loader.progress = p)"
+      @ready="loader && (loader.ready = true)"
       @exit="exit"
     />
-    <template v-else>
+    <LoadingScreen
+      v-if="playing && loader"
+      :campaign="campaign"
+      :avatar="playing_avatar"
+      :section="startSection"
+      :progress="loader.progress"
+      :ready="loader.ready"
+      @start="loader = null"
+    />
+    <template v-if="!playing">
       <div
         v-if="screen === 'start'"
         class="start"
@@ -144,6 +164,31 @@ function exit() {
         >
           {{ t('playtest.open') }}
         </button>
+        <!-- install offer (plan 09 §4.3): Chromium's install prompt, on iOS the "Add to Home Screen" hint -->
+        <section
+          v-if="(canInstall || needsIosHint()) && !installDismissed"
+          class="install"
+          aria-labelledby="install-title"
+        >
+          <strong id="install-title">{{ t('installBox.title') }}</strong>
+          <p>{{ canInstall ? t('installBox.text') : t('aboutPage.iosHint') }}</p>
+          <div class="install-actions">
+            <button
+              v-if="canInstall"
+              class="primary"
+              type="button"
+              @click="install"
+            >
+              {{ t('aboutPage.install') }}
+            </button>
+            <button
+              type="button"
+              @click="dismissInstall"
+            >
+              {{ t('installBox.later') }}
+            </button>
+          </div>
+        </section>
         <p
           v-if="best > 0"
           class="muted"
@@ -243,6 +288,10 @@ button:disabled { opacity: .5; }
 .muted { opacity: .7; margin: 0; }
 .toast { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 8px; padding: 6px 12px; }
 .foot { margin-top: 8px; font-size: .9rem; }
+.install { display: flex; flex-direction: column; gap: 6px; text-align: left; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 10px; padding: 10px 12px; }
+.install p { margin: 0; opacity: .85; }
+.install-actions { display: flex; gap: 8px; }
+.install-actions button { flex: 1; font-size: 1rem; }
 .page { width: min(100%, 34rem); height: 100%; overflow-y: auto; touch-action: pan-y; text-align: left; display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; box-sizing: border-box; }
 .head { display: flex; gap: 12px; align-items: center; }
 .page-title { font-size: 1.6rem; letter-spacing: 0; }
