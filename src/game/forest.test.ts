@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CAB, CUTTER_HP, PART_HP, cutterZones, type CutterPart } from './cutter';
 import { CARDS, computeStats, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { ENEMY_DEFS, SPARK_RADIUS, type EnemyKind } from './enemies';
+import { ENEMY_DEFS, MATCH_GAPS, SPARK_RADIUS, type EnemyKind } from './enemies';
 import { GROUND_Y, FIELD_H } from './field';
 import { loadBest, loadCampaign, loadSelected, loadUnlocked, saveBest, saveCampaign, saveSelected, unlock } from './save';
-import { BLOOM_TIME, MEADOW_EVERY, MEADOW_MAX, WIN_BONUS, makeEnemy } from './spawn';
+import { BLOOM_TIME, MEADOW_EVERY, MEADOW_MAX, meadowSpot, WIN_BONUS, makeEnemy } from './spawn';
 import { applyCard, createBossWorld, createWorld, step, type World } from './sim';
 import { bossLid, bossZones } from './boss';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
@@ -233,6 +233,17 @@ describe('flowers', () => {
     expect(w.meadow).toHaveLength(MEADOW_MAX);
   });
 
+  it('the meadow slots lie in the field and never overlap', () => {
+    const spots = Array.from({ length: MEADOW_MAX }, (_, i) => meadowSpot(i));
+    for (const s of spots) {
+      expect(s.x).toBeGreaterThan(0);
+      expect(s.x).toBeLessThan(360);
+    }
+    for (let i = 0; i < spots.length; i++) {
+      for (let j = i + 1; j < spots.length; j++) expect(Math.hypot(spots[i].x - spots[j].x, spots[i].y - spots[j].y)).toBeGreaterThanOrEqual(16);
+    }
+  });
+
   it('use no orange: they never look like enemy shots (hit points follow plan 04 §3)', () => {
     expect(ENEMY_DEFS.bud.hp).toBe(20);
     expect(ENEMY_DEFS.bellflower.hp).toBe(30);
@@ -261,17 +272,26 @@ describe('evil enemies', () => {
     for (const s of w.enemyShots) expect(s.r).toBe(6);
   });
 
-  it('matchsticks spread their fan by look: single, crossed pair, burnt', () => {
-    const spread = (baseX: number) => {
+  it('matchsticks fire salvos of 3 sparks on one line, like the bottles, at a gap per look (single, crossed pair, burnt)', () => {
+    const salvo = (baseX: number) => {
       const w = quiet();
       w.enemies.push(makeEnemy('matchstick', baseX, 300));
-      run(w, 0.6);
+      let first = -1;
+      let second = -1;
+      for (let t = 0; t < 1.6; t += 0.01) {
+        step(w, 0.01, idle);
+        if (first < 0 && w.enemyShots.length >= 1) first = t;
+        if (second < 0 && w.enemyShots.length >= 2) second = t;
+      }
       const angles = w.enemyShots.map((s) => Math.atan2(s.vy, s.vx));
-      return Math.max(...angles) - Math.min(...angles);
+      return { n: w.enemyShots.length, spread: Math.max(...angles) - Math.min(...angles), gap: second - first };
     };
-    expect(spread(0)).toBeCloseTo(0.45, 1);
-    expect(spread(1)).toBeCloseTo(0.9, 1);
-    expect(spread(2)).toBeCloseTo(0.2, 1);
+    for (const baseX of [0, 1, 2]) {
+      const s = salvo(baseX);
+      expect(s.n).toBe(3);
+      expect(s.spread).toBeCloseTo(0, 5);
+      expect(s.gap).toBeCloseTo(MATCH_GAPS[baseX], 1);
+    }
   });
 
   it('a matchstick fires only inside the field, never from far below it', () => {

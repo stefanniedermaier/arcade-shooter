@@ -16,7 +16,7 @@ import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
 import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, applyCard, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
-import { BLOOM_TIME } from './spawn';
+import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
@@ -143,12 +143,8 @@ const GROUND_H = forest ? 240 : flat ? 200 : CITY_H;
 const RAINBOW = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
 /** Looks of the sprite that shows a flower when it blooms. */
 const bloomTexture = (kind: EnemyKind, look: number) => (ANIMALS.includes(kind) ? `${kind}Free` : kind === 'bud' ? `budOpen${look}` : `${kind}Open`);
-/** Spots of the meadow at the field's edge: a bloomed flower stays there (visual only). */
-function meadowSpot(i: number): { x: number; y: number } {
-  const h = (i * 2654435761) >>> 0;
-  const off = h % 44;
-  return { x: i % 2 ? FIELD_W - 8 - off : 8 + off, y: 488 + ((h >>> 8) % 24) };
-}
+/** Draw size of a meadow flower (its sprite is 110 × 132). */
+const MEADOW_SCALE = 0.3;
 
 const KEY_SPEED = 260;
 let app: Application | undefined;
@@ -546,7 +542,7 @@ onMounted(async () => {
   const embers = new Pool<Shot>(shotLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.spark : textures.soot));
   const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
-  const meadow = new Pool<{ look: number; i: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
+  const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures.whirl);
 
   const layout = () => {
@@ -1004,10 +1000,10 @@ onMounted(async () => {
       sp.scale.set(ANIMALS.includes(b.kind) ? 1 : 1.1 - 0.5 * k);
       sp.alpha = 1 - k * k;
     });
-    meadow.sync((ocean ? [] : world.meadow).map((look, i) => ({ look, i })), (sp, m) => {
-      const spot = meadowSpot(m.i);
-      sp.position.set(spot.x, spot.y);
-      sp.scale.set(0.42);
+    // the back row first, so the front row is drawn over it; the order never changes between frames
+    meadow.sync((ocean ? [] : world.meadow).map((look, i) => ({ look, i, ...meadowSpot(i) })).sort((a, b) => a.y - b.y || a.x - b.x), (sp, m) => {
+      sp.position.set(m.x, m.y);
+      sp.scale.set(MEADOW_SCALE);
     });
     // mine: dust streaks and a windsock announce a gust 1 s ahead, and blow with it; belts show their line
     if (mine && world.gust) {

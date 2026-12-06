@@ -80,8 +80,8 @@ export interface EnemyDef {
   moth?: boolean;
   /** Conveyor belt: a lane that carries `beltLump`s from one terrace to the other for `time` seconds, one every `every`. */
   belt?: { time: number; every: number; speed: number; drop: number };
-  /** Fan width (radians) per look, for enemies that come in several looks (matchstick). */
-  lookArcs?: number[];
+  /** Seconds between the shots of a burst per look, for enemies that come in several looks (bottle, matchstick). */
+  lookGaps?: number[];
   /** Glass shard: a thin sun glint is telegraphed for `telegraph` s, then a row of `count` sparks flies along it. `fireInterval` is the time between glints. */
   glint?: { telegraph: number; count: number; speed: number; spacing: number };
   /** Gondola: runs sideways along a cable at this speed instead of rising (plan 05 §5). */
@@ -100,6 +100,8 @@ export const ANIMALS: EnemyKind[] = ['fish', 'gull', 'turtle', 'dolphin', 'moth'
 export const THREE_LOOKS: EnemyKind[] = ['plasticBag', 'plasticBottle', 'bud', 'matchstick'];
 /** Seconds between the caps of a bottle's burst for the three looks (water bottle, soda bottle, jug), plan 03 §3. */
 export const BOTTLE_GAPS = [0.26, 0.34, 0.44];
+/** Seconds between the sparks of a matchstick's salvo for the three looks (single, crossed pair, burnt). */
+export const MATCH_GAPS = [0.3, 0.22, 0.4];
 
 /** Matches the drawn ember diamond (the glow around it is harmless). */
 export const ENEMY_SHOT_RADIUS = 6;
@@ -120,7 +122,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   sootFlake: { hp: 10, r: 9, speed: 125, swayAmp: 20, swaySpeed: 2.4, fireInterval: 0 },
   exhaustDrone: { hp: 20, r: 13, speed: 42, swayAmp: 10, swaySpeed: 0.8, fireInterval: 2.1, pattern: { count: 3, arc: 0.45, aimed: true, speed: 105 }, hover: { y: 400, time: 1.2 } },
   plasticBag: { hp: 30, r: 14, speed: 55, swayAmp: 46, swaySpeed: 1.7, fireInterval: 0 },
-  plasticBottle: { hp: 50, r: 13, speed: 48, swayAmp: 6, swaySpeed: 0.7, fireInterval: 2.4, pattern: { count: 3, arc: 0, aimed: true, speed: 80, burst: 0.3 } },
+  plasticBottle: { hp: 50, r: 13, speed: 48, swayAmp: 6, swaySpeed: 0.7, fireInterval: 2.4, pattern: { count: 3, arc: 0, aimed: true, speed: 80, burst: 0.3 }, lookGaps: BOTTLE_GAPS },
   smokestack: { hp: 120, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'smogPuff' },
   // the boss's side pipes after they broke off (phase 2); spawned by the boss only, which sets their hit
   // points (half of phase 2's share of the stack's health each); they hover and sway for good
@@ -134,7 +136,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   sunflower: { hp: 80, r: 26, speed: 20, swayAmp: 0, swaySpeed: 0, fireInterval: 0, flower: { points: 300, charge: 0.1 } },
   barkBeetle: { hp: 10, r: 9, speed: 135, swayAmp: 22, swaySpeed: 2.6, fireInterval: 0 },
   emberSprite: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
-  matchstick: { hp: 30, r: 9, speed: 50, swayAmp: 12, swaySpeed: 1.0, fireInterval: 2.4, pattern: { count: 3, arc: 0.5, aimed: true, speed: 95 }, lookArcs: [0.45, 0.9, 0.2] },
+  matchstick: { hp: 30, r: 9, speed: 50, swayAmp: 12, swaySpeed: 1.0, fireInterval: 2.4, pattern: { count: 3, arc: 0, aimed: true, speed: 95, burst: 0.3 }, lookGaps: MATCH_GAPS },
   grill: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'emberSprite', sprouts: 2 },
   glassShard: { hp: 40, r: 11, speed: 40, swayAmp: 8, swaySpeed: 0.7, fireInterval: 3, glint: { telegraph: 0.8, count: 5, speed: 260, spacing: 18 } },
   // ---- Mountains (plan 05 §5)

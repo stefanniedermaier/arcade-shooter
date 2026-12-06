@@ -8,7 +8,7 @@ import type { MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
 import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
-import { BOTTLE_GAPS, ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
+import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { bloom, makeEnemy, sprout } from './spawn';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
@@ -1058,7 +1058,7 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
     stepBurst(w, e, p, 0);
     return;
   }
-  const arc = ENEMY_DEFS[e.kind].lookArcs?.[lookOf(e)] ?? p.arc;
+  const arc = p.arc;
   for (let i = 0; i < p.count; i++) {
     const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * arc : 0) : base + (i * arc) / p.count;
     w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle' });
@@ -1074,9 +1074,9 @@ function stepBurst(w: World, e: Enemy, p: ShotPattern, dt: number): void {
   const a = e.burstAngle ?? 0;
   w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle' });
   e.burstLeft--;
-  // the three bottle looks shoot their caps at different gaps
   if (p.sweep) e.burstAngle = a + p.sweep;
-  e.burstCd = e.kind === 'plasticBottle' ? BOTTLE_GAPS[lookOf(e)] : (p.burst ?? 0.3);
+  // the looks of bottles and matchsticks fire their salvos at different gaps
+  e.burstCd = ENEMY_DEFS[e.kind].lookGaps?.[lookOf(e)] ?? p.burst ?? 0.3;
 }
 
 /** Glass shard: after `interval` s a thin line of sunlight is shown for `glint.telegraph` s, then a row of sparks flies along it. */

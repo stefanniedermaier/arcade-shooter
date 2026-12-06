@@ -197,9 +197,9 @@ Implemented in the game (campaign `forest`, chosen on the start screen next to t
 - **Flowers** (`bud` in 3 colours, `bellflower`, `dandelion`, `sunflower`; hit points 2 / 3 / 1 / 8 hits): harmless, soak up
   drops, bloom instead of bursting. A bloom gives points (bud 50, bell 40, dandelion 30, sunflower 300) and special charge
   (4 % / 3 % / 2 % / 10 %, to be settled in playtests), is drawn for 1.2 s (the opened flower fades and sinks) and leaves a spot in the
-  meadow at the field's edge (the last 40 are kept). A vine is three `bellflower` bells spawned side by side. Flowers are no
+  meadow along the ground – only every 5th flower, 30 fixed slots in two staggered rows that never overlap (changed 2026-12-06). A vine is three `bellflower` bells spawned side by side. Flowers are no
   kills and never explode with Heat Storm.
-- **Evil enemies:** bark beetle, ember sprite, matchstick (fan 0.45 / 0.9 / 0.2 rad for single / pair / burnt, the head tints
+- **Evil enemies:** bark beetle, ember sprite, matchstick (a salvo of 3 aimed sparks on one line like the City's bottles, 0.3 / 0.22 / 0.4 s apart for single / pair / burnt – changed 2026-12-06 from a fan; the head tints
   before each shot), disposable grill (ground object, an ember sprite every 4 s, two buds sprout where it is put out – not when it
   burns down), glass shard (dashed line for 0.8 s, then a row of 5 sparks along it), ember cone (elite, 3 buds sprout). Enemy
   shots are sparks of radius 5 (City: 6).
