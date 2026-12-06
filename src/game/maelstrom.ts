@@ -1,6 +1,6 @@
 import { FIELD_H, FIELD_W } from './field';
 import { shoot } from './shots';
-import { makeEnemy } from './spawn';
+import { addEnemy, makeEnemy } from './spawn';
 import type { Boss, BossPart, BossZone, World } from './sim';
 
 /**
@@ -116,13 +116,13 @@ export function stepMaelstrom(w: World, b: Boss, dt: number): void {
     m.slickCd -= dt;
     if (m.slickCd <= 0) {
       m.slickCd = 5.5;
-      w.enemies.push(makeEnemy('oilSlick', CENTRE.x + (w.rand() - 0.5) * 120, FIELD_H + 24));
+      addEnemy(w, makeEnemy('oilSlick', CENTRE.x + (w.rand() - 0.5) * 120, FIELD_H + 24));
     }
     // animals drift in around the rim: freeing them is a reward for risk
     m.animalCd -= dt;
     if (m.animalCd <= 0) {
       m.animalCd = 6;
-      w.enemies.push(makeEnemy(w.rand() < 0.5 ? 'fish' : 'gull', w.rand() < 0.5 ? 30 : FIELD_W - 30, FIELD_H + 16));
+      addEnemy(w, makeEnemy(w.rand() < 0.5 ? 'fish' : 'gull', w.rand() < 0.5 ? 30 : FIELD_W - 30, FIELD_H + 16));
     }
   }
 

@@ -53,6 +53,12 @@ Rules that keep the control zone fair (plan 01 §4): airborne enemies never spaw
 lowest part of the field, and no enemy aimed shot is fired at the control zone from closer than
 a fixed distance.
 
+Enemies never spawn inside each other (added 2026-12-06, all campaigns, `placeFree` in `spawn.ts`): a new enemy that would
+touch one already there (10 units of room, measured where its sway puts it) moves sideways by at most 40 units so the wave
+keeps its shape; if that is not enough, an enemy from below starts further down and enters a moment later. Ground objects
+only move sideways. The same holds for sprouting buds, split snowballs and what the bosses send up; things that come out of
+another enemy (smog puffs from a stack, thrown lumps) still start at it.
+
 ## 4. Boss – Factory Stack
 
 Matched to the approved sketch (*Boss: Fabrikschlot* in

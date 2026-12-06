@@ -268,6 +268,8 @@ Implemented in the game (campaign `mountains`, chosen on the start screen next t
   snow cannon leaves no patch of clean snow and the yeti does not crumble into white snow (visual extras left out).
 - **Sections** as in §6 (45 / 50 / 55 / 60 / 60 s): section 2 one yeti, gondolas every 7 s and a cabin; section 3 four snow cannons and
   the first shells; section 4 big snowballs, two yetis, cabins; section 5 two crossing cables every 8 s, many shells, one yeti.
+  The cables run around the middle of the field, 290 to 400 (about 50 % height; changed 2026-12-06 from 190 to 330); the two
+  crossing cables of section 5 stay at least 30 apart.
 - **Boss – Smoke Dragon** (`dragon.ts`): four hearths (head, near wing, far wing, tail) with **4000 / 2000 + 2000 / 4000 hit
   points** (400 / 200 + 200 / 400 hits, the plan's 40 hits were a placeholder as with the Clear-Cutter), one health bar made of
   their sum. The smoke is no target. The head hearth sits behind a smoke veil (`bossLid`, drawn as a dashed ring) that stops shots

@@ -1,7 +1,7 @@
 import { shotRadius } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { fan, shoot } from './shots';
-import { makeEnemy } from './spawn';
+import { addEnemy, makeEnemy } from './spawn';
 import type { Boss, BossPart, BossZone, World } from './sim';
 
 /**
@@ -167,7 +167,7 @@ function strike(w: World, b: Boss, t: NonNullable<CutterState['tele']>): void {
     const dir = c.ringTurn++ % 2 ? 1 : -1;
     c.sweep = { a0: t.a! - (dir * SWEEP_ARC) / 2, a1: t.a! + (dir * SWEEP_ARC) / 2, t: 0, emit: 0 };
   } else if (t.attack === 'seed') {
-    for (let i = -1; i <= 1; i++) w.enemies.push(makeEnemy('emberSprite', t.x! + i * 50, FIELD_H + 17));
+    for (let i = -1; i <= 1; i++) addEnemy(w, makeEnemy('emberSprite', t.x! + i * 50, FIELD_H + 17));
   } else if (t.attack === 'wall') {
     const v = 58;
     for (let x = 10; x <= FIELD_W - 10; x += WALL_STEP) if (Math.abs(x - t.gap!) > WALL_GAP / 2) w.enemyShots.push({ x, y: FIELD_H - 30, vx: 0, vy: -v * w.stats.enemyShotSpeed, r: shotRadius(w.campaign) });
@@ -254,7 +254,7 @@ export function stepCutter(w: World, b: Boss, dt: number): void {
   if (c.cd > 0) return;
   c.tele = announce(w, b);
   // the wall's buds sprout in its gap while it is announced: they show where to fly
-  if (c.tele.attack === 'wall') for (const dx of [-14, 14]) w.enemies.push(makeEnemy('bud', c.tele.gap! + dx, FIELD_H + 15));
+  if (c.tele.attack === 'wall') for (const dx of [-16, 16]) addEnemy(w, makeEnemy('bud', c.tele.gap! + dx, FIELD_H + 15));
 }
 
 /**

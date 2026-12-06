@@ -1,4 +1,5 @@
 import { ANIMALS, ENEMY_DEFS, ICE_GROW, ICE_HP, lookOf, type EnemyKind } from './enemies';
+import { FIELD_W } from './field';
 import type { Enemy, World } from './sim';
 
 export function makeEnemy(kind: EnemyKind, x: number, y: number, ice = false): Enemy {
@@ -33,6 +34,47 @@ export function meadowSpot(i: number): { x: number; y: number } {
   return { x: 12 + Math.floor(slot / 2) * 23 + row * 11.5, y: 488 + row * 12 };
 }
 
+/** Room kept between a new enemy and the others, and how far it may move sideways to find a free place. */
+export const SPAWN_GAP = 10;
+export const SPAWN_SHIFT = 40;
+/** True if `e` touches another enemy on the field (moths circle their lamp and are left out). */
+function crowded(w: World, e: Enemy): boolean {
+  return w.enemies.some((o) => o !== e && o.hp > 0 && !ENEMY_DEFS[o.kind].moth && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 < (o.r + e.r + SPAWN_GAP) ** 2);
+}
+/**
+ * Enemies never spawn into each other (changed 2026-12-06): a new enemy that would touch one already there moves sideways a
+ * little (at most `SPAWN_SHIFT`, so the wave keeps its shape); if that is not enough, one from below starts further down and
+ * enters a moment later. Objects on the ground (or on a terrace) only move sideways, as far as needed.
+ */
+export function placeFree(w: World, e: Enemy, fixed: boolean): void {
+  // where the enemy really is: its sway moves it off `baseX` from the first frame on
+  const def = ENEMY_DEFS[e.kind];
+  const at = (bx: number) => {
+    e.baseX = bx;
+    e.x = bx + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
+  };
+  const x0 = e.baseX;
+  at(x0);
+  if (!crowded(w, e)) return;
+  const reach = fixed ? FIELD_W : SPAWN_SHIFT;
+  for (let d = 6; d <= reach; d += 6) {
+    for (const x of [x0 + d, x0 - d]) {
+      if (x < e.r + 4 || x > FIELD_W - e.r - 4) continue;
+      at(x);
+      if (!crowded(w, e)) return;
+    }
+  }
+  at(x0);
+  if (fixed) return;
+  for (let i = 0; i < 300 && crowded(w, e); i++) e.y += 6;
+}
+
+/** Put a new enemy on the field at a free place (see `placeFree`). */
+export function addEnemy(w: World, e: Enemy, fixed = false): void {
+  placeFree(w, e, fixed);
+  w.enemies.push(e);
+}
+
 /** Extra points when a boss falls. */
 export const WIN_BONUS = 2000;
 
@@ -54,5 +96,5 @@ export function bloom(w: World, e: Enemy): void {
 
 /** `n` thirsty buds sprout where an enemy was put out (disposable grill, ember cone). */
 export function sprout(w: World, e: { x: number; y: number }, n: number, kind: EnemyKind = 'bud'): void {
-  for (let i = 0; i < n; i++) w.enemies.push(makeEnemy(kind, e.x + (i - (n - 1) / 2) * 22, e.y));
+  for (let i = 0; i < n; i++) addEnemy(w, makeEnemy(kind, e.x + (i - (n - 1) / 2) * 22, e.y));
 }

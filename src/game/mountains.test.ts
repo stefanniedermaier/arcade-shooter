@@ -229,6 +229,16 @@ describe('mountain waves', () => {
     expect(shells(5)).toBeGreaterThan(shells(3));
   });
 
+  it('run the chair lifts around the middle of the field (about 50 % height), crossing cables apart', () => {
+    for (const n of sections) {
+      const ys = all(n).filter((s) => ENEMY_DEFS[s.kind].cable).map((s) => s.y!);
+      for (const y of ys) {
+        expect(y).toBeGreaterThanOrEqual(FIELD_H * 0.44);
+        expect(y).toBeLessThanOrEqual(FIELD_H * 0.63);
+      }
+    }
+  });
+
   it('keep gondola cables out of the control zone and ground enemies on the ground', () => {
     for (const n of sections) for (const s of all(n)) if (ENEMY_DEFS[s.kind].cable) expect(s.y!).toBeLessThan(FIELD_H * 0.806 - 100);
   });

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Backgrounds: the bands of every sky blend into each other without a hard edge.
+- Mountains: the chair lifts run around the middle of the field.
+- Enemies never spawn inside each other: a new one moves a little sideways or starts a bit further down.
 - **Loading screen** at the start of a run: a raining cloud, a progress bar and a tip on a random enemy of the section (or the
   boss); tap to start.
 - Forest: enemy shots are small flames; the glass shard focuses a cone of sunlight on where the cloud was.

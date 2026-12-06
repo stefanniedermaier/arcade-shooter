@@ -10,7 +10,7 @@ import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
-import { bloom, makeEnemy, sprout } from './spawn';
+import { addEnemy, bloom, makeEnemy, sprout } from './spawn';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 
 export { makeEnemy };
@@ -1028,7 +1028,7 @@ function addKill(w: World, e: Enemy): void {
   if (e.inCurtain && lv(w, 'stardust') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + 0.02);
   if (def.sprouts) sprout(w, e, def.sprouts, def.sproutKind);
   // a big soot snowball splits into two small ones (plan 05 §5)
-  if (def.splits) for (let i = 0; i < def.splits.n; i++) w.enemies.push(makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
+  if (def.splits) for (let i = 0; i < def.splits.n; i++) addEnemy(w, makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
   if (ENEMY_DEFS[e.kind].elite) w.status = 'pick';
   if (w.stats.explode) {
@@ -1195,7 +1195,7 @@ export function step(w: World, dt: number, input: Input): void {
       const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
       if (s.vx !== undefined) e.bvx = s.vx;
       if (s.star) e.star = true;
-      w.enemies.push(e);
+      addEnemy(w, e, !!(def.ground || def.fuse));
       // moths circle every second lamp of these kinds (the searchlight only from section 3)
       if (w.campaign === 'night' && MOTH_HOSTS.includes(s.kind) && (s.kind !== 'skyBeamer' || w.section >= 3) && w.mothCount++ % 2 === 0) {
         const moth = makeEnemy('moth', e.x + 20, e.y);

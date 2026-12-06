@@ -1,6 +1,6 @@
 import { FIELD_H, FIELD_W } from './field';
 import { shoot } from './shots';
-import { makeEnemy } from './spawn';
+import { addEnemy, makeEnemy } from './spawn';
 import type { Boss, BossPart, BossZone, World } from './sim';
 
 /**
@@ -152,7 +152,7 @@ function wingBeat(w: World, b: Boss): void {
   d.hop = 0;
   for (const tip of WING_TIPS) emit(w, tip.x, tip.y - HOP_HEIGHT, aim(w, tip.x, tip.y), GUST_SPEED, 'gust', 8, true);
   const tip = WING_TIPS[0];
-  for (let i = -1; i <= 1; i++) w.enemies.push(makeEnemy('blackSnow', tip.x - 40 + i * 26, tip.y + Math.abs(i) * 16));
+  for (let i = -1; i <= 1; i++) addEnemy(w, makeEnemy('blackSnow', tip.x - 40 + i * 26, tip.y + Math.abs(i) * 16));
 }
 
 /** The tail: aimed burst of 3 spikes from the spade, then it slams the ridge and two soot snowballs roll up. */
@@ -162,7 +162,7 @@ function tailSlam(w: World, b: Boss): void {
   const y = tail.y + SPADE.dy;
   const base = aim(w, x, y);
   for (let i = -1; i <= 1; i++) emit(w, x, y, base + i * 0.16, SPIKE_SPEED, 'spike', 4.5);
-  for (let i = 0; i < 2; i++) w.enemies.push(makeEnemy('snowball', 250 + w.rand() * 80 + i * 10, FIELD_H + 19));
+  for (let i = 0; i < 2; i++) addEnemy(w, makeEnemy('snowball', 250 + w.rand() * 80 + i * 10, FIELD_H + 19));
 }
 
 function fire(w: World, b: Boss, attacks: Attack[]): void {
