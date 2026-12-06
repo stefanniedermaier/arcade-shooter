@@ -29,7 +29,7 @@ free hobby site as of December 2026.
 Wireframes of these screens: [§12](#12-wireframes).
 
 ```
-Start ──┬── Play ──► Choose campaign ──► Choose your cloud ──► Run (HUD, pause, cards, end)
+Start ──┬── Play ──► Choose campaign ──► Choose your cloud ──► Loading ──► Run (HUD, pause, cards, end)
         ├── Records (points, high scores, unlocked avatars – §2)
         ├── Settings ──┬── Controls (touchpad / joystick, key help)
         │              ├── Language
@@ -57,6 +57,11 @@ Start ──┬── Play ──► Choose campaign ──► Choose your cloud
   screens, never during a run.
 - **HUD in the run:** points instead of kills in the top left (`12 340`), the section next to it;
   a small "new high score" marker once the run's points pass the stored best.
+- **Loading screen** (added 2026-12-06, `LoadingScreen.vue`): shown over the play field from the moment a run starts until the
+  player starts it. The player's cloud rains (still with reduced motion), a progress bar follows the sprites being drawn, and a
+  tip card shows picture, name and a short hint for a random enemy of the section the run starts in (`tips.ts`; the boss in the
+  boss fight). Once everything is drawn, a tap anywhere, the button, Enter or Space starts the run; until then the world does not
+  move and input does not count. Texts in `foes` / `bossTips` (de, en), a test checks every enemy of every section has one.
 - **End of run / boss defeated:** points, kills, section reached, rank in the high-score list
   ("2nd best run with the thundercell"), and any new unlock.
 

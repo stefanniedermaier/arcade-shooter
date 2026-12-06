@@ -20,7 +20,8 @@ import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 
-const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions }>();
+/** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
+const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
 const campaign = props.campaign;
 /** The forest: cream paper, flowers, sparks, the Clear-Cutter (plan 04). */
 const forest = campaign === 'forest';
@@ -40,7 +41,7 @@ const flat = light || ocean || mine || night;
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
-const emit = defineEmits<{ (e: 'exit'): void }>();
+const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void }>();
 const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
@@ -197,6 +198,7 @@ function onPointerEnd(e: PointerEvent) {
   }
 }
 function onKeyDown(e: KeyboardEvent) {
+  if (props.hold) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === 'Escape' || k === 'p') {
     togglePause();
@@ -216,7 +218,7 @@ function onKeyUp(e: KeyboardEvent) {
 }
 
 function onBlur() {
-  if (status.value === 'playing') paused.value = true;
+  if (status.value === 'playing' && !props.hold) paused.value = true;
   keys.clear();
   pointerId = null;
   joy.value = null;
@@ -403,7 +405,8 @@ onMounted(async () => {
 
   // rasterise the sprite SVGs at the size they will be shown (screen scale times pixel ratio)
   const fit0 = fitField(created.screen.width, created.screen.height);
-  const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)));
+  // the loading screen's bar: drawing the sprites is most of the wait
+  const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)), (k) => emit('progress', 0.1 + 0.85 * k));
   if (destroyed) return;
   const world3 = new Container();
   const themed = night ? { sky: 'bgNight', haze: 'bgDome', ground: 'bgHill' } : mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
@@ -580,7 +583,7 @@ onMounted(async () => {
   layout();
 
   app.ticker.add((ticker) => {
-    if (paused.value) return;
+    if (paused.value || props.hold) return;
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
     if (props.playtest?.charged && world.status === 'playing') world.special.charge = world.stats.specialCharges;
@@ -1241,6 +1244,9 @@ onMounted(async () => {
       beamLayer.circle(b.x, b.y, b.r * (0.5 + 0.5 * k)).stroke({ width: 2, color: 0xffb060, alpha: 0.8 * (1 - k) });
     }
   });
+  // everything is drawn and the scene is built: the loading screen may let the player start
+  emit('progress', 1);
+  emit('ready');
 });
 
 onBeforeUnmount(() => {

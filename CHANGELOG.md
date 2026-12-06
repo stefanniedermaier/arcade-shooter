@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Loading screen** at the start of a run: a raining cloud, a progress bar and a tip on a random enemy of the section (or the
+  boss); tap to start.
+- Forest: enemy shots are small flames; the glass shard focuses a cone of sunlight on where the cloud was.
+- Forest boss: the Clear-Cutter fights in three phases with their own targets and attacks (saws with a thrown blade, the
+  burner's flame sweep, the racing cab with spark walls).
+- Forest: the tree silhouette is fully visible; only every 5th bloomed flower stays in the meadow, in fixed slots; matchsticks
+  fire salvos; darker whirlwind on light paper.
+
 ## 0.2.0 – first playtest release
 
 - Six campaigns (City, Forest, Mountains, Ocean, Open-pit mine, Starry night) with their bosses, seven clouds and 49 cards.
