@@ -46,9 +46,26 @@ jobs:
           mkdir -p _site/stress-test
           cp -r dist/. _site/
           cp -r stress-test/dist/. _site/stress-test/
+          # the stress test must be part of every release (plan 01 open item 7)
+          test -f _site/stress-test/index.html
+          ls _site/stress-test/assets/*.js > /dev/null
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Check the site and the stress test are online
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          # Pages may take a moment to serve the new files: try for up to 2 minutes
+          for url in "$PAGE_URL" "${PAGE_URL%/}/stress-test/"; do
+            ok=
+            for i in $(seq 1 12); do
+              if curl -fsSL "$url" | grep -qi '<title>'; then ok=1; break; fi
+              sleep 10
+            done
+            [ -n "$ok" ] || { echo "::error::$url is not reachable"; exit 1; }
+            echo "online: $url"
+          done

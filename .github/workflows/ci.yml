@@ -17,9 +17,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            stress-test/package-lock.json
       - run: npm ci
       - run: npm run lint -- --max-warnings 0
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: npm run check-dist
+      # the stress test is published with every release (deploy.yml): it has to build
+      - run: npm ci
+        working-directory: stress-test
+      - run: npm run build
+        working-directory: stress-test
