@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 – coins and shop, new HUD, balance
 
 - **Coins and shop:** defeated enemies drop coins that the cloud collects with a magnet (elites drop a pile). After every
   section a shop sells 4 cards (common 25, rare 40, epic 60); buy as many as the coins allow, lock offers, reroll the rest
