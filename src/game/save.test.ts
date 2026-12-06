@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SAVE_KEY, MAX_IMPORT, applyImport, deleteAll, emptySave, exportSave, hasBackup, highscores, load, loadBest, loadCampaign, loadInput, loadLocale, loadUnlocked, migrate, parseImport, recordRun, saveCampaign, saveInput, saveLocale, undoImport, unlock, validate } from './save';
 const docs = import.meta.glob('../../docs/privacy.md', { query: '?raw', import: 'default', eager: true });
-const sources = import.meta.glob(['./save.ts', './settings.ts'], { query: '?raw', import: 'default', eager: true });
+const sources = import.meta.glob(['./save.ts', './settings.ts', '../pwa.ts'], { query: '?raw', import: 'default', eager: true });
 import de from '../i18n/de';
 import en from '../i18n/en';
 

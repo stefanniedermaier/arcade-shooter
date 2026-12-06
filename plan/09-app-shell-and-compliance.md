@@ -210,6 +210,10 @@ download and import via file chooser on the built app.
   in `src/core/update.ts` – reuse the approach.)
 - Show the app version (from `package.json`, injected via `define`) in About; bump it with the
   release tag.
+- Implemented (2026-12-06): Settings → *App* shows the version and a **Check for updates** button: it asks the server for a
+  new service worker, waits until it is downloaded (at most 30 s) and then offers *Update now* (reload into the new
+  version); otherwise "newest version", "no connection" or, without a service worker (dev server), "only in the
+  published app".
 
 ### 4.3 Install
 
@@ -217,6 +221,9 @@ download and import via file chooser on the built app.
   hint after the first finished run; never during a run (Riddles: `src/core/install.ts`).
 - iOS / Firefox: short instructions instead ("Share → Add to Home Screen").
 - Hide the hint when running installed (`matchMedia('(display-mode: standalone)')`).
+- Implemented (2026-12-06): the **start screen** shows an install box (*Install app* / *Later*) whenever the browser
+  offers the install prompt, on iOS the Home Screen hint; *Later* hides it until the tab is closed
+  (`sessionStorage`, `cumulo.installLater`). About keeps its button.
 
 ### 4.4 Offline and quality
 

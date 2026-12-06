@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { applyUpdate, updateReady } from './pwa';
+import { applyUpdate, canInstall, dismissInstall, install, installDismissed, needsIosHint, updateReady } from './pwa';
 import type { PlaytestOptions } from './game/playtest';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -164,6 +164,31 @@ function exit() {
         >
           {{ t('playtest.open') }}
         </button>
+        <!-- install offer (plan 09 §4.3): Chromium's install prompt, on iOS the "Add to Home Screen" hint -->
+        <section
+          v-if="(canInstall || needsIosHint()) && !installDismissed"
+          class="install"
+          aria-labelledby="install-title"
+        >
+          <strong id="install-title">{{ t('installBox.title') }}</strong>
+          <p>{{ canInstall ? t('installBox.text') : t('aboutPage.iosHint') }}</p>
+          <div class="install-actions">
+            <button
+              v-if="canInstall"
+              class="primary"
+              type="button"
+              @click="install"
+            >
+              {{ t('aboutPage.install') }}
+            </button>
+            <button
+              type="button"
+              @click="dismissInstall"
+            >
+              {{ t('installBox.later') }}
+            </button>
+          </div>
+        </section>
         <p
           v-if="best > 0"
           class="muted"
@@ -263,6 +288,10 @@ button:disabled { opacity: .5; }
 .muted { opacity: .7; margin: 0; }
 .toast { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 8px; padding: 6px 12px; }
 .foot { margin-top: 8px; font-size: .9rem; }
+.install { display: flex; flex-direction: column; gap: 6px; text-align: left; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 10px; padding: 10px 12px; }
+.install p { margin: 0; opacity: .85; }
+.install-actions { display: flex; gap: 8px; }
+.install-actions button { flex: 1; font-size: 1rem; }
 .page { width: min(100%, 34rem); height: 100%; overflow-y: auto; touch-action: pan-y; text-align: left; display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; box-sizing: border-box; }
 .head { display: flex; gap: 12px; align-items: center; }
 .page-title { font-size: 1.6rem; letter-spacing: 0; }

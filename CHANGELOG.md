@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Start screen: an install box (*Install app* / *Later*; on iOS the Home Screen hint).
+- Settings → App: version and a *Check for updates* button that loads and applies a new version by hand.
 - **In-game HUD:** the control zone at the bottom is gone. Top left: the wave's progress bar with its number (the boss's
   health in the boss fight) and the score below; top right: the special as a round icon with a charge ring. A tap on the
   icon or on the cloud starts the special.
