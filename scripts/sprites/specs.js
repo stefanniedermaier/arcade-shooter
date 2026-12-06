@@ -135,7 +135,7 @@ window.SPECS = [
   { name: 'glassShard', seed: 47, variants: 2, build: (A) => A.FOREST.E.shard(0, 0, 0.55) },
   { name: 'emberCone', seed: 48, variants: 2, build: (A) => A.FOREST.E.cone(0, 0, 1.1) },
   // the forest's enemy shot, the rain drop and the rain cloud with the darker outlines for light paper
-  { name: 'spark', seed: 49, variants: 2, build: (A) => A.FOREST.spark(0, 0, 0.6) },
+  { name: 'flameShot', seed: 138, variants: 2, build: (A) => A.FOREST.flame(0, 0, 0.6) },
   { name: 'dropF', seed: 50, variants: 2, build: (A) => A.FOREST.drop(0, 0, 0.9) },
   { name: 'cloudF', seed: 51, variants: 2, build: (A) => A.FOREST.cloud(0, 0, 0.9) },
   // the rainbow cloud: the cloud under a rainbow arc (dark-paper look, it plays in the City too)

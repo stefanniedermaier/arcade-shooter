@@ -82,8 +82,11 @@ export interface EnemyDef {
   belt?: { time: number; every: number; speed: number; drop: number };
   /** Seconds between the shots of a burst per look, for enemies that come in several looks (bottle, matchstick). */
   lookGaps?: number[];
-  /** Glass shard: a thin sun glint is telegraphed for `telegraph` s, then a row of `count` sparks flies along it. `fireInterval` is the time between glints. */
-  glint?: { telegraph: number; count: number; speed: number; spacing: number };
+  /**
+   * Glass shard, a magnifying glass (plan 04): a faint cone of sunlight gathers for `telegraph` s towards a focus where the
+   * cloud was (at most `range` px away), then the focus burns for `burn` s with radius `focusR`. `fireInterval` is the time between cones.
+   */
+  glint?: { telegraph: number; burn: number; focusR: number; range: number };
   /** Gondola: runs sideways along a cable at this speed instead of rising (plan 05 §5). */
   cable?: { speed: number };
   /** Splits into `n` of `kind` when defeated (big soot snowball). */
@@ -138,7 +141,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   emberSprite: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
   matchstick: { hp: 30, r: 9, speed: 50, swayAmp: 12, swaySpeed: 1.0, fireInterval: 2.4, pattern: { count: 3, arc: 0, aimed: true, speed: 95, burst: 0.3 }, lookGaps: MATCH_GAPS },
   grill: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'emberSprite', sprouts: 2 },
-  glassShard: { hp: 40, r: 11, speed: 40, swayAmp: 8, swaySpeed: 0.7, fireInterval: 3, glint: { telegraph: 0.8, count: 5, speed: 260, spacing: 18 } },
+  glassShard: { hp: 40, r: 11, speed: 40, swayAmp: 8, swaySpeed: 0.7, fireInterval: 3, glint: { telegraph: 0.9, burn: 0.45, focusR: 12, range: 300 } },
   // ---- Mountains (plan 05 §5)
   blackSnow: { hp: 10, r: 9, speed: 130, swayAmp: 24, swaySpeed: 2.2, fireInterval: 0 },
   snowball: { hp: 30, r: 15, speed: 45, swayAmp: 8, swaySpeed: 0.8, fireInterval: 0 },

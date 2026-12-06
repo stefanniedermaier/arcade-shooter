@@ -91,7 +91,7 @@ so "flower = friend" stays true.
 | Glutfunke / Ember Sprite | S1 | 2 | rises, hovers briefly, bobs | aimed fan of 3 sparks every 1.6 s | the first shooter (exhaust drone's role) |
 | Zündholz / Matchstick | S2 | 3 | rises upright, tilts towards the cloud | flicks a fan of 3 sparks every 2.4 s; the head flares before each shot | 3 variants: single match, crossed pair, burnt match (fan width) |
 | Einweggrill / Disposable Grill | S3 | 12 | ground object in the control zone | lets an ember sprite rise every 4 s | stationary; the only enemy near the thumb; destroying it stops the spawns (the smokestack's role); its spot turns into a puddle where buds sprout |
-| Glasscherbe / Glass Shard | S3 | 4 | rises and spins slowly | every 3 s a short **sun glint**: a thin line telegraphed for 0.8 s, then a fast row of 5 sparks along it | litter that focuses sunlight; teaches reading telegraphs |
+| Glasscherbe / Glass Shard | S3 | 4 | rises and spins slowly | every 3 s a **magnifying glass**: a cone of sunlight gathers for 0.9 s, then its focus burns where the cloud was | litter that focuses sunlight; teaches reading telegraphs |
 | Glutzapfen / Ember Cone (elite) | S2 | 30 | rises tail-down, wobbling, glowing scales | ring of 8 slow sparks every 3 s | once put out it drops **3 seeds** that sprout into thirsty buds; card offer afterwards ([plan 02 §1](02-upgrade-cards.md#1-rules)) |
 
 Rules from [plan 03 §3](03-city-campaign.md#3-enemy-roster) carry over: airborne enemies never
@@ -192,7 +192,7 @@ Implemented in the game (campaign `forest`, chosen on the start screen next to t
 
 - **Theme:** cream paper, darker outlines, hazy ochre morning that clears to sky blue with the run and with every bloom (the
   "bloom meter" is `world.blooms / 80`, 35 % of the clearing), trees and forest floor at the bottom, the control zone in dark
-  moss green, the rain cloud, drops and sparks with the darker outline (`cloudF`, `dropF`, `spark`). Sprites are generated like
+  moss green, the rain cloud, drops and sparks with the darker outline (`cloudF`, `dropF`, `flameShot`). Sprites are generated like
   the City's (`scripts/sprites/`, seeds 29 to 60; the existing SVG files are unchanged).
 - **Flowers** (`bud` in 3 colours, `bellflower`, `dandelion`, `sunflower`; hit points 2 / 3 / 1 / 8 hits): harmless, soak up
   drops, bloom instead of bursting. A bloom gives points (bud 50, bell 40, dandelion 30, sunflower 300) and special charge
@@ -201,8 +201,10 @@ Implemented in the game (campaign `forest`, chosen on the start screen next to t
   kills and never explode with Heat Storm.
 - **Evil enemies:** bark beetle, ember sprite, matchstick (a salvo of 3 aimed sparks on one line like the City's bottles, 0.3 / 0.22 / 0.4 s apart for single / pair / burnt – changed 2026-12-06 from a fan; the head tints
   before each shot), disposable grill (ground object, an ember sprite every 4 s, two buds sprout where it is put out – not when it
-  burns down), glass shard (dashed line for 0.8 s, then a row of 5 sparks along it), ember cone (elite, 3 buds sprout). Enemy
-  shots are sparks of radius 5 (City: 6).
+  burns down), glass shard (a magnifying glass: a faint cone of sunlight gathers for 0.9 s towards where the cloud was, at most
+  300 px away, then its focus burns for 0.45 s with radius 12 – changed 2026-12-06 from a dashed line and a row of 5 sparks),
+  ember cone (elite, 3 buds sprout). Enemy shots are sparks of radius 5 (City: 6), drawn as small flames whose tip trails behind
+  them (`flameShot`, seed 138; changed 2026-12-06 from the star-shaped `spark`).
 - **Sections:** the same lengths as the City (45 / 50 / 55 / 60 / 60 s). Flowers are 40 to 60 % of the spawns in section 1 and
   22 to 45 % later; ember cones: one in section 2, two in section 4, none elsewhere (picks: 1 + 2 + the section picks).
   Section 5 has beds of six buds across the field with two ember sprites right behind them.

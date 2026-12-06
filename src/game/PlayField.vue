@@ -539,7 +539,7 @@ onMounted(async () => {
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
   const shatters = new Pool<World['shatters'][number]>(shotLayer, () => textures.iceShards ?? []);
-  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.spark : textures.soot));
+  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
   const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
@@ -907,7 +907,8 @@ onMounted(async () => {
     embers.sync(world.enemyShots, (s, sh) => {
       s.position.set(sh.x, sh.y);
       // the dragon's gusts and spikes point where they fly
-      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : 0;
+      // forest flames trail their tip behind them
+      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : forest && !sh.shape ? Math.atan2(-sh.vx, sh.vy) : 0;
     });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
@@ -982,14 +983,26 @@ onMounted(async () => {
       const [ex, ey] = pts[pts.length - 1];
       beamLayer.circle(ex, ey, 4).fill({ color: 0xffffff, alpha: 0.5 });
     }
-    // glass shard: the thin line of sunlight, dashed, brighter as the sparks get ready
+    // glass shard as a magnifying glass: a cone of sunlight from the glass to its focus, faint while it gathers, bright while the focus burns
     for (const e of world.enemies) {
-      if (!e.glint) continue;
-      const k = 1 - e.glint.left / (ENEMY_DEFS[e.kind].glint?.telegraph ?? 1);
-      const dx = Math.cos(e.glint.angle);
-      const dy = Math.sin(e.glint.angle);
-      for (let d = 14; d < 560; d += 16) beamLayer.moveTo(e.x + dx * d, e.y + dy * d).lineTo(e.x + dx * (d + 8), e.y + dy * (d + 8));
-      beamLayer.stroke({ width: 1.6, color: 0xff7a1a, alpha: 0.35 + 0.5 * k, cap: 'round' });
+      const g = e.glint;
+      const def = ENEMY_DEFS[e.kind].glint;
+      if (!g || !def) continue;
+      const len = Math.hypot(g.x - e.x, g.y - e.y) || 1;
+      const nx = -(g.y - e.y) / len;
+      const ny = (g.x - e.x) / len;
+      const half = e.r * 1.1;
+      const k = g.burning ? 1 : 1 - g.left / def.telegraph;
+      const flicker = g.burning ? 0.85 + 0.15 * Math.sin(world.time * 40) : 1;
+      beamLayer.poly([e.x + nx * half, e.y + ny * half, g.x, g.y, e.x - nx * half, e.y - ny * half]).fill({ color: 0xfff2b0, alpha: (g.burning ? 0.55 : 0.1 + 0.25 * k) * flicker });
+      beamLayer.moveTo(e.x + nx * half, e.y + ny * half).lineTo(g.x, g.y).lineTo(e.x - nx * half, e.y - ny * half);
+      beamLayer.stroke({ width: 1, color: 0xffb02a, alpha: g.burning ? 0.8 : 0.25 + 0.4 * k });
+      // the focus: a small point of light that grows hot, then a burning spot of the focus radius
+      if (g.burning) {
+        beamLayer.circle(g.x, g.y, def.focusR * 1.6 * flicker).fill({ color: 0xff7a1a, alpha: 0.35 });
+        beamLayer.circle(g.x, g.y, def.focusR).fill({ color: 0xffb02a, alpha: 0.85 });
+        beamLayer.circle(g.x, g.y, def.focusR * 0.45).fill({ color: 0xfff6d0, alpha: 1 });
+      } else beamLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffd060, alpha: 0.4 + 0.5 * k });
     }
     // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
     blooms.sync(world.bloomFx, (sp, b) => {

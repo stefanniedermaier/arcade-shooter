@@ -89,8 +89,10 @@ const SKY_HAZE=(w,h)=>[[0,h*.6,'#e6d29c','#cdb072'],[h*.4,h*.6,'#c4d79a','#99b67
 const halo=(shape,x,y,c,op,k)=>`<g opacity="${op}" filter="url(#halo)"><g fill="${c}" transform="translate(${f(x)} ${f(y)}) scale(${k}) translate(${f(-x)} ${f(-y)})">${shape}</g></g>`;
 const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-10*s)}q${f(6*s)} ${f(9*s)} ${f(5.5*s)} ${f(14*s)}a${f(5.5*s)} ${f(5.5*s)} 0 0 1 ${f(-11*s)} 0q${f(-.5*s)} ${f(-5*s)} ${f(5.5*s)} ${f(-14*s)}z"/>`;
 const drop=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#5fb0f0',.6,1.5)+pencil(dropS(x,y,s),{c:'#6fb8ee',d:'#2f6fa8',ol:'#1f4f80',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],bg:'#d8eeff'});
-const sparkS=(x,y,s)=>`<path d="M${f(x)} ${f(y-8*s)}l${f(3*s)} ${f(5*s)}l${f(5*s)} ${f(1*s)}l${f(-4*s)} ${f(4*s)}l${f(1*s)} ${f(6*s)}l${f(-5*s)} ${f(-3*s)}l${f(-5*s)} ${f(3*s)}l${f(1*s)} ${f(-6*s)}l${f(-4*s)} ${f(-4*s)}l${f(5*s)} ${f(-1*s)}z" stroke-linejoin="round"/>`;
-const spark=(x,y,s=1)=>halo(sparkS(x,y,s),x,y,'#ff7a1a',.7,1.7)+pencil(sparkS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#6a2406',gap:1.3*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffd08a'});
+/* a small flame (forest enemy shots): a teardrop with its tip up, a yellow core inside */
+const flameS=(x,y,s)=>`<path d="M${f(x)} ${f(y-12*s)}q${f(7*s)} ${f(8*s)} ${f(6*s)} ${f(15*s)}a${f(6*s)} ${f(6*s)} 0 0 1 ${f(-12*s)} 0q${f(-1*s)} ${f(-7*s)} ${f(6*s)} ${f(-15*s)}z"/>`;
+const flameCore=(x,y,s)=>`<path d="M${f(x)} ${f(y-4*s)}q${f(3.5*s)} ${f(4*s)} ${f(3*s)} ${f(7.5*s)}a${f(3*s)} ${f(3*s)} 0 0 1 ${f(-6*s)} 0q${f(-.5*s)} ${f(-3.5*s)} ${f(3*s)} ${f(-7.5*s)}z"/>`;
+const flame=(x,y,s=1)=>halo(flameS(x,y,s),x,y,'#ff7a1a',.7,1.6)+pencil(flameS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#6a2406',gap:1.3,w:1,sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffb860'})+pencil(flameCore(x,y,s),{c:'#ffe27a',d:'#ffb02a',ol:'#ffb02a',gap:1.2,w:.8,sh:[0,0],base:[.6,.9],bg:'#fff4c0',over:0});
 const cloudS=(x,y,s)=>circ(CLOUD.map(([a,b,r])=>[x+a*s,y+b*s,r*s]));
 const cloud=(x,y,s,c='#c6d6ea',d='#7d93b4',ol='#4f6688',bg='#f4f8fd')=>glow(x,y+6*s,40*s,'#8fa9c8',.22)+pencil(cloudS(x,y,s),{c,d,ol,gap:1.7,sh:[7*s,7*s],base:[.45,.9],bg});
 const RB=['#e0524a','#e8963a','#e8cf48','#5fb46a','#4a8fd8','#7a62d0'];
@@ -141,7 +143,7 @@ const CUT={
  saw:(mirror)=>`<g transform="${mirror?'scale(-1 1)':''}">`+pencil(`<path d="M6 -4L58 56l-12 10L-6 6z"/>`,{c:'#5e7a3e',d:'#344a20',ol:'#1e2c0c',sh:[4,4],bg:'#b4c89a'})+blade(0,0,24)+`</g>`,
  burner:()=>pencil(`<rect x="-11" y="12" width="22" height="28" rx="3"/>`,{c:'#8a8e92',d:'#4a4e52',ol:'#22262a',sh:[3,3],bg:'#d4d6d8'})+glow(0,0,20,'#ff7a1a',.55)+pencil(`<path d="M0 -28q10 14 8 26q-4 10 -8 12q-6 -2 -9 -12q-2 -12 9 -26z"/>`,{c:'#ffa83a',d:'#d4501a',ol:'#7a2206',gap:1.3,sh:[2,2],bg:'#ffe08a'})
 };
-return {eyes,sky,SKY_CLEAR,SKY_HAZE,spark,drop,cloud,rainbow,F,E,CUT,stem,halo};
+return {eyes,sky,SKY_CLEAR,SKY_HAZE,flame,drop,cloud,rainbow,F,E,CUT,stem,halo};
 })();
 /* ---------- Mountains (plan 05): ported from design/sketches/sketches-ice.html ---------- */
 const ICE=(function(){

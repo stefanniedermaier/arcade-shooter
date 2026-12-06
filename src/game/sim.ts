@@ -69,8 +69,8 @@ export interface Enemy {
   gust?: number;
   /** Seconds of hovering left (drone); undefined until it reached its hover height. */
   hoverLeft?: number;
-  /** Glass shard: a glint is on its way (seconds until the sparks fly, and the line's direction). */
-  glint?: { left: number; angle: number };
+  /** Glass shard: a cone of sunlight towards a fixed focus; `left` s until it burns (or, once `burning`, until it goes out). */
+  glint?: { left: number; x: number; y: number; burning: boolean };
   /** Afterimage (rainbow cloud): seconds the beam's colour trail keeps hurting, and the time since its last tick. */
   trail?: number;
   trailAcc?: number;
@@ -1079,22 +1079,27 @@ function stepBurst(w: World, e: Enemy, p: ShotPattern, dt: number): void {
   e.burstCd = ENEMY_DEFS[e.kind].lookGaps?.[lookOf(e)] ?? p.burst ?? 0.3;
 }
 
-/** Glass shard: after `interval` s a thin line of sunlight is shown for `glint.telegraph` s, then a row of sparks flies along it. */
+/** Glass shard: after `interval` s a cone of sunlight gathers for `g.telegraph` s towards the cloud's place, then its focus burns for `g.burn` s. */
 function stepGlint(w: World, e: Enemy, g: NonNullable<(typeof ENEMY_DEFS)[EnemyKind]['glint']>, interval: number, dt: number): void {
   if (e.glint) {
     e.glint.left -= dt;
     if (e.glint.left > 0) return;
-    const { angle } = e.glint;
+    if (!e.glint.burning) {
+      e.glint.burning = true;
+      e.glint.left = g.burn;
+      return;
+    }
     e.glint = undefined;
     e.fireCd = interval;
-    const v = g.speed * w.stats.enemyShotSpeed;
-    for (let i = 0; i < g.count; i++) {
-      w.enemyShots.push({ x: e.x + Math.cos(angle) * i * g.spacing, y: e.y + Math.sin(angle) * i * g.spacing, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, r: shotRadius(w.campaign) });
-    }
     return;
   }
   e.fireCd -= dt;
-  if (e.fireCd <= 0) e.glint = { left: g.telegraph, angle: Math.atan2(w.player.y - e.y, w.player.x - e.x) };
+  if (e.fireCd > 0) return;
+  // the focus lies where the cloud is now, but no farther than the glass can focus
+  const dx = w.player.x - e.x;
+  const dy = w.player.y - e.y;
+  const k = Math.min(1, g.range / Math.max(1, Math.hypot(dx, dy)));
+  e.glint = { left: g.telegraph, x: e.x + dx * k, y: e.y + dy * k, burning: false };
 }
 
 /** Seconds the cable of a gondola is shown before the gondola appears. */
@@ -1490,6 +1495,11 @@ export function step(w: World, dt: number, input: Input): void {
     for (const es of w.enemyShots) {
       if (es.r <= 0) continue;
       if (hitsPlayer(w, es.x, es.y, es.r)) w.status = 'dead';
+    }
+    // a glass shard's burning focus
+    for (const e of w.enemies) {
+      const g = e.glint;
+      if (g?.burning && e.hp > 0 && hitsPlayer(w, g.x, g.y, ENEMY_DEFS[e.kind].glint!.focusR)) w.status = 'dead';
     }
   }
 

@@ -328,24 +328,46 @@ describe('evil enemies', () => {
     expect(v.kills).toBe(0);
   });
 
-  it('the glass shard shows a line for 0.8 s, then a fast row of 5 sparks flies along it', () => {
+  it('the glass shard focuses a cone of sunlight on where the cloud was, then the focus burns', () => {
     const w = quiet();
     const shard = makeEnemy('glassShard', 180, 300);
     w.enemies.push(shard);
     run(w, 0.6);
-    expect(shard.glint).toBeDefined();
-    expect(shard.glint!.angle).toBeCloseTo(-Math.PI / 2, 1); // the cloud is straight above
-    const aimed = shard.glint!.angle;
-    expect(w.enemyShots).toHaveLength(0);
-    run(w, 0.5); // still telegraphing
-    expect(w.enemyShots).toHaveLength(0);
+    expect(shard.glint).toMatchObject({ burning: false });
+    // the cloud is straight above, 220 px away: within the range, so the focus lies on it
+    expect(shard.glint!.x).toBeCloseTo(w.player.x, 0);
+    expect(shard.glint!.y).toBeCloseTo(w.player.y, 0);
+    const focus = { x: shard.glint!.x, y: shard.glint!.y };
+    run(w, 0.5); // still gathering
+    expect(shard.glint!.burning).toBe(false);
     run(w, 0.5);
-    expect(w.enemyShots).toHaveLength(5);
+    expect(shard.glint).toMatchObject({ burning: true, ...focus }); // fixed when the cone began: it does not follow the cloud
+    expect(w.enemyShots).toHaveLength(0); // light, no shots
+    run(w, 0.6);
     expect(shard.glint).toBeUndefined();
-    for (const s of w.enemyShots) expect(Math.atan2(s.vy, s.vx)).toBeCloseTo(aimed, 5);
-    const ys = w.enemyShots.map((s) => s.y).sort((a, b) => a - b);
-    expect(ys[4] - ys[0]).toBeGreaterThan(40);
-    // the line does not follow the cloud: it was fixed when the telegraph began
+  });
+
+  it('a burning focus on the cloud ends the run, one beside it does not', () => {
+    const w = quiet();
+    const shard = makeEnemy('glassShard', 180, 300);
+    shard.fireCd = 99;
+    shard.glint = { left: 0.4, x: w.player.x + 40, y: w.player.y, burning: true };
+    w.enemies.push(shard);
+    w.invulnerable = 0;
+    run(w, 0.2);
+    expect(w.status).toBe('playing');
+    shard.glint = { left: 0.4, x: w.player.x, y: w.player.y, burning: true };
+    run(w, 0.1);
+    expect(w.status).toBe('dead');
+  });
+
+  it('the focus lies no farther than the glass can focus', () => {
+    const w = quiet();
+    const shard = makeEnemy('glassShard', 180, 560);
+    w.enemies.push(shard);
+    run(w, 0.6);
+    const range = ENEMY_DEFS.glassShard.glint!.range;
+    expect(Math.hypot(shard.glint!.x - shard.x, shard.glint!.y - shard.y)).toBeLessThanOrEqual(range + 30); // the shard drifts a little
   });
 
   it('the ember cone is an elite: a card pick after it, and 3 seeds sprout into buds', () => {
