@@ -5,6 +5,10 @@
 - Fix: on a Redmi Note 8 the game started with 0.4.1, but the backgrounds, the cloud and the drops stayed empty. Chrome on
   Android had dropped the pixels of GPU canvases under memory pressure. Sprites are now drawn on canvases kept in main
   memory, packed onto the atlas as soon as they are drawn, and uploaded to the GPU before the run starts.
+- Fix: after the game was in the background for a long time, all sprites were gone (Android takes the WebGL context
+  away and gives it back; the textures were uploaded again from canvases that Chrome had emptied). The canvases now keep
+  their pixels, so the sprites come back. While the context is gone the game pauses, and the *could not start* screen
+  only appears if it stays gone for 3 s while the game is shown.
 
 ## 0.4.1 – start on weaker phones, Orkan fix
 

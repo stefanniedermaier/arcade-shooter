@@ -521,10 +521,19 @@ async function startField(): Promise<void> {
   app = created;
   host.value!.appendChild(app.canvas);
   // the GPU dropped the context (out of memory, driver reset): the field would stay black, so say so
-  // (PixiJS restores a context that comes back; only one that stays lost for 3 s is an error)
+  // (PixiJS restores a context that comes back and uploads the textures again from their canvases; only a context
+  // that stays lost for 3 s while the page is visible is an error: in the background Android drops it on purpose and
+  // gives it back when the game is shown again)
   let lostTimer = 0;
+  const giveUp = () => {
+    if (document.hidden) lostTimer = window.setTimeout(giveUp, 3000);
+    else fail(new Error('WebGL context lost'));
+  };
   app.canvas.addEventListener('webglcontextlost', () => {
-    lostTimer = window.setTimeout(() => fail(new Error('WebGL context lost')), 3000);
+    // nothing is drawn until it comes back: pause, so the run does not go on behind a black screen
+    onBlur();
+    window.clearTimeout(lostTimer);
+    lostTimer = window.setTimeout(giveUp, 3000);
   });
   app.canvas.addEventListener('webglcontextrestored', () => window.clearTimeout(lostTimer));
 
