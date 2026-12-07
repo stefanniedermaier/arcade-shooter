@@ -67,8 +67,9 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 ## 4. Screen and controls
 
 - **Portrait only.** Tablets and desktop show decorated side margins.
-- **Inverted vertical layout:** the cloud moves in the upper part of the field and fires
-  downwards; enemies enter from below.
+- **Inverted vertical layout:** the cloud starts in the upper part of the field and fires
+  downwards; enemies enter from below. Since 2026-12-07 it may fly over the whole field (before: the upper half only),
+  28 units from every edge.
 - **No control zone any more** (2026-12-06): the whole field is visible; the finger can drag anywhere. The ground line stays
   where it was (playtest 7), so a thumb at the bottom still hides neither threats nor the city.
 - **HUD:** top left a progress bar of the current wave with its number ("Welle 2/5"; in the boss fight the boss's health

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The cloud can fly over the whole field (before: only the upper half), if the player steers it there.
 - **Playtest statistics:** after a test run (Playtest screen, boss test, `?section=` / `?cards=`) the end screen has a
   *Statistics* button: damage and DPS in total, per section and per source (each weapon and effect, with hits, empty
   rolls, overkill and missed shots), per enemy kind how many came, were defeated, saved or escaped, their average

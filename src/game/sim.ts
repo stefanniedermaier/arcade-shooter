@@ -312,8 +312,8 @@ const MOTH_HOSTS: EnemyKind[] = ['adDrone', 'skyLantern', 'skyBeamer'];
 /** Sideways speed of the ocean current at its strongest (section 4 on). */
 export const OCEAN_DRIFT = 9;
 
-/** The cloud lives in the upper part of the field and fires downwards (plan 01 §4). */
-export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H * 0.5 };
+/** The cloud starts in the upper part of the field and fires downwards; it may fly over the whole field (plan 01 §4). */
+export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H - 28 };
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
