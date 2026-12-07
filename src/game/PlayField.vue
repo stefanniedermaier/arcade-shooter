@@ -534,6 +534,8 @@ async function startField(): Promise<void> {
   // (capped by the phone's memory) and only this campaign's: a Redmi Note 8 did not start with all of them at 3×
   const textures = await loadSprites(Math.min(maxSpriteRes(), Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)), campaign, (k) => emit('progress', 0.1 + 0.85 * k));
   if (destroyed) return;
+  // upload every texture to the GPU now: once there, nothing the browser does to the canvases later can blank a sprite
+  for (const source of new Set(Object.values(textures).flat().map((tx) => tx.source))) created.renderer.texture.initSource(source);
   const world3 = new Container();
   const themed = night ? { sky: 'bgNight', haze: 'bgDome', ground: 'bgHill' } : mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
   const sky = new Sprite(textures[themed.sky][0]);

@@ -48,18 +48,25 @@ function canvasSource(cv: HTMLCanvasElement, res: number): CanvasSource {
   return source;
 }
 
+/**
+ * A 2D canvas kept in main memory. Chrome on Android keeps ordinary 2D canvases on the GPU and may drop their pixels
+ * under memory pressure: on a Redmi Note 8 the backgrounds, the cloud and the drops came out empty (the sprites drawn
+ * first, which waited longest). `willReadFrequently` makes the canvas a plain bitmap that keeps what was drawn.
+ */
+function canvas2d(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  return [cv, cv.getContext('2d', { willReadFrequently: true })!];
+}
+
 /** A small canvas to check sprites on, so the check does not copy every full-size sprite's pixels. */
 let probe: CanvasRenderingContext2D | null = null;
 const PROBE = 64;
 
 /** True if the canvas holds no visible pixel (checked on a 64 × 64 copy, enough for hatched sprites). */
 function isBlank(cv: HTMLCanvasElement): boolean {
-  if (!probe) {
-    const c = document.createElement('canvas');
-    c.width = PROBE;
-    c.height = PROBE;
-    probe = c.getContext('2d', { willReadFrequently: true })!;
-  }
+  probe ??= canvas2d(PROBE, PROBE)[1];
   probe.clearRect(0, 0, PROBE, PROBE);
   probe.drawImage(cv, 0, 0, PROBE, PROBE);
   const data = probe.getImageData(0, 0, PROBE, PROBE).data;
@@ -81,10 +88,8 @@ async function rasterise(img: HTMLImageElement, w: number, h: number): Promise<H
     // decode() is optional; drawing still works after onload
   }
   for (let attempt = 0; attempt < 8; attempt++) {
-    const cv = document.createElement('canvas');
-    cv.width = w;
-    cv.height = h;
-    cv.getContext('2d')!.drawImage(img, 0, 0, w, h);
+    const [cv, ctx] = canvas2d(w, h);
+    ctx.drawImage(img, 0, 0, w, h);
     if (!isBlank(cv)) return cv;
     cv.width = 0; // frees the pixels now, not when the canvas is collected
     await wait(30 + attempt * 40);
@@ -97,68 +102,56 @@ const ATLAS = 2048;
 /** Transparent gap between packed sprites, so neighbours never bleed into each other. */
 const PAD = 2;
 
-interface Raster {
-  name: string;
-  variant: number;
-  cv: HTMLCanvasElement;
-  /** Size in pixels, kept once the canvas is freed. */
-  w?: number;
-  h?: number;
-}
-
 /**
- * Pack the sprite canvases into as few atlas pages as possible (shelf packing, tallest first).
- * With one texture per sprite there were 50+ textures in a frame, and some GPUs/drivers then
- * sampled the wrong texture in a batch: the player cloud was invisible, smog puffs blinked and
- * drops showed dark boxes. A handful of atlas pages avoids that and draws faster.
+ * Packs sprite canvases into atlas pages as they come (shelf packing; the sprites arrive roughly tallest first). Each
+ * sprite's own canvas is freed as soon as it is on a page, so only a few full-size canvases exist at any time.
+ * With one texture per sprite there were 50+ textures in a frame, and some GPUs/drivers then sampled the wrong texture
+ * in a batch: the player cloud was invisible, smog puffs blinked and drops showed dark boxes. A handful of atlas pages
+ * avoids that and draws faster.
  */
-function pack(items: Raster[], res: number, out: Sprites): void {
-  const sorted = [...items].sort((p, q) => q.cv.height - p.cv.height);
-  let page: HTMLCanvasElement | null = null;
-  let ctx: CanvasRenderingContext2D | null = null;
-  let placed: [Raster, number, number][] = [];
-  let x = 0;
-  let y = 0;
-  let rowH = 0;
-  const flush = () => {
-    if (!page) return;
-    const source = canvasSource(page, res);
-    for (const [it, px, py] of placed) {
-      const frame = new Rectangle(px / res, py / res, it.w! / res, it.h! / res);
-      (out[it.name] ??= [])[it.variant] = new Texture({ source, frame });
+class Packer {
+  private page: HTMLCanvasElement | null = null;
+  private ctx: CanvasRenderingContext2D | null = null;
+  private placed: [string, number, Rectangle][] = [];
+  private x = 0;
+  private y = 0;
+  private rowH = 0;
+
+  constructor(private readonly res: number, private readonly out: Sprites) {}
+
+  add(name: string, variant: number, cv: HTMLCanvasElement): void {
+    const w = Math.min(cv.width, ATLAS - PAD);
+    const h = Math.min(cv.height, ATLAS - PAD);
+    if (this.x + w + PAD > ATLAS) {
+      this.x = 0;
+      this.y += this.rowH;
+      this.rowH = 0;
     }
-    page = null;
-    placed = [];
-  };
-  for (const it of sorted) {
-    const w = Math.min(it.cv.width, ATLAS - PAD);
-    const h = Math.min(it.cv.height, ATLAS - PAD);
-    if (x + w + PAD > ATLAS) {
-      x = 0;
-      y += rowH;
-      rowH = 0;
+    if (!this.page || this.y + h + PAD > ATLAS) {
+      this.flush();
+      [this.page, this.ctx] = canvas2d(ATLAS, ATLAS);
+      this.x = 0;
+      this.y = 0;
+      this.rowH = 0;
     }
-    if (!page || y + h + PAD > ATLAS) {
-      flush();
-      page = document.createElement('canvas');
-      page.width = ATLAS;
-      page.height = ATLAS;
-      ctx = page.getContext('2d')!;
-      x = 0;
-      y = 0;
-      rowH = 0;
-    }
-    ctx!.drawImage(it.cv, x + PAD, y + PAD);
-    placed.push([it, x + PAD, y + PAD]);
-    // the sprite now lives on the atlas page: free its own canvas (frames are computed from the stored size)
-    it.w = it.cv.width;
-    it.h = it.cv.height;
-    it.cv.width = 0;
-    it.cv.height = 0;
-    x += w + PAD;
-    rowH = Math.max(rowH, h + PAD);
+    this.ctx!.drawImage(cv, this.x + PAD, this.y + PAD);
+    const r = this.res;
+    this.placed.push([name, variant, new Rectangle((this.x + PAD) / r, (this.y + PAD) / r, cv.width / r, cv.height / r)]);
+    // the sprite now lives on the atlas page: free its own canvas
+    cv.width = 0;
+    cv.height = 0;
+    this.x += w + PAD;
+    this.rowH = Math.max(this.rowH, h + PAD);
   }
-  flush();
+
+  flush(): void {
+    if (!this.page) return;
+    const source = canvasSource(this.page, this.res);
+    for (const [name, variant, frame] of this.placed) (this.out[name] ??= [])[variant] = new Texture({ source, frame });
+    this.page = null;
+    this.ctx = null;
+    this.placed = [];
+  }
 }
 
 /**
@@ -169,39 +162,43 @@ function pack(items: Raster[], res: number, out: Sprites): void {
  */
 export async function loadSprites(res: number, campaign: CampaignId, onProgress?: (share: number) => void): Promise<Sprites> {
   const out: Sprites = {};
-  const sprites: Raster[] = [];
   // every sprite file: name and hatching variant; only the campaign's own and the shared ones are drawn
   const all = Object.entries(FILES).flatMap(([path, url]) => {
     const m = /([^/]+)-(\d+)\.svg$/.exec(path);
     return m ? [{ name: m[1], variant: Number(m[2]), url }] : [];
   });
   const todo = all.filter((f) => neededIn(campaign, f.name));
+  const packer = new Packer(res, out);
   let done = 0;
   let failed = 0;
-  const one = async (f: (typeof todo)[number]) => {
+  // load the images first (small), then draw the tallest first so the atlas rows are packed tightly
+  const loaded = await Promise.all(todo.map(async (f) => ({ ...f, img: await loadImage(f.url).catch(() => null) })));
+  const scale = (f: { name: string }) => (f.name.startsWith('bg') && f.name !== 'bgCity' ? Math.min(res, BG_RES) : res);
+  loaded.sort((p, q) => (q.img?.naturalHeight ?? 0) * scale(q) - (p.img?.naturalHeight ?? 0) * scale(p));
+  const one = async (f: (typeof loaded)[number]) => {
     let cv: HTMLCanvasElement | null = null;
     try {
-      const img = await loadImage(f.url);
-      const bg = f.name.startsWith('bg');
-      // The backgrounds are soft hatching over a full screen: a lower resolution looks the same and
-      // keeps the textures small (very large canvas textures were not shown on some GPUs).
-      const r = bg && f.name !== 'bgCity' ? Math.min(res, BG_RES) : res;
-      cv = await rasterise(img, Math.ceil(img.naturalWidth * r), Math.ceil(img.naturalHeight * r));
-      if (cv && bg) (out[f.name] ??= [])[f.variant] = new Texture({ source: canvasSource(cv, r) });
-      else if (cv) sprites.push({ name: f.name, variant: f.variant, cv });
+      if (f.img) {
+        // The backgrounds are soft hatching over a full screen: a lower resolution looks the same and
+        // keeps the textures small (very large canvas textures were not shown on some GPUs).
+        const r = scale(f);
+        cv = await rasterise(f.img, Math.ceil(f.img.naturalWidth * r), Math.ceil(f.img.naturalHeight * r));
+        if (cv && f.name.startsWith('bg')) (out[f.name] ??= [])[f.variant] = new Texture({ source: canvasSource(cv, r) });
+        else if (cv) packer.add(f.name, f.variant, cv);
+      }
     } catch {
-      cv = null; // one sprite that cannot be loaded leaves a gap, filled below
+      cv = null; // one sprite that cannot be drawn leaves a gap, filled below
     }
     if (!cv) failed++;
-    onProgress?.(++done / todo.length);
+    onProgress?.(++done / loaded.length);
   };
   // a few at a time: drawing all of them at once needed hundreds of MB at the peak
   let next = 0;
   await Promise.all(Array.from({ length: PARALLEL }, async () => {
-    while (next < todo.length) await one(todo[next++]);
+    while (next < loaded.length) await one(loaded[next++]);
   }));
+  packer.flush();
   if (failed > todo.length * MAX_FAILED) throw new Error(`${failed} of ${todo.length} sprites could not be drawn`);
-  pack(sprites, res, out);
   // fill gaps: a missing variant uses one that did load
   for (const list of Object.values(out)) {
     const any = list.find(Boolean);
