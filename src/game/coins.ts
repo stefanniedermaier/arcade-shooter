@@ -1,6 +1,7 @@
 import { ANIMALS, ENEMY_DEFS, type EnemyKind } from './enemies';
 import type { Spawn } from './waves';
 import type { Enemy, World } from './sim';
+import { logCoins } from './runStats';
 
 /**
  * Coins (plan 02 §9): a defeated enemy drops coins in proportion to its points, so every section is worth about the
@@ -49,6 +50,7 @@ function scatter(w: World, x: number, y: number, n: number, value: number): void
     const a = w.rand() * Math.PI * 2;
     const v = 30 + w.rand() * 50;
     w.coinDrops.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, value, age: 0 });
+    if (w.log) logCoins(w, 'dropped', value);
   }
 }
 
@@ -67,6 +69,11 @@ export function dropCoins(w: World, e: Enemy): void {
   if (def.elite) scatter(w, e.x, e.y, 5, ELITE_COINS / 5);
 }
 
+function collect(w: World, c: Coin): void {
+  w.coins += c.value;
+  if (w.log) logCoins(w, 'collected', c.value);
+}
+
 export function stepCoins(w: World, dt: number): void {
   const p = w.player;
   const left: Coin[] = [];
@@ -76,7 +83,7 @@ export function stepCoins(w: World, dt: number): void {
     const dy = p.y - c.y;
     const d = Math.hypot(dx, dy);
     if (w.status === 'playing' && d <= COLLECT_R) {
-      w.coins += c.value;
+      collect(w, c);
       continue;
     }
     if (w.status === 'playing' && d <= MAGNET_R) c.caught = true;
@@ -84,7 +91,7 @@ export function stepCoins(w: World, dt: number): void {
       // straight at the cloud, wherever it moves; a step that would pass it collects the coin
       const speed = Math.max(HOME_SPEED, Math.hypot(c.vx, c.vy)) + PULL * dt;
       if (w.status === 'playing' && speed * dt >= d - COLLECT_R) {
-        w.coins += c.value;
+        collect(w, c);
         continue;
       }
       c.vx = (dx / (d || 1)) * speed;
@@ -99,6 +106,7 @@ export function stepCoins(w: World, dt: number): void {
     c.x += c.vx * dt;
     c.y += c.vy * dt;
     if (c.caught || (c.age < COIN_LIFE && c.y > -10)) left.push(c);
+    else if (w.log) logCoins(w, 'expired', c.value);
   }
   w.coinDrops = left;
 }

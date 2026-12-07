@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Playtest statistics:** after a test run (Playtest screen, boss test, `?section=` / `?cards=`) the end screen has a
+  *Statistics* button: damage and DPS in total, per section and per source (each weapon and effect, with hits, empty
+  rolls, overkill and missed shots), per enemy kind how many came, were defeated, saved or escaped, their average
+  lifetime and the damage they took, every shop visit with the cards bought, rerolls and locks, the coins, specials used
+  and the cause of death. It exports as JSON (file or clipboard); the last 20 test runs are kept on the device and can
+  be exported together. Normal runs collect nothing.
+
 ## 0.4.2 – sprites on weaker phones
 
 - Fix: on a Redmi Note 8 the game started with 0.4.1, but the backgrounds, the cloud and the drops stayed empty. Chrome on

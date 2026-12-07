@@ -13,6 +13,7 @@ import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
+import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
 
 export { makeEnemy };
 
@@ -98,6 +99,10 @@ export interface Enemy {
   inCurtain?: boolean;
   /** Gale Warning: pushed by a gust and not yet crashed into another enemy. */
   gale?: boolean;
+  /** Playtest statistics (runStats): counted as spawned, world time it first became visible, and how it ended. */
+  logged?: boolean;
+  seenAt?: number;
+  end?: 'kill' | 'saved';
 }
 
 /** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
@@ -178,6 +183,7 @@ export const MAX_HIT_FX = 60;
 /** Damage to a boss zone, with its hit mark. */
 function hitZone(w: World, zone: BossZone, dmg: number): void {
   if (!w.boss) return;
+  if (w.log) logBoss(w, dmg);
   damageBoss(w.boss, zone, dmg);
   if (dmg > 0) markHit(w, zone.part ?? w.boss.core, 'zone', zone.x, zone.y, zone.r);
   else markBlock(w, zone.x, zone.y - zone.r * 0.5);
@@ -286,6 +292,9 @@ export interface World {
   coinFrac: number;
   /** Coins per enemy point in this section. */
   coinRate: number;
+  /** Playtest only: the run's balancing statistics (runStats), and where the damage being dealt now comes from. */
+  log?: RunLog;
+  src: DamageSource;
 }
 
 /** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
@@ -350,6 +359,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     shatters: [],
     hitFx: [],
     blockAt: -1,
+    src: 'drop',
     hailCount: 0,
     rings: [],
     ringTick: 0,
@@ -486,6 +496,7 @@ const inRect = (r: { x0: number; x1: number; y0: number; y1: number }, x: number
 };
 
 function stepCurtain(w: World, dt: number): void {
+  w.src = 'curtain';
   const k = 1 - Math.exp(-dt * CURTAIN_LAG);
   w.curtain.x += (w.player.x - w.curtain.x) * k;
   w.curtain.y += (w.player.y - w.curtain.y) * k;
@@ -562,6 +573,7 @@ function fireFan(w: World, storm: boolean): void {
 
 /** Orkan pushes every non-boss enemy on screen down towards the pit; Gale Warning: a pushed enemy that hits another hurts both. */
 function stepGusts(w: World, dt: number): void {
+  w.src = 'gale';
   if (w.special.active > 0) {
     for (const e of w.enemies) {
       if (e.hp <= 0 || ENEMY_DEFS[e.kind].ground || ENEMY_DEFS[e.kind].cable || e.y - e.r >= FIELD_H) continue;
@@ -620,6 +632,7 @@ export function ringRadius(w: World, age: number): number {
 const fireRing = (w: World) => w.rings.push({ x: w.player.x, y: w.player.y + 12, age: 0 });
 
 function stepRings(w: World, dt: number): void {
+  w.src = 'ring';
   const st = w.stats;
   // rings sink at a fixed speed: Downdraft speeds up projectiles, and a ring that sank faster would touch less
   const sink = BASE_DROP_SPEED * RING_SINK;
@@ -742,6 +755,7 @@ export function activateSpecial(w: World): boolean {
   if (w.status !== 'playing' || w.stats.specialCharges === 0 || w.special.active > 0 || w.special.charge < 1) return false;
   w.special.charge -= 1;
   w.special.active = w.stats.specialDuration;
+  if (w.log) w.log.specials++;
   if (w.stats.stun > 0) for (const e of w.enemies) if (e.y - e.r < FIELD_H) e.stun = w.stats.stun;
   // Whiteout: Blizzard freezes every enemy on screen for a second (the boss is no enemy in this list)
   if (w.avatar === 'hailCloud' && lv(w, 'whiteout') > 0) for (const e of w.enemies) if (e.y - e.r < FIELD_H) e.stun = Math.max(e.stun ?? 0, WHITEOUT_STUN);
@@ -752,6 +766,7 @@ interface Target { x: number; y: number; r: number; hp: number; e?: Enemy; zone?
 
 /** Chain lightning (thundercell): hits the nearest visible target, then jumps on to the nearest unhit one. */
 function fireBolt(w: World, jumps: number, baseDmg: number): void {
+  w.src = 'bolt';
   const st = w.stats;
   const wetOnly = synergy(w, 'thundershower');
   if (wetOnly) jumps = Math.min(jumps, 3);
@@ -893,6 +908,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
 
 /** One tick of the beams: damage to what they touch, the colour trail of Afterimage. */
 function hitBeams(w: World, prism: boolean): void {
+  w.src = 'beam';
   const st = w.stats;
   const trail = lv(w, 'afterimage') > 0;
   for (const beam of aimBeams(w, prism)) {
@@ -947,6 +963,13 @@ const isDrop = (sh: Shot) => sh.kind === undefined || sh.kind === 'mist';
 
 /** A spark (Charged, Hailstorm) from `e` to the nearest enemy within 80 units; with High Voltage it jumps on like chain lightning. */
 function spark(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy): void {
+  const was = w.src;
+  w.src = 'spark';
+  sparkChain(w, e, dmg, skip);
+  w.src = was;
+}
+
+function sparkChain(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy): void {
   const jumps = synergy(w, 'highVoltage') ? 1 + lv(w, 'chainReaction') : 1;
   const done = new Set<Enemy>(skip ? [skip] : []);
   let from = e;
@@ -1032,6 +1055,7 @@ function stepExtras(w: World, dt: number): void {
         const t = Math.min(len, Math.max(0, (x - px) * dx + (y - py) * dy));
         return (px + dx * t - x) ** 2 + (py + dy * t - y) ** 2 <= (r + 4) ** 2;
       };
+      w.src = 'sunBeam';
       for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H && near(e.x, e.y, e.r)) hurt(w, e, 0.8 * st.damage, false);
       if (w.boss) {
         const zone = bossZones(w.boss).find((z) => near(z.x, z.y, z.r));
@@ -1064,6 +1088,7 @@ function stepExtras(w: World, dt: number): void {
     w.whirlTick -= dt;
     if (w.whirlTick <= 0) {
       w.whirlTick = 0.25;
+      w.src = 'whirlwind';
       for (const e of w.enemies) {
         if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
         if (wp.some(([x, y]) => (x - e.x) ** 2 + (y - e.y) ** 2 <= (14 + e.r) ** 2)) {
@@ -1083,6 +1108,7 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   // an ice shell takes the hit first: half damage from drops, flakes and beams, full from piercing shots and lightning (plan 05 §3)
   if ((e.ice ?? 0) > 0) {
     const chip = rollDamage(full ? dmg : dmg * ICE_HALF, w.rand, unit);
+    if (w.log) logIce(w, chip);
     if (chip > 0) markHit(w, e, 'ice', e.x, e.y - e.r * 0.5);
     else markBlock(w, e.x, e.y - e.r * 0.5);
     e.ice! -= chip;
@@ -1100,6 +1126,7 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   // the hit shows whether it did damage: a burst and a flash, or a grey ping when the roll came up empty
   if (dealt > 0) markHit(w, e, 'hit', e.x, e.y - e.r * 0.5);
   else markBlock(w, e.x, e.y - e.r * 0.5);
+  if (w.log) logHit(w, e, dealt, e.hp);
   e.hp -= dealt;
   if (st.wet) e.nass = NASS_TIME;
   if (st.chill) e.chill = CHILL_TIME;
@@ -1131,6 +1158,7 @@ function addKill(w: World, e: Enemy): void {
     bloom(w, e);
     return;
   }
+  e.end = 'kill';
   w.kills++;
   w.score += def.points ?? def.hp;
   // a marked lamp lights a star, the mirror ball three at once (plan 08 §3)
@@ -1143,11 +1171,14 @@ function addKill(w: World, e: Enemy): void {
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
   dropCoins(w, e);
   if (w.stats.explode) {
+    const was = w.src;
+    w.src = 'blast';
     w.blasts.push({ x: e.x, y: e.y, r: BLAST_R + e.r, life: 0.3 });
     for (const o of w.enemies) {
       if (o === e || o.hp <= 0 || o.y - o.r >= FIELD_H) continue;
       if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= (BLAST_R + e.r + o.r) ** 2) hurt(w, o, BLAST_DAMAGE, false, false);
     }
+    w.src = was;
   }
 }
 
@@ -1347,7 +1378,10 @@ export function step(w: World, dt: number, input: Input): void {
   for (const sh of w.shots) {
     sh.x += sh.vx * dt;
     sh.y += sh.vy * dt;
-    if (sh.life !== undefined && (sh.life -= dt) <= 0) sh.r = -1;
+    if (sh.life !== undefined && (sh.life -= dt) <= 0 && sh.r > 0) {
+      if (w.log) logMisses(w, [sh]);
+      sh.r = -1;
+    }
     // Rain Swirl: drops passing a whirlwind are flung sideways and pierce
     if (whirls.length > 0 && !sh.flung && (sh.kind === undefined || sh.kind === 'mist') && sh.pierce !== undefined) {
       for (const [wx, wy] of whirls) {
@@ -1495,6 +1529,7 @@ export function step(w: World, dt: number, input: Input): void {
       e.trailAcc = (e.trailAcc ?? 0) + dt;
       while (e.trailAcc >= TRAIL_TICK && e.hp > 0) {
         e.trailAcc -= TRAIL_TICK;
+        w.src = 'trail';
         hurt(w, e, TRAIL_DAMAGE * w.stats.damage, false, false);
       }
     }
@@ -1557,6 +1592,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e) || ENEMY_DEFS[e.kind].moth) continue;
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
+        w.src = sh.kind ?? 'drop';
         hurt(w, e, sh.dmg ?? BASE_DAMAGE, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));
         if (sh.wet && e.hp > 0) e.nass = NASS_TIME;
         onHit(w, sh, e);
@@ -1596,6 +1632,7 @@ export function step(w: World, dt: number, input: Input): void {
       }
       const zone = zones.find((z) => (sh.x - z.x) ** 2 + (sh.y - z.y) ** 2 <= (sh.r + z.r) ** 2);
       if (!zone) continue;
+      w.src = sh.kind ?? 'drop';
       hitZone(w, zone, rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh)));
       if ((sh.pierce ?? 0) > 0) {
         sh.pierce!--;
@@ -1611,23 +1648,40 @@ export function step(w: World, dt: number, input: Input): void {
       if (e.hp <= 0 || ENEMY_DEFS[e.kind].flower) continue; // flowers are harmless: the cloud floats over them
       if (hitsPlayer(w, e.x, e.y, e.r)) {
         w.status = 'dead';
+        logDeath(w, `contact:${e.kind}`);
         break;
       }
     }
     for (const es of w.enemyShots) {
       if (es.r <= 0) continue;
-      if (hitsPlayer(w, es.x, es.y, es.r)) w.status = 'dead';
+      if (hitsPlayer(w, es.x, es.y, es.r)) {
+        w.status = 'dead';
+        logDeath(w, w.boss ? 'shot:boss' : 'shot');
+      }
     }
-    for (const h of bossHazards(w.boss)) if (hitsPlayer(w, h.x, h.y, h.r)) w.status = 'dead';
+    for (const h of bossHazards(w.boss)) {
+      if (hitsPlayer(w, h.x, h.y, h.r)) {
+        w.status = 'dead';
+        logDeath(w, `boss:${w.boss!.kind}`);
+      }
+    }
     // a glass shard's burning focus
     for (const e of w.enemies) {
       const g = e.glint;
-      if (g?.burning && e.hp > 0 && hitsPlayer(w, g.x, g.y, ENEMY_DEFS[e.kind].glint!.focusR)) w.status = 'dead';
+      if (g?.burning && e.hp > 0 && hitsPlayer(w, g.x, g.y, ENEMY_DEFS[e.kind].glint!.focusR)) {
+        w.status = 'dead';
+        logDeath(w, `glint:${e.kind}`);
+      }
     }
   }
 
   const inField = (s: Shot) => s.y > -10 && s.y < FIELD_H + 10 && s.x > -10 && s.x < FIELD_W + 10;
   w.enemyShots = w.enemyShots.filter((s) => s.r > 0 && inField(s));
+  if (w.log) {
+    logMisses(w, w.shots.filter((s) => s.r > 0 && !inField(s)));
+    logEnemies(w);
+    logGone(w);
+  }
   w.shots = w.shots.filter((s) => s.r > 0 && inField(s));
   w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10 && e.x > -60 && e.x < FIELD_W + 60);
   for (const f of w.shatters) f.life -= dt;
@@ -1636,4 +1690,5 @@ export function step(w: World, dt: number, input: Input): void {
   // A section ends once its time is up and every enemy is gone (defeated or flown off), so the card
   // pick never cuts off enemies on screen.
   if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0 && w.coinDrops.length === 0 && w.cables.length === 0 && w.belts.length === 0) w.status = 'cleared';
+  if (w.log && w.status !== 'playing') logSectionEnd(w);
 }
