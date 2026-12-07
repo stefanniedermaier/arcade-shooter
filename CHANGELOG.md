@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 – sprites on weaker phones
+
+- Fix: on a Redmi Note 8 the game started with 0.4.1, but the backgrounds, the cloud and the drops stayed empty. Chrome on
+  Android had dropped the pixels of GPU canvases under memory pressure. Sprites are now drawn on canvases kept in main
+  memory, packed onto the atlas as soon as they are drawn, and uploaded to the GPU before the run starts.
+
 ## 0.4.1 – start on weaker phones, Orkan fix
 
 - **Start on weaker phones** (the game did not start on a Redmi Note 8; the stress test did):
@@ -7,9 +13,6 @@
   - sprites are drawn at 2 pixels per unit unless the phone reports 8 GB of memory or more (was up to 3);
   - at most 4 sprites are drawn at once, and each sprite's canvas is freed once it is on the atlas page.
   On the Redmi Note 8 that is about 20–27 MB of sprite canvases at the start instead of about 130 MB.
-- Sprites are drawn on canvases kept in main memory, packed onto the atlas as soon as they are drawn, and uploaded to
-  the GPU before the run starts. Chrome on Android had dropped the pixels of GPU canvases under memory pressure: on
-  the Redmi Note 8 the backgrounds, the cloud and the drops stayed empty.
 - If the game still cannot start (renderer code, sprites, a lost WebGL context), it says so, with *Reload* and
   *Back*, instead of an endless loading screen. A single sprite that fails is skipped.
 - Fix: the gust cloud's *Orkan* no longer pushes hovering drones out of the field. In phase 2 of the Factory Stack the
