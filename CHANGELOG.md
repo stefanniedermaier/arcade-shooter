@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 – start on weaker phones, Orkan fix
 
 - **Start on weaker phones** (the game did not start on a Redmi Note 8; the stress test did):
   - a run draws only its own campaign's sprites (and the shared ones): about 80–110 instead of 260;
