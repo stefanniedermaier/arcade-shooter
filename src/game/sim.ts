@@ -8,7 +8,7 @@ import type { MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
 import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
-import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
+import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
@@ -64,6 +64,8 @@ export interface Enemy {
   spawnCd?: number;
   /** Seconds left of Thunderclap's stun: no movement, no shots. */
   stun?: number;
+  /** World time of the last hit that was marked (it flashes for HIT_FLASH s). */
+  hitAt?: number;
   /** Seconds left of the statuses Nass, Unterkühlt (chilled) and Verweht (gusted), plan 02 §3. */
   nass?: number;
   chill?: number;
@@ -111,6 +113,8 @@ export interface BossPart {
   r: number;
   hp: number;
   maxHp: number;
+  /** World time of the last hit that was marked (see Enemy.hitAt). */
+  hitAt?: number;
 }
 
 /** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
@@ -154,6 +158,46 @@ export interface Boss {
 }
 
 export type Status = 'playing' | 'dead' | 'cleared' | 'won';
+
+/** A mark of hit feedback; `r` is the boss zone's radius. */
+export interface HitFx {
+  kind: 'hit' | 'ice' | 'block' | 'zone';
+  x: number;
+  y: number;
+  r: number;
+  life: number;
+}
+
+/** Hit feedback: an enemy or boss part flashes this long, a mark lives HIT_FX_LIFE s, at most MAX_HIT_FX at once. */
+export const HIT_FLASH = 0.1;
+export const HIT_FX_LIFE = 0.22;
+export const MAX_HIT_FX = 60;
+
+/** Damage to a boss zone, with its hit mark. */
+function hitZone(w: World, zone: BossZone, dmg: number): void {
+  if (!w.boss) return;
+  damageBoss(w.boss, zone, dmg);
+  if (dmg > 0) markHit(w, zone.part ?? w.boss.core, 'zone', zone.x, zone.y, zone.r);
+  else markBlock(w, zone.x, zone.y - zone.r * 0.5);
+}
+
+function mark(w: World, kind: HitFx['kind'], x: number, y: number, r = 0): void {
+  if (w.hitFx.length < MAX_HIT_FX) w.hitFx.push({ kind, x, y, r, life: HIT_FX_LIFE });
+}
+
+/** Marks a hit on an enemy or boss part, at most once per HIT_FLASH (beams and rings hit every frame). */
+function markHit(w: World, t: { hitAt?: number }, kind: HitFx['kind'], x: number, y: number, r = 0): void {
+  if (t.hitAt !== undefined && w.time - t.hitAt < HIT_FLASH) return;
+  t.hitAt = w.time;
+  mark(w, kind, x, y, r);
+}
+
+/** A shot stopped without damage (a lid, a shield, a veil). */
+function markBlock(w: World, x: number, y: number): void {
+  if (w.time - w.blockAt < 0.05) return;
+  w.blockAt = w.time;
+  mark(w, 'block', x, y);
+}
 
 export interface World {
   time: number;
@@ -207,6 +251,10 @@ export interface World {
   cables: { y: number; dir: number; left: number; kind: EnemyKind; ice?: boolean }[];
   /** Ice shells that just broke, drawn briefly as flying splinters. */
   shatters: { x: number; y: number; r: number; life: number }[];
+  /** Hit feedback, drawn briefly: damage done, an ice shell chipped, a shot stopped without damage, a boss zone hit. */
+  hitFx: HitFx[];
+  /** World time of the last 'block' mark (they are thinned out, a lid can stop many drops at once). */
+  blockAt: number;
   /** Hailstones fired so far (every 4th shatters with Graupel). */
   hailCount: number;
   /** Swirl cloud (plan 06 §8): the rings in the water (age in seconds) and the time to the next damage tick. */
@@ -298,6 +346,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     rbeams: [],
     cables: [],
     shatters: [],
+    hitFx: [],
+    blockAt: -1,
     hailCount: 0,
     rings: [],
     ringTick: 0,
@@ -449,7 +499,7 @@ function stepCurtain(w: World, dt: number): void {
     if (storm) e.gust = GUST_TIME;
     hurt(w, e, CURTAIN_DAMAGE * (1 + CORONA_DAMAGE * lv(w, 'corona')) * w.stats.damage, false);
   }
-  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) damageBoss(w.boss, z, rollDamage(CURTAIN_DAMAGE * (1 + CORONA_DAMAGE * lv(w, 'corona')) * w.stats.damage, w.rand));
+  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) hitZone(w, z, rollDamage(CURTAIN_DAMAGE * (1 + CORONA_DAMAGE * lv(w, 'corona')) * w.stats.damage, w.rand));
 }
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
@@ -613,7 +663,7 @@ function stepRings(w: World, dt: number): void {
   if (w.boss) {
     for (const z of bossZones(w.boss)) {
       const dmg = (inRing(z.x, z.y, z.r) ? RING_DAMAGE * st.damage : 0) + (inFunnel(z.x, z.y, z.r) ? FUNNEL_DPS * RING_TICK * st.damage : 0);
-      if (dmg > 0) damageBoss(w.boss, z, rollDamage(dmg, w.rand));
+      if (dmg > 0) hitZone(w, z, rollDamage(dmg, w.rand));
     }
   }
 }
@@ -729,7 +779,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
     if (t.e) {
       hurt(w, t.e, d, true);
     } else {
-      damageBoss(w.boss!, t.zone!, rollDamage(d, w.rand));
+      hitZone(w, t.zone!, rollDamage(d, w.rand));
     }
   }
 }
@@ -761,6 +811,8 @@ interface Beam {
   /** From the cloud to what the beam touches; Refraction adds the next targets. */
   pts: [number, number][];
   hits: BeamHit[];
+  /** A lid or shield stopped it. */
+  blocked?: boolean;
 }
 
 /** Where the beams of this frame go: one straight down, or a fan during Prisma, each stopping at the nearest target. */
@@ -779,6 +831,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
     // distance along the beam to the first thing it touches
     let best = Infinity;
     let hit: BeamHit | undefined;
+    let blocked = false;
     const touch = (x: number, y: number, r: number): number => {
       const along = (x - sx) * dx + (y - sy) * dy;
       if (along < -r) return Infinity;
@@ -798,7 +851,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
     // a lid or cab in front stops the beam without damage
     if (shield) {
       const t = touch(shield.x, shield.y, shield.r);
-      if (t < best) { best = t; hit = undefined; }
+      if (t < best) { best = t; hit = undefined; blocked = true; }
     }
     const edge = Math.min(dy > 0 ? (FIELD_H - sy) / dy : Infinity, dx > 0 ? (FIELD_W - sx) / dx : dx < 0 ? -sx / dx : Infinity);
     const len = Math.min(best, edge);
@@ -824,7 +877,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
         from = next;
       }
     }
-    out.push({ pts, hits });
+    out.push({ pts, hits, blocked });
   }
   return out;
 }
@@ -834,13 +887,14 @@ function hitBeams(w: World, prism: boolean): void {
   const st = w.stats;
   const trail = lv(w, 'afterimage') > 0;
   for (const beam of aimBeams(w, prism)) {
+    if (beam.blocked) markBlock(w, beam.pts[1][0], beam.pts[1][1]);
     for (const h of beam.hits) {
       const dmg = BEAM_DAMAGE * st.damage * h.share * (prism ? PRISM_SHARE : 1);
       if (h.e) {
         if (h.e.hp <= 0) continue;
         hurt(w, h.e, dmg, false);
         if (trail) h.e.trail = TRAIL_TIME;
-      } else if (h.zone && w.boss) damageBoss(w.boss, h.zone, rollDamage(dmg, w.rand));
+      } else if (h.zone && w.boss) hitZone(w, h.zone, rollDamage(dmg, w.rand));
     }
   }
 }
@@ -972,7 +1026,7 @@ function stepExtras(w: World, dt: number): void {
       for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H && near(e.x, e.y, e.r)) hurt(w, e, 0.8 * st.damage, false);
       if (w.boss) {
         const zone = bossZones(w.boss).find((z) => near(z.x, z.y, z.r));
-        if (zone) damageBoss(w.boss, zone, rollDamage(0.8 * st.damage, w.rand));
+        if (zone) hitZone(w, zone, rollDamage(0.8 * st.damage, w.rand));
       }
     }
     // Sunshower: a base drop crossing the beam splits into 3 coloured droplets
@@ -1019,7 +1073,10 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   const st = w.stats;
   // an ice shell takes the hit first: half damage from drops, flakes and beams, full from piercing shots and lightning (plan 05 §3)
   if ((e.ice ?? 0) > 0) {
-    e.ice! -= rollDamage(full ? dmg : dmg * ICE_HALF, w.rand, unit);
+    const chip = rollDamage(full ? dmg : dmg * ICE_HALF, w.rand, unit);
+    if (chip > 0) markHit(w, e, 'ice', e.x, e.y - e.r * 0.5);
+    else markBlock(w, e.x, e.y - e.r * 0.5);
+    e.ice! -= chip;
     if (e.ice! <= 0) {
       e.ice = 0;
       e.r = ENEMY_DEFS[e.kind].r;
@@ -1030,7 +1087,11 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   }
   const wasChilled = (e.chill ?? 0) > 0;
   // Thundershower: bolts do 50 % instead of 25 % more to wet enemies
-  e.hp -= rollDamage(bolt && (e.nass ?? 0) > 0 ? dmg * (synergy(w, 'thundershower') ? 1.5 : NASS_BOLT_BONUS) : dmg, w.rand, unit);
+  const dealt = rollDamage(bolt && (e.nass ?? 0) > 0 ? dmg * (synergy(w, 'thundershower') ? 1.5 : NASS_BOLT_BONUS) : dmg, w.rand, unit);
+  // the hit shows whether it did damage: a burst and a flash, or a grey ping when the roll came up empty
+  if (dealt > 0) markHit(w, e, 'hit', e.x, e.y - e.r * 0.5);
+  else markBlock(w, e.x, e.y - e.r * 0.5);
+  e.hp -= dealt;
   if (st.wet) e.nass = NASS_TIME;
   if (st.chill) e.chill = CHILL_TIME;
   // Freezing Rain: a wet enemy that gets chilled freezes for 1 s
@@ -1365,7 +1426,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (def.beam && e.hp > 0 && e.y < FIELD_H - 40) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
-        e.fireCd = def.beam.every;
+        e.fireCd = def.beam.every * ENEMY_FIRE_SLOW;
         const a = -Math.PI / 2 + Math.sin(e.age * def.beam.sweep + e.phase) * BEAM_SWEEP;
         for (let i = 0; i < 3; i++) w.enemyShots.push({ x: e.x + Math.cos(a) * (e.r + i * 14), y: e.y - e.r + Math.sin(a) * (e.r + i * 14), vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, r: shotRadius(w.campaign) });
       }
@@ -1387,7 +1448,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (def.lobs && e.hp > 0 && e.y < FIELD_H) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
-        e.fireCd = def.fireInterval;
+        e.fireCd = fireGap(def);
         for (let i = 0; i < def.lobs.n; i++) {
           const lump = makeEnemy(def.lobs.kind, e.x, e.y - e.r);
           lump.bvx = (i - (def.lobs.n - 1) / 2) * 60;
@@ -1407,13 +1468,13 @@ export function step(w: World, dt: number, input: Input): void {
       } else {
         e.fireCd -= dt * slowF;
         if (e.fireCd <= 0) {
-          e.fireCd = def.fireInterval;
+          e.fireCd = fireGap(def);
           if (def.telegraph) e.tele = def.telegraph;
           else fireVolley(w, e, def.pattern);
         }
       }
     }
-    if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, def.fireInterval, dt * slowF);
+    if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, fireGap(def), dt * slowF);
     // Afterimage: the beam's colour trail keeps hurting for a moment
     if ((e.trail ?? 0) > 0 && e.hp > 0) {
       e.trail! -= dt;
@@ -1449,6 +1510,8 @@ export function step(w: World, dt: number, input: Input): void {
   stepCoins(w, dt);
   for (const b of w.blasts) b.life -= dt;
   w.blasts = w.blasts.filter((b) => b.life > 0);
+  for (const f of w.hitFx) f.life -= dt;
+  w.hitFx = w.hitFx.filter((f) => f.life > 0);
   for (const b of w.bloomFx) b.life -= dt;
   w.bloomFx = w.bloomFx.filter((b) => b.life > 0);
 
@@ -1513,12 +1576,13 @@ export function step(w: World, dt: number, input: Input): void {
       if (sh.r <= 0 || sh.hit?.has(core)) continue;
       // phase 2: the lid stops shots without damage
       if (lid && (sh.x - lid.x) ** 2 + (sh.y - lid.y) ** 2 <= (sh.r + lid.r) ** 2) {
+        markBlock(w, sh.x, sh.y);
         sh.r = -1;
         continue;
       }
       const zone = zones.find((z) => (sh.x - z.x) ** 2 + (sh.y - z.y) ** 2 <= (sh.r + z.r) ** 2);
       if (!zone) continue;
-      damageBoss(w.boss, zone, rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh)));
+      hitZone(w, zone, rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh)));
       if ((sh.pierce ?? 0) > 0) {
         sh.pierce!--;
         sh.hit?.add(core);

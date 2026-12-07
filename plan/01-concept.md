@@ -80,8 +80,13 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   - **Touchpad** (default): relative dragging – the cloud moves by the finger's delta.
   - **Virtual joystick.**
 - **Fire:** continuous and automatic, no button and no finger needed (decided after the first
-  playtest, 2026-12-03); a tap on the **special icon** at the top right, or a short tap on the
+  playtest, 2026-12-03); a tap on the **special icon** at the top right, on the **big special
+  button** at the bottom left (for the left thumb, added 2026-12-06), or a short tap on the
   cloud itself, triggers the charged weather special.
+- **Hit feedback** (2026-12-07): every hit shows whether it did damage. Damage: the enemy flashes red for 0.1 s and a
+  small burst of light rays appears where the shot struck (a boss zone lights up as a whole). An ice shell chips pale
+  splinters. No damage (a lid, shield or veil stopped the shot, or the damage roll came up empty): only a dull grey ring.
+  At most one mark per target every 0.1 s; with *reduce flashing* there is no red flash and the marks are fainter.
 - Keyboard (desktop): arrow keys / WASD, Space for the special, Escape or P to pause –
   implemented. A pause button sits at the top right, next to the special icon; leaving the window pauses too.
 
@@ -144,7 +149,7 @@ Decisions for the owner (nothing is waiting in code):
    open-pit mine → *Böenwolke* ([plan 07](07-open-pit-campaign.md)), starry night →
    *Polarlichtwolke* ([plan 08](08-starry-night-campaign.md)).
 3. Data export/import as JSON – decided 2026-12-04: import replaces everything; points, high scores and records are planned too. See [plan 09](09-app-shell-and-compliance.md) §2–3.
-4. Stress test on a weaker or older phone and an iPhone, and a run at lower render resolution (§11).
+4. Stress test on an iPhone and a run at lower render resolution (§11); the weaker phone is done.
 
 Done:
 
@@ -161,7 +166,7 @@ Done:
   [plan 03](03-city-campaign.md).
 - ~~Section length and difficulty curve~~ – in the game, tuned in playtests ([plan 03](03-city-campaign.md)).
 - ~~Glossy design sketches~~ – done and approved, see [`design/sketches/`](../design/sketches/README.md).
-- ~~PixiJS stress test on the owner's phones~~ – done for one phone, see [§11](#11-stress-test-result).
+- ~~PixiJS stress test on the owner's phones~~ – done for two phones, see [§11](#11-stress-test-result).
 
 ## 10. Name and domain
 
@@ -197,4 +202,25 @@ Samsung Galaxy S21 FE, 2026-12-03, native resolution (3×), WebGL. Highest passi
   is treated as an outlier.
 - Limits of the result: one fairly strong phone; game logic (collisions, lightning arcs, Vue
   overlay, SVG atlas rasterising) is not included.
-- Still open: a weaker or older phone (and an iPhone), plus a run at lower render resolution.
+- Still open: an iPhone, plus a run at lower render resolution.
+
+Xiaomi Redmi Note 8 (M1906G7G, Snapdragon 665, 6 GB, Android 11), 2026-12-06, native
+resolution (2.75×), WebGL, phone on the charger. Every run fails at the stage after the one
+it passed.
+
+| ParticleContainer | Paper grain | Blur on glow | Passed up to | Next stage |
+| ----------------- | ----------- | ------------ | ------------ | ---------- |
+| on                | on          | on           | 6000         | 8000: 53 fps |
+| on                | on          | off          | 3000         | 4000: 42 fps |
+| off (sprites)     | off         | off          | 3000         | 4000: 42 fps |
+| off (sprites)     | on          | off          | 1500         | 2000: 53 fps |
+
+- Even the worst run (sprites with paper grain) holds 1500 projectiles, 3× the target; a
+  ParticleContainer gives 3000–6000 (6–12×). PixiJS stays the renderer on weaker phones too.
+- The ceiling is roughly 2–4× lower than on the S21 FE. The game keeps the ParticleContainer
+  for projectiles and particles.
+- Paper grain costs something here: with plain sprites it halves the ceiling. With a
+  ParticleContainer it did not.
+- The blur run scoring best is noise (single runs, charging, heat), not a gain from blur. Blur
+  does not limit the ceiling.
+

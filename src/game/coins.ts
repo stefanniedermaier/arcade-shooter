@@ -4,8 +4,9 @@ import type { Enemy, World } from './sim';
 
 /**
  * Coins (plan 02 §9): a defeated enemy drops coins in proportion to its points, so every section is worth about the
- * same; an elite adds a pile. Coins drift up to the cloud's height and hover there; within the magnet radius they fly
- * to the cloud. A coin that gets too old is lost.
+ * same; an elite adds a pile. Coins drift up to the cloud's height and hover there; once a coin comes within the
+ * magnet radius it is caught: it flies straight to the cloud, ever faster, and is always collected. A coin that gets
+ * too old before it is caught is lost.
  */
 export const SECTION_COINS = 60;
 export const ELITE_COINS = 20;
@@ -17,6 +18,8 @@ const RISE = 80;
 /** Coins stop rising this far below the cloud's height. */
 const HOVER = 10;
 const PULL = 520;
+/** A caught coin starts homing at least this fast (px/s). */
+const HOME_SPEED = 220;
 
 export interface Coin {
   x: number;
@@ -25,6 +28,8 @@ export interface Coin {
   vy: number;
   value: number;
   age: number;
+  /** Once in the magnet's pull: flies straight to the cloud and cannot be lost. */
+  caught?: boolean;
 }
 
 /** The points an enemy is worth in coins: flowers and animals are saved, not defeated, so they drop none. */
@@ -74,9 +79,16 @@ export function stepCoins(w: World, dt: number): void {
       w.coins += c.value;
       continue;
     }
-    if (w.status === 'playing' && d <= MAGNET_R) {
-      c.vx += (dx / (d || 1)) * PULL * dt;
-      c.vy += (dy / (d || 1)) * PULL * dt;
+    if (w.status === 'playing' && d <= MAGNET_R) c.caught = true;
+    if (c.caught) {
+      // straight at the cloud, wherever it moves; a step that would pass it collects the coin
+      const speed = Math.max(HOME_SPEED, Math.hypot(c.vx, c.vy)) + PULL * dt;
+      if (w.status === 'playing' && speed * dt >= d - COLLECT_R) {
+        w.coins += c.value;
+        continue;
+      }
+      c.vx = (dx / (d || 1)) * speed;
+      c.vy = (dy / (d || 1)) * speed;
     } else {
       // the burst slows down, then the coin drifts up to the cloud's height and hovers there until it fades
       const k = Math.exp(-3 * dt);
@@ -86,7 +98,7 @@ export function stepCoins(w: World, dt: number): void {
     }
     c.x += c.vx * dt;
     c.y += c.vy * dt;
-    if (c.age < COIN_LIFE && c.y > -10) left.push(c);
+    if (c.caught || (c.age < COIN_LIFE && c.y > -10)) left.push(c);
   }
   w.coinDrops = left;
 }
