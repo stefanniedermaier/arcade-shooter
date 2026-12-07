@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 – hit feedback, gentler enemy fire, special button bottom left
 
 - A big special button at the bottom left, in addition to the icon at the top right.
 - Enemy shots are 30 % smaller (drawn and hit), bosses' included.
