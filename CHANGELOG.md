@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Start on weaker phones** (the game did not start on a Redmi Note 8; the stress test did):
+  - a run draws only its own campaign's sprites (and the shared ones): about 80–110 instead of 260;
+  - sprites are drawn at 2 pixels per unit unless the phone reports 8 GB of memory or more (was up to 3);
+  - at most 4 sprites are drawn at once, and each sprite's canvas is freed once it is on the atlas page.
+  On the Redmi Note 8 that is about 20–27 MB of sprite canvases at the start instead of about 130 MB.
+- If the game still cannot start (renderer code, sprites, a lost WebGL context), it says so, with *Reload* and
+  *Back*, instead of an endless loading screen. A single sprite that fails is skipped.
+- Fix: the gust cloud's *Orkan* no longer pushes hovering drones out of the field. In phase 2 of the Factory Stack the
+  pipe drones could then no longer be hit. They now stay in the field and fly back up to their height.
+
 ## 0.4.0 – hit feedback, gentler enemy fire, special button bottom left
 
 - A big special button at the bottom left, in addition to the icon at the top right.

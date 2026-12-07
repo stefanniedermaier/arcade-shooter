@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Application, Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
-import { BOIL_MS, boltPath, loadSprites, spriteUrl } from './sprites';
+import { BOIL_MS, boltPath, loadSprites, maxSpriteRes, spriteUrl } from './sprites';
 import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -44,7 +44,7 @@ const flat = light || ocean || mine || night;
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
-const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void }>();
+const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
 const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
@@ -497,7 +497,14 @@ function polyline(g: Graphics, pts: [number, number][]): void {
   for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
 }
 
-onMounted(async () => {
+/** Something kept the play field from starting (WebGL, sprites, the GPU): the loading screen shows it with a reload. */
+function fail(err: unknown): void {
+  if (destroyed) return;
+  console.error(err);
+  emit('failed', err instanceof Error ? err.message : String(err));
+}
+
+async function startField(): Promise<void> {
   const created = new Application();
   await created.init({
     resizeTo: host.value,
@@ -513,11 +520,19 @@ onMounted(async () => {
   }
   app = created;
   host.value!.appendChild(app.canvas);
+  // the GPU dropped the context (out of memory, driver reset): the field would stay black, so say so
+  // (PixiJS restores a context that comes back; only one that stays lost for 3 s is an error)
+  let lostTimer = 0;
+  app.canvas.addEventListener('webglcontextlost', () => {
+    lostTimer = window.setTimeout(() => fail(new Error('WebGL context lost')), 3000);
+  });
+  app.canvas.addEventListener('webglcontextrestored', () => window.clearTimeout(lostTimer));
 
   // rasterise the sprite SVGs at the size they will be shown (screen scale times pixel ratio)
   const fit0 = fitField(created.screen.width, created.screen.height);
   // the loading screen's bar: drawing the sprites is most of the wait
-  const textures = await loadSprites(Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)), (k) => emit('progress', 0.1 + 0.85 * k));
+  // (capped by the phone's memory) and only this campaign's: a Redmi Note 8 did not start with all of them at 3×
+  const textures = await loadSprites(Math.min(maxSpriteRes(), Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)), campaign, (k) => emit('progress', 0.1 + 0.85 * k));
   if (destroyed) return;
   const world3 = new Container();
   const themed = night ? { sky: 'bgNight', haze: 'bgDome', ground: 'bgHill' } : mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
@@ -1398,6 +1413,10 @@ onMounted(async () => {
   // everything is drawn and the scene is built: the loading screen may let the player start
   emit('progress', 1);
   emit('ready');
+}
+
+onMounted(() => {
+  startField().catch(fail);
 });
 
 onBeforeUnmount(() => {

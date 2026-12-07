@@ -260,6 +260,12 @@ export default {
   },
   completesSynergy: 'Synergy: {name}',
   controlsHint: 'Drag anywhere to move the cloud – it fires continuously on its own.',
+  startFailed: {
+    title: 'The game could not start',
+    text: 'Maybe there was not enough free memory, or the connection dropped. Close other apps or tabs and reload.',
+    reload: 'Reload',
+    back: 'Back',
+  },
   loading: { title: 'Getting ready…', tip: 'Tip', boss: 'Boss', start: 'Tap to start', startKey: 'Tap or press Enter to start' },
   foes: {
     smogPuff: { name: 'Smog puff', tip: 'Rises slowly and shoots nothing – but a few of them make a wall. Keep a lane open.' },
