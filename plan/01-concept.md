@@ -83,6 +83,10 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   playtest, 2026-12-03); a tap on the **special icon** at the top right, on the **big special
   button** at the bottom left (for the left thumb, added 2026-12-06), or a short tap on the
   cloud itself, triggers the charged weather special.
+- **Hit feedback** (2026-12-07): every hit shows whether it did damage. Damage: the enemy flashes red for 0.1 s and a
+  small burst of light rays appears where the shot struck (a boss zone lights up as a whole). An ice shell chips pale
+  splinters. No damage (a lid, shield or veil stopped the shot, or the damage roll came up empty): only a dull grey ring.
+  At most one mark per target every 0.1 s; with *reduce flashing* there is no red flash and the marks are fainter.
 - Keyboard (desktop): arrow keys / WASD, Space for the special, Escape or P to pause –
   implemented. A pause button sits at the top right, next to the special icon; leaving the window pauses too.
 

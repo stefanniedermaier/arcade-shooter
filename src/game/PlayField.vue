@@ -16,7 +16,7 @@ import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, ty
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
-import { beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { HIT_FLASH, HIT_FX_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -545,6 +545,41 @@ onMounted(async () => {
   sunSprite.visible = false;
   const beamLayer = new Graphics();
   const arcLayer = new Graphics();
+  /** Hit feedback: a bright burst where damage was done, ice chips off a shell, a grey ping where a shot was stopped. */
+  const hitLayer = new Graphics();
+  function drawHits(w: World): void {
+    hitLayer.clear();
+    const soft = a11y.reduceFlashing ? 0.5 : 1;
+    for (const f of w.hitFx) {
+      const k = 1 - f.life / HIT_FX_LIFE;
+      const a = (1 - k) * soft;
+      if (f.kind === 'hit' || f.kind === 'zone') {
+        // a star of short rays that flies apart, a white core that fades
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 + f.x;
+          const r0 = 3 + 6 * k;
+          const r1 = r0 + 5 * (1 - k);
+          hitLayer.moveTo(f.x + Math.cos(ang) * r0, f.y + Math.sin(ang) * r0).lineTo(f.x + Math.cos(ang) * r1, f.y + Math.sin(ang) * r1);
+        }
+        hitLayer.stroke({ width: 2, color: 0xfff0a0, alpha: a });
+        hitLayer.circle(f.x, f.y, 4 * (1 - k)).fill({ color: 0xffffff, alpha: a });
+        // a boss zone that took damage lights up as a whole
+        if (f.kind === 'zone') hitLayer.circle(f.x, f.y, f.r).fill({ color: 0xffffff, alpha: 0.3 * a });
+      } else if (f.kind === 'ice') {
+        // pale chips spring off the shell
+        for (let i = 0; i < 4; i++) {
+          const ang = -Math.PI / 2 + (i - 1.5) * 0.7;
+          const d = 4 + 12 * k;
+          const x = f.x + Math.cos(ang) * d;
+          const y = f.y + Math.sin(ang) * d;
+          hitLayer.poly([x, y - 2.5, x + 2, y, x, y + 2.5, x - 2, y]).fill({ color: 0xe4f6ff, alpha: a });
+        }
+      } else {
+        // stopped without damage: a dull grey ring, no sparks
+        hitLayer.circle(f.x, f.y, 3 + 7 * k).stroke({ width: 2, color: 0xa8b0c0, alpha: 0.9 * a });
+      }
+    }
+  }
   /** Lightning flickering inside the thundercell, drawn over the cloud. */
   const flickerLayer = new Graphics();
   // flat, translucent rain layer under the cloud (drawn once, stretched to the drop front's width)
@@ -567,7 +602,7 @@ onMounted(async () => {
   const coinLayer = new Graphics();
   const starLayer = new Graphics();
   const lightLayer = new Graphics();
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, coinLayer, shotLayer, beamLayer, lightLayer, blizzard, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, coinLayer, shotLayer, hitLayer, beamLayer, lightLayer, blizzard, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1014,6 +1049,8 @@ onMounted(async () => {
       sp.position.set(e.x, e.y);
       // statuses show as a coloured tint: ice white, wet blue, gusted grey (plan 02 §3); a matchstick's head flares before each shot
       sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : e.kind === 'matchstick' && e.fireCd < 0.35 && e.y < FIELD_H - 40 ? 0xffb070 : 0xffffff;
+      // a hit that did damage: the enemy flashes red for a moment (an ice shell shows chips instead)
+      if (!a11y.reduceFlashing && (e.ice ?? 0) <= 0 && e.hitAt !== undefined && world.time - e.hitAt < HIT_FLASH) sp.tint = 0xff7070;
       sp.rotation = e.kind === 'glassShard' ? e.age * 1.2 : e.kind === 'toxicDrum' ? e.age * 1.4 : e.kind === 'plasticIslet' ? e.age * 0.5 : 0;
       // the toxic drum's lid pops: it flares and swells for the 0.8 s before the ring flies
       if (e.tele !== undefined) {
@@ -1028,6 +1065,7 @@ onMounted(async () => {
       sp.scale.set((e.r * 2.1) / 48);
       sp.alpha = 0.55 + 0.45 * Math.min(1, (e.ice ?? 0) / 40);
     });
+    drawHits(world);
     shatters.sync(world.shatters, (sp, f) => {
       const k = 1 - f.life / 0.5;
       sp.position.set(f.x, f.y);

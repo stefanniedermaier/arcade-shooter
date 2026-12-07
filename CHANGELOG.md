@@ -4,6 +4,9 @@
 
 - A big special button at the bottom left, in addition to the icon at the top right.
 - Enemy shots are 30 % smaller (drawn and hit), bosses' included.
+- **Hit feedback:** a hit that does damage flashes the enemy red and leaves a small burst (a boss zone lights up);
+  a hit on an ice shell chips off pale splinters; a hit that does no damage (stopped by a lid or shield, or an empty
+  damage roll) shows only a dull grey ring.
 - Coins that come into the magnet's pull fly straight to the cloud and are always collected (before, the magnet
   only bent their path).
 - Ordinary enemies wait 20 % longer between their volleys; bosses keep their rhythm.
