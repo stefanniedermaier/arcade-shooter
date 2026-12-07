@@ -85,6 +85,7 @@ export const WIN_BONUS = 2000;
 export function bloom(w: World, e: Enemy): void {
   const flower = ENEMY_DEFS[e.kind].flower!;
   const look = lookOf(e);
+  e.end = 'saved';
   w.blooms++;
   w.score += flower.points;
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + flower.charge);

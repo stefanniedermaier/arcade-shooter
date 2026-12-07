@@ -20,7 +20,8 @@ export const NO_LIGHTNING: CardId[] = ['heatLightning', 'charged'];
 /** Ocean (plan 06 §7): no lightning over a sea full of animals; the cards are the same as the forest's. */
 export const CAMPAIGN_DEFS: Record<CampaignId, CampaignDef> = {
   city: { avatars: ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: [], unlocks: 'thundercell' },
-  forest: { avatars: ['rainCloud'], excluded: NO_LIGHTNING, unlocks: 'rainbowCloud' },
+  // Forest (plan 04): every avatar but the thundercell (no lightning in a dry forest; owner, 2026-12-07)
+  forest: { avatars: ['rainCloud', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: NO_LIGHTNING, unlocks: 'rainbowCloud' },
   // Mountains (plan 05 §4): every unlocked avatar may play, no card is removed; the Smoke Dragon unlocks the hail cloud
   mountains: { avatars: ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: [], unlocks: 'hailCloud' },
   ocean: { avatars: ['rainCloud', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: NO_LIGHTNING, unlocks: 'swirlCloud' },

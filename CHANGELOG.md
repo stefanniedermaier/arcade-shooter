@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.2 – weaker phones, playtest statistics, free flight
+
+- The cloud can fly over the whole field (before: only the upper half), if the player steers it there.
+- **Playtest statistics:** after a test run (Playtest screen, boss test, `?section=` / `?cards=`) the end screen has a
+  *Statistics* button: damage and DPS in total, per section and per source (each weapon and effect, with hits, empty
+  rolls, overkill and missed shots), per enemy kind how many came, were defeated, saved or escaped, their average
+  lifetime and the damage they took, every shop visit with the cards bought, rerolls and locks, the coins, specials used
+  and the cause of death. It exports as JSON (file or clipboard); the last 20 test runs are kept on the device and can
+  be exported together. Normal runs collect nothing.
+- Fix: on a Redmi Note 8 the game started with 0.4.1, but the backgrounds, the cloud and the drops stayed empty. Chrome on
+  Android had dropped the pixels of GPU canvases under memory pressure. Sprites are now drawn on canvases kept in main
+  memory, packed onto the atlas as soon as they are drawn, and uploaded to the GPU before the run starts.
+- The forest allows every cloud but the thundercell (before: the rain cloud only).
+- Gust cloud: the gusts are drawn turned by 180° and fade out at the end of their range instead of vanishing.
+- Fix: the aurora cloud's light curtain was drawn only in the starry night; in every other campaign enemies burst
+  for no visible reason. It now shows everywhere, a bit stronger on light paper.
+- Fix: after the game was in the background for a long time, all sprites were gone (Android takes the WebGL context
+  away and gives it back; the textures were uploaded again from canvases that Chrome had emptied). The canvases now keep
+  their pixels, so the sprites come back. While the context is gone the game pauses, and the *could not start* screen
+  only appears if it stays gone for 3 s while the game is shown.
+
 ## 0.4.1 – start on weaker phones, Orkan fix
 
 - **Start on weaker phones** (the game did not start on a Redmi Note 8; the stress test did):

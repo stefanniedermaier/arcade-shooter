@@ -589,7 +589,7 @@ control is at least 44 px high.
   glow (today's `.avatar.selected`), `aria-pressed="true"`.
 - Locked clouds are greyed with the boss that unlocks them. Only clouds whose campaign is in the
   build are shown (at release: all seven clouds of plan 01 §5).
-- In a campaign that limits the clouds (Forest: rain cloud only, plan 04), the others show
+- In a campaign that limits the clouds (Forest and Ocean: no thundercell; night: no rainbow cloud), the others show
   "Not in this campaign" and cannot be selected; the allowed cloud is preselected.
 - The detail panel shows base weapon, special and the best score with this cloud in this
   campaign; **START RUN** starts the run. Campaign and cloud are remembered
@@ -966,6 +966,14 @@ Status: implemented except the items listed under *Not done*.
 - **Playtest** (shown in every build without URL parameters, for the first E2E tests and phone playtests; build with `VITE_PLAYTEST=off` to hide it, `?debug=1` shows it anyway; `PlaytestScreen.vue`): any campaign, any cloud (also locked ones; the campaign's own
   restriction still applies), start at any section or the boss, the boss test level, start cards with levels, *cannot be hit*,
   *special always charged*. Playtest runs, `?section=` / `?cards=` runs and the boss test are never recorded and unlock nothing.
+- **Playtest statistics** (`src/game/runStats.ts`, `RunStatsPanel.vue`): a test run (as above) carries a log on its world
+  (`World.log`; a normal run has none and pays nothing). It collects damage by source (drops, hail, flakes, drizzle, gusts,
+  lightning, beams, rings, curtain, sparks, Sun Behind, whirlwind, Gale Warning, Heat Storm, Afterimage: dealt, rolled, hits,
+  empty rolls, overkill, ice, boss, missed shots), per enemy kind spawned / defeated / saved / escaped, the average lifetime from
+  first being visible and the damage taken, per section time, damage, DPS, kills and coins, every shop visit (purchases with
+  rarity, price and level, rerolls and their cost, locks, coins before and after), coins dropped / collected / expired / spent,
+  specials used, the cause of death and the cards at the end. After the run *Statistics* shows it; it exports as JSON (file or
+  clipboard). The last 20 test runs are kept in `cumulo.playtestStats` and export together.
 - **Language** is remembered and sets `<html lang>`; zoom is no longer blocked.
 - **Legal:** provider data in `src/legal.ts` (same values as Riddles); imprint and privacy in-app and as prerendered static pages
   (`scripts/prerender.mjs` → `/imprint/`, `/privacy/`, `/de/imprint/`, `/de/privacy/`, with `hreflang`, listed in the sitemap).

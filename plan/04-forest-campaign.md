@@ -21,8 +21,8 @@ rainbow becomes the new avatar, the **Regenbogenwolke**.
 
 The story explains both fixed rules:
 
-- **Rain cloud only:** the forest needs water, and lightning (thundercell) would start a
-  forest fire. The avatar choice shows the thundercell greyed out with the line
+- **No thundercell:** lightning would start a forest fire. Every other cloud may play (owner, 2026-12-07; until then
+  the forest allowed the rain cloud only). The avatar choice shows the thundercell greyed out with the line
   *"Kein Blitz im trockenen Wald"* / *"No lightning in a dry forest"*.
 - **Rainbow unlock:** rain + sun after the boss = rainbow.
 
@@ -139,7 +139,7 @@ The card rules of [plan 02](02-upgrade-cards.md) apply unchanged, with one fores
 there is no lightning in the dry forest:
 
 - not offered: #1 *Wetterleuchten*, #14 *Elektrisiert* (and so no *Gewitterregen* or
-  *Hochspannung* synergy); the thundercell cards #32–34 are out anyway (rain cloud only).
+  *Hochspannung* synergy); the thundercell cards #32–34 are out anyway (no thundercell).
 - especially strong here: #2 *Schneegestöber*, #29 *Sprühregen* and #19 *Löschwasser* – which in the forest also puts out **sparks** it touches (the explicit card
   exception of plan 02 §1, extended from soot balls to sparks).
 
@@ -158,8 +158,7 @@ The rainbow cloud is unlocked here, so its three avatar cards are drafted here a
 
 - Beating the Clear-Cutter unlocks the **Regenbogenwolke** (stored in `localStorage` like the
   thundercell).
-- The rainbow cloud cannot play the forest campaign itself (rain cloud only), but it can play
-  every other campaign.
+- The rainbow cloud can play the forest too (since 2026-12-07; before, the forest allowed the rain cloud only).
 - **All campaigns are open from the start** (decided); the forest can be the first run. The
   numbering in [plan 01 §2](01-concept.md#2-setting-and-campaigns) is only an order of
   development. An **endless mode** is planned for later.

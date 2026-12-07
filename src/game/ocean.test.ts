@@ -50,7 +50,7 @@ describe('the ocean campaign rules (plan 06 §7)', () => {
     expect(CAMPAIGN_DEFS.ocean.unlocks).toBe('swirlCloud');
     expect(CAMPAIGN_DEFS.city.avatars).toContain('swirlCloud');
     expect(CAMPAIGN_DEFS.mountains.avatars).toContain('swirlCloud');
-    expect(CAMPAIGN_DEFS.forest.avatars).toEqual(['rainCloud']);
+    expect(CAMPAIGN_DEFS.forest.avatars).toContain('swirlCloud');
     expect(unlock('swirlCloud')).toBe(true);
     expect(loadUnlocked()).toContain('swirlCloud');
     for (let i = 0; i < 80; i++) expect(offerCards({}, Math.random, 3, undefined, 'swirlCloud', 3, 'ocean').map((c) => c.id)).not.toContain('whirlwind');

@@ -20,7 +20,7 @@ cleaner as the player progresses.
 | # | Campaign | Boss              | Unlocks             |
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
-| 2 | Forest (rain cloud only, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
+| 2 | Forest (no thundercell, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
 | 3 | Ocean (no lightning, [plan 06](06-ocean-campaign.md)) | Garbage Maelstrom | Wirbelwolke (proposal) |
 | 4 | Mountains (snow and ice, [plan 05](05-mountain-campaign.md)) | Smoke Dragon | Hail cloud |
 | 5 | Open-pit mine (gusts, [plan 07](07-open-pit-campaign.md)) | Bucket-Wheel Excavator | Böenwolke (proposal) |
@@ -67,8 +67,9 @@ analysis endpoints deprecated since Nov 2024, login and network required).
 ## 4. Screen and controls
 
 - **Portrait only.** Tablets and desktop show decorated side margins.
-- **Inverted vertical layout:** the cloud moves in the upper part of the field and fires
-  downwards; enemies enter from below.
+- **Inverted vertical layout:** the cloud starts in the upper part of the field and fires
+  downwards; enemies enter from below. Since 2026-12-07 it may fly over the whole field (before: the upper half only),
+  28 units from every edge.
 - **No control zone any more** (2026-12-06): the whole field is visible; the finger can drag anywhere. The ground line stays
   where it was (playtest 7), so a thumb at the bottom still hides neither threats nor the city.
 - **HUD:** top left a progress bar of the current wave with its number ("Welle 2/5"; in the boss fight the boss's health
@@ -227,6 +228,10 @@ it passed.
   at the start. The game drew all 260 sprite SVGs of every campaign at once, at 3 pixels per unit (about 130 MB of
   canvases plus the atlas copies), which the stress test does not do. Now a run draws only its campaign's sprites,
   at 2 pixels per unit below 8 GB of reported memory, 4 at a time, freeing each canvas once it is packed (about
-  20–27 MB). A start that still fails shows a message with *Reload* instead of a stuck loading screen. To be
-  confirmed on the phone.
+  20–27 MB). A start that still fails shows a message with *Reload* instead of a stuck loading screen.
+  First try on the phone: the game started, but the backgrounds, the cloud and the drops were empty, the sprites drawn
+  first. Chrome on Android keeps 2D canvases on the GPU and may drop their pixels under memory pressure; the old
+  blank check had read every canvas back, which moved it to main memory, the new 64×64 check did not. Now every
+  canvas is created with `willReadFrequently` (main memory), each sprite goes onto its atlas page right away, and all
+  textures are uploaded to the GPU before the run starts.
 

@@ -2,7 +2,7 @@
 import { Application, Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
 import { BOIL_MS, boltPath, loadSprites, maxSpriteRes, spriteUrl } from './sprites';
 import { cloudSprite } from './spriteUrls';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
 import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
@@ -22,6 +22,8 @@ import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyK
 import { SECTION_COUNT, buildSection } from './waves';
 import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
 import { COIN_LIFE } from './coins';
+import { createLog, logBuy, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
+import RunStatsPanel from './RunStatsPanel.vue';
 
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
@@ -108,6 +110,16 @@ const rank = ref(0);
 /** Test aids (`?section`, `?cards`, the boss test level) mark a test run: it never enters the high scores (plan 09 §2.1). */
 const testRun = !!props.bossTest || !!props.playtest || new URLSearchParams(location.search).has('section') || new URLSearchParams(location.search).has('cards');
 dropBackup();
+/** Balancing statistics of a test run (plan 09 §13): the finished run's log, and whether its panel is open. */
+const runLog = shallowRef<RunLog | null>(null);
+const showStats = ref(false);
+/** A test run's world collects statistics from its first frame; the next sections carry the log on (see carry). */
+function withLog(w: World): World {
+  if (testRun) w.log = createLog({ version: __APP_VERSION__, campaign, avatar, startSection: w.boss ? SECTION_COUNT + 1 : w.section, bossTest: !!props.bossTest, god: !!props.playtest?.god, charged: !!props.playtest?.charged, levels: w.levels });
+  runLog.value = null;
+  showStats.value = false;
+  return w;
+}
 /** Wolkenbruch charge 0 to 1 and whether it is running, for the special button. */
 const charge = ref(0);
 /** False with Endless Rain: the special button is hidden. */
@@ -141,6 +153,8 @@ function togglePause() {
 }
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
+/** A gust fades out over its last this many seconds (about 75 units at its speed). */
+const GUST_FADE = 0.18;
 /** Night: fixed places of the decorative stars (x, y, radius); they appear one by one as the lights go out. */
 const DECOR_STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % FIELD_W, 20 + ((i * 89.3) % 380), 0.8 + (i % 4) * 0.35]);
 /** Reduced motion: the red blinking becomes a steady red. */
@@ -210,7 +224,7 @@ function emberNest(g: Graphics, x: number, y: number, r: number, n: number, time
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = props.bossTest ? testPickWorld() : startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign);
+let world = props.bossTest ? testPickWorld() : withLog(startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign));
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
 if (world.boss && startBossHp > 0 && startBossHp < 1) setBossHealth(world.boss, startBossHp);
@@ -327,7 +341,7 @@ function readInput(dt: number): Input {
 function restart() {
   if (props.bossTest) {
     // the boss test level repeats the boss with the chosen cards
-    world = createBossWorld(testLevels, 0, 0, avatar, campaign);
+    world = withLog(createBossWorld(testLevels, 0, 0, avatar, campaign));
     status.value = 'playing';
     paused.value = false;
     kills.value = 0;
@@ -336,7 +350,7 @@ function restart() {
     charge.value = 0;
     return;
   }
-  world = startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign);
+  world = withLog(startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign));
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
@@ -360,6 +374,7 @@ function carry(next: World, prev: World): World {
   next.lit = prev.lit;
   next.constellations = prev.constellations;
   next.coins = prev.coins;
+  next.log = prev.log;
   return next;
 }
 
@@ -368,6 +383,8 @@ const shopContext = (): ShopContext => ({ avatar: world.avatar, campaign, sectio
 function buyOffer(i: number) {
   const r = shop.value && buy(shop.value, i, world.levels, world.coins);
   if (!r) return;
+  const card = shop.value!.offers[i]!;
+  if (world.log) logBuy(world.log, card, world.coins - r.coins, r.levels[card.id] ?? 1);
   shop.value = r.shop;
   world.levels = r.levels;
   world.coins = coins.value = r.coins;
@@ -375,6 +392,7 @@ function buyOffer(i: number) {
 function rerollShop() {
   const r = shop.value && reroll(shop.value, world.levels, world.coins, shopContext());
   if (!r) return;
+  if (world.log) logReroll(world.log, world.coins - r.coins);
   shop.value = r.shop;
   world.coins = coins.value = r.coins;
 }
@@ -385,6 +403,7 @@ function lockOffer(i: number) {
 function leaveShop() {
   if (!shop.value) return;
   kept = keptCards(shop.value);
+  if (world.log) logShopLeave(world.log, kept, world.coins);
   shop.value = null;
   next(world.levels);
 }
@@ -521,10 +540,19 @@ async function startField(): Promise<void> {
   app = created;
   host.value!.appendChild(app.canvas);
   // the GPU dropped the context (out of memory, driver reset): the field would stay black, so say so
-  // (PixiJS restores a context that comes back; only one that stays lost for 3 s is an error)
+  // (PixiJS restores a context that comes back and uploads the textures again from their canvases; only a context
+  // that stays lost for 3 s while the page is visible is an error: in the background Android drops it on purpose and
+  // gives it back when the game is shown again)
   let lostTimer = 0;
+  const giveUp = () => {
+    if (document.hidden) lostTimer = window.setTimeout(giveUp, 3000);
+    else fail(new Error('WebGL context lost'));
+  };
   app.canvas.addEventListener('webglcontextlost', () => {
-    lostTimer = window.setTimeout(() => fail(new Error('WebGL context lost')), 3000);
+    // nothing is drawn until it comes back: pause, so the run does not go on behind a black screen
+    onBlur();
+    window.clearTimeout(lostTimer);
+    lostTimer = window.setTimeout(giveUp, 3000);
   });
   app.canvas.addEventListener('webglcontextrestored', () => window.clearTimeout(lostTimer));
 
@@ -534,6 +562,8 @@ async function startField(): Promise<void> {
   // (capped by the phone's memory) and only this campaign's: a Redmi Note 8 did not start with all of them at 3×
   const textures = await loadSprites(Math.min(maxSpriteRes(), Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)), campaign, (k) => emit('progress', 0.1 + 0.85 * k));
   if (destroyed) return;
+  // upload every texture to the GPU now: once there, nothing the browser does to the canvases later can blank a sprite
+  for (const source of new Set(Object.values(textures).flat().map((tx) => tx.source))) created.renderer.texture.initSource(source);
   const world3 = new Container();
   const themed = night ? { sky: 'bgNight', haze: 'bgDome', ground: 'bgHill' } : mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
   const sky = new Sprite(textures[themed.sky][0]);
@@ -749,7 +779,15 @@ async function startField(): Promise<void> {
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
-      if (world.status === 'cleared') shop.value = openShop(world.levels, kept, shopContext());
+      if (world.status === 'cleared') {
+        shop.value = openShop(world.levels, kept, shopContext());
+        if (world.log) logShopOpen(world.log, world.section, world.coins);
+      }
+      // a test run's statistics are kept on this device and can be shown and exported (plan 09 §13)
+      if ((world.status === 'dead' || world.status === 'won') && world.log) {
+        saveLog(world.log);
+        runLog.value = world.log;
+      }
       if (world.status === 'won' && !testRun) {
         const reward = CAMPAIGN_DEFS[campaign].unlocks;
         newUnlock.value = unlock(reward) ? reward : null;
@@ -1097,8 +1135,15 @@ async function startField(): Promise<void> {
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
       s.scale.set(sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
-      s.rotation = sh.kind === 'flake' ? world.time * 2 + sh.x : Math.atan2(-sh.vx, sh.vy);
+      // a gust of the gust cloud is drawn the other way round (owner, 2026-12-07: it looks like a little whirlwind)
+      s.rotation = sh.kind === 'flake' ? world.time * 2 + sh.x : Math.atan2(-sh.vx, sh.vy) + (sh.kind === 'gust' ? Math.PI : 0);
       s.alpha = sh.color === undefined ? 1 : 0; // Sunshower droplets are drawn as coloured dots below
+      // a gust dies away at the end of its range: it fades and widens a little instead of vanishing
+      if (sh.kind === 'gust' && sh.life !== undefined && sh.life < GUST_FADE) {
+        const k = Math.max(0, sh.life) / GUST_FADE;
+        s.alpha = k;
+        s.scale.set(1 + 0.35 * (1 - k));
+      }
     });
     whirls.sync(whirlPositions(world), (s, p) => {
       s.position.set(p[0], p[1]);
@@ -1257,9 +1302,9 @@ async function startField(): Promise<void> {
       beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 1.2, color: 0xcfc8bc, alpha: 0.7 });
     }
     // night: stars, searchlight cones, the flash camera's glow and the aurora curtain
+    lightLayer.clear();
     if (night) {
       starLayer.clear();
-      lightLayer.clear();
       const progress2 = Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
       const total = world.boss ? 1 : progress2;
       const count = Math.min(DECOR_STARS.length, Math.round(DECOR_STARS.length * Math.min(1, 0.12 + 0.7 * total + world.lit / 70)));
@@ -1317,18 +1362,20 @@ async function startField(): Promise<void> {
           lightLayer.circle(e.x, e.y, 6 + 22 * k).fill({ color: 0xffffff, alpha: 0.2 + 0.5 * k });
         }
       }
-      // the aurora cloud's light curtain
-      if (avatar === 'auroraCloud' && world.status !== 'dead') {
-        const r = curtainRect(world);
-        const w = r.x1 - r.x0;
-        const storm = world.special.active > 0;
-        for (let i = 0; i < 8; i++) {
-          const x = r.x0 + (w * (i + 0.5)) / 8 + Math.sin(world.time * 2.2 + i) * 4;
-          const col = i % 2 === 0 ? 0x5fe0a0 : 0xa890ff;
-          lightLayer.moveTo(x, r.y0).lineTo(x + Math.sin(world.time * 1.6 + i * 0.7) * 5, r.y1).stroke({ width: w / 8 + 1, color: col, alpha: storm ? 0.3 : 0.2 });
-        }
-        lightLayer.rect(r.x0, r.y0, w, r.y1 - r.y0).stroke({ width: 1, color: 0xcff8e4, alpha: 0.35 });
+    }
+    // the aurora cloud's light curtain, in every campaign (it was drawn only at night: elsewhere enemies burst for no
+    // visible reason); on light paper a bit stronger and with a darker outline
+    if (avatar === 'auroraCloud' && world.status !== 'dead') {
+      const r = curtainRect(world);
+      const w = r.x1 - r.x0;
+      const storm = world.special.active > 0;
+      const boost = forest || mountains ? 1.8 : 1;
+      for (let i = 0; i < 8; i++) {
+        const x = r.x0 + (w * (i + 0.5)) / 8 + Math.sin(world.time * 2.2 + i) * 4;
+        const col = i % 2 === 0 ? 0x5fe0a0 : 0xa890ff;
+        lightLayer.moveTo(x, r.y0).lineTo(x + Math.sin(world.time * 1.6 + i * 0.7) * 5, r.y1).stroke({ width: w / 8 + 1, color: col, alpha: (storm ? 0.3 : 0.2) * boost });
       }
+      lightLayer.rect(r.x0, r.y0, w, r.y1 - r.y0).stroke({ width: 1, color: forest || mountains ? 0x3a7a68 : 0xcff8e4, alpha: 0.35 * boost });
     }
     // ocean: the cloud's soft shadow on the water (helps to judge its position)
     if (ocean && world.status !== 'dead') {
@@ -1564,6 +1611,11 @@ window.addEventListener('blur', onBlur);
         {{ t('back') }}
       </button>
     </div>
+    <RunStatsPanel
+      v-else-if="showStats && runLog"
+      :log="runLog"
+      @close="showStats = false"
+    />
     <div
       v-else-if="status === 'dead'"
       class="overlay"
@@ -1588,6 +1640,13 @@ window.addEventListener('blur', onBlur);
         @click="restart"
       >
         {{ t('retry') }}
+      </button>
+      <button
+        v-if="runLog"
+        type="button"
+        @click="showStats = true"
+      >
+        {{ t('stats.open') }}
       </button>
       <button
         type="button"
@@ -1623,6 +1682,13 @@ window.addEventListener('blur', onBlur);
         @click="restart"
       >
         {{ t('retry') }}
+      </button>
+      <button
+        v-if="runLog"
+        type="button"
+        @click="showStats = true"
+      >
+        {{ t('stats.open') }}
       </button>
       <button
         type="button"

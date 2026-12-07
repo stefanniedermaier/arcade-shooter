@@ -414,10 +414,11 @@ describe('cards in the forest', () => {
     expect(seen.has('charged')).toBe(true);
   });
 
-  it('the rain cloud is the only avatar of the forest', () => {
-    expect(CAMPAIGN_DEFS.forest.avatars).toEqual(['rainCloud']);
+  it('every avatar but the thundercell may play the forest', () => {
+    expect(CAMPAIGN_DEFS.forest.avatars).toEqual(['rainCloud', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud']);
     expect(playableAvatar('forest', 'thundercell')).toBe('rainCloud');
-    expect(playableAvatar('forest', 'rainbowCloud')).toBe('rainCloud');
+    expect(playableAvatar('forest', 'rainbowCloud')).toBe('rainbowCloud');
+    expect(playableAvatar('forest', 'gustCloud')).toBe('gustCloud');
     expect(playableAvatar('city', 'thundercell')).toBe('thundercell');
     expect(playableAvatar('city', 'rainbowCloud')).toBe('rainbowCloud');
   });
