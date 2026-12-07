@@ -5,6 +5,8 @@
 - Fix: on a Redmi Note 8 the game started with 0.4.1, but the backgrounds, the cloud and the drops stayed empty. Chrome on
   Android had dropped the pixels of GPU canvases under memory pressure. Sprites are now drawn on canvases kept in main
   memory, packed onto the atlas as soon as they are drawn, and uploaded to the GPU before the run starts.
+- The forest allows every cloud but the thundercell (before: the rain cloud only).
+- Gust cloud: the gusts are drawn turned by 180° and fade out at the end of their range instead of vanishing.
 - Fix: the aurora cloud's light curtain was drawn only in the starry night; in every other campaign enemies burst
   for no visible reason. It now shows everywhere, a bit stronger on light paper.
 - Fix: after the game was in the background for a long time, all sprites were gone (Android takes the WebGL context

@@ -178,7 +178,6 @@ export default {
   noRainbowNight: 'No rainbow without the sun',
   noLightning: 'No lightning in a dry forest',
   noLightningSea: 'No lightning over a sea full of animals',
-  rainCloudOnly: 'Only the rain cloud can water the forest',
   settings: 'Settings',
   inputMode: 'Control',
   inputModes: { touchpad: 'Touchpad (drag anywhere)', joystick: 'Virtual joystick' },

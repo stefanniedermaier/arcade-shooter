@@ -141,6 +141,8 @@ function togglePause() {
 }
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
+/** A gust fades out over its last this many seconds (about 75 units at its speed). */
+const GUST_FADE = 0.18;
 /** Night: fixed places of the decorative stars (x, y, radius); they appear one by one as the lights go out. */
 const DECOR_STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % FIELD_W, 20 + ((i * 89.3) % 380), 0.8 + (i % 4) * 0.35]);
 /** Reduced motion: the red blinking becomes a steady red. */
@@ -1108,8 +1110,15 @@ async function startField(): Promise<void> {
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
       s.scale.set(sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
-      s.rotation = sh.kind === 'flake' ? world.time * 2 + sh.x : Math.atan2(-sh.vx, sh.vy);
+      // a gust of the gust cloud is drawn the other way round (owner, 2026-12-07: it looks like a little whirlwind)
+      s.rotation = sh.kind === 'flake' ? world.time * 2 + sh.x : Math.atan2(-sh.vx, sh.vy) + (sh.kind === 'gust' ? Math.PI : 0);
       s.alpha = sh.color === undefined ? 1 : 0; // Sunshower droplets are drawn as coloured dots below
+      // a gust dies away at the end of its range: it fades and widens a little instead of vanishing
+      if (sh.kind === 'gust' && sh.life !== undefined && sh.life < GUST_FADE) {
+        const k = Math.max(0, sh.life) / GUST_FADE;
+        s.alpha = k;
+        s.scale.set(1 + 0.35 * (1 - k));
+      }
     });
     whirls.sync(whirlPositions(world), (s, p) => {
       s.position.set(p[0], p[1]);

@@ -16,7 +16,7 @@ const best = computed(() => highscores(props.campaign, chosen.value)[0]?.points 
 /** The line under a cloud: its special, or why it cannot be chosen (locked, or not allowed in this campaign). */
 function note(id: AvatarId): string {
   if (!unlocked.includes(id)) return t(`locked.${id}`);
-  if (!allowed(id)) return props.campaign === 'night' && id === 'rainbowCloud' ? t('noRainbowNight') : props.campaign === 'ocean' ? t('noLightningSea') : id === 'thundercell' ? t('noLightning') : t('rainCloudOnly');
+  if (!allowed(id)) return props.campaign === 'night' && id === 'rainbowCloud' ? t('noRainbowNight') : props.campaign === 'ocean' ? t('noLightningSea') : t('noLightning');
   return t(`specials.${id}`);
 }
 </script>

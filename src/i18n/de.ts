@@ -180,7 +180,6 @@ const de: typeof en = {
   noRainbowNight: 'Kein Regenbogen ohne Sonne',
   noLightning: 'Kein Blitz im trockenen Wald',
   noLightningSea: 'Kein Blitz über dem Meer voller Tiere',
-  rainCloudOnly: 'Nur die Regenwolke kann den Wald gießen',
   settings: 'Einstellungen',
   inputMode: 'Steuerung',
   inputModes: { touchpad: 'Touchpad (irgendwo ziehen)', joystick: 'Virtueller Joystick' },
