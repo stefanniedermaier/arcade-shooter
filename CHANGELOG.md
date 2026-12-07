@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 – weaker phones, playtest statistics, free flight
 
 - The cloud can fly over the whole field (before: only the upper half), if the player steers it there.
 - **Playtest statistics:** after a test run (Playtest screen, boss test, `?section=` / `?cards=`) the end screen has a
@@ -9,9 +9,6 @@
   lifetime and the damage they took, every shop visit with the cards bought, rerolls and locks, the coins, specials used
   and the cause of death. It exports as JSON (file or clipboard); the last 20 test runs are kept on the device and can
   be exported together. Normal runs collect nothing.
-
-## 0.4.2 – sprites on weaker phones
-
 - Fix: on a Redmi Note 8 the game started with 0.4.1, but the backgrounds, the cloud and the drops stayed empty. Chrome on
   Android had dropped the pixels of GPU canvases under memory pressure. Sprites are now drawn on canvases kept in main
   memory, packed onto the atlas as soon as they are drawn, and uploaded to the GPU before the run starts.
