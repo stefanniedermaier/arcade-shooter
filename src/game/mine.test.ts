@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARDS, offerCards, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_SPEED, WIND_TELE, activateSpecial, createBossWorld, createWorld, step, windNow, type World } from './sim';
-import { bossLid, bossZones, damageBoss } from './boss';
+import { BOSS_HP, PHASE_AT, bossLid, bossZones, damageBoss } from './boss';
 import { ZONE_HP, EXCAVATOR_HP, cabLocked, excPart, excavatorScreen, armsDown } from './excavator';
 import { ENEMY_DEFS } from './enemies';
 import { FIELD_H } from './field';
@@ -354,6 +354,31 @@ describe('Böenwolke (plan 07 §8)', () => {
     const y = e.y;
     run(w, 1);
     expect(e.y).toBeGreaterThan(y);
+  });
+
+  it('Orkan in the Factory Stack phase 2: the pipe drones are pushed down but stay hittable and fly back up', () => {
+    const w = createBossWorld({}, 0, 1, 'gustCloud', 'city');
+    w.fireCooldown = 99;
+    w.invulnerable = 999;
+    const b = w.boss!;
+    b.core.hp = BOSS_HP * PHASE_AT[0];
+    step(w, 0.01, idle);
+    const drones = w.enemies.filter((e) => e.kind === 'pipeDrone');
+    expect(drones).toHaveLength(2);
+    // they rise to their hover height and stay there
+    run(w, 3);
+    for (const d of drones) expect(d.hoverLeft).toBe(Infinity);
+    const start = drones.map((d) => d.y);
+    w.special.charge = 1;
+    expect(activateSpecial(w)).toBe(true);
+    for (let t = 0; t < 30 && w.special.active > 0; t += 0.05) {
+      step(w, 0.05, idle);
+      // never pushed out of the field, where shots cannot reach them
+      for (const d of drones) expect(d.y + d.r).toBeLessThan(FIELD_H);
+    }
+    expect(drones.some((d, i) => d.y > start[i] + 20)).toBe(true);
+    run(w, 15);
+    drones.forEach((d, i) => expect(d.y).toBeCloseTo(start[i], 0));
   });
 
   it('Slipstream slows enemy shots below the cloud; Gale Warning hurts both enemies of a crash', () => {

@@ -7,7 +7,13 @@ import { playableAvatar, type CampaignId } from './game/campaigns';
 import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, load, type AvatarId } from './game/save';
 import { loadInputMode, type InputMode } from './game/settings';
 /** The renderer (PixiJS) is loaded only when a run starts, so the start screen paints first (plan 09 §1.2). */
-const PlayField = defineAsyncComponent(() => import('./game/PlayField.vue'));
+const PlayField = defineAsyncComponent({
+  loader: () => import('./game/PlayField.vue'),
+  // the renderer's code could not be loaded (offline, an old cache): show it instead of an endless loading screen
+  onError: (err) => {
+    failure.value = err.message || String(err);
+  },
+});
 import AboutScreen from './screens/AboutScreen.vue';
 import CampaignScreen from './screens/CampaignScreen.vue';
 import CloudScreen from './screens/CloudScreen.vue';
@@ -73,6 +79,11 @@ function pickCloud(id: AvatarId) {
 }
 /** Loading screen at the start of a run (null once the player started it): how far the sprites are, and whether all is ready. */
 const loader = ref<{ progress: number; ready: boolean } | null>(null);
+/** Why the play field could not start (renderer, sprites, GPU); shown with a reload instead of a stuck loading screen. */
+const failure = ref<string | null>(null);
+function reload() {
+  location.reload();
+}
 /** The section the run starts in, for the loading screen's tip (past the last one: the boss). */
 const startSection = computed(() => playtest.value?.section ?? (bossTest.value ? 6 : Number(new URLSearchParams(location.search).get('section')) || 1));
 function startPlaytest(o: { campaign: CampaignId; avatar: AvatarId; boss: boolean; options: PlaytestOptions }) {
@@ -90,6 +101,7 @@ function startRun(test = false) {
   playing.value = true;
 }
 function exit() {
+  failure.value = null;
   playing.value = false;
   loader.value = null;
   screen.value = 'start';
@@ -109,10 +121,39 @@ function exit() {
       :hold="!!loader"
       @progress="(p: number) => loader && (loader.progress = p)"
       @ready="loader && (loader.ready = true)"
+      @failed="(reason: string) => (failure = reason)"
       @exit="exit"
     />
+    <div
+      v-if="playing && failure"
+      class="start-failed"
+      role="alertdialog"
+      aria-labelledby="start-failed-title"
+      @pointerdown.stop
+    >
+      <h2 id="start-failed-title">
+        {{ t('startFailed.title') }}
+      </h2>
+      <p>{{ t('startFailed.text') }}</p>
+      <p class="reason">
+        {{ failure }}
+      </p>
+      <button
+        class="primary"
+        type="button"
+        @click="reload"
+      >
+        {{ t('startFailed.reload') }}
+      </button>
+      <button
+        type="button"
+        @click="exit"
+      >
+        {{ t('startFailed.back') }}
+      </button>
+    </div>
     <LoadingScreen
-      v-if="playing && loader"
+      v-else-if="playing && loader"
       :campaign="campaign"
       :avatar="playing_avatar"
       :section="startSection"
@@ -282,6 +323,11 @@ a { color: #9fc4ff; }
 button.primary { background: #2f6f4f; border-color: #58b98a; font-size: 1.25rem; padding: 14px 36px; }
 button.danger { border-color: #d0605a; }
 button:disabled { opacity: .5; }
+.start-failed { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 14px; padding: 24px; background: #0b0a14; text-align: center; }
+.start-failed h2 { margin: 0; }
+.start-failed p { max-width: 30em; margin: 0; }
+.start-failed .reason { font-size: .8em; opacity: .6; }
 .start { display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: min(100%, 22rem); }
 .start .subtitle { margin: -8px 0 0; font-size: 1.2rem; opacity: .85; }
 .controls { max-width: 22em; opacity: .75; margin: 0 auto; }

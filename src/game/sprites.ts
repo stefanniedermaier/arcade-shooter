@@ -1,4 +1,6 @@
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
+import type { CampaignId } from './campaigns';
+import { neededIn } from './campaignSprites';
 import { SPRITE_FILES as FILES } from './spriteUrls';
 
 export { spriteUrl } from './spriteUrls';
@@ -8,6 +10,20 @@ export const BOIL_MS = 150;
 
 /** Highest pixels per field unit for the full-screen backgrounds. */
 const BG_RES = 1.25;
+
+/**
+ * Highest pixels per field unit for the sprites: 3 on phones with plenty of memory, 2 otherwise. `deviceMemory` is
+ * rounded down to a power of two (a 6 GB phone reports 4) and missing in Safari and Firefox, where 2 is the safe choice
+ * (iOS limits the memory of all canvases of a page).
+ */
+export function maxSpriteRes(nav: { deviceMemory?: number } = (typeof navigator === 'undefined' ? {} : navigator) as { deviceMemory?: number }): number {
+  return (nav.deviceMemory ?? 0) >= 8 ? 3 : 2;
+}
+
+/** Sprites rasterised at the same time: drawing all of them at once needed hundreds of MB at the peak. */
+const PARALLEL = 4;
+/** More than this share of sprites failing to draw is an error, not a gap to fill. */
+const MAX_FAILED = 0.1;
 
 export type Sprites = Record<string, Texture[]>;
 
@@ -32,12 +48,22 @@ function canvasSource(cv: HTMLCanvasElement, res: number): CanvasSource {
   return source;
 }
 
-/** True if the canvas holds no visible pixel (sampled on a coarse grid, enough for hatched sprites). */
+/** A small canvas to check sprites on, so the check does not copy every full-size sprite's pixels. */
+let probe: CanvasRenderingContext2D | null = null;
+const PROBE = 64;
+
+/** True if the canvas holds no visible pixel (checked on a 64 × 64 copy, enough for hatched sprites). */
 function isBlank(cv: HTMLCanvasElement): boolean {
-  const ctx = cv.getContext('2d', { willReadFrequently: true })!;
-  const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
-  const step = 4 * 7; // every 7th pixel
-  for (let i = 3; i < data.length; i += step) if (data[i] > 8) return false;
+  if (!probe) {
+    const c = document.createElement('canvas');
+    c.width = PROBE;
+    c.height = PROBE;
+    probe = c.getContext('2d', { willReadFrequently: true })!;
+  }
+  probe.clearRect(0, 0, PROBE, PROBE);
+  probe.drawImage(cv, 0, 0, PROBE, PROBE);
+  const data = probe.getImageData(0, 0, PROBE, PROBE).data;
+  for (let i = 3; i < data.length; i += 4) if (data[i] > 8) return false;
   return true;
 }
 
@@ -60,6 +86,7 @@ async function rasterise(img: HTMLImageElement, w: number, h: number): Promise<H
     cv.height = h;
     cv.getContext('2d')!.drawImage(img, 0, 0, w, h);
     if (!isBlank(cv)) return cv;
+    cv.width = 0; // frees the pixels now, not when the canvas is collected
     await wait(30 + attempt * 40);
   }
   return null;
@@ -74,6 +101,9 @@ interface Raster {
   name: string;
   variant: number;
   cv: HTMLCanvasElement;
+  /** Size in pixels, kept once the canvas is freed. */
+  w?: number;
+  h?: number;
 }
 
 /**
@@ -94,7 +124,7 @@ function pack(items: Raster[], res: number, out: Sprites): void {
     if (!page) return;
     const source = canvasSource(page, res);
     for (const [it, px, py] of placed) {
-      const frame = new Rectangle(px / res, py / res, it.cv.width / res, it.cv.height / res);
+      const frame = new Rectangle(px / res, py / res, it.w! / res, it.h! / res);
       (out[it.name] ??= [])[it.variant] = new Texture({ source, frame });
     }
     page = null;
@@ -120,6 +150,11 @@ function pack(items: Raster[], res: number, out: Sprites): void {
     }
     ctx!.drawImage(it.cv, x + PAD, y + PAD);
     placed.push([it, x + PAD, y + PAD]);
+    // the sprite now lives on the atlas page: free its own canvas (frames are computed from the stored size)
+    it.w = it.cv.width;
+    it.h = it.cv.height;
+    it.cv.width = 0;
+    it.cv.height = 0;
     x += w + PAD;
     rowH = Math.max(rowH, h + PAD);
   }
@@ -132,35 +167,50 @@ function pack(items: Raster[], res: number, out: Sprites): void {
  * Game sprites are packed into shared atlas pages; the full-screen backgrounds keep their own textures.
  * A variant that cannot be drawn is replaced by another variant of the same sprite, so nothing blinks.
  */
-export async function loadSprites(res: number, onProgress?: (share: number) => void): Promise<Sprites> {
+export async function loadSprites(res: number, campaign: CampaignId, onProgress?: (share: number) => void): Promise<Sprites> {
   const out: Sprites = {};
   const sprites: Raster[] = [];
-  const total = Object.keys(FILES).length;
+  // every sprite file: name and hatching variant; only the campaign's own and the shared ones are drawn
+  const all = Object.entries(FILES).flatMap(([path, url]) => {
+    const m = /([^/]+)-(\d+)\.svg$/.exec(path);
+    return m ? [{ name: m[1], variant: Number(m[2]), url }] : [];
+  });
+  const todo = all.filter((f) => neededIn(campaign, f.name));
   let done = 0;
-  await Promise.all(
-    Object.entries(FILES).map(async ([path, url]) => {
-      const m = /([^/]+)-(\d+)\.svg$/.exec(path);
-      if (!m) return;
-      const img = await loadImage(url);
-      const bg = m[1].startsWith('bg');
+  let failed = 0;
+  const one = async (f: (typeof todo)[number]) => {
+    let cv: HTMLCanvasElement | null = null;
+    try {
+      const img = await loadImage(f.url);
+      const bg = f.name.startsWith('bg');
       // The backgrounds are soft hatching over a full screen: a lower resolution looks the same and
       // keeps the textures small (very large canvas textures were not shown on some GPUs).
-      const r = bg && m[1] !== 'bgCity' ? Math.min(res, BG_RES) : res;
-      const cv = await rasterise(img, Math.ceil(img.naturalWidth * r), Math.ceil(img.naturalHeight * r));
-      onProgress?.(++done / total);
-      if (!cv) return;
-      if (bg) (out[m[1]] ??= [])[Number(m[2])] = new Texture({ source: canvasSource(cv, r) });
-      else sprites.push({ name: m[1], variant: Number(m[2]), cv });
-    }),
-  );
+      const r = bg && f.name !== 'bgCity' ? Math.min(res, BG_RES) : res;
+      cv = await rasterise(img, Math.ceil(img.naturalWidth * r), Math.ceil(img.naturalHeight * r));
+      if (cv && bg) (out[f.name] ??= [])[f.variant] = new Texture({ source: canvasSource(cv, r) });
+      else if (cv) sprites.push({ name: f.name, variant: f.variant, cv });
+    } catch {
+      cv = null; // one sprite that cannot be loaded leaves a gap, filled below
+    }
+    if (!cv) failed++;
+    onProgress?.(++done / todo.length);
+  };
+  // a few at a time: drawing all of them at once needed hundreds of MB at the peak
+  let next = 0;
+  await Promise.all(Array.from({ length: PARALLEL }, async () => {
+    while (next < todo.length) await one(todo[next++]);
+  }));
+  if (failed > todo.length * MAX_FAILED) throw new Error(`${failed} of ${todo.length} sprites could not be drawn`);
   pack(sprites, res, out);
   // fill gaps: a missing variant uses one that did load
   for (const list of Object.values(out)) {
     const any = list.find(Boolean);
     for (let i = 0; i < list.length; i++) list[i] ??= any!;
   }
-  for (const name of new Set(Object.keys(FILES).map((p) => /([^/]+)-\d+\.svg$/.exec(p)?.[1]))) {
-    if (name && !out[name]) out[name] = [Texture.EMPTY];
+  // sprites of other campaigns (and ones that failed for good) are empty textures, one per variant
+  for (const f of all) {
+    const list = (out[f.name] ??= []);
+    list[f.variant] ??= list.find(Boolean) ?? Texture.EMPTY;
   }
   return out;
 }

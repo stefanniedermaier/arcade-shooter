@@ -72,6 +72,8 @@ export interface Enemy {
   gust?: number;
   /** Seconds of hovering left (drone); undefined until it reached its hover height. */
   hoverLeft?: number;
+  /** The height it hovers at; pushed below it (Orkan, gusts) it flies back up. */
+  hoverY?: number;
   /** Glass shard: a cone of sunlight towards a fixed focus; `left` s until it burns (or, once `burning`, until it goes out). */
   glint?: { left: number; x: number; y: number; burning: boolean };
   /** Afterimage (rainbow cloud): seconds the beam's colour trail keeps hurting, and the time since its last tick. */
@@ -535,6 +537,8 @@ export const FAN_SPEED = 420;
 export const FAN_RANGE = FIELD_H / 2;
 export const FAN_ARC = [0.5, 1.2];
 export const HURRICANE_PUSH = 90;
+/** Orkan pushes a hovering drone no closer than this to the bottom edge. */
+export const HOVER_FLOOR = 30;
 /** Gale Warning: damage to both enemies of a collision. */
 export const GALE_DAMAGE = 5 * BASE_DAMAGE;
 /** Damage of one gust, in drops (balanced against the rain cloud, plan 02 §8). */
@@ -559,7 +563,12 @@ function fireFan(w: World, storm: boolean): void {
 /** Orkan pushes every non-boss enemy on screen down towards the pit; Gale Warning: a pushed enemy that hits another hurts both. */
 function stepGusts(w: World, dt: number): void {
   if (w.special.active > 0) {
-    for (const e of w.enemies) if (e.hp > 0 && !ENEMY_DEFS[e.kind].ground && !ENEMY_DEFS[e.kind].cable && e.y - e.r < FIELD_H) e.y += HURRICANE_PUSH * dt;
+    for (const e of w.enemies) {
+      if (e.hp <= 0 || ENEMY_DEFS[e.kind].ground || ENEMY_DEFS[e.kind].cable || e.y - e.r >= FIELD_H) continue;
+      // a hovering drone (the Factory Stack's pipe drones too) is pushed down but stays in the field, where it can be hit
+      const floor = (e.hoverLeft ?? 0) > 0 ? Math.max(e.y, FIELD_H - e.r - HOVER_FLOOR) : Infinity;
+      e.y = Math.min(floor, e.y + HURRICANE_PUSH * dt);
+    }
   }
   if (lv(w, 'galeWarning') === 0) return;
   for (const e of w.enemies) {
@@ -1392,9 +1401,14 @@ export function step(w: World, dt: number, input: Input): void {
       e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
       continue;
     }
-    if (def.hover && e.hoverLeft === undefined && e.y <= def.hover.y) e.hoverLeft = def.hover.time;
+    if (def.hover && e.hoverLeft === undefined && e.y <= def.hover.y) {
+      e.hoverLeft = def.hover.time;
+      e.hoverY = e.y;
+    }
     const hovering = (e.hoverLeft ?? 0) > 0;
     if (hovering) e.hoverLeft! -= dt;
+    // a hovering drone that was pushed down flies back up to its height
+    if (hovering && e.hoverY !== undefined && e.y > e.hoverY) e.y = Math.max(e.hoverY, e.y - def.speed * slowF * dt);
     if (def.ballistic) {
       // flung up, slowed by gravity, falls back; a belt lump rolls on its line and drops at the end
       if (e.endX !== undefined && ((e.bvx ?? 0) > 0 ? e.baseX >= e.endX : e.baseX <= e.endX)) {

@@ -1,0 +1,52 @@
+import type { CampaignId } from './campaigns';
+
+/**
+ * Sprites that only one campaign shows: its backgrounds, enemies and boss. A run rasterises only its own campaign's
+ * sprites plus every sprite not listed here (clouds, shots, coins, effects), which keeps the memory at the start low
+ * enough for weaker phones (a Redmi Note 8 did not start the game with all 260 sprites at 3× resolution).
+ */
+export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
+  city: [
+    'bgCity', 'bgClean', 'bgSmog',
+    'smogPuff', 'sootFlake', 'exhaustDrone', 'plasticBag', 'plasticBottle', 'smokestack', 'oilDrop', 'pipeDrone',
+    'stackLid', 'stackPipeL', 'stackPipeR', 'stackTower',
+  ],
+  forest: [
+    'bgMeadow', 'bgHaze', 'bgTrees',
+    'bud', 'budOpen', 'bellflower', 'bellflowerOpen', 'dandelion', 'dandelionOpen', 'sunflower', 'sunflowerOpen',
+    'barkBeetle', 'emberSprite', 'matchstick', 'grill', 'glassShard', 'emberCone',
+    'cutterArmL', 'cutterArmR', 'cutterBlade', 'cutterBody', 'cutterBurner', 'cutterSawL', 'cutterSawR',
+  ],
+  mountains: [
+    'bgFrost', 'bgFoehn', 'bgRidge', 'bgRidgeClean',
+    'blackSnow', 'snowball', 'snowballBig', 'cup', 'gondola', 'cabin', 'cannon', 'yeti',
+    'dragonBody', 'dragonHead', 'dragonTail', 'dragonWingF', 'dragonWingN',
+  ],
+  ocean: [
+    'bgSea', 'bgOil', 'bgWaves',
+    'fish', 'fishFree', 'gull', 'gullFree', 'turtle', 'turtleFree', 'dolphin', 'dolphinFree',
+    'microplastic', 'oilSlick', 'jellyBag', 'toxicDrum', 'oilRig', 'plasticIslet', 'maelstromSpiral', 'trashKnot',
+  ],
+  mine: [
+    'bgMine', 'bgDust', 'bgTerraces', 'bgTerracesGreen',
+    'coalLump', 'beltLump', 'dustPlume', 'briquette', 'dumpTruck', 'blastCharge', 'smoulderingSeam',
+    'excBoom', 'excCab', 'excHull', 'excWheel',
+  ],
+  night: [
+    'bgNight', 'bgDome', 'bgHill',
+    'showDrone', 'skyLantern', 'adDrone', 'flashCamera', 'skyBeamer', 'mirrorBall', 'moth', 'mothFree',
+    'lightScreen', 'lightWing',
+  ],
+};
+
+/** The sprite's base name without a look number: `plasticBag2` → `plasticBag`, `bud0` → `bud`. */
+const base = (name: string) => name.replace(/\d+$/, '');
+
+const owner = new Map<string, CampaignId>();
+for (const [c, names] of Object.entries(CAMPAIGN_SPRITES) as [CampaignId, string[]][]) for (const n of names) owner.set(n, c);
+
+/** Whether a run in `campaign` needs the sprite `name` (a texture name, e.g. `plasticBag1`). */
+export function neededIn(campaign: CampaignId, name: string): boolean {
+  const c = owner.get(name) ?? owner.get(base(name));
+  return c === undefined || c === campaign;
+}

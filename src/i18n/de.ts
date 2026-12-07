@@ -262,6 +262,12 @@ const de: typeof en = {
   },
   completesSynergy: 'Synergie: {name}',
   controlsHint: 'Irgendwo ziehen, um die Wolke zu bewegen – sie feuert dauerhaft von selbst.',
+  startFailed: {
+    title: 'Das Spiel konnte nicht starten',
+    text: 'Vielleicht war nicht genug Speicher frei oder die Verbindung ist abgebrochen. Schließ andere Apps oder Tabs und lade neu.',
+    reload: 'Neu laden',
+    back: 'Zurück',
+  },
   loading: { title: 'Wird vorbereitet …', tip: 'Tipp', boss: 'Boss', start: 'Tippen zum Starten', startKey: 'Tippen oder Enter zum Starten' },
   foes: {
     smogPuff: { name: 'Smogwolke', tip: 'Steigt langsam und schießt nicht – aber mehrere bilden eine Wand. Halte dir eine Gasse frei.' },

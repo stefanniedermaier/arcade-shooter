@@ -223,4 +223,10 @@ it passed.
   ParticleContainer it did not.
 - The blur run scoring best is noise (single runs, charging, heat), not a gain from blur. Blur
   does not limit the ceiling.
+- **The game itself did not start on this phone** (2026-12-07), although the stress test ran. Likely cause: memory
+  at the start. The game drew all 260 sprite SVGs of every campaign at once, at 3 pixels per unit (about 130 MB of
+  canvases plus the atlas copies), which the stress test does not do. Now a run draws only its campaign's sprites,
+  at 2 pixels per unit below 8 GB of reported memory, 4 at a time, freeing each canvas once it is packed (about
+  20–27 MB). A start that still fails shows a message with *Reload* instead of a stuck loading screen. To be
+  confirmed on the phone.
 
