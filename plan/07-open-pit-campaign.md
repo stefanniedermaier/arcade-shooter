@@ -175,7 +175,9 @@ Decided (owner, 2026-12-04):
   (its zones are at ±108 units).
 - **Böenwolke:** a fan of 3 gusts every 0.35 s (`FAN_INTERVAL_FACTOR`), damage 1 each, range half the field (`FAN_RANGE`),
   small enemies (radius ≤ 14) are pushed back and made Verweht. *Orkan* (4 s): 7 gusts over the whole field and every non-boss
-  non-ground enemy is pushed down at 90 units/s. Cards #44 *Fallböe* (C, 2: range +25 % per level), #45 *Windschatten* (R, shots
+  non-ground enemy is pushed down at 90 units/s. A hovering drone (the Factory Stack's pipe drones too) stays at least
+  30 units above the bottom edge, where it can still be hit, and flies back up to its height afterwards (fix 2026-12-07:
+  pushed out of the field, the pipe drones could no longer be hit and phase 2 never ended). Cards #44 *Fallböe* (C, 2: range +25 % per level), #45 *Windschatten* (R, shots
   right below the cloud at 75 % speed), #46 *Sturmwarnung* (R, a pushed enemy that hits another one deals 3 hits to both). *Böen*
   is not offered to it.
 - **Look:** brown-grey paper, ochre sky, terraces at both sides that turn green with the run (`bgTerracesGreen` fades in), dust haze.

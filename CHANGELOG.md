@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fix: the gust cloud's *Orkan* no longer pushes hovering drones out of the field. In phase 2 of the Factory Stack the
+  pipe drones could then no longer be hit. They now stay in the field and fly back up to their height.
+
 ## 0.4.0 – hit feedback, gentler enemy fire, special button bottom left
 
 - A big special button at the bottom left, in addition to the icon at the top right.
