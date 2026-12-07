@@ -1268,9 +1268,9 @@ async function startField(): Promise<void> {
       beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 1.2, color: 0xcfc8bc, alpha: 0.7 });
     }
     // night: stars, searchlight cones, the flash camera's glow and the aurora curtain
+    lightLayer.clear();
     if (night) {
       starLayer.clear();
-      lightLayer.clear();
       const progress2 = Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
       const total = world.boss ? 1 : progress2;
       const count = Math.min(DECOR_STARS.length, Math.round(DECOR_STARS.length * Math.min(1, 0.12 + 0.7 * total + world.lit / 70)));
@@ -1328,18 +1328,20 @@ async function startField(): Promise<void> {
           lightLayer.circle(e.x, e.y, 6 + 22 * k).fill({ color: 0xffffff, alpha: 0.2 + 0.5 * k });
         }
       }
-      // the aurora cloud's light curtain
-      if (avatar === 'auroraCloud' && world.status !== 'dead') {
-        const r = curtainRect(world);
-        const w = r.x1 - r.x0;
-        const storm = world.special.active > 0;
-        for (let i = 0; i < 8; i++) {
-          const x = r.x0 + (w * (i + 0.5)) / 8 + Math.sin(world.time * 2.2 + i) * 4;
-          const col = i % 2 === 0 ? 0x5fe0a0 : 0xa890ff;
-          lightLayer.moveTo(x, r.y0).lineTo(x + Math.sin(world.time * 1.6 + i * 0.7) * 5, r.y1).stroke({ width: w / 8 + 1, color: col, alpha: storm ? 0.3 : 0.2 });
-        }
-        lightLayer.rect(r.x0, r.y0, w, r.y1 - r.y0).stroke({ width: 1, color: 0xcff8e4, alpha: 0.35 });
+    }
+    // the aurora cloud's light curtain, in every campaign (it was drawn only at night: elsewhere enemies burst for no
+    // visible reason); on light paper a bit stronger and with a darker outline
+    if (avatar === 'auroraCloud' && world.status !== 'dead') {
+      const r = curtainRect(world);
+      const w = r.x1 - r.x0;
+      const storm = world.special.active > 0;
+      const boost = forest || mountains ? 1.8 : 1;
+      for (let i = 0; i < 8; i++) {
+        const x = r.x0 + (w * (i + 0.5)) / 8 + Math.sin(world.time * 2.2 + i) * 4;
+        const col = i % 2 === 0 ? 0x5fe0a0 : 0xa890ff;
+        lightLayer.moveTo(x, r.y0).lineTo(x + Math.sin(world.time * 1.6 + i * 0.7) * 5, r.y1).stroke({ width: w / 8 + 1, color: col, alpha: (storm ? 0.3 : 0.2) * boost });
       }
+      lightLayer.rect(r.x0, r.y0, w, r.y1 - r.y0).stroke({ width: 1, color: forest || mountains ? 0x3a7a68 : 0xcff8e4, alpha: 0.35 * boost });
     }
     // ocean: the cloud's soft shadow on the water (helps to judge its position)
     if (ocean && world.status !== 'dead') {
