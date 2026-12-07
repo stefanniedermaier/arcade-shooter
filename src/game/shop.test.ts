@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, type Levels } from './cards';
-import { COLLECT_R, ELITE_COINS, MAGNET_R, SECTION_COINS, coinPoints, coinRate } from './coins';
+import { COIN_LIFE, COLLECT_R, ELITE_COINS, MAGNET_R, SECTION_COINS, coinPoints, coinRate } from './coins';
 import { createWorld, step } from './sim';
 import { makeEnemy } from './spawn';
 import { PRICES, REROLL_BASE, SHOP_SIZE, buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type ShopContext } from './shop';
@@ -92,6 +92,19 @@ describe('coins (plan 02 §9)', () => {
     expect(w.coinDrops[0].y).toBeLessThan(400);
     expect(Math.abs(w.coinDrops[0].x - (w.player.x + 150))).toBeLessThan(1);
     expect(COLLECT_R).toBeLessThan(MAGNET_R);
+  });
+
+  it('a coin once caught by the magnet always reaches the cloud, even when the cloud flees and the coin is old', () => {
+    const w = createWorld(buildSection(1, 'city'), {}, 0, 1);
+    w.fireCooldown = 1e9;
+    // flying past the cloud's edge: one step inside the magnet radius catches it
+    w.coinDrops.push({ x: w.player.x + MAGNET_R - 2, y: w.player.y, vx: 300, vy: -200, value: 2, age: COIN_LIFE - 0.05 });
+    step(w, 1 / 60, idle);
+    expect(w.coinDrops[0].caught).toBe(true);
+    // the cloud runs away from it: the coin follows straight on and is collected
+    for (let i = 0; i < 120 && w.coins === 0; i++) step(w, 1 / 60, { dx: -1, dy: 0 });
+    expect(w.coins).toBe(2);
+    expect(w.coinDrops).toHaveLength(0);
   });
 
   it('an elite drops a pile, and the coins carry no further than the run', () => {

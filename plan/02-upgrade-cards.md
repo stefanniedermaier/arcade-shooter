@@ -228,7 +228,8 @@ reset in every shop, offers can be locked.
 - **Coins** (`src/game/coins.ts`): every section is worth **60 coins**, spread over its enemies in proportion to their
   points (flowers and animals are saved, not defeated: none). An elite adds **20**. A defeated enemy bursts into coins
   (at most 6 per enemy, bigger ones carry more); they drift up to the cloud's height and hover there, blink out after
-  9 s. Within **80 units** they fly to the cloud. A section only ends once its coins are collected or gone.
+  9 s. A coin that comes within **80 units** is caught: from then on it flies straight to the cloud, ever faster,
+  follows it wherever it moves and is always collected (owner, 2026-12-07). A section only ends once its coins are collected or gone.
 - **Shop** (`src/game/shop.ts`): 4 different cards. **Prices:** common 25, rare 40, epic 60. Any number can be bought;
   a bought place shows *Bought* until the next reroll. **Reroll** replaces every offer that is not locked: 8 coins, each
   further one in the same shop 1.5× the one before (8, 12, 18, 27 …), back to 8 in the next shop. A **locked** offer
