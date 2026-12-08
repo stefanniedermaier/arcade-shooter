@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+Balance from the playtest statistics (13 runs in the city):
+- Section 1 is worth **80 coins** instead of 60: 5 of 13 runs died in section 2, whose enemies have twice the hit points,
+  after a first shop that bought only one card.
+- Swirl cloud: ring damage per tick 1.45 instead of 1.31 drops (it killed slowest in sections 1 and 2 and died there in
+  2 of 3 runs; bots: 1.05 of the rain cloud instead of 0.99).
+- *Charged*: 25 % chance per hit instead of 15 %, and the spark carries the hit's full damage instead of half (it did
+  1–2 % of a run's damage).
+- Playtest statistics: a table *Cards since bought* shows each card's damage and DPS from the moment it was bought,
+  for cards with a damage source of their own.
+
 - Every shot with a limited range (drizzle, snow flakes, Sunshower, Aftershower and Sea Spray droplets, Graupel
   splinters) fades out at the end of its range, as the gusts already did.
 - Fix: plastic bags and bottles changed their look when the swirl cloud's rings or waterspout pulled them sideways;

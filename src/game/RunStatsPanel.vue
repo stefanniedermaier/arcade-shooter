@@ -165,6 +165,36 @@ function clearAll() {
         </table>
       </div>
 
+      <h3>{{ t('stats.cardValues') }}</h3>
+      <p
+        v-if="sum.cards.length === 0"
+      >
+        –
+      </p>
+      <div
+        v-else
+        class="scroll"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t('stats.card') }}</th><th>{{ t('stats.level') }}</th><th>{{ t('stats.since') }}</th><th>{{ t('stats.held') }}</th><th>{{ t('stats.damage') }}</th><th>{{ t('stats.dpsSince') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="c in sum.cards"
+              :key="c.id"
+            >
+              <td>{{ card(c.id) }}</td><td>{{ c.level }}</td><td>{{ num(c.since) }} s</td><td>{{ num(c.held) }} s</td><td>{{ c.damage === null ? '–' : num(c.damage) }}</td><td>{{ c.dps === null ? '–' : num(c.dps) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">
+        {{ t('stats.cardHint') }}
+      </p>
+
       <h3>{{ t('stats.shops') }}</h3>
       <p v-if="log.shops.length === 0">
         –
@@ -247,6 +277,7 @@ th, td { padding: 2px 8px; text-align: right; border-bottom: 1px solid rgba(255,
 th:first-child, td:first-child { text-align: left; }
 th { font-weight: 600; opacity: .8; }
 .shops { margin: 0; padding-left: 18px; }
+.hint { margin: 4px 0 0; opacity: .7; font-size: 12px; }
 .shops li { margin-bottom: 6px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid rgba(255, 255, 255, .15); }

@@ -356,7 +356,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     coins: 0,
     coinDrops: [],
     coinFrac: 0,
-    coinRate: coinRate(script),
+    coinRate: coinRate(script, section),
     bloomFx: [],
     meadow: [],
     rbeams: [],
@@ -616,8 +616,12 @@ export const RING_TICK = 0.25;
 /** Sea Spray: a ring that ends bursts into this many droplets with this share of a drop's damage each. */
 export const SEA_SPRAY_DROPS = 6;
 export const SEA_SPRAY_DAMAGE = 1.6;
-/** Damage of a ring per tick, in drops (balanced against the rain cloud, plan 02 §8). */
-export const RING_DAMAGE = 1.31;
+/**
+ * Damage of a ring per tick, in drops (balanced against the rain cloud, plan 02 §8). Raised from 1.31 on 2026-12-08 (bots: 0.99 → 1.05 of the rain cloud): in the
+ * playtest statistics the swirl cloud killed slowest in sections 1 and 2 (smog puffs 2.8–3.3 s against 1.3–2.2 s) and
+ * died there in 2 of 3 runs.
+ */
+export const RING_DAMAGE = 1.45;
 /** Pull towards a ring's centre in units per second (small enemies only: radius up to RING_SMALL). */
 export const RING_PULL = 60;
 export const RING_SMALL = 14;
@@ -1145,7 +1149,8 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
     addKill(w, e);
     return;
   }
-  if (spark && st.sparkChance > 0 && Math.random() < st.sparkChance) sparkFrom(w, e, dmg * 0.5);
+  // Charged: the spark carries the hit's whole damage (before 2026-12-08: half, and it did 1–2 % of a run's damage)
+  if (spark && st.sparkChance > 0 && Math.random() < st.sparkChance) sparkFrom(w, e, dmg);
 }
 
 function sparkFrom(w: World, e: Enemy, dmg: number): void {

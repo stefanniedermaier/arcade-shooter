@@ -10,6 +10,11 @@ import { logCoins } from './runStats';
  * too old before it is caught is lost.
  */
 export const SECTION_COINS = 60;
+/**
+ * Section 1 is worth more (playtest statistics 2026-12-08: 5 of 13 runs ended in section 2, whose enemies have twice the
+ * hit points of section 1, after a first shop that bought only one card): enough for two common cards or a rare one with change.
+ */
+export const FIRST_SECTION_COINS = 80;
 export const ELITE_COINS = 20;
 export const MAGNET_R = 80;
 export const COIN_LIFE = 9;
@@ -40,9 +45,9 @@ export function coinPoints(kind: EnemyKind): number {
 }
 
 /** Coins per point of a section: its budget spread over the points of every enemy in its script. */
-export function coinRate(script: Spawn[]): number {
+export function coinRate(script: Spawn[], section = 2): number {
   const points = script.reduce((sum, s) => sum + coinPoints(s.kind), 0);
-  return points > 0 ? SECTION_COINS / points : 0;
+  return points > 0 ? (section === 1 ? FIRST_SECTION_COINS : SECTION_COINS) / points : 0;
 }
 
 function scatter(w: World, x: number, y: number, n: number, value: number): void {

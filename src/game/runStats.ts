@@ -75,6 +75,8 @@ export interface RunLog {
   bossTest: boolean;
   options: { god: boolean; charged: boolean };
   startLevels: Levels;
+  /** Seconds of the run played when each card was first held (start cards: 0). */
+  cardsAt: Partial<Record<CardId, number>>;
   /** Seconds played over every section. */
   time: number;
   sources: Partial<Record<DamageSource, SourceStats>>;
@@ -105,6 +107,7 @@ export function createLog(o: { version: string; campaign: CampaignId; avatar: Av
     bossTest: o.bossTest,
     options: { god: o.god, charged: o.charged },
     startLevels: { ...o.levels },
+    cardsAt: Object.fromEntries(Object.keys(o.levels).map((id) => [id, 0])),
     time: 0,
     sources: {},
     enemies: {},
@@ -209,6 +212,7 @@ export function logShopOpen(log: RunLog, after: number, coins: number): void {
 
 /** A card bought in the open shop, at `level` after buying. */
 export function logBuy(log: RunLog, card: { id: CardId; rarity: string }, price: number, level: number): void {
+  log.cardsAt[card.id] ??= log.time;
   log.shops.at(-1)?.bought.push({ id: card.id, rarity: card.rarity, price, level });
   log.coins.spent += price;
 }
@@ -267,7 +271,35 @@ export function summarize(log: RunLog) {
     sources,
     enemies,
     bought: log.shops.flatMap((s) => s.bought),
+    cards: cardValues(log),
   };
+}
+
+/**
+ * The damage sources that only a card adds, so a card's damage can be told apart. Hail and lightning are also the hail
+ * cloud's and the thundercell's own weapons: there they belong to no card.
+ */
+const CARD_SOURCES: Partial<Record<DamageSource, CardId>> = {
+  sunBeam: 'sunBehind', blast: 'heatStorm', spark: 'charged', flake: 'snowFlurry', whirlwind: 'whirlwind', trail: 'afterimage',
+  gale: 'galeWarning', aftershower: 'aftershower', graupel: 'graupel', seaSpray: 'seaSpray', mist: 'drizzleVeil', hail: 'hailShower',
+  bolt: 'heatLightning',
+};
+const OWN_WEAPON: Partial<Record<DamageSource, AvatarId>> = { hail: 'hailCloud', bolt: 'thundercell' };
+
+/**
+ * Every card held at the end with the seconds it was held, and for cards with a damage source of their own the damage and
+ * DPS since it was bought (a card bought late is not diluted by the time before). Cards that only change numbers (more
+ * damage, faster fire) have no source of their own: their effect shows in the other sources.
+ */
+function cardValues(log: RunLog) {
+  return Object.entries(log.levels).map(([id, level]) => {
+    const since = log.cardsAt[id as CardId] ?? 0;
+    const held = Math.max(0, log.time - since);
+    const sources = (Object.entries(CARD_SOURCES) as [DamageSource, CardId][]).filter(([s, c]) => c === id && OWN_WEAPON[s] !== log.avatar && log.sources[s]).map(([s]) => s);
+    const damage = sources.reduce((sum, s) => sum + log.sources[s]!.damage, 0);
+    const own = (Object.entries(CARD_SOURCES) as [DamageSource, CardId][]).some(([s, c]) => c === id && OWN_WEAPON[s] !== log.avatar);
+    return { id, level, since: round(since), held: round(held), damage: own ? round(damage) : null, dps: own ? round(held > 0 ? damage / held : 0) : null };
+  });
 }
 
 /** The log as it is exported: everything collected plus the derived figures. */

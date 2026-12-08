@@ -96,7 +96,7 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 13 | Nässe / Wetness             | C | base weapon hits make enemies *Nass* for 3 s              | 1   |
-| 14 | Elektrisiert / Charged      | C | 15 % chance per hit (any projectile): a spark jumps to 1 nearby enemy | 2 |
+| 14 | Elektrisiert / Charged      | C | 25 % chance per hit (any projectile): a spark with the hit's full damage jumps to 1 nearby enemy (was 15 % and half damage until 2026-12-08) | 2 |
 | 15 | Unterkühlt / Chilled        | R | hits make enemies *Unterkühlt* for 2 s                    | 1   |
 | 16 | Böen / Gusts                | R | hits make small enemies *Verweht*                         | 1   |
 
@@ -204,7 +204,7 @@ pierce all count. No special, no extra projectiles, the cloud cannot be hit.
 
 Rain and rainbow cloud are the single-target clouds; the others trade single-target damage for damage in waves.
 Numbers changed for this: bolt 1.33 drops (was 2), every jump 50 % of the first hit (was −20 % per jump, compounding);
-hailstone 2.2 drops, pierces 1 (was 3 and 2); swirl ring 1.31 drops per tick, lives 2.4 s, sinks at 35 % of a drop's speed;
+hailstone 2.2 drops, pierces 1 (was 3 and 2); swirl ring 1.45 drops per tick (1.31 until 2026-12-08, raised because the playtest statistics showed a slow start; bots 1.05 of the rain cloud), lives 2.4 s, sinks at 35 % of a drop's speed;
 gust 1.5 drops; curtain 1.16 drops per tick. The fire rhythm keeps the fraction of a frame it overshot, so +20 % fire rate is
 really +20 %.
 
@@ -225,7 +225,7 @@ Decided with the owner: coins are collected with a magnet, the shop replaces eve
 within a run, prices by rarity only, about 1–2 cards per shop when most coins are collected, reroll fee ×1.5 per reroll and
 reset in every shop, offers can be locked.
 
-- **Coins** (`src/game/coins.ts`): every section is worth **60 coins**, spread over its enemies in proportion to their
+- **Coins** (`src/game/coins.ts`): every section is worth **60 coins** (section 1: **80**, since 2026-12-08: most playtest runs died in section 2 after a first shop of one card), spread over its enemies in proportion to their
   points (flowers and animals are saved, not defeated: none). An elite adds **20**. A defeated enemy bursts into coins
   (at most 6 per enemy, bigger ones carry more); they drift up to the cloud's height and hover there, blink out after
   9 s. A coin that comes within **80 units** is caught: from then on it flies straight to the cloud, ever faster,
