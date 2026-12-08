@@ -316,7 +316,8 @@ const de: typeof en = {
     src: {
       drop: 'Tropfen', hail: 'Hagel', flake: 'Flocken', mist: 'Nieselregen', gust: 'Böen', bolt: 'Blitz', beam: 'Regenbogenstrahl',
       ring: 'Ringe', curtain: 'Polarlichtvorhang', spark: 'Funken', sunBeam: 'Sonne im Rücken', whirlwind: 'Windhose',
-      gale: 'Sturmwarnung', blast: 'Hitzegewitter', trail: 'Nachleuchten', other: 'Sonstiges',
+      gale: 'Sturmwarnung', blast: 'Hitzegewitter', trail: 'Nachleuchten', sunshower: 'Sonnenregen (Tröpfchen)',
+      aftershower: 'Nachregen (Tröpfchen)', graupel: 'Graupel (Splitter)', seaSpray: 'Gischt', other: 'Sonstiges',
     },
   },
   startFailed: {

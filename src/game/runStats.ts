@@ -13,7 +13,8 @@ import type { Enemy, Shot, World } from './sim';
 /** Where damage comes from: the shot kinds and the other weapons and effects. */
 export type DamageSource =
   | 'drop' | 'hail' | 'flake' | 'mist' | 'gust'
-  | 'bolt' | 'beam' | 'ring' | 'curtain' | 'spark' | 'sunBeam' | 'whirlwind' | 'gale' | 'blast' | 'trail' | 'other';
+  | 'bolt' | 'beam' | 'ring' | 'curtain' | 'spark' | 'sunBeam' | 'whirlwind' | 'gale' | 'blast' | 'trail'
+  | 'sunshower' | 'aftershower' | 'graupel' | 'seaSpray' | 'other';
 
 export interface SourceStats {
   /** Damage that came off hit points (overkill not counted). */
@@ -191,7 +192,7 @@ export function logGone(w: World): void {
 export function logMisses(w: World, gone: Shot[]): void {
   for (const sh of gone) {
     if ((sh.hit?.size ?? 0) > 0) continue;
-    const k: DamageSource = sh.kind ?? 'drop';
+    const k: DamageSource = sh.src ?? sh.kind ?? 'drop';
     w.log!.missed[k] = (w.log!.missed[k] ?? 0) + 1;
   }
 }

@@ -22,7 +22,8 @@ const cause = computed(() => {
   const d = props.log.death;
   if (!d) return '';
   const [kind, who] = d.cause.split(':');
-  const what = kind === 'contact' || kind === 'glint' ? foe(who) : kind === 'boss' ? t(`campaignBosses.${props.log.campaign}`) : '';
+  const boss = t(`campaignBosses.${props.log.campaign}`);
+  const what = !who || who === '?' ? '' : kind === 'boss' || who === 'boss' ? boss : foe(who);
   return `${t(`stats.cause.${kind}`)}${what ? `: ${what}` : ''} (${t('stats.section')} ${sectionName(d.section)}, ${num(d.time)} s)`;
 });
 const cards = computed(() => Object.entries(props.log.levels).map(([id, lv]) => `${card(id)} ${lv}`).join(', ') || '–');

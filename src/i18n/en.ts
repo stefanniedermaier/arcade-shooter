@@ -314,7 +314,8 @@ export default {
     src: {
       drop: 'Drops', hail: 'Hail', flake: 'Flakes', mist: 'Drizzle Veil', gust: 'Gusts', bolt: 'Lightning', beam: 'Rainbow beam',
       ring: 'Rings', curtain: 'Aurora curtain', spark: 'Sparks', sunBeam: 'Sun Behind', whirlwind: 'Whirlwind',
-      gale: 'Gale Warning', blast: 'Heat Storm', trail: 'Afterimage', other: 'Other',
+      gale: 'Gale Warning', blast: 'Heat Storm', trail: 'Afterimage', sunshower: 'Sunshower (droplets)',
+      aftershower: 'Aftershower (droplets)', graupel: 'Graupel (splinters)', seaSpray: 'Sea Spray', other: 'Other',
     },
   },
   startFailed: {

@@ -83,6 +83,25 @@ describe('playtest statistics (plan 09 §13)', () => {
     expect(log.time).toBeCloseTo(w.time);
   });
 
+  it('names the enemy kind whose shot ended the run', () => {
+    const { w, e, log } = duel('exhaustDrone');
+    e.y = FIELD_H + 200;
+    w.invulnerable = 0;
+    w.enemyShots.push({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 5, from: 'plasticBottle' });
+    step(w, 1 / 60, idle);
+    expect(log.death?.cause).toBe('shot:plasticBottle');
+  });
+
+  it('counts droplets of a card apart from the drizzle', () => {
+    const { w, e, log } = duel();
+    e.hp = 1e9;
+    w.fireCooldown = 99;
+    w.shots.push({ x: e.x, y: e.y, vx: 0, vy: 0, r: 3, dmg: 5, pierce: 0, hit: new Set(), kind: 'mist', life: 0.5, src: 'sunshower' });
+    step(w, 1 / 60, idle);
+    expect(log.sources.sunshower?.hits).toBe(1);
+    expect(log.sources.mist).toBeUndefined();
+  });
+
   it('summarizes DPS, shares and average lifetimes', () => {
     const log = createLog({ version: 'test', campaign: 'city', avatar: 'rainCloud', startSection: 1, bossTest: false, god: false, charged: false, levels: {} });
     log.time = 10;
