@@ -19,9 +19,9 @@ export { CUTTER_MARKS };
  */
 /**
  * Hit points of the stack per phase (one health bar for all). Phase 1 was raised to three times the
- * others after a playtest on 2026-12-04, where it lasted only 9 s.
+ * others after a playtest on 2026-12-04, where it lasted only 9 s, and halved again on 2026-12-08.
  */
-export const PHASE_HP = [12000, 4000, 4000];
+export const PHASE_HP = [6000, 4000, 4000];
 export const BOSS_HP = PHASE_HP[0] + PHASE_HP[1] + PHASE_HP[2];
 /**
  * Health fractions at which phase 2 (Überdruck) and phase 3 (Kernschmelze) start. Phase 2's share is

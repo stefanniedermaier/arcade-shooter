@@ -65,9 +65,9 @@ Matched to the approved sketch (*Boss: Fabrikschlot* in
 [sketches-v3](../design/sketches/sketches-v3.html)) after a playtest on 2026-12-04: **one stack** rising
 from the bottom edge with a side pipe on each side, **one health bar**. The glowing opening at the top
 is the weak point; in phase 1 the side pipes can be hit too. The first version (three chimneys of 40 hits each) fell within seconds with a
-good build, so the stack now has **2000 hits** of the base weapon (20000 in code): 1200 for phase 1
-(raised from 400 after the same day's playtest, where phase 1 lasted only 9 s), 400 each for phases 2
-and 3. The health bar marks the phase thresholds at 40 % and 20 %.
+good build, so the stack now has **1400 hits** of the base weapon (14000 in code): 600 for phase 1
+(raised from 400 to 1200 after the same day's playtest, where phase 1 lasted only 9 s; halved to 600 on
+2026-12-08), 400 each for phases 2 and 3. The health bar marks the phase thresholds at 57 % and 29 %.
 
 | Phase | Trigger               | Behaviour |
 | ----- | --------------------- | --------- |

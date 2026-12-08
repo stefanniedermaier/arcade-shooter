@@ -2,6 +2,7 @@
 
 ## 0.4.2 – weaker phones, playtest statistics, free flight
 
+- City boss (Factory Stack): phase 1 has 6000 instead of 12000 hit points (the whole stack 14000 instead of 20000).
 - The cloud can fly over the whole field (before: only the upper half), if the player steers it there.
 - **Playtest statistics:** after a test run (Playtest screen, boss test, `?section=` / `?cards=`) the end screen has a
   *Statistics* button: damage and DPS in total, per section and per source (each weapon and effect, with hits, empty
