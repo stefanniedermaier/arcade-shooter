@@ -102,6 +102,8 @@ export interface Enemy {
   inCurtain?: boolean;
   /** Gale Warning: pushed by a gust and not yet crashed into another enemy. */
   gale?: boolean;
+  /** Which of its three looks (lookOf), fixed when it appears: rings and the waterspout move `baseX`, and the bag must not change its skin. */
+  look?: number;
   /** Playtest statistics (runStats): counted as spawned, world time it first became visible, and how it ended. */
   logged?: boolean;
   seenAt?: number;

@@ -4,7 +4,7 @@ import type { Enemy, World } from './sim';
 
 export function makeEnemy(kind: EnemyKind, x: number, y: number, ice = false): Enemy {
   const def = ENEMY_DEFS[kind];
-  const e: Enemy = { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, fireCd: Math.min(def.fireInterval, 0.5), spawnCd: def.spawnInterval };
+  const e: Enemy = { kind, x, y, baseX: x, hp: def.hp, r: def.r, age: 0, phase: x * 0.05, look: Math.floor(Math.abs(x)) % 3, fireCd: Math.min(def.fireInterval, 0.5), spawnCd: def.spawnInterval };
   // coal lumps are flung up from where they are, fanning out a little (deterministic from the place, the waves can override it)
   if (def.ballistic) {
     const h = Math.abs(Math.floor(x * 7 + y * 3)) % 5;

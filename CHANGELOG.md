@@ -4,6 +4,8 @@
 
 - Every shot with a limited range (drizzle, snow flakes, Sunshower, Aftershower and Sea Spray droplets, Graupel
   splinters) fades out at the end of its range, as the gusts already did.
+- Fix: plastic bags and bottles changed their look when the swirl cloud's rings or waterspout pulled them sideways;
+  the look is now fixed when they appear.
 - Fix: the swirl cloud's rings vanished after 1.4 s but kept hurting until 2.4 s; they now fade out over their last 0.4 s.
 - Playtest statistics: droplets and splinters of Sunshower, Aftershower, Graupel and Sea Spray count as their own sources
   (before: as drizzle), and a death by an enemy shot names the enemy kind that fired it.

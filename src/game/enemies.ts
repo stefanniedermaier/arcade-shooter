@@ -96,7 +96,7 @@ export interface EnemyDef {
 }
 
 /** Plastic bags and bottles come in three looks, picked from the spawn position. */
-export const lookOf = (e: { baseX: number }) => Math.floor(Math.abs(e.baseX)) % 3;
+export const lookOf = (e: { baseX: number; look?: number }) => e.look ?? Math.floor(Math.abs(e.baseX)) % 3;
 /** The animals of the ocean campaign (plan 06 §3). */
 export const ANIMALS: EnemyKind[] = ['fish', 'gull', 'turtle', 'dolphin', 'moth'];
 /** Kinds that come in three looks: bags and bottles in the City, buds (pink / violet / white) and matchsticks (single / pair / burnt) in the forest. */
