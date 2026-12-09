@@ -1,6 +1,7 @@
 import type { CampaignId } from './campaigns';
 import { FIELD_W } from './field';
 import type { EnemyKind } from './enemies';
+import { CITY_THIN, CITY_THINNED } from './difficulty';
 
 export interface Spawn {
   /** Seconds since the section started. */
@@ -137,16 +138,10 @@ function section5(): Spawn[] {
 
 const BUILDERS = [section1, section2, section3, section4, section5];
 
-/** Kinds that come in steady streams; every THIN-th of each is left out (playtest 7: a bit fewer enemies). */
-const THINNED: EnemyKind[] = ['smogPuff', 'exhaustDrone', 'plasticBag', 'plasticBottle'];
-const THIN = 6;
-/** From section 2 on every 3rd is left out and soot flake formations are 5 wide at most (playtest 8: later sections were too busy). */
-const THIN_LATER = 3;
-
 function thin(spawns: Spawn[], every: number): Spawn[] {
   const seen = new Map<EnemyKind, number>();
   return spawns.filter((s) => {
-    if (!THINNED.includes(s.kind)) return true;
+    if (!CITY_THINNED.includes(s.kind)) return true;
     const i = (seen.get(s.kind) ?? 0) + 1;
     seen.set(s.kind, i);
     return i % every !== 0;
@@ -659,7 +654,7 @@ export function buildSection(n: number, campaign: CampaignId = 'city'): Spawn[] 
   if (campaign === 'mountains') return MOUNTAIN_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'forest') return FOREST_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   const spawns = BUILDERS[i]();
-  return thin(spawns, i === 0 ? THIN : THIN_LATER).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
+  return thin(spawns, CITY_THIN[i]).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }
 
 

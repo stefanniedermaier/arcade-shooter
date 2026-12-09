@@ -1,11 +1,11 @@
 import { computeStats, type Levels } from './cards';
 import type { CampaignId } from './campaigns';
-import { ENEMY_DEFS } from './enemies';
+import { ANIMALS, ENEMY_DEFS } from './enemies';
 import { FIELD_H } from './field';
 import type { AvatarId } from './save';
 import { createWorld, step, type Enemy, type World } from './sim';
 import { makeEnemy } from './spawn';
-import { buildSection, SECTION_COUNT } from './waves';
+import { buildSection, SECTION_COUNT, SECTION_LENGTHS } from './waves';
 
 /**
  * Balance measurements (plan 02 §8): how much damage each cloud really deals per second, measured in the simulation
@@ -129,3 +129,45 @@ export function cloudDps(avatar: AvatarId, levels: Levels = {}): { near: number;
 
 /** A cloud's strength next to the rain cloud: half single target, half waves (1 = as strong as the rain cloud). */
 export const balanceIndex = (c: { single: number; wave: number }, rain: { single: number; wave: number }) => 0.5 * c.single / rain.single + 0.5 * c.wave / rain.wave;
+
+/** Flowers, animals and moths: they soak up drops but never hurt the cloud. */
+const harmless = (e: Enemy) => !!ENEMY_DEFS[e.kind].flower || ANIMALS.includes(e.kind);
+
+/**
+ * How hard a section is (difficulty.ts): the hit points of the hostile enemies it sends (ice shells included, what
+ * they spit out too), and the shots its enemies fire, once while nothing is shot down (`threat`) and once while a bot
+ * plays it with the reference rain cloud and no cards (`played`). The cloud cannot be hit. Deterministic.
+ */
+export function sectionPressure(campaign: CampaignId, n: number): { enemies: number; hp: number; threat: number; played: number } {
+  const run = (shoot: boolean) => {
+    const w = quiet(createWorld(buildSection(n, campaign), {}, 0, n, 0, 'rainCloud', campaign));
+    w.player.y = 110;
+    const seen = new Set<Enemy>();
+    const shots = new Set<object>();
+    let hp = 0;
+    let enemies = 0;
+    for (let i = 0; i < (SECTION_LENGTHS[n - 1] + 4) / DT && w.status === 'playing'; i++) {
+      for (const e of w.enemies) if (!seen.has(e)) {
+        seen.add(e);
+        if (harmless(e)) continue;
+        enemies++;
+        hp += e.hp + (e.ice ?? 0);
+      }
+      if (!shoot) w.fireCooldown = 1e9;
+      let target: Enemy | undefined;
+      for (const e of w.enemies) if (e.hp > 0 && e.y >= w.player.y && !harmless(e) && (!target || e.y < target.y)) target = e;
+      const dx = target ? Math.max(-BOT_SPEED * DT, Math.min(BOT_SPEED * DT, target.x - w.player.x)) : 0;
+      step(w, DT, { dx: dx / w.stats.move, dy: (110 - w.player.y) / w.stats.move });
+      for (const s of w.enemyShots) shots.add(s);
+      w.special.charge = 0;
+    }
+    return { enemies, hp, shots: shots.size };
+  };
+  const still = run(false);
+  return { enemies: still.enemies, hp: still.hp, threat: still.shots, played: run(true).shots };
+}
+
+/** A section next to the City's section of the same number: hit points and shots (the geometric mean of both runs) as ratios. */
+export function pressureRatio(p: { hp: number; threat: number; played: number }, city: { hp: number; threat: number; played: number }): { hp: number; shots: number } {
+  return { hp: p.hp / city.hp, shots: Math.sqrt((p.threat / city.threat) * (p.played / city.played)) };
+}

@@ -1,0 +1,93 @@
+import type { CampaignId } from './campaigns';
+import type { EnemyKind } from './enemies';
+
+/**
+ * Difficulty in one place (2026-12-09): the knobs that make a section easier or harder, for every campaign.
+ *
+ * The City is the reference. Its wave scripts (waves.ts) and enemy values (enemies.ts) were tuned in the playtests;
+ * the other campaigns' sections are matched to the City section of the same number through `SECTION_TUNING`, so
+ * that section 3 of the forest is about as hard as section 3 of the City. "As hard" is measured in the simulation by
+ * `difficulty.report.test.ts` (`DIFFICULTY=1 npx vitest run src/game/difficulty.report.test.ts` prints the table):
+ * - hit points: all the hit points (ice shells included) of the hostile enemies a section sends, flowers and animals not;
+ * - enemy shots: how many shots the enemies fire, as the mean (geometric) of two runs: one where nothing is shot down
+ *   (the threat the script holds) and one where a simple bot (the reference rain cloud, no cards) plays it (what is left
+ *   of it; flowers, animals and coal lumps that soak up drops let the shooters live longer).
+ * `difficulty.test.ts` keeps every campaign within a band around the City; after changing a wave script or an
+ * enemy, recalibrate the factors below with the report.
+ */
+
+export interface SectionTuning {
+  /** Hit points of the enemies the section's script sends (×). Enemies that others spit out keep theirs. */
+  hp: number;
+  /** Time between an enemy's volleys, lobs, glints and beams (×; above 1 they fire less often). */
+  fire: number;
+}
+
+/** Global knobs on top of every section: all hit points, and the time between volleys of ordinary enemies. */
+export const DIFFICULTY = {
+  hp: 1,
+  /** Ordinary enemies fire 20 % less often than their `fireInterval` says (owner, 2026-12-06); bosses keep their rhythm. */
+  fire: 1.2,
+};
+
+const same: SectionTuning = { hp: 1, fire: 1 };
+
+/**
+ * Per campaign, sections 1 to 5, calibrated against the City on 2026-12-09 (see the report). Before, the other
+ * campaigns fired 1.2 to 3.6 times as many shots as the City, most in sections 1 to 3: their drone-like shooters fire
+ * every 1.6 s instead of 2.1 s, only the City's streams are thinned out, and flowers and animals soak up drops. The
+ * starry night sent a quarter less hit points from section 3 on, the forest a third less in section 1.
+ * `fire` also delays the first volley of the section's enemies. Hit points are rounded to tens per enemy, so a 10-point
+ * enemy only changes from a knob of 0.5 or 1.5 on.
+ */
+export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
+  city: [same, same, same, same, same],
+  forest: [
+    { hp: 1.45, fire: 2.6 },
+    { hp: 1.2, fire: 3 },
+    { hp: 1.05, fire: 3 },
+    { hp: 1.15, fire: 1.9 },
+    { hp: 1.15, fire: 1.95 },
+  ],
+  mountains: [
+    { hp: 0.85, fire: 1.6 },
+    { hp: 0.9, fire: 1.6 },
+    { hp: 0.9, fire: 1.35 },
+    { hp: 0.85, fire: 1 },
+    { hp: 0.9, fire: 0.8 },
+  ],
+  ocean: [
+    { hp: 1, fire: 1.8 },
+    { hp: 0.8, fire: 2.3 },
+    { hp: 1, fire: 2.3 },
+    { hp: 1.05, fire: 1.45 },
+    { hp: 1.15, fire: 1.35 },
+  ],
+  mine: [
+    { hp: 1.05, fire: 2.05 },
+    { hp: 1.15, fire: 1.35 },
+    { hp: 1.3, fire: 1.35 },
+    { hp: 1.2, fire: 0.9 },
+    { hp: 1.25, fire: 0.95 },
+  ],
+  night: [
+    { hp: 1.05, fire: 1.7 },
+    { hp: 0.85, fire: 1.95 },
+    { hp: 1.3, fire: 1.8 },
+    { hp: 1.25, fire: 1.25 },
+    { hp: 1.45, fire: 1.15 },
+  ],
+};
+
+/** The knobs of section `n` of a campaign, global ones included; the boss fight and anything past section 5 get the global ones. */
+export function sectionTuning(campaign: CampaignId, n: number): SectionTuning {
+  const s = SECTION_TUNING[campaign]?.[n - 1] ?? same;
+  return { hp: s.hp * DIFFICULTY.hp, fire: s.fire * DIFFICULTY.fire };
+}
+
+/**
+ * City streams: every `n`th spawn of these kinds is left out (playtest 7: a bit fewer enemies; playtest 8: from section 2
+ * on every 3rd, later sections were too busy). The other campaigns' scripts were written with fewer enemies in their streams.
+ */
+export const CITY_THINNED: EnemyKind[] = ['smogPuff', 'exhaustDrone', 'plasticBag', 'plasticBottle'];
+export const CITY_THIN = [6, 3, 3, 3, 3];

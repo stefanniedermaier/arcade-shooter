@@ -12,6 +12,15 @@
   engines and readers without JavaScript; the start page's static content is longer; sitemap and check-dist know it.
 - Share buttons on the start page and after a defeated boss: a 1200 × 630 picture card (boss portrait, cloud, points)
   goes to the system share sheet; without one the picture is downloaded and text and link copied.
+- **One difficulty for every campaign**, with the City as the reference. The knobs are in one place now
+  (`src/game/difficulty.ts`): global ones (all hit points, time between enemy volleys) and, per campaign and section,
+  a hit-point and a fire knob. The other campaigns are calibrated so each section is about as hard as the City's
+  section of the same number: about the same hit points (±15 %) and about the same enemy shots (±25 %), measured in the
+  simulation (`DIFFICULTY=1 npx vitest run src/game/difficulty.report.test.ts` prints the table, `difficulty.test.ts`
+  keeps the band). Before, the other campaigns fired 1.2 to 3.6 times as many shots as the City, most in sections 1 to 3
+  (the forest, the ocean and the mine the most); the starry night sent a quarter less hit points from section 3 on.
+  Hit points stay whole hits of the base drop (rounded to tens); the fire knob also delays an enemy's first volley.
+  The bosses are unchanged.
 
 ## 0.4.4 – new app icon, shop refill, enemy shots in front, aurora curtain, spawn safety
 
