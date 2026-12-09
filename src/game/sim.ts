@@ -321,7 +321,7 @@ export const OCEAN_DRIFT = 9;
 
 /** The cloud starts in the upper part of the field and fires downwards; it may fly over the whole field (plan 01 §4). */
 /**
- * Rain drops start up to this far off their place (sideways, and along their path): about ±3 % of the cloud's width and
+ * Rain drops and hailstones start up to this far off their place (sideways, and along their path): about ±3 % of the cloud's width and
  * ±5 % of the gap between two volleys, so the rain does not fall in exactly straight lines (visual, by decision).
  */
 export const DROP_JITTER_X = 2.5;
@@ -733,13 +733,15 @@ function fireHail(w: World): void {
   const n = st.drops;
   const spacing = n > 1 ? DROP_SPACING : 0;
   for (let i = 0; i < n; i++) {
-    const off = (i - (n - 1) / 2) * spacing;
+    // like the rain drops, each stone starts a little off its place (2026-12-09)
+    const off = (i - (n - 1) / 2) * spacing + (w.rand() * 2 - 1) * DROP_JITTER_X;
+    const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
     const a = (w.rand() - 0.5) * 2 * HAIL_SCATTER;
     const v = st.dropSpeed * HAIL_SPEED;
     w.hailCount++;
     const every = GRAUPEL_EVERY[Math.min(2, lv(w, 'graupel')) - 1] ?? 1;
     w.shots.push({
-      x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: st.dropRadius * 1.1,
+      x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: st.dropRadius * 1.1,
       dmg: HAIL_DAMAGE * st.damage, pierce: HAIL_PIERCE + st.pierce + lv(w, 'iceCore'), hit: new Set(), kind: 'hail', shatter: lv(w, 'graupel') > 0 && w.hailCount % every === 0,
     });
   }

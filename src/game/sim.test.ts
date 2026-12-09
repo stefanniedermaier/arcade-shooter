@@ -100,6 +100,19 @@ describe('step', () => {
     for (const x of left) expect(Math.abs(x + DROP_SPACING / 2)).toBeLessThanOrEqual(DROP_JITTER_X);
   });
 
+  it('hailstones, too, start a little off their place', () => {
+    const w = createWorld([], {}, 0, 1, 0, 'hailCloud', 'mountains');
+    const xs: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      w.fireCooldown = 0;
+      w.shots = [];
+      step(w, 0.001, idle);
+      for (const sh of w.shots.filter((s) => s.kind === 'hail')) xs.push(sh.x - w.player.x);
+    }
+    expect(new Set(xs.map((x) => x.toFixed(3))).size).toBeGreaterThan(5);
+    for (const x of xs) expect(Math.abs(x)).toBeLessThanOrEqual(DROP_JITTER_X + 1);
+  });
+
   it('spawns enemies just below the field edge at their scheduled time', () => {
     const w = createWorld([{ t: 1, kind: 'smogPuff', x: 100 }]);
     step(w, 0.5, idle);

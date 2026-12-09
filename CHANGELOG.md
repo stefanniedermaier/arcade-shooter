@@ -13,7 +13,7 @@
   they stand there. Whatever an enemy or boss spits, throws or leaves behind (puffs, embers, oil slicks, coal lumps,
   snowballs, split pieces) is not spawned in or right next to the cloud; harmless flowers still are.
 - The coin magnet's radius is 20 % smaller (64 instead of 80).
-- Rain drops start a little off their place (about ±3 % of the cloud's width sideways, ±5 % of the gap between
+- Rain drops and hailstones start a little off their place (about ±3 % of the cloud's width sideways, ±5 % of the gap between
   volleys along their path), so the rain no longer falls in ruler-straight lines.
 
 Balance from the playtest statistics (3 runs in the city: the thundercell killed four to six times faster than the
