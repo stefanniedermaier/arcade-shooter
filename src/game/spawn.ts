@@ -1,5 +1,6 @@
 import { ANIMALS, ENEMY_DEFS, ICE_GROW, ICE_HP, lookOf, type EnemyKind } from './enemies';
-import { FIELD_W } from './field';
+import { HIT_ASPECT } from './cards';
+import { FIELD_H, FIELD_W } from './field';
 import type { Enemy, World } from './sim';
 
 export function makeEnemy(kind: EnemyKind, x: number, y: number, ice = false): Enemy {
@@ -37,9 +38,12 @@ export function meadowSpot(i: number): { x: number; y: number } {
 /** Room kept between a new enemy and the others, and how far it may move sideways to find a free place. */
 export const SPAWN_GAP = 10;
 export const SPAWN_SHIFT = 40;
-/** True if `e` touches another enemy on the field (moths circle their lamp and are left out). */
-function crowded(w: World, e: Enemy): boolean {
-  return w.enemies.some((o) => o !== e && o.hp > 0 && !ENEMY_DEFS[o.kind].moth && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 < (o.r + e.r + SPAWN_GAP) ** 2);
+/**
+ * True if `e` touches another enemy on the field (moths circle their lamp and are left out). With `settled`, one still
+ * rising from the bottom edge counts at the place it rises to (for objects on the ground finding their own place).
+ */
+function crowded(w: World, e: Enemy, settled = false): boolean {
+  return w.enemies.some((o) => o !== e && o.hp > 0 && !ENEMY_DEFS[o.kind].moth && (o.x - e.x) ** 2 + ((settled ? (o.riseTo ?? o.y) : o.y) - e.y) ** 2 < (o.r + e.r + SPAWN_GAP) ** 2);
 }
 /**
  * Enemies never spawn into each other (changed 2026-12-06): a new enemy that would touch one already there moves sideways a
@@ -55,13 +59,13 @@ export function placeFree(w: World, e: Enemy, fixed: boolean): void {
   };
   const x0 = e.baseX;
   at(x0);
-  if (!crowded(w, e)) return;
+  if (!crowded(w, e, fixed)) return;
   const reach = fixed ? FIELD_W : SPAWN_SHIFT;
   for (let d = 6; d <= reach; d += 6) {
     for (const x of [x0 + d, x0 - d]) {
       if (x < e.r + 4 || x > FIELD_W - e.r - 4) continue;
       at(x);
-      if (!crowded(w, e)) return;
+      if (!crowded(w, e, fixed)) return;
     }
   }
   at(x0);
@@ -69,9 +73,32 @@ export function placeFree(w: World, e: Enemy, fixed: boolean): void {
   for (let i = 0; i < 300 && crowded(w, e); i++) e.y += 6;
 }
 
-/** Put a new enemy on the field at a free place (see `placeFree`). */
-export function addEnemy(w: World, e: Enemy, fixed = false): void {
+/** Room kept between the cloud's hitbox and an enemy that appears on the field (not from beyond its edge). */
+export const SPAWN_SAFE = 30;
+/** Speed (units/s) at which objects on the ground and blast charges rise from the bottom edge to their place. */
+export const RISE_SPEED = 150;
+/** True if `e` would appear in or right next to the cloud: such an enemy is not spawned at all (changed 2026-12-09; flowers may). */
+export function nearCloud(w: World, e: Enemy): boolean {
+  if (ENEMY_DEFS[e.kind].flower) return false; // flowers are harmless: the cloud floats over them
+  const rx = w.player.r + e.r + SPAWN_SAFE;
+  const ry = w.player.r * HIT_ASPECT + e.r + SPAWN_SAFE;
+  return ((w.player.x - e.x) / rx) ** 2 + ((w.player.y - e.y) / ry) ** 2 <= 1;
+}
+
+/**
+ * Put a new enemy on the field at a free place (see `placeFree`). With `rise` it starts below the bottom edge and rises
+ * to that place (objects on the ground, blast charges): nothing pops up out of nowhere where the cloud may be.
+ * An enemy that would still appear in or next to the cloud is left out.
+ */
+export function addEnemy(w: World, e: Enemy, fixed = false, rise = false): void {
   placeFree(w, e, fixed);
+  if (rise) {
+    e.riseTo = e.y;
+    e.y = FIELD_H + e.r + 4;
+    // below the edge, too, it starts clear of what is coming up there
+    for (let i = 0; i < 300 && crowded(w, e); i++) e.y += 6;
+  }
+  if (nearCloud(w, e)) return;
   w.enemies.push(e);
 }
 

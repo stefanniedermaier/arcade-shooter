@@ -16,7 +16,8 @@ export const SECTION_COINS = 60;
  */
 export const FIRST_SECTION_COINS = 80;
 export const ELITE_COINS = 20;
-export const MAGNET_R = 80;
+/** Radius in which coins are caught (64 since 2026-12-09, was 80: 20 % smaller, by decision). */
+export const MAGNET_R = 64;
 export const COIN_LIFE = 9;
 /** A coin is collected this close to the cloud's centre. */
 export const COLLECT_R = 18;

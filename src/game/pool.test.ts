@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_DAMAGE, BASE_FIRE_INTERVAL, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
+import { BASE_DAMAGE, BASE_FIRE_INTERVAL, RAIN_BASE_DROPS, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
 import { BOTTLE_GAPS } from './enemies';
 import { HAZE_RANGE, activateSpecial, createWorld, step, type Enemy, type World } from './sim';
 
@@ -72,8 +72,9 @@ describe('weapon and control cards', () => {
       w.fireCooldown = 0;
       step(w, 0.001, idle);
     }
+    // two volleys of two drops each
     const split = w.shots.filter((s) => s.split);
-    expect(split).toHaveLength(2);
+    expect(split).toHaveLength(2 * RAIN_BASE_DROPS);
     w.shots = [split[0]];
     w.enemies.push(enemy(split[0].x, split[0].y, 100));
     step(w, 0.001, idle);

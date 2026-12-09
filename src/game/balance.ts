@@ -1,4 +1,4 @@
-import type { Levels } from './cards';
+import { computeStats, type Levels } from './cards';
 import type { CampaignId } from './campaigns';
 import { ENEMY_DEFS } from './enemies';
 import { FIELD_H } from './field';
@@ -22,7 +22,18 @@ function seeded(seed = 12345): () => number {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
+/**
+ * The rain cloud as the bots measure it: one base drop. Its second base drop (RAIN_BASE_DROPS, 2026-12-09) makes up for
+ * human aim (62 % of a player's drops missed, while bolts never miss); the bots aim perfectly and need no such help, so
+ * every cloud is balanced against this reference.
+ */
+export function botReference(w: World): World {
+  if (w.avatar === 'rainCloud') w.stats = computeStats(w.levels, 1);
+  return w;
+}
+
 function quiet(w: World): World {
+  botReference(w);
   w.invulnerable = 1e9;
   w.rand = seeded();
   w.special.charge = 0;

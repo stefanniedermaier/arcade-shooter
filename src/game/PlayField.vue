@@ -22,6 +22,7 @@ import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyK
 import { SECTION_COUNT, buildSection } from './waves';
 import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
 import { COIN_LIFE } from './coins';
+import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
 
@@ -640,6 +641,25 @@ async function startField(): Promise<void> {
   const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : mountains ? 'cloudI' : forest ? 'cloudF' : 'cloud'];
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
+  // contrast for the player cloud on every paper: a soft halo behind it (light on dark paper, a shadow on light paper)
+  // and a thin dark rim (the cloud's own silhouette, tinted dark and a little bigger)
+  const haloShape = new Graphics();
+  for (let i = 0; i < 12; i++) {
+    const k = 1 - i / 12;
+    haloShape.ellipse(0, 0, 60 * k, 38 * k).fill({ color: 0xffffff, alpha: 0.09 });
+  }
+  const cloudHalo = new Sprite(created.renderer.generateTexture({ target: haloShape, resolution: 1 }));
+  cloudHalo.anchor.set(0.5);
+  cloudHalo.tint = light ? 0x1c2a44 : 0xdfe8ff;
+  const cloudRim = new Sprite(cloudTextures[0]);
+  cloudRim.anchor.set(0.5);
+  cloudRim.tint = 0x0c1220;
+  // on dark paper the cloud's grey pencil is brightened by drawing it once more, added on top
+  const cloudLift = light ? null : new Sprite(cloudTextures[0]);
+  if (cloudLift) {
+    cloudLift.anchor.set(0.5);
+    cloudLift.blendMode = 'add';
+  }
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
   // forest: the rainbow rising over the field when the Clear-Cutter falls, and the blooms and meadow spots
@@ -650,7 +670,14 @@ async function startField(): Promise<void> {
   const coinLayer = new Graphics();
   const starLayer = new Graphics();
   const lightLayer = new Graphics();
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, coinLayer, shotLayer, hitLayer, beamLayer, lightLayer, blizzard, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  // the aurora cloud's light curtain: a soft band that grows out of the cloud (see auroraCurtain.ts); additive on dark
+  // paper, plain on light paper, where adding light would wash it out
+  const curtain = avatar === 'auroraCloud' ? createAuroraCurtain() : null;
+  if (curtain) {
+    curtain.mesh.blendMode = forest || mountains ? 'normal' : 'add';
+    curtain.mesh.visible = false;
+  }
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, coinLayer, shotLayer, hitLayer, beamLayer, ...(curtain ? [curtain.mesh] : []), lightLayer, blizzard, arcLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -846,6 +873,8 @@ async function startField(): Promise<void> {
     }
     boil = Math.floor(performance.now() / BOIL_MS) % 2;
     cloudSprite.texture = cloudTextures[boil];
+    cloudRim.texture = cloudTextures[boil];
+    if (cloudLift) cloudLift.texture = cloudTextures[boil];
     // the smog thins out over the whole run, and is thin during the boss fight (visual only, plan 03 §5)
     // ...and clears completely while the defeated Factory Stack collapses
     const progress = Math.min(1, (world.section - 1 + world.time / world.length) / SECTION_COUNT);
@@ -867,12 +896,24 @@ async function startField(): Promise<void> {
     // pulses softly while it cannot be hit
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : world.invulnerable > 0 ? 0.6 + 0.25 * Math.cos(world.time * 9) : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
+    cloudHalo.position.set(world.player.x, world.player.y + 2 * cloudScale(world.player.r));
+    cloudHalo.scale.set(cloudScale(world.player.r));
+    cloudHalo.alpha = (light ? 0.32 : 0.55) * cloudSprite.alpha;
+    cloudRim.position.set(world.player.x, world.player.y + cloudScale(world.player.r));
+    cloudRim.scale.set(cloudScale(world.player.r) * 1.07);
+    cloudRim.alpha = (light ? 0.5 : 0.65) * cloudSprite.alpha;
+    if (cloudLift) {
+      cloudLift.position.copyFrom(cloudSprite.position);
+      cloudLift.scale.copyFrom(cloudSprite.scale);
+      cloudLift.alpha = 0.45 * cloudSprite.alpha;
+    }
     // night: inside a searchlight the whole cloud turns light red; when seen it blinks (steady with reduced motion)
     if (night) {
       const blink = world.seen && !calm ? (Math.floor(world.time * 6) % 2 === 0 ? 1 : 0.55) : 1;
       const k = world.seen ? blink : world.spot;
       const g = Math.round(255 - (255 - 0x6a) * k);
       cloudSprite.tint = (255 << 16) | (g << 8) | g;
+      if (cloudLift) cloudLift.tint = cloudSprite.tint;
     }
     // flat, translucent rain layer under the cloud; wider than the cloud and growing with the drop front
     shelfSprite.position.set(world.player.x, world.player.y + SHELF_OFFSET * cloudScale(world.player.r));
@@ -1366,18 +1407,16 @@ async function startField(): Promise<void> {
       }
     }
     // the aurora cloud's light curtain, in every campaign (it was drawn only at night: elsewhere enemies burst for no
-    // visible reason); on light paper a bit stronger and with a darker outline
-    if (avatar === 'auroraCloud' && world.status !== 'dead') {
-      const r = curtainRect(world);
-      const w = r.x1 - r.x0;
-      const storm = world.special.active > 0;
-      const boost = forest || mountains ? 1.8 : 1;
-      for (let i = 0; i < 8; i++) {
-        const x = r.x0 + (w * (i + 0.5)) / 8 + Math.sin(world.time * 2.2 + i) * 4;
-        const col = i % 2 === 0 ? 0x5fe0a0 : 0xa890ff;
-        lightLayer.moveTo(x, r.y0).lineTo(x + Math.sin(world.time * 1.6 + i * 0.7) * 5, r.y1).stroke({ width: w / 8 + 1, color: col, alpha: (storm ? 0.3 : 0.2) * boost });
+    // visible reason): it grows out of the cloud and fades out to the sides and the bottom, stronger on light paper
+    if (curtain) {
+      curtain.mesh.visible = world.status !== 'dead';
+      if (curtain.mesh.visible) {
+        const r = curtainRect(world);
+        const k = cloudScale(world.player.r);
+        curtain.update({ topX: world.player.x, topY: world.player.y + 6 * k, x0: r.x0, x1: r.x1, y1: r.y1, cloudW: CLOUD_WIDTH * k, time: world.time });
+        const storm = world.special.active > 0;
+        curtain.mesh.alpha = (storm ? 0.75 : 0.55) * (forest || mountains ? 1.3 : 1) * (0.92 + 0.08 * Math.sin(world.time * 1.7));
       }
-      lightLayer.rect(r.x0, r.y0, w, r.y1 - r.y0).stroke({ width: 1, color: forest || mountains ? 0x3a7a68 : 0xcff8e4, alpha: 0.35 * boost });
     }
     // ocean: the cloud's soft shadow on the water (helps to judge its position)
     if (ocean && world.status !== 'dead') {
@@ -1445,13 +1484,25 @@ async function startField(): Promise<void> {
       }
       blizzard.stroke({ width: 2.2, color: 0xffffff, alpha: 0.85, cap: 'round' });
     }
-    // coins: small gold discs, bigger for more value; they blink out in their last second and a half
+    // coins: gold discs that spin (they narrow and widen) with a white rim and a twinkle, so they never read as the
+    // round orange enemy shots; bigger for more value; they blink out in their last second and a half
     coinLayer.clear();
     for (const c of world.coinDrops) {
       if (c.age > COIN_LIFE - 1.5 && Math.floor(c.age * 8) % 2 === 0) continue;
-      const rr = c.value > 1 ? 5.5 : 4.2;
-      coinLayer.circle(c.x, c.y, rr).fill(0xf2c94c).stroke({ width: 1.2, color: 0x9a6b12 });
-      coinLayer.circle(c.x - rr * 0.3, c.y - rr * 0.3, rr * 0.3).fill({ color: 0xfff4c0, alpha: 0.9 });
+      const rr = c.value > 1 ? 6.2 : 5;
+      const phase = c.age * 5 + c.x * 0.1;
+      const rx = calm ? rr : rr * Math.max(0.3, Math.abs(Math.cos(phase)));
+      coinLayer.ellipse(c.x, c.y, rx + 1.6, rr + 1.6).fill({ color: 0xffffff, alpha: 0.85 });
+      coinLayer.ellipse(c.x, c.y, rx, rr).fill(0xffd23a).stroke({ width: 1.2, color: 0x8a5a08 });
+      coinLayer.ellipse(c.x - rx * 0.3, c.y - rr * 0.3, rx * 0.3, rr * 0.3).fill({ color: 0xfffbe0, alpha: 0.95 });
+      // a four-pointed twinkle at the rim, now and then
+      const tw = calm ? 0 : Math.max(0, Math.sin(c.age * 3 + c.x));
+      if (tw > 0.6) {
+        const s = 2 + 3 * (tw - 0.6) / 0.4;
+        const tx = c.x + rr * 0.8;
+        const ty = c.y - rr * 0.8;
+        coinLayer.poly([tx, ty - s, tx + s * 0.25, ty - s * 0.25, tx + s, ty, tx + s * 0.25, ty + s * 0.25, tx, ty + s, tx - s * 0.25, ty + s * 0.25, tx - s, ty, tx - s * 0.25, ty - s * 0.25]).fill({ color: 0xffffff, alpha: 0.95 });
+      }
     }
     // Heat Storm: an ember ring grows and fades where an enemy exploded
     for (const b of world.blasts) {

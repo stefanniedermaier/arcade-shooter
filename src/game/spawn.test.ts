@@ -3,7 +3,7 @@ import { CAMPAIGNS } from './campaigns';
 import { ENEMY_DEFS, lookOf, type EnemyKind } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { createWorld, step, type Enemy, type World } from './sim';
-import { SPAWN_GAP, SPAWN_SHIFT, makeEnemy, sprout } from './spawn';
+import { SPAWN_GAP, SPAWN_SHIFT, makeEnemy, nearCloud, sprout } from './spawn';
 import { SECTION_COUNT, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
@@ -34,10 +34,49 @@ describe('spawning', () => {
 
   it('ground objects move sideways to a free place, never into the air', () => {
     const w = quiet(createWorld([{ t: 0, kind: 'smokestack', x: 100 }, { t: 0, kind: 'smokestack', x: 100 }]));
-    step(w, 0.01, idle);
+    for (let i = 0; i < 40; i++) step(w, 0.05, idle);
     const [a, b] = w.enemies.filter((e) => e.kind === 'smokestack');
     expect(a.y).toBe(b.y);
     expect(touching(a, b)).toBe(false);
+  });
+
+  it('objects on the ground rise from the bottom edge to their place and only then start spitting', () => {
+    const w = quiet(createWorld([{ t: 0, kind: 'smokestack', x: 100 }]));
+    step(w, 0.01, idle);
+    const st = w.enemies[0];
+    expect(st.y).toBeGreaterThan(FIELD_H);
+    const target = st.riseTo!;
+    let last = st.y;
+    while (st.riseTo !== undefined) {
+      step(w, 0.05, idle);
+      expect(st.y).toBeLessThanOrEqual(last);
+      last = st.y;
+    }
+    expect(st.y).toBe(target);
+    expect(w.enemies.filter((e) => e.kind === 'smogPuff')).toHaveLength(0);
+  });
+
+  it('nothing an enemy spits appears in or right next to the cloud; it does once the cloud is away', () => {
+    const w = quiet(createWorld([]));
+    const st = makeEnemy('smokestack', 100, 500);
+    st.spawnCd = 0.2;
+    w.enemies.push(st);
+    w.player.x = 100;
+    w.player.y = 450;
+    for (let i = 0; i < 10; i++) step(w, 0.05, idle);
+    expect(w.enemies.filter((e) => e.kind === 'smogPuff')).toHaveLength(0);
+    expect(nearCloud(w, makeEnemy('smogPuff', 100, 476))).toBe(true);
+    w.player.x = 300;
+    w.player.y = 100;
+    st.spawnCd = 0.1;
+    for (let i = 0; i < 4; i++) step(w, 0.05, idle);
+    expect(w.enemies.filter((e) => e.kind === 'smogPuff')).toHaveLength(1);
+  });
+
+  it('flowers may sprout next to the cloud: they are harmless', () => {
+    const w = quiet(createWorld([], {}, 0, 1, 0, 'rainCloud', 'forest'));
+    sprout(w, { x: w.player.x, y: w.player.y + 10 }, 1);
+    expect(w.enemies).toHaveLength(1);
   });
 
   it('buds sprouting from a put-out enemy spread out instead of overlapping', () => {

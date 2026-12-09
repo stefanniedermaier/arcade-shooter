@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- Aurora cloud: the light curtain grows straight out of the cloud, widens downwards and fades out to the sides and
+  the bottom; it waves softly instead of showing eight vertical stripes in a framed rectangle. The damage area is
+  unchanged.
+- The player cloud stands out more on every paper: a soft halo behind it (light on dark paper, a shadow on light
+  paper), a thin dark rim, and on dark paper a brighter cloud.
+- Coins spin, have a white rim and twinkle, so they no longer look like the round orange enemy shots.
+- No more enemies popping up out of nowhere: objects on the ground (smokestacks, grills, cannons, oil rigs, dump trucks,
+  searchlights) and blast charges rise from the bottom edge to their place and only start shooting or spitting once
+  they stand there. Whatever an enemy or boss spits, throws or leaves behind (puffs, embers, oil slicks, coal lumps,
+  snowballs, split pieces) is not spawned in or right next to the cloud; harmless flowers still are.
+- The coin magnet's radius is 20 % smaller (64 instead of 80).
+- Rain drops and hailstones start a little off their place (about ±3 % of the cloud's width sideways, ±5 % of the gap between
+  volleys along their path), so the rain no longer falls in ruler-straight lines.
+
+Balance from the playtest statistics (3 runs in the city: the thundercell killed four to six times faster than the
+rain cloud, whose drops missed 62 % of the time; its bolts never miss):
+- Rain cloud: starts with **two drops** side by side, like a free Broad Front (a wider front; the volley is worth 1.25
+  drops, so each drop does a little less).
+- Thundercell: 10 % more time between two bolts.
+- Swirl cloud: 5 % more reach (rings live 2.52 s instead of 2.4) and 10 % less time between two rings: fast soot flakes
+  slipped between its rings (7 to 14 of about 100 per run).
+- City section 3 has fewer drones (21 instead of 27): five of six runs died there, all but one to enemy shots.
+- *Sun Behind* is no longer offered to the thundercell: it pays off on the rain cloud through Sunshower, which needs drops.
+- The bot balance measures the rain cloud with one base drop (bots aim perfectly and need no help); the thundercell sits
+  about 10 % below it on purpose.
+
 ## 0.4.3 – balance from the playtest statistics, fading shots
 
 Balance from the playtest statistics (13 runs in the city):

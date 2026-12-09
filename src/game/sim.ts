@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
@@ -10,7 +10,7 @@ import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
-import { addEnemy, bloom, makeEnemy, sprout } from './spawn';
+import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
@@ -66,6 +66,8 @@ export interface Enemy {
   burstAngle?: number;
   /** Countdown to the next spawned puff (smokestack). */
   spawnCd?: number;
+  /** Rising from the bottom edge to this height (objects on the ground, blast charges): no shots, spawns or fuse yet. */
+  riseTo?: number;
   /** Seconds left of Thunderclap's stun: no movement, no shots. */
   stun?: number;
   /** World time of the last hit that was marked (it flashes for HIT_FLASH s). */
@@ -318,11 +320,17 @@ const MOTH_HOSTS: EnemyKind[] = ['adDrone', 'skyLantern', 'skyBeamer'];
 export const OCEAN_DRIFT = 9;
 
 /** The cloud starts in the upper part of the field and fires downwards; it may fly over the whole field (plan 01 §4). */
+/**
+ * Rain drops and hailstones start up to this far off their place (sideways, and along their path): about ±3 % of the cloud's width and
+ * ±5 % of the gap between two volleys, so the rain does not fall in exactly straight lines (visual, by decision).
+ */
+export const DROP_JITTER_X = 2.5;
+export const DROP_JITTER_Y = 4;
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H - 28 };
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
-  const stats = computeStats(levels);
+  const stats = computeStats(levels, baseDrops(avatar));
   return {
     time: 0,
     status: 'playing',
@@ -603,14 +611,20 @@ function stepGusts(w: World, dt: number): void {
   }
 }
 
-// ---- Swirl cloud (plan 06 §8): a spinning ring every 0.6 s, Wasserhose as its special.
-/** Seconds between rings relative to the drop rhythm, and the faster rhythm during Wasserhose. */
-export const RING_INTERVAL_FACTOR = 4;
+// ---- Swirl cloud (plan 06 §8): a spinning ring every 0.54 s, Wasserhose as its special.
+/**
+ * Seconds between rings relative to the drop rhythm, and the faster rhythm during Wasserhose. 3.6 since 2026-12-09 (was 4,
+ * 10 % shorter): in the playtest fast soot flakes slipped between the rings (7 to 14 of about 100 per run).
+ */
+export const RING_INTERVAL_FACTOR = 3.6;
 export const RING_STORM_FIRE = 2;
-/** A ring grows from RING_R0 to RING_R1 over RING_LIFE seconds, sinks at this share of a drop's speed, and hurts every RING_TICK s. */
+/**
+ * A ring grows from RING_R0 to RING_R1 over RING_LIFE seconds, sinks at this share of a drop's speed, and hurts every RING_TICK s.
+ * RING_LIFE 2.52 since 2026-12-09 (was 2.4): 5 % more reach.
+ */
 export const RING_R0 = 10;
 export const RING_R1 = 30;
-export const RING_LIFE = 2.4;
+export const RING_LIFE = 2.52;
 export const RING_SINK = 0.35;
 export const RING_TICK = 0.25;
 /** Sea Spray: a ring that ends bursts into this many droplets with this share of a drop's damage each. */
@@ -725,13 +739,15 @@ function fireHail(w: World): void {
   const n = st.drops;
   const spacing = n > 1 ? DROP_SPACING : 0;
   for (let i = 0; i < n; i++) {
-    const off = (i - (n - 1) / 2) * spacing;
+    // like the rain drops, each stone starts a little off its place (2026-12-09)
+    const off = (i - (n - 1) / 2) * spacing + (w.rand() * 2 - 1) * DROP_JITTER_X;
+    const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
     const a = (w.rand() - 0.5) * 2 * HAIL_SCATTER;
     const v = st.dropSpeed * HAIL_SPEED;
     w.hailCount++;
     const every = GRAUPEL_EVERY[Math.min(2, lv(w, 'graupel')) - 1] ?? 1;
     w.shots.push({
-      x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: st.dropRadius * 1.1,
+      x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: st.dropRadius * 1.1,
       dmg: HAIL_DAMAGE * st.damage, pierce: HAIL_PIERCE + st.pierce + lv(w, 'iceCore'), hit: new Set(), kind: 'hail', shatter: lv(w, 'graupel') > 0 && w.hailCount % every === 0,
     });
   }
@@ -751,7 +767,7 @@ export function createBossWorld(levels: Levels, kills: number, charge = 0, avata
 /** Take a card into a running world: update stats and hitbox, a moment of grace. */
 export function applyCard(w: World, id: CardId): void {
   w.levels = takeCard(w.levels, id);
-  w.stats = computeStats(w.levels);
+  w.stats = computeStats(w.levels, baseDrops(w.avatar));
   w.player.r = w.stats.hitbox;
   w.invulnerable = PICK_GRACE;
 }
@@ -1176,7 +1192,7 @@ function addKill(w: World, e: Enemy): void {
   // Stardust: a kill inside the curtain adds a little special charge
   if (e.inCurtain && lv(w, 'stardust') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + 0.02);
   if (def.sprouts) sprout(w, e, def.sprouts, def.sproutKind);
-  // a big soot snowball splits into two small ones (plan 05 §5)
+  // a big soot snowball splits into two small ones (plan 05 §5); a piece that would land in the cloud is left out
   if (def.splits) for (let i = 0; i < def.splits.n; i++) addEnemy(w, makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
   dropCoins(w, e);
@@ -1198,7 +1214,10 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
   const def = ENEMY_DEFS[e.kind];
   e.volleys = (e.volleys ?? 0) + 1;
   // the soot yeti throws a snowball upward with every second volley
-  if (def.throws && e.volleys % def.throws.every === 0) w.enemies.push(makeEnemy(def.throws.kind, e.x, e.y - e.r));
+  if (def.throws && e.volleys % def.throws.every === 0) {
+    const ball = makeEnemy(def.throws.kind, e.x, e.y - e.r);
+    if (!nearCloud(w, ball)) w.enemies.push(ball);
+  }
   // a sweep starts to one side of the cloud and turns across it
   const target = aimPoint(w, e);
   const base = (p.aimed ? Math.atan2(target.y - e.y, target.x - e.x) - (p.sweep ? (p.sweep * (p.count - 1)) / 2 : 0) : e.age) + wild;
@@ -1315,9 +1334,11 @@ export function step(w: World, dt: number, input: Input): void {
     w.volleys++;
     const split = st.aftershower && w.volleys % AFTERSHOWER_EVERY === 0;
     for (let i = 0; i < drops; i++) {
-      const off = (i - (drops - 1) / 2) * spacing;
+      // each drop starts a little off its place (2026-12-09), so the rain does not fall in exactly straight lines
+      const off = (i - (drops - 1) / 2) * spacing + (w.rand() * 2 - 1) * DROP_JITTER_X;
+      const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
       // Puddles: Wolkenbruch drops make enemies wet
-      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set(), wet: storm && st.puddles, split });
+      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set(), wet: storm && st.puddles, split });
     }
     }
   }
@@ -1347,7 +1368,7 @@ export function step(w: World, dt: number, input: Input): void {
       const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
       if (s.vx !== undefined) e.bvx = s.vx;
       if (s.star) e.star = true;
-      addEnemy(w, e, !!(def.ground || def.fuse));
+      addEnemy(w, e, !!(def.ground || def.fuse), !!(def.ground || def.fuse));
       // moths circle every second lamp of these kinds (the searchlight only from section 3)
       if (w.campaign === 'night' && MOTH_HOSTS.includes(s.kind) && (s.kind !== 'skyBeamer' || w.section >= 3) && w.mothCount++ % 2 === 0) {
         const moth = makeEnemy('moth', e.x + 20, e.y);
@@ -1437,6 +1458,12 @@ export function step(w: World, dt: number, input: Input): void {
     }
     for (const k of ['nass', 'chill', 'gust'] as const) if ((e[k] ?? 0) > 0) e[k]! -= dt;
     const slowF = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * (e.inCurtain && lv(w, 'magnetStorm') > 0 ? MAGNET_SLOW : 1);
+    // an object on the ground or a blast charge first rises from the bottom edge; its clock starts once it is in place
+    if (e.riseTo !== undefined) {
+      e.y = Math.max(e.riseTo, e.y - RISE_SPEED * slowF * dt);
+      if (e.y <= e.riseTo) e.riseTo = undefined;
+      continue;
+    }
     e.age += dt * slowF;
     const frozen = (e.ice ?? 0) > 0;
     if (frozen) {
@@ -1551,7 +1578,8 @@ export function step(w: World, dt: number, input: Input): void {
       }
     }
   }
-  w.enemies.push(...born);
+  // what enemies spit, fling or leave behind never appears in or right next to the cloud
+  w.enemies.push(...born.filter((b) => !nearCloud(w, b)));
   const st = w.stats;
   for (const es of w.enemyShots) {
     // Haze: enemy shots close to the cloud slow down

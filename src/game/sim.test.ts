@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ELITE_COINS } from './coins';
 import { FIELD_H, GROUND_Y } from './field';
-import { BASE_HITBOX, BOLT_DAMAGE } from './cards';
-import { FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
+import { BASE_HITBOX, BOLT_DAMAGE, DROP_SPACING, RAIN_BASE_DROPS } from './cards';
+import { DROP_JITTER_X, FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
@@ -74,15 +74,43 @@ describe('step', () => {
     expect(w.player.y).toBe(PLAYER_ZONE.maxY);
   });
 
-  it('starts with a single drop, fired continuously, on its own rhythm, without any input', () => {
+  it('starts with two drops side by side (2026-12-09), fired continuously, on its own rhythm, without any input', () => {
     const w = createWorld([]);
     step(w, 0.016, idle);
-    expect(w.shots).toHaveLength(1);
+    expect(w.shots).toHaveLength(RAIN_BASE_DROPS);
     expect(w.shots.every((s) => s.vx === 0)).toBe(true);
+    expect(w.shots[0].x).not.toBe(w.shots[1].x);
     step(w, 0.016, idle);
-    expect(w.shots).toHaveLength(1);
+    expect(w.shots).toHaveLength(RAIN_BASE_DROPS);
     step(w, FIRE_INTERVAL, idle);
-    expect(w.shots.length).toBeGreaterThanOrEqual(2);
+    expect(w.shots.length).toBeGreaterThanOrEqual(2 * RAIN_BASE_DROPS);
+  });
+
+  it('drops start a little off their place, so the rain is not a ruler-straight line', () => {
+    const w = createWorld([]);
+    const xs: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      w.fireCooldown = 0;
+      w.shots = [];
+      step(w, 0.001, idle);
+      for (const sh of w.shots) xs.push(sh.x - w.player.x);
+    }
+    const left = xs.filter((x) => x < 0);
+    expect(new Set(left.map((x) => x.toFixed(3))).size).toBeGreaterThan(5);
+    for (const x of left) expect(Math.abs(x + DROP_SPACING / 2)).toBeLessThanOrEqual(DROP_JITTER_X);
+  });
+
+  it('hailstones, too, start a little off their place', () => {
+    const w = createWorld([], {}, 0, 1, 0, 'hailCloud', 'mountains');
+    const xs: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      w.fireCooldown = 0;
+      w.shots = [];
+      step(w, 0.001, idle);
+      for (const sh of w.shots.filter((s) => s.kind === 'hail')) xs.push(sh.x - w.player.x);
+    }
+    expect(new Set(xs.map((x) => x.toFixed(3))).size).toBeGreaterThan(5);
+    for (const x of xs) expect(Math.abs(x)).toBeLessThanOrEqual(DROP_JITTER_X + 1);
   });
 
   it('spawns enemies just below the field edge at their scheduled time', () => {
@@ -187,7 +215,12 @@ describe('step', () => {
   it('smokestacks stand on the ground line, spit puffs and leave after their lifetime', () => {
     const w = createWorld([{ t: 0, kind: 'smokestack', x: 100 }]);
     w.fireCooldown = 99;
+    // it rises from the bottom edge first (changed 2026-12-09) and does nothing until it stands
     step(w, 0.001, idle);
+    expect(w.enemies[0].y).toBeGreaterThan(FIELD_H);
+    for (let i = 0; i < 30; i++) step(w, 0.05, idle);
+    expect(w.enemies[0].riseTo).toBeUndefined();
+    expect(w.enemies.filter((e) => e.kind === 'smogPuff')).toHaveLength(0);
     expect(w.enemies[0].y).toBeGreaterThan(GROUND_Y - 60);
     expect(w.enemies[0].y).toBeLessThan(GROUND_Y);
     step(w, 4.1, idle);
@@ -234,7 +267,7 @@ describe('Wolkenbruch (special)', () => {
     expect(w.special.charge).toBe(0);
     expect(w.special.active).toBeCloseTo(6);
     step(w, 0.016, idle);
-    expect(w.shots.length).toBe(3);
+    expect(w.shots.length).toBe(RAIN_BASE_DROPS + 2);
     // the volley was due at the start of the step: the next one comes FIRE_INTERVAL / 2.5 after that
     expect(w.fireCooldown + 0.016).toBeCloseTo(FIRE_INTERVAL / 2.5, 3);
     step(w, 6.1, idle);
