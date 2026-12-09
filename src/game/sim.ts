@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
@@ -324,7 +324,7 @@ export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
-  const stats = computeStats(levels);
+  const stats = computeStats(levels, baseDrops(avatar));
   return {
     time: 0,
     status: 'playing',
@@ -753,7 +753,7 @@ export function createBossWorld(levels: Levels, kills: number, charge = 0, avata
 /** Take a card into a running world: update stats and hitbox, a moment of grace. */
 export function applyCard(w: World, id: CardId): void {
   w.levels = takeCard(w.levels, id);
-  w.stats = computeStats(w.levels);
+  w.stats = computeStats(w.levels, baseDrops(w.avatar));
   w.player.r = w.stats.hitbox;
   w.invulnerable = PICK_GRACE;
 }

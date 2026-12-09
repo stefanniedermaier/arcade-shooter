@@ -14,6 +14,15 @@
   snowballs, split pieces) is not spawned in or right next to the cloud; harmless flowers still are.
 - The coin magnet's radius is 20 % smaller (64 instead of 80).
 
+Balance from the playtest statistics (3 runs in the city: the thundercell killed four to six times faster than the
+rain cloud, whose drops missed 62 % of the time; its bolts never miss):
+- Rain cloud: starts with **two drops** side by side, like a free Broad Front (a wider front; the volley is worth 1.25
+  drops, so each drop does a little less).
+- Thundercell: 10 % more time between two bolts.
+- *Sun Behind* is no longer offered to the thundercell: it pays off on the rain cloud through Sunshower, which needs drops.
+- The bot balance measures the rain cloud with one base drop (bots aim perfectly and need no help); the thundercell sits
+  about 10 % below it on purpose.
+
 ## 0.4.3 – balance from the playtest statistics, fading shots
 
 Balance from the playtest statistics (13 runs in the city):

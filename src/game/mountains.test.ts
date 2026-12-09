@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { botReference } from './balance';
 import { ELITE_COINS } from './coins';
 import { CARDS, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
@@ -471,8 +472,9 @@ describe('hail cloud (plan 05 §8)', () => {
   });
 
   it('trades single-target damage for piercing: 60 to 85 % of the rain cloud on one target (plan 02 §8)', () => {
+    // against the rain cloud as the bots measure it (one base drop, see botReference)
     const dps = (avatar: 'rainCloud' | 'hailCloud') => {
-      const w = quiet({}, avatar);
+      const w = botReference(quiet({}, avatar));
       const e = makeEnemy('yeti', 180, 400);
       e.hp = 1e6;
       e.fireCd = 99;

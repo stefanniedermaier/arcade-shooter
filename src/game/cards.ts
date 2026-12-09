@@ -13,7 +13,7 @@ export interface CardDef {
   /** Only offered to this avatar (default: all). */
   avatar?: AvatarId | AvatarId[];
   /** Not offered to this avatar (it has that projectile as its own). */
-  not?: AvatarId;
+  not?: AvatarId | AvatarId[];
   /** Adds a further projectile type; the number of those is limited (plan 02 §2). */
   projectile?: true;
   /** Only offered while this holds (e.g. Quench needs drops, special cards need a special). */
@@ -52,7 +52,8 @@ export const CARDS: CardDef[] = [
   { id: 'gusts', category: 'element', rarity: 'rare', max: 1, not: 'gustCloud' },
   { id: 'heatLightning', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'thundercell' },
   { id: 'snowFlurry', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
-  { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'auroraCloud' },
+  // Sun Behind pays off on the rain cloud through Sunshower; the thundercell has no drops for it (playtest 2026-12-09)
+  { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: ['auroraCloud', 'thundercell'] },
   { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'hailCloud' },
   { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'swirlCloud' },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true, not: 'rainCloud' },
@@ -167,8 +168,11 @@ export interface Stats {
 
 /** Wolkenbruch (the rain cloud's special, plan 01 §5): a full charge takes this long on its own. */
 export const SPECIAL_CHARGE_TIME = 25;
-/** Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. */
-export const BOLT_INTERVAL_FACTOR = 2;
+/**
+ * Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. 2.2 since 2026-12-09
+ * (was 2): its bolts never miss, and in the playtest it killed four to six times faster than the rain cloud.
+ */
+export const BOLT_INTERVAL_FACTOR = 2.2;
 /** Bolt damage as a multiple of the drop damage. */
 export const BOLT_DAMAGE = 1.33;
 export const BASE_CHAIN_JUMPS = 2;
@@ -184,12 +188,20 @@ export const EXTRA_DROP_VALUE = 0.25;
 /** Damage share of each drop in a volley of `n`, so the whole volley deals 1 + 0.25 × (n − 1) drops' worth. */
 export const dropShare = (n: number) => (1 + EXTRA_DROP_VALUE * (n - 1)) / n;
 
+/**
+ * Drops of the rain cloud's volley without cards: 2 since 2026-12-09 (playtest: 62 % of its drops missed, while the
+ * thundercell's bolts never miss). Like a free Broad Front: a wider front, the volley worth 1.25 drops.
+ */
+export const RAIN_BASE_DROPS = 2;
+/** Base drops of a volley for this avatar (the hail cloud's stones and Drizzle Veil keep one). */
+export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' ? RAIN_BASE_DROPS : 1);
+
 /** Derive all numbers from the owned cards; the formulas follow plan 02. */
-export function computeStats(levels: Levels): Stats {
+export function computeStats(levels: Levels, base = 1): Stats {
   const L = (id: CardId) => levels[id] ?? 0;
   const hitbox = BASE_HITBOX * 0.85 ** L('compact') * 1.25 ** L('stormFront');
   const dropRadius = BASE_DROP_RADIUS * (1 + 0.15 * L('fatDrops'));
-  const drops = 1 + L('broadFront') + 2 * L('spray');
+  const drops = base + L('broadFront') + 2 * L('spray');
   const dropSpacing = drops > 1 ? DROP_SPACING : 0;
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
@@ -282,7 +294,7 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
   const slots = projectileSlots(levels);
   // once the slots are full, only level-ups of the owned projectile types are offered
   const pool = CARDS.filter(
-    (c) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && c.not !== avatar && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
+    (c) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && ![c.not].flat().includes(avatar) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
   );
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {

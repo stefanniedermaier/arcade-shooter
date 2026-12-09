@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ELITE_COINS } from './coins';
 import { FIELD_H, GROUND_Y } from './field';
-import { BASE_HITBOX, BOLT_DAMAGE } from './cards';
+import { BASE_HITBOX, BOLT_DAMAGE, RAIN_BASE_DROPS } from './cards';
 import { FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
 
@@ -74,15 +74,16 @@ describe('step', () => {
     expect(w.player.y).toBe(PLAYER_ZONE.maxY);
   });
 
-  it('starts with a single drop, fired continuously, on its own rhythm, without any input', () => {
+  it('starts with two drops side by side (2026-12-09), fired continuously, on its own rhythm, without any input', () => {
     const w = createWorld([]);
     step(w, 0.016, idle);
-    expect(w.shots).toHaveLength(1);
+    expect(w.shots).toHaveLength(RAIN_BASE_DROPS);
     expect(w.shots.every((s) => s.vx === 0)).toBe(true);
+    expect(w.shots[0].x).not.toBe(w.shots[1].x);
     step(w, 0.016, idle);
-    expect(w.shots).toHaveLength(1);
+    expect(w.shots).toHaveLength(RAIN_BASE_DROPS);
     step(w, FIRE_INTERVAL, idle);
-    expect(w.shots.length).toBeGreaterThanOrEqual(2);
+    expect(w.shots.length).toBeGreaterThanOrEqual(2 * RAIN_BASE_DROPS);
   });
 
   it('spawns enemies just below the field edge at their scheduled time', () => {
@@ -239,7 +240,7 @@ describe('Wolkenbruch (special)', () => {
     expect(w.special.charge).toBe(0);
     expect(w.special.active).toBeCloseTo(6);
     step(w, 0.016, idle);
-    expect(w.shots.length).toBe(3);
+    expect(w.shots.length).toBe(RAIN_BASE_DROPS + 2);
     // the volley was due at the start of the step: the next one comes FIRE_INTERVAL / 2.5 after that
     expect(w.fireCooldown + 0.016).toBeCloseTo(FIRE_INTERVAL / 2.5, 3);
     step(w, 6.1, idle);

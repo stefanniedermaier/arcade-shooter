@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { botReference } from './balance';
 import { BEAM_DAMAGE, PRISM_BEAMS, PRISM_BEAMS_SPECTRUM, REFRACT_SHARE, TRAIL_TIME, aimBeams, createBossWorld, createWorld, step, type World } from './sim';
 import { computeStats, type Levels } from './cards';
 import { makeEnemy } from './spawn';
@@ -56,8 +57,9 @@ describe('rainbow cloud', () => {
   });
 
   it('does as much damage to one target as the rain cloud', () => {
+    // against the rain cloud as the bots measure it (one base drop, see botReference)
     const dmg = (avatar: 'rainCloud' | 'rainbowCloud') => {
-      const w = createWorld([], {}, 0, 1, 0, avatar, 'city');
+      const w = botReference(createWorld([], {}, 0, 1, 0, avatar, 'city'));
       w.length = Infinity;
       w.invulnerable = 999;
       const e = makeEnemy('sunflower', w.player.x, 330);

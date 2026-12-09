@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_DAMAGE, BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, CLOUD_DRAW_SCALE, CLOUD_WIDTH, SHELF_MARGIN, SHELF_MIN_FACTOR, cloudScale, computeStats, offerCards, takeCard, type Levels } from './cards';
+import { botReference } from './balance';
+import { BASE_DAMAGE, BASE_FIRE_INTERVAL, BASE_HITBOX, CARDS, CLOUD_DRAW_SCALE, CLOUD_WIDTH, SHELF_MARGIN, SHELF_MIN_FACTOR, cloudScale, computeStats, offerCards, takeCard, baseDrops, BOLT_INTERVAL_FACTOR, type Levels } from './cards';
 import de from '../i18n/de';
 import en from '../i18n/en';
 import { createWorld, rollDamage, step } from './sim';
@@ -157,8 +158,25 @@ describe('cards in the simulation', () => {
     }
   });
 
+  it('Sun Behind is not offered to the thundercell (it pays off through Sunshower, which needs drops) or the aurora cloud', () => {
+    let r = 0.1;
+    const rand = () => (r = (r * 16807) % 1);
+    for (const avatar of ['thundercell', 'auroraCloud'] as const) {
+      for (let i = 0; i < 300; i++) expect(offerCards({}, rand, 3, undefined, avatar).map((c) => c.id)).not.toContain('sunBehind');
+    }
+    expect(offerCards({}, () => 0.999, 60, undefined, 'rainCloud').map((c) => c.id)).toContain('sunBehind');
+  });
+
+  it('the rain cloud fires two base drops, every other cloud one; the bolt comes 2.2 drop rhythms apart', () => {
+    expect(computeStats({}, baseDrops('rainCloud')).drops).toBe(2);
+    expect(computeStats({}, baseDrops('hailCloud')).drops).toBe(1);
+    expect(computeStats({ broadFront: 1 }, baseDrops('rainCloud')).drops).toBe(3);
+    expect(BOLT_INTERVAL_FACTOR).toBe(2.2);
+  });
+
   it('bigger damage kills a smog puff in one hit', () => {
-    const w = createWorld([], { fatDrops: 3, downdraft: 2 });
+    // one drop of a single-drop volley (the rain cloud fires two, each worth less)
+    const w = botReference(createWorld([], { fatDrops: 3, downdraft: 2 }));
     w.fireCooldown = 99;
     w.enemies.push({ kind: 'smogPuff', x: 180, y: 150, baseX: 180, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
     w.shots.push({ x: 180, y: 150, vx: 0, vy: 0, r: 3, dmg: w.stats.damage, pierce: 0, hit: new Set() });
