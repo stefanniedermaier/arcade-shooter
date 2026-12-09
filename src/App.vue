@@ -19,15 +19,14 @@ import CampaignScreen from './screens/CampaignScreen.vue';
 import CloudScreen from './screens/CloudScreen.vue';
 import DataScreen from './screens/DataScreen.vue';
 import LegalScreen from './screens/LegalScreen.vue';
-import RecordsScreen from './screens/RecordsScreen.vue';
 import PlaytestScreen from './screens/PlaytestScreen.vue';
 import { share } from './share';
 import SettingsScreen from './screens/SettingsScreen.vue';
 import LoadingScreen from './screens/LoadingScreen.vue';
 
-type Screen = 'start' | 'playtest' | 'campaign' | 'cloud' | 'records' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
+type Screen = 'start' | 'playtest' | 'campaign' | 'cloud' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
 /** Where "back" (and the browser's back button) leads from each sub-screen (plan 09 §1.1). */
-const PARENT: Record<Screen, Screen> = { start: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', records: 'start', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
+const PARENT: Record<Screen, Screen> = { start: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
 
 const { t, locale } = useI18n();
 const screen = ref<Screen>('start');
@@ -194,12 +193,6 @@ function exit() {
         </button>
         <button
           type="button"
-          @click="go('records')"
-        >
-          {{ t('records') }}
-        </button>
-        <button
-          type="button"
           @click="go('settings')"
         >
           {{ t('settings') }}
@@ -302,10 +295,6 @@ function exit() {
         :avatar="avatar"
         @back="back"
         @start="startPlaytest"
-      />
-      <RecordsScreen
-        v-else-if="screen === 'records'"
-        @back="back"
       />
       <SettingsScreen
         v-else-if="screen === 'settings'"

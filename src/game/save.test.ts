@@ -107,9 +107,9 @@ describe('export, import, delete (plan 09 §3.2 – §3.5)', () => {
 });
 
 describe('texts of the app shell', () => {
-  it('has German and English texts for the menu, records, data and legal pages', () => {
+  it('has German and English texts for the menu, data and legal pages', () => {
     for (const t of [en, de]) {
-      for (const k of ['play', 'records', 'about', 'imprint', 'privacy', 'startRun', 'rankLine']) expect(t[k as keyof typeof t]).toBeTruthy();
+      for (const k of ['play', 'about', 'imprint', 'privacy', 'startRun', 'rankLine']) expect(t[k as keyof typeof t]).toBeTruthy();
       expect(Object.keys(t.legalPage).length).toBeGreaterThan(15);
       expect(Object.keys(t.data.reasons)).toEqual(['tooLarge', 'notJson', 'notCumulo', 'tooNew']);
     }
