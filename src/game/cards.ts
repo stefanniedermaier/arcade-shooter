@@ -211,7 +211,7 @@ export function computeStats(levels: Levels): Stats {
     wet: L('wetness') > 0,
     chill: L('chilled') > 0,
     gust: L('gusts') > 0,
-    sparkChance: 0.15 * L('charged'),
+    sparkChance: 0.25 * L('charged'),
     specialDuration: SPECIAL_BASE_DURATION * (1 + 0.5 * L('downpour')),
     specialCharges: L('endlessRain') > 0 ? 0 : 1 + L('secondCell'),
     afterglow: 3 * L('afterglow'),

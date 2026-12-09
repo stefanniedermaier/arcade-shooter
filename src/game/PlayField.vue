@@ -16,7 +16,7 @@ import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, ty
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
-import { HIT_FLASH, HIT_FX_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -153,8 +153,11 @@ function togglePause() {
 }
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
-/** A gust fades out over its last this many seconds (about 75 units at its speed). */
+/** Shots with a limited range fade out over their last this many seconds instead of vanishing; a gust a little longer (about 75 units at its speed). */
+const SHOT_FADE = 0.15;
 const GUST_FADE = 0.18;
+/** How visible a shot with a limited range still is: 1, falling to 0 at the end of its range. */
+const shotFade = (sh: Shot) => (sh.life === undefined ? 1 : Math.min(1, Math.max(0, sh.life) / (sh.kind === 'gust' ? GUST_FADE : SHOT_FADE)));
 /** Night: fixed places of the decorative stars (x, y, radius); they appear one by one as the lights go out. */
 const DECOR_STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % FIELD_W, 20 + ((i * 89.3) % 380), 0.8 + (i % 4) * 0.35]);
 /** Reduced motion: the red blinking becomes a steady red. */
@@ -1137,13 +1140,11 @@ async function startField(): Promise<void> {
       s.scale.set(sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
       // a gust of the gust cloud is drawn the other way round (owner, 2026-12-07: it looks like a little whirlwind)
       s.rotation = sh.kind === 'flake' ? world.time * 2 + sh.x : Math.atan2(-sh.vx, sh.vy) + (sh.kind === 'gust' ? Math.PI : 0);
-      s.alpha = sh.color === undefined ? 1 : 0; // Sunshower droplets are drawn as coloured dots below
-      // a gust dies away at the end of its range: it fades and widens a little instead of vanishing
-      if (sh.kind === 'gust' && sh.life !== undefined && sh.life < GUST_FADE) {
-        const k = Math.max(0, sh.life) / GUST_FADE;
-        s.alpha = k;
-        s.scale.set(1 + 0.35 * (1 - k));
-      }
+      // shots with a limited range (drizzle, flakes, splinters, spray, gusts) die away at its end instead of vanishing;
+      // a gust also widens a little; Sunshower droplets are drawn as coloured dots below
+      const k = shotFade(sh);
+      s.alpha = sh.color === undefined ? k : 0;
+      if (sh.kind === 'gust' && k < 1) s.scale.set(1 + 0.35 * (1 - k));
     });
     whirls.sync(whirlPositions(world), (s, p) => {
       s.position.set(p[0], p[1]);
@@ -1191,8 +1192,9 @@ async function startField(): Promise<void> {
     // Sunshower droplets: small dots in their rainbow colour with a soft halo
     for (const sh of world.shots) {
       if (sh.color === undefined || sh.r <= 0) continue;
-      beamLayer.circle(sh.x, sh.y, 4.5).fill({ color: sh.color, alpha: 0.3 });
-      beamLayer.circle(sh.x, sh.y, 2.2).fill({ color: sh.color, alpha: 1 });
+      const k = shotFade(sh);
+      beamLayer.circle(sh.x, sh.y, 4.5).fill({ color: sh.color, alpha: 0.3 * k });
+      beamLayer.circle(sh.x, sh.y, 2.2).fill({ color: sh.color, alpha: k });
     }
     // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits
     for (const pts of world.rbeams) {
@@ -1385,7 +1387,8 @@ async function startField(): Promise<void> {
     // swirl cloud: the rings (white core, light outline, so they stand out on the green-blue sea) and the waterspout
     for (const r of world.rings) {
       const rad = ringRadius(world, r.age);
-      const fade = Math.min(1, (1.4 - r.age) / 0.4);
+      // a ring fades over its last 0.4 s and is gone when it stops hurting (before: invisible for its last second)
+      const fade = Math.max(0, Math.min(1, (RING_LIFE - r.age) / 0.4));
       beamLayer.ellipse(r.x, r.y, rad, rad * 0.8).stroke({ width: 4.5, color: 0xffffff, alpha: 0.18 * fade });
       beamLayer.ellipse(r.x, r.y, rad, rad * 0.8).stroke({ width: 1.8, color: 0xe8fbff, alpha: 0.9 * fade });
       for (let a = 0; a < 3; a++) {

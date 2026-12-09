@@ -83,6 +83,25 @@ describe('playtest statistics (plan 09 §13)', () => {
     expect(log.time).toBeCloseTo(w.time);
   });
 
+  it('names the enemy kind whose shot ended the run', () => {
+    const { w, e, log } = duel('exhaustDrone');
+    e.y = FIELD_H + 200;
+    w.invulnerable = 0;
+    w.enemyShots.push({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 5, from: 'plasticBottle' });
+    step(w, 1 / 60, idle);
+    expect(log.death?.cause).toBe('shot:plasticBottle');
+  });
+
+  it('counts droplets of a card apart from the drizzle', () => {
+    const { w, e, log } = duel();
+    e.hp = 1e9;
+    w.fireCooldown = 99;
+    w.shots.push({ x: e.x, y: e.y, vx: 0, vy: 0, r: 3, dmg: 5, pierce: 0, hit: new Set(), kind: 'mist', life: 0.5, src: 'sunshower' });
+    step(w, 1 / 60, idle);
+    expect(log.sources.sunshower?.hits).toBe(1);
+    expect(log.sources.mist).toBeUndefined();
+  });
+
   it('summarizes DPS, shares and average lifetimes', () => {
     const log = createLog({ version: 'test', campaign: 'city', avatar: 'rainCloud', startSection: 1, bossTest: false, god: false, charged: false, levels: {} });
     log.time = 10;
@@ -115,6 +134,26 @@ describe('playtest statistics (plan 09 §13)', () => {
     expect(log.shops[0].bought).toEqual([{ id: card.id, rarity: card.rarity, price: 200 - b.coins, level: 1 }]);
     expect(log.coins.spent).toBe(200 - coins);
     expect(summarize(log).bought).toHaveLength(1);
+  });
+
+  it('values a card from the moment it was bought', () => {
+    const log = createLog({ version: 'test', campaign: 'city', avatar: 'rainCloud', startSection: 1, bossTest: false, god: false, charged: false, levels: { fatDrops: 1 } });
+    log.time = 40;
+    logShopOpen(log, 1, 60);
+    logBuy(log, { id: 'heatStorm', rarity: 'rare' }, 40, 1);
+    log.time = 100;
+    log.levels = { fatDrops: 1, heatStorm: 1 };
+    log.sources.blast = { damage: 300, rolled: 300, hits: 30, empty: 0, ice: 0, boss: 0 };
+    const cards = summarize(log).cards;
+    expect(cards.find((c) => c.id === 'heatStorm')).toMatchObject({ since: 40, held: 60, damage: 300, dps: 5 });
+    expect(cards.find((c) => c.id === 'fatDrops')).toMatchObject({ since: 0, held: 100, damage: null, dps: null });
+  });
+
+  it('lightning belongs to no card on the thundercell', () => {
+    const log = createLog({ version: 'test', campaign: 'city', avatar: 'thundercell', startSection: 1, bossTest: false, god: false, charged: false, levels: { heatLightning: 1 } });
+    log.time = 10;
+    log.sources.bolt = { damage: 100, rolled: 100, hits: 10, empty: 0, ice: 0, boss: 0 };
+    expect(summarize(log).cards[0]).toMatchObject({ id: 'heatLightning', damage: null });
   });
 
   describe('kept runs', () => {

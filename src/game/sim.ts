@@ -45,6 +45,9 @@ export interface Shot {
   wave?: { t: number; amp: number; freq: number };
   /** Hail cloud (Graupel): this hailstone shatters into splinters on its last hit. */
   shatter?: boolean;
+  /** Playtest statistics: the card a derived player shot comes from (droplets, splinters, spray), and the enemy kind an enemy shot comes from. */
+  src?: DamageSource;
+  from?: EnemyKind;
 }
 
 export interface Enemy {
@@ -99,6 +102,8 @@ export interface Enemy {
   inCurtain?: boolean;
   /** Gale Warning: pushed by a gust and not yet crashed into another enemy. */
   gale?: boolean;
+  /** Which of its three looks (lookOf), fixed when it appears: rings and the waterspout move `baseX`, and the bag must not change its skin. */
+  look?: number;
   /** Playtest statistics (runStats): counted as spawned, world time it first became visible, and how it ended. */
   logged?: boolean;
   seenAt?: number;
@@ -351,7 +356,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     coins: 0,
     coinDrops: [],
     coinFrac: 0,
-    coinRate: coinRate(script),
+    coinRate: coinRate(script, section),
     bloomFx: [],
     meadow: [],
     rbeams: [],
@@ -611,8 +616,12 @@ export const RING_TICK = 0.25;
 /** Sea Spray: a ring that ends bursts into this many droplets with this share of a drop's damage each. */
 export const SEA_SPRAY_DROPS = 6;
 export const SEA_SPRAY_DAMAGE = 1.6;
-/** Damage of a ring per tick, in drops (balanced against the rain cloud, plan 02 §8). */
-export const RING_DAMAGE = 1.31;
+/**
+ * Damage of a ring per tick, in drops (balanced against the rain cloud, plan 02 §8). Raised from 1.31 on 2026-12-08 (bots: 0.99 → 1.05 of the rain cloud): in the
+ * playtest statistics the swirl cloud killed slowest in sections 1 and 2 (smog puffs 2.8–3.3 s against 1.3–2.2 s) and
+ * died there in 2 of 3 runs.
+ */
+export const RING_DAMAGE = 1.45;
 /** Pull towards a ring's centre in units per second (small enemies only: radius up to RING_SMALL). */
 export const RING_PULL = 60;
 export const RING_SMALL = 14;
@@ -646,7 +655,7 @@ function stepRings(w: World, dt: number): void {
     else if (lv(w, 'seaSpray') > 0 && r.age >= RING_LIFE) {
       for (let i = 0; i < SEA_SPRAY_DROPS; i++) {
         const a = (i / SEA_SPRAY_DROPS) * Math.PI * 2;
-        w.shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, r: 3, dmg: SEA_SPRAY_DAMAGE * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: 0.6 });
+        w.shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, r: 3, dmg: SEA_SPRAY_DAMAGE * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: 0.6, src: 'seaSpray' });
       }
     }
   }
@@ -943,7 +952,7 @@ function onHit(w: World, sh: Shot, e: Enemy): void {
   if (sh.split) {
     sh.split = false;
     for (const vx of [-110, 0, 110]) {
-      w.shots.push({ x: sh.x, y: sh.y + 4, vx, vy: 260, r: 3, dmg: AFTERSHOWER_DAMAGE * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.4 });
+      w.shots.push({ x: sh.x, y: sh.y + 4, vx, vy: 260, r: 3, dmg: AFTERSHOWER_DAMAGE * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.4, src: 'aftershower' });
     }
   }
   // Graupel: the marked hailstone shatters into ice splinters on its last hit
@@ -951,7 +960,7 @@ function onHit(w: World, sh: Shot, e: Enemy): void {
     sh.shatter = false;
     for (let i = 0; i < SPLINTERS; i++) {
       const a = Math.PI * (0.15 + (0.7 * i) / (SPLINTERS - 1));
-      w.shots.push({ x: sh.x, y: sh.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 3, dmg: SPLINTER_DAMAGE * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.45 });
+      w.shots.push({ x: sh.x, y: sh.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 3, dmg: SPLINTER_DAMAGE * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.45, src: 'graupel' });
     }
   }
   // Hailstorm: charged hailstones discharge a spark on hit
@@ -1073,7 +1082,7 @@ function stepExtras(w: World, dt: number): void {
         if ((px + dx * t - sh.x) ** 2 + (py + dy * t - sh.y) ** 2 > 36) continue;
         sh.prism = true;
         for (const side of [-1, 1]) {
-          born.push({ x: sh.x, y: sh.y, vx: side * 90, vy: sh.vy * 0.9, r: 3, dmg: 0.5 * (sh.dmg ?? st.damage), pierce: 0, hit: new Set(), kind: 'mist', life: 0.7, prism: true, color: PRISM[side < 0 ? 0 : 1] });
+          born.push({ x: sh.x, y: sh.y, vx: side * 90, vy: sh.vy * 0.9, r: 3, dmg: 0.5 * (sh.dmg ?? st.damage), pierce: 0, hit: new Set(), kind: 'mist', life: 0.7, src: 'sunshower', prism: true, color: PRISM[side < 0 ? 0 : 1] });
         }
       }
       w.shots.push(...born);
@@ -1140,7 +1149,8 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
     addKill(w, e);
     return;
   }
-  if (spark && st.sparkChance > 0 && Math.random() < st.sparkChance) sparkFrom(w, e, dmg * 0.5);
+  // Charged: the spark carries the hit's whole damage (before 2026-12-08: half, and it did 1–2 % of a run's damage)
+  if (spark && st.sparkChance > 0 && Math.random() < st.sparkChance) sparkFrom(w, e, dmg);
 }
 
 function sparkFrom(w: World, e: Enemy, dmg: number): void {
@@ -1203,7 +1213,7 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
   const arc = p.arc;
   for (let i = 0; i < p.count; i++) {
     const a = p.aimed ? base + (p.count > 1 ? (i / (p.count - 1) - 0.5) * arc : 0) : base + (i * arc) / p.count;
-    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle' });
+    w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle', from: e.kind });
   }
 }
 
@@ -1214,7 +1224,7 @@ function stepBurst(w: World, e: Enemy, p: ShotPattern, dt: number): void {
   if (e.burstCd > 0) return;
   const slow = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * w.stats.enemyShotSpeed;
   const a = e.burstAngle ?? 0;
-  w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle' });
+  w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * p.speed * slow, vy: Math.sin(a) * p.speed * slow, r: shotRadius(w.campaign), cap: e.kind === 'plasticBottle', from: e.kind });
   e.burstLeft--;
   if (p.sweep) e.burstAngle = a + p.sweep;
   // the looks of bottles and matchsticks fire their salvos at different gaps
@@ -1476,7 +1486,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (e.fireCd <= 0) {
         e.fireCd = def.beam.every * ENEMY_FIRE_SLOW;
         const a = -Math.PI / 2 + Math.sin(e.age * def.beam.sweep + e.phase) * BEAM_SWEEP;
-        for (let i = 0; i < 3; i++) w.enemyShots.push({ x: e.x + Math.cos(a) * (e.r + i * 14), y: e.y - e.r + Math.sin(a) * (e.r + i * 14), vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, r: shotRadius(w.campaign) });
+        for (let i = 0; i < 3; i++) w.enemyShots.push({ x: e.x + Math.cos(a) * (e.r + i * 14), y: e.y - e.r + Math.sin(a) * (e.r + i * 14), vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, r: shotRadius(w.campaign), from: e.kind });
       }
     }
     // a blast charge counts down, then bursts: ring of embers and 4 lumps (not a kill); shot before that it is defused
@@ -1592,7 +1602,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (e.hp <= 0 || e.y - e.r >= FIELD_H || sh.hit?.has(e) || ENEMY_DEFS[e.kind].moth) continue;
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
-        w.src = sh.kind ?? 'drop';
+        w.src = sh.src ?? sh.kind ?? 'drop';
         hurt(w, e, sh.dmg ?? BASE_DAMAGE, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));
         if (sh.wet && e.hp > 0) e.nass = NASS_TIME;
         onHit(w, sh, e);
@@ -1632,7 +1642,7 @@ export function step(w: World, dt: number, input: Input): void {
       }
       const zone = zones.find((z) => (sh.x - z.x) ** 2 + (sh.y - z.y) ** 2 <= (sh.r + z.r) ** 2);
       if (!zone) continue;
-      w.src = sh.kind ?? 'drop';
+      w.src = sh.src ?? sh.kind ?? 'drop';
       hitZone(w, zone, rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh)));
       if ((sh.pierce ?? 0) > 0) {
         sh.pierce!--;
@@ -1656,7 +1666,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (es.r <= 0) continue;
       if (hitsPlayer(w, es.x, es.y, es.r)) {
         w.status = 'dead';
-        logDeath(w, w.boss ? 'shot:boss' : 'shot');
+        logDeath(w, `shot:${es.from ?? (w.boss ? 'boss' : '?')}`);
       }
     }
     for (const h of bossHazards(w.boss)) {

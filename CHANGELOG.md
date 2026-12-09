@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.3 – balance from the playtest statistics, fading shots
+
+Balance from the playtest statistics (13 runs in the city):
+- Section 1 is worth **80 coins** instead of 60: 5 of 13 runs died in section 2, whose enemies have twice the hit points,
+  after a first shop that bought only one card.
+- Swirl cloud: ring damage per tick 1.45 instead of 1.31 drops (it killed slowest in sections 1 and 2 and died there in
+  2 of 3 runs; bots: 1.05 of the rain cloud instead of 0.99).
+- *Charged*: 25 % chance per hit instead of 15 %, and the spark carries the hit's full damage instead of half (it did
+  1–2 % of a run's damage).
+- Playtest statistics: a table *Cards since bought* shows each card's damage and DPS from the moment it was bought,
+  for cards with a damage source of their own.
+
+Other changes:
+- Every shot with a limited range (drizzle, snow flakes, Sunshower, Aftershower and Sea Spray droplets, Graupel
+  splinters) fades out at the end of its range, as the gusts already did.
+- Fix: plastic bags and bottles changed their look when the swirl cloud's rings or waterspout pulled them sideways;
+  the look is now fixed when they appear.
+- Fix: the swirl cloud's rings vanished after 1.4 s but kept hurting until 2.4 s; they now fade out over their last 0.4 s.
+- Playtest statistics: droplets and splinters of Sunshower, Aftershower, Graupel and Sea Spray count as their own sources
+  (before: as drizzle), and a death by an enemy shot names the enemy kind that fired it.
+
 ## 0.4.2 – weaker phones, playtest statistics, free flight
 
 - City boss (Factory Stack): phase 1 has 6000 instead of 12000 hit points (the whole stack 14000 instead of 20000).

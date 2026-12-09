@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
-import { ENEMY_DEFS, type EnemyKind } from './enemies';
+import { ENEMY_DEFS, lookOf, type EnemyKind } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { createWorld, step, type Enemy, type World } from './sim';
 import { SPAWN_GAP, SPAWN_SHIFT, makeEnemy, sprout } from './spawn';
@@ -73,5 +73,22 @@ describe('spawning', () => {
     step(w, 0.001, idle);
     expect(w.enemies[0].baseX).toBe(90);
     expect(makeEnemy('sootFlake', FIELD_W / 2, 0).baseX).toBe(FIELD_W / 2);
+  });
+});
+
+describe('looks', () => {
+  it('a bag keeps its look when the swirl cloud\'s rings pull it sideways', () => {
+    const w = createWorld([], {}, 0, 1, 0, 'swirlCloud');
+    w.fireCooldown = 99;
+    w.rand = () => 0.5;
+    const bag = makeEnemy('plasticBag', 200, 400);
+    bag.hp = 1e9;
+    const look = lookOf(bag);
+    w.enemies.push(bag);
+    w.rings.push({ x: 160, y: 400, age: 0 });
+    const x0 = bag.baseX;
+    for (let i = 0; i < 30; i++) step(w, 1 / 60, { dx: 0, dy: 0 });
+    expect(bag.baseX).not.toBeCloseTo(x0, 0);
+    expect(lookOf(bag)).toBe(look);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, type Levels } from './cards';
-import { COIN_LIFE, COLLECT_R, ELITE_COINS, MAGNET_R, SECTION_COINS, coinPoints, coinRate } from './coins';
+import { COIN_LIFE, COLLECT_R, ELITE_COINS, FIRST_SECTION_COINS, MAGNET_R, SECTION_COINS, coinPoints, coinRate } from './coins';
 import { createWorld, step } from './sim';
 import { makeEnemy } from './spawn';
 import { PRICES, REROLL_BASE, SHOP_SIZE, buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type ShopContext } from './shop';
@@ -70,6 +70,13 @@ describe('the shop (plan 02 §9)', () => {
 });
 
 describe('coins (plan 02 §9)', () => {
+  it('section 1 is worth FIRST_SECTION_COINS', () => {
+    const script = buildSection(1);
+    const points = script.reduce((sum, x) => sum + coinPoints(x.kind), 0);
+    expect(points * coinRate(script, 1)).toBeCloseTo(FIRST_SECTION_COINS);
+    expect(FIRST_SECTION_COINS).toBeGreaterThan(SECTION_COINS);
+  });
+
   it('a section is worth SECTION_COINS whatever its enemies', () => {
     for (const campaign of ['city', 'forest', 'ocean'] as const) for (const n of [1, 5]) {
       const script = buildSection(n, campaign);
