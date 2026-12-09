@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 – balance from the playtest statistics, fading shots
 
 Balance from the playtest statistics (13 runs in the city):
 - Section 1 is worth **80 coins** instead of 60: 5 of 13 runs died in section 2, whose enemies have twice the hit points,
@@ -12,6 +12,7 @@ Balance from the playtest statistics (13 runs in the city):
 - Playtest statistics: a table *Cards since bought* shows each card's damage and DPS from the moment it was bought,
   for cards with a damage source of their own.
 
+Other changes:
 - Every shot with a limited range (drizzle, snow flakes, Sunshower, Aftershower and Sea Spray droplets, Graupel
   splinters) fades out at the end of its range, as the gusts already did.
 - Fix: plastic bags and bottles changed their look when the swirl cloud's rings or waterspout pulled them sideways;
