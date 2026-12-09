@@ -1,7 +1,7 @@
 import { ENEMY_SHOT_SCALE } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { shoot } from './shots';
-import { makeEnemy } from './spawn';
+import { makeEnemy, nearCloud } from './spawn';
 import type { Boss, BossPart, BossZone, World } from './sim';
 
 /**
@@ -87,7 +87,7 @@ function wheelFountain(w: World, b: Boss): void {
     const lump = makeEnemy('coalLump', p.x, p.y - 10);
     lump.bvx = (i - (n - 1) / 2) * 55 + Math.sin(b.exc!.spin) * 30;
     lump.bvy = -(300 + 30 * (i % 3));
-    w.enemies.push(lump);
+    if (!nearCloud(w, lump)) w.enemies.push(lump);
   }
 }
 
@@ -99,7 +99,7 @@ function boomPour(w: World, b: Boss): void {
     const lump = makeEnemy('coalLump', p.x - 70 + i * 36, p.y);
     lump.bvx = 0;
     lump.bvy = -(240 + 25 * (i % 2));
-    w.enemies.push(lump);
+    if (!nearCloud(w, lump)) w.enemies.push(lump);
   }
   if (e.pours++ % 2 === 1 || b.phase >= 1) {
     const gaps = [90 + w.rand() * 60, 230 + w.rand() * 60];

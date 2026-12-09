@@ -8,6 +8,10 @@
 - The player cloud stands out more on every paper: a soft halo behind it (light on dark paper, a shadow on light
   paper), a thin dark rim, and on dark paper a brighter cloud.
 - Coins spin, have a white rim and twinkle, so they no longer look like the round orange enemy shots.
+- No more enemies popping up out of nowhere: objects on the ground (smokestacks, grills, cannons, oil rigs, dump trucks,
+  searchlights) and blast charges rise from the bottom edge to their place and only start shooting or spitting once
+  they stand there. Whatever an enemy or boss spits, throws or leaves behind (puffs, embers, oil slicks, coal lumps,
+  snowballs, split pieces) is not spawned in or right next to the cloud; harmless flowers still are.
 
 ## 0.4.3 – balance from the playtest statistics, fading shots
 

@@ -10,7 +10,7 @@ import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
-import { addEnemy, bloom, makeEnemy, sprout } from './spawn';
+import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
@@ -66,6 +66,8 @@ export interface Enemy {
   burstAngle?: number;
   /** Countdown to the next spawned puff (smokestack). */
   spawnCd?: number;
+  /** Rising from the bottom edge to this height (objects on the ground, blast charges): no shots, spawns or fuse yet. */
+  riseTo?: number;
   /** Seconds left of Thunderclap's stun: no movement, no shots. */
   stun?: number;
   /** World time of the last hit that was marked (it flashes for HIT_FLASH s). */
@@ -1176,7 +1178,7 @@ function addKill(w: World, e: Enemy): void {
   // Stardust: a kill inside the curtain adds a little special charge
   if (e.inCurtain && lv(w, 'stardust') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + 0.02);
   if (def.sprouts) sprout(w, e, def.sprouts, def.sproutKind);
-  // a big soot snowball splits into two small ones (plan 05 §5)
+  // a big soot snowball splits into two small ones (plan 05 §5); a piece that would land in the cloud is left out
   if (def.splits) for (let i = 0; i < def.splits.n; i++) addEnemy(w, makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
   dropCoins(w, e);
@@ -1198,7 +1200,10 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
   const def = ENEMY_DEFS[e.kind];
   e.volleys = (e.volleys ?? 0) + 1;
   // the soot yeti throws a snowball upward with every second volley
-  if (def.throws && e.volleys % def.throws.every === 0) w.enemies.push(makeEnemy(def.throws.kind, e.x, e.y - e.r));
+  if (def.throws && e.volleys % def.throws.every === 0) {
+    const ball = makeEnemy(def.throws.kind, e.x, e.y - e.r);
+    if (!nearCloud(w, ball)) w.enemies.push(ball);
+  }
   // a sweep starts to one side of the cloud and turns across it
   const target = aimPoint(w, e);
   const base = (p.aimed ? Math.atan2(target.y - e.y, target.x - e.x) - (p.sweep ? (p.sweep * (p.count - 1)) / 2 : 0) : e.age) + wild;
@@ -1347,7 +1352,7 @@ export function step(w: World, dt: number, input: Input): void {
       const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
       if (s.vx !== undefined) e.bvx = s.vx;
       if (s.star) e.star = true;
-      addEnemy(w, e, !!(def.ground || def.fuse));
+      addEnemy(w, e, !!(def.ground || def.fuse), !!(def.ground || def.fuse));
       // moths circle every second lamp of these kinds (the searchlight only from section 3)
       if (w.campaign === 'night' && MOTH_HOSTS.includes(s.kind) && (s.kind !== 'skyBeamer' || w.section >= 3) && w.mothCount++ % 2 === 0) {
         const moth = makeEnemy('moth', e.x + 20, e.y);
@@ -1437,6 +1442,12 @@ export function step(w: World, dt: number, input: Input): void {
     }
     for (const k of ['nass', 'chill', 'gust'] as const) if ((e[k] ?? 0) > 0) e[k]! -= dt;
     const slowF = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * (e.inCurtain && lv(w, 'magnetStorm') > 0 ? MAGNET_SLOW : 1);
+    // an object on the ground or a blast charge first rises from the bottom edge; its clock starts once it is in place
+    if (e.riseTo !== undefined) {
+      e.y = Math.max(e.riseTo, e.y - RISE_SPEED * slowF * dt);
+      if (e.y <= e.riseTo) e.riseTo = undefined;
+      continue;
+    }
     e.age += dt * slowF;
     const frozen = (e.ice ?? 0) > 0;
     if (frozen) {
@@ -1551,7 +1562,8 @@ export function step(w: World, dt: number, input: Input): void {
       }
     }
   }
-  w.enemies.push(...born);
+  // what enemies spit, fling or leave behind never appears in or right next to the cloud
+  w.enemies.push(...born.filter((b) => !nearCloud(w, b)));
   const st = w.stats;
   for (const es of w.enemyShots) {
     // Haze: enemy shots close to the cloud slow down

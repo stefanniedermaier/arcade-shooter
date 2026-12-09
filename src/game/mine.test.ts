@@ -160,6 +160,9 @@ describe('coal, dust and machines (plan 07 §5)', () => {
     w.length = Infinity;
     w.gustCd = 9999;
     step(w, 0.05, idle);
+    // it rises from the bottom edge to its height first (changed 2026-12-09); the fuse starts once it is there
+    expect(w.enemies[0].y).toBeGreaterThan(FIELD_H);
+    while (w.enemies[0].riseTo !== undefined) step(w, 0.05, idle);
     expect(w.enemies[0].y).toBe(260);
     run(w, 1);
     expect(w.enemyShots).toHaveLength(0);

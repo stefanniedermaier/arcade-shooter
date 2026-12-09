@@ -187,7 +187,12 @@ describe('step', () => {
   it('smokestacks stand on the ground line, spit puffs and leave after their lifetime', () => {
     const w = createWorld([{ t: 0, kind: 'smokestack', x: 100 }]);
     w.fireCooldown = 99;
+    // it rises from the bottom edge first (changed 2026-12-09) and does nothing until it stands
     step(w, 0.001, idle);
+    expect(w.enemies[0].y).toBeGreaterThan(FIELD_H);
+    for (let i = 0; i < 30; i++) step(w, 0.05, idle);
+    expect(w.enemies[0].riseTo).toBeUndefined();
+    expect(w.enemies.filter((e) => e.kind === 'smogPuff')).toHaveLength(0);
     expect(w.enemies[0].y).toBeGreaterThan(GROUND_Y - 60);
     expect(w.enemies[0].y).toBeLessThan(GROUND_Y);
     step(w, 4.1, idle);
