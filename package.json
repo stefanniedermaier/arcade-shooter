@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "sprites": "node scripts/build-sprites.mjs",
+    "icons": "node scripts/build-icons.mjs",
     "check-dist": "node scripts/check-dist.mjs"
   },
   "dependencies": {
