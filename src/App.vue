@@ -51,6 +51,8 @@ const refreshSummary = () => {
 };
 refreshSummary();
 const legalKind = computed(() => screen.value as 'a11y' | 'imprint' | 'privacy' | 'licences');
+/** Shown in the start page's footer. */
+const version = __APP_VERSION__;
 const playing_avatar = computed(() => playableAvatar(campaign.value, avatar.value));
 
 // the page language follows the UI language (WCAG 3.1.1)
@@ -230,12 +232,6 @@ function exit() {
             </button>
           </div>
         </section>
-        <p
-          v-if="best > 0"
-          class="muted"
-        >
-          {{ t('bestRunLine', { n: best, have: unlocked.length, total: 7 }) }}
-        </p>
         <div
           v-if="updateReady"
           class="toast"
@@ -257,7 +253,8 @@ function exit() {
           <a
             href="#privacy"
             @click.prevent="go('privacy')"
-          >{{ t('privacy') }}</a>
+          >{{ t('privacy') }}</a> ·
+          <span class="version">v{{ version }}</span>
         </footer>
       </div>
       <CampaignScreen
@@ -333,7 +330,8 @@ button:disabled { opacity: .5; }
 .controls { max-width: 22em; opacity: .75; margin: 0 auto; }
 .muted { opacity: .7; margin: 0; }
 .toast { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 8px; padding: 6px 12px; }
-.foot { margin-top: 8px; font-size: .9rem; }
+.foot { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); font-size: .9rem; }
+.version { opacity: .6; font-variant-numeric: tabular-nums; }
 .install { display: flex; flex-direction: column; gap: 6px; text-align: left; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 10px; padding: 10px 12px; }
 .install p { margin: 0; opacity: .85; }
 .install-actions { display: flex; gap: 8px; }

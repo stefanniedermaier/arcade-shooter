@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { playableAvatar, type CampaignId } from '../game/campaigns';
 import { ALL_AVATARS, highscores, loadUnlocked, type AvatarId } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
+import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 
 const props = defineProps<{ campaign: CampaignId; avatar: AvatarId }>();
 const emit = defineEmits<{ (e: 'back'): void; (e: 'pick', id: AvatarId): void; (e: 'start'): void }>();
@@ -36,6 +37,13 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
           :aria-pressed="chosen === a"
           @click="emit('pick', a)"
         >
+          <img
+            class="pic"
+            :src="spriteUrl(cloudSprite(a, campaign))"
+            alt=""
+            width="96"
+            height="64"
+          >
           <strong>{{ t(`avatars.${a}`) }}</strong>
           <small>{{ note(a) }}</small>
         </button>
@@ -53,3 +61,10 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
     </button>
   </section>
 </template>
+
+<style scoped>
+/* every cloud with its picture; a locked one is shown as a dark silhouette */
+.card { align-items: center; text-align: center; }
+.pic { width: 96px; height: 64px; object-fit: contain; }
+.card:disabled .pic { filter: brightness(0) opacity(.45); }
+</style>

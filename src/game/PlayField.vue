@@ -68,6 +68,8 @@ const offer = ref<CardDef[]>([]);
 const shop = ref<Shop | null>(null);
 /** The open shop was bought empty and filled itself again (a short note above the offers). */
 const refilled = ref(false);
+/** The shop card whose whole text is shown in an overlay over the shop. */
+const detail = ref<CardDef | null>(null);
 const coins = ref(0);
 let kept: CardId[] = [];
 /**
@@ -1740,9 +1742,18 @@ window.addEventListener('blur', onBlur);
       @pointerdown.stop
     >
       <h2>{{ t('bossDefeated') }}</h2>
-      <p v-if="newUnlock">
-        {{ t(`${newUnlock}Unlocked`) }}
-      </p>
+      <figure
+        v-if="newUnlock"
+        class="unlock"
+      >
+        <img
+          :src="spriteUrl(newUnlock)"
+          alt=""
+          width="132"
+          height="96"
+        >
+        <figcaption>{{ t(`${newUnlock}Unlocked`) }}</figcaption>
+      </figure>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
       <p v-if="rank > 0">
         {{ t('rankLine', { n: rank }) }}
@@ -1802,59 +1813,104 @@ window.addEventListener('blur', onBlur);
           aria-hidden="true"
         />{{ t('shop.coins', { n: coins }) }}
       </p>
+      <!-- four tiles of one size (2026-12-09): name, a short text, level and price; the whole text and the synergies in an overlay -->
+      <div class="offers">
+        <div
+          v-for="(card, i) in shop.offers"
+          :key="card ? card.id : `sold${i}`"
+          class="offer"
+        >
+          <button
+            v-if="card"
+            class="tile"
+            :class="[card.category, card.rarity, { dear: priceOf(card) > coins }]"
+            type="button"
+            :disabled="priceOf(card) > coins"
+            @click="buyOffer(i)"
+          >
+            <img
+              v-if="pictureOf(card)"
+              class="picture"
+              :src="pictureOf(card)"
+              alt=""
+            >
+            <strong>{{ t(`cards.${card.id}.name`) }}</strong>
+            <span class="desc">{{ t(`cards.${card.id}.desc`) }}</span>
+            <em
+              v-if="synergiesFor(card).length"
+              class="synergy"
+            >★ {{ t('shop.synergy') }}</em>
+            <small><span
+              class="pips"
+              :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
+            >{{ pips(card) }}</span> {{ t(`rarity.${card.rarity}`) }}</small>
+            <b class="price"><span
+              class="coin"
+              aria-hidden="true"
+            />{{ t('shop.price', { n: priceOf(card) }) }}</b>
+          </button>
+          <div
+            v-else
+            class="tile sold"
+          >
+            {{ t('shop.sold') }}
+          </div>
+          <button
+            v-if="card"
+            class="info"
+            type="button"
+            :aria-label="t('shop.details', { name: t(`cards.${card.id}.name`) })"
+            @click="detail = card"
+          >
+            i
+          </button>
+          <button
+            v-if="card"
+            class="lock"
+            :class="{ on: shop.locked[i] }"
+            type="button"
+            :aria-pressed="shop.locked[i]"
+            :aria-label="t('shop.lock', { name: t(`cards.${card.id}.name`) })"
+            :title="t('shop.lockHint')"
+            @click="lockOffer(i)"
+          >
+            {{ shop.locked[i] ? '🔒' : '🔓' }}
+          </button>
+        </div>
+      </div>
       <div
-        v-for="(card, i) in shop.offers"
-        :key="card ? card.id : `sold${i}`"
-        class="offer"
+        v-if="detail"
+        class="detail"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t(`cards.${detail.id}.name`)"
+        @click.self="detail = null"
       >
-        <button
-          v-if="card"
+        <div
           class="card"
-          :class="[card.category, card.rarity, { dear: priceOf(card) > coins }]"
-          type="button"
-          :disabled="priceOf(card) > coins"
-          @click="buyOffer(i)"
+          :class="[detail.category, detail.rarity]"
         >
           <img
-            v-if="pictureOf(card)"
+            v-if="pictureOf(detail)"
             class="picture"
-            :src="pictureOf(card)"
+            :src="pictureOf(detail)"
             alt=""
           >
-          <strong>{{ t(`cards.${card.id}.name`) }}</strong>
-          <span>{{ t(`cards.${card.id}.desc`) }}</span>
+          <strong>{{ t(`cards.${detail.id}.name`) }}</strong>
+          <span>{{ t(`cards.${detail.id}.desc`) }}</span>
           <em
-            v-for="syn in synergiesFor(card)"
+            v-for="syn in synergiesFor(detail)"
             :key="syn"
             class="synergy"
           >{{ t('completesSynergy', { name: t(`synergies.${syn}`) }) }}</em>
-          <small><span
-            class="pips"
-            :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
-          >{{ pips(card) }}</span> {{ t(`rarity.${card.rarity}`) }}</small>
-          <b class="price"><span
-            class="coin"
-            aria-hidden="true"
-          />{{ t('shop.price', { n: priceOf(card) }) }}</b>
-        </button>
-        <div
-          v-else
-          class="card sold"
-        >
-          {{ t('shop.sold') }}
+          <small><span class="pips">{{ pips(detail) }}</span> {{ t(`rarity.${detail.rarity}`) }} · {{ t('shop.price', { n: priceOf(detail) }) }}</small>
+          <button
+            type="button"
+            @click="detail = null"
+          >
+            {{ t('shop.close') }}
+          </button>
         </div>
-        <button
-          v-if="card"
-          class="lock"
-          :class="{ on: shop.locked[i] }"
-          type="button"
-          :aria-pressed="shop.locked[i]"
-          :aria-label="t('shop.lock', { name: t(`cards.${card.id}.name`) })"
-          :title="t('shop.lockHint')"
-          @click="lockOffer(i)"
-        >
-          {{ shop.locked[i] ? '🔒' : '🔓' }}
-        </button>
       </div>
       <div class="shop-actions">
         <button
@@ -1930,12 +1986,36 @@ window.addEventListener('blur', onBlur);
 .coin { display: inline-block; width: .8em; height: .8em; margin-right: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4c0 0 18%, #f2c94c 22%); border: 1px solid #9a6b12; vertical-align: -0.05em; }
 .shop { justify-content: flex-start; overflow-y: auto; padding: 16px 0 24px; gap: 8px; }
 .shop .purse { font-size: 1.1rem; font-weight: bold; }
-.offer { display: flex; gap: 6px; align-items: stretch; width: min(340px, 92vw); }
-.offer .card { flex: 1; width: auto; min-width: 0; }
+.offers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(360px, 94vw); }
+.offer { position: relative; }
+/* every tile has the same size; a long text is cut off and the info button shows it whole */
+.tile { box-sizing: border-box; width: 100%; height: 176px; display: flex; flex-direction: column; gap: 3px; padding: 40px 10px 8px;
+  text-align: left; background: #1d2447; border-width: 2px; overflow: hidden; }
+.tile strong { line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .desc { font-size: .82rem; opacity: .9; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .synergy { font-style: normal; font-size: .78rem; color: #ffe27a; }
+.tile small { margin-top: auto; opacity: .7; font-size: .78rem; }
+.tile .price { font-size: 1rem; }
+.tile .picture { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; pointer-events: none; opacity: .9; }
+.tile.sold { display: flex; align-items: center; justify-content: center; opacity: .5; border: 1px dashed #4a5aa0; border-radius: 8px; }
+.tile.weapon { border-color: #4a8be0; }
+.tile.projectile { border-color: #4ac8e0; }
+.tile.element { border-color: #a070e0; }
+.tile.special { border-color: #d8c050; }
+.tile.control { border-color: #58b98a; }
+.tile.risk { border-color: #e0584a; }
+.tile.rare { background: #2a2a58; }
+.tile.epic { background: #4a2a58; box-shadow: 0 0 12px rgba(224, 160, 255, .6); }
+.offer .info, .offer .lock { position: absolute; top: 5px; min-height: 0; width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: .85rem; }
+.offer .info { font-weight: 700; font-style: italic; font-family: Georgia, serif; }
+.offer .lock { left: 5px; }
+.offer .info { right: 5px; }
+.detail { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 6, 16, .82); }
+.detail .card { width: min(320px, 90vw); }
+.detail .card button { margin-top: 8px; }
 .card.dear { opacity: .55; }
 .card .price { align-self: flex-start; font-size: .95em; color: #ffe27a; }
 .card.sold { display: flex; align-items: center; justify-content: center; min-height: 56px; border: 2px dashed #4a5aa0; border-radius: 8px; opacity: .6; }
-.lock { width: 44px; padding: 0; font-size: 1.1rem; }
 .lock.on { background: #4a3a10; border-color: #ffe27a; }
 .shop-actions { display: flex; gap: 8px; width: min(340px, 92vw); }
 .refilled { margin: 0; color: #ffd23a; font-weight: 600; }
@@ -1947,6 +2027,10 @@ window.addEventListener('blur', onBlur);
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
 .overlay h2, .overlay p { margin: 0; }
+/* the cloud a boss unlocked: its picture above the line that names it */
+.unlock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.unlock img { width: 132px; height: 96px; object-fit: contain; filter: drop-shadow(0 0 12px rgba(191, 228, 255, .45)); }
+.unlock figcaption { font-weight: 600; color: #ffd23a; }
 .card { display: flex; flex-direction: column; gap: 4px; width: min(300px, 86vw); text-align: left; background: #1d2447;
   border-width: 2px; }
 .card span { opacity: .9; }

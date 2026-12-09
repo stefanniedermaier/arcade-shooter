@@ -32,7 +32,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
         // the share image is for crawlers only
         globIgnores: ['og-image.png'],
         // The stress test lives under /stress-test/ on the same site; keep it out of the app shell.
