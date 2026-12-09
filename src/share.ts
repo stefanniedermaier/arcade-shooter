@@ -47,9 +47,10 @@ export async function drawCard(card: Card): Promise<Blob> {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d')!;
   const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#2a2a6a'); sky.addColorStop(1, '#0b0a14');
+  // paper and graphite (design concept B)
+  sky.addColorStop(0, '#f4efe3'); sky.addColorStop(1, '#ebe4d3');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  await document.fonts?.ready;
+  await Promise.all(['700 58px Fredoka', '600 30px Fredoka'].map((f) => document.fonts?.load(f).catch(() => undefined)));
   let left = 70;
   if (card.picture) {
     try {
@@ -60,13 +61,13 @@ export async function drawCard(card: Card): Promise<Blob> {
       ctx.beginPath(); ctx.roundRect(x, y, w, h, 28); ctx.clip();
       ctx.drawImage(img, x + (w - img.width * s) / 2, y + (h - img.height * s) / 2, img.width * s, img.height * s);
       ctx.restore();
-      ctx.strokeStyle = 'rgba(159, 196, 255, .6)'; ctx.lineWidth = 4;
+      ctx.strokeStyle = '#b9ae96'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.roundRect(x, y, w, h, 28); ctx.stroke();
       left = x + w + 50;
     } catch { /* without the picture the text takes the whole card */ }
   }
   const max = W - left - 60;
-  ctx.fillStyle = '#9fc4ff'; ctx.font = '600 30px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#2f6fd6'; ctx.font = '600 32px Fredoka, system-ui, sans-serif'; ctx.textBaseline = 'middle';
   let brandX = left;
   if (card.badge) {
     // the cloud that played, small beside the game's name
@@ -78,16 +79,16 @@ export async function drawCard(card: Card): Promise<Blob> {
   // the headline gets smaller until it fits in three lines
   let size = 58, lines: string[] = [];
   for (; size >= 40; size -= 6) {
-    ctx.font = `800 ${size}px system-ui, sans-serif`;
+    ctx.font = `700 ${size}px Fredoka, system-ui, sans-serif`;
     lines = wrap(ctx, card.headline, max);
     if (lines.length <= 2 || (lines.length === 3 && size <= 46)) break;
   }
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#2a2833';
   for (const l of lines.slice(0, 3)) { ctx.fillText(l, left, y); y += size * 1.17; }
   y += 12;
-  ctx.fillStyle = '#ffd23a'; ctx.font = '600 34px system-ui, sans-serif';
+  ctx.fillStyle = '#855c00'; ctx.font = '600 34px system-ui, sans-serif';
   for (const text of card.lines) for (const l of wrap(ctx, text, max)) { if (y > H - 120) break; ctx.fillText(l, left, y); y += 44; }
-  ctx.fillStyle = 'rgba(223, 230, 255, .75)'; ctx.font = '500 28px system-ui, sans-serif';
+  ctx.fillStyle = '#5f5a52'; ctx.font = '500 28px system-ui, sans-serif';
   ctx.fillText(SITE_URL.replace(/^https:\/\/|\/$/g, ''), left, H - 80);
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'));
 }

@@ -19,8 +19,8 @@ export default defineConfig({
         name: 'Cumulo – Clear Skies',
         short_name: 'Cumulo',
         description: 'A small cloud fights pollution with weather.',
-        theme_color: '#1b1a45',
-        background_color: '#0b0a14',
+        theme_color: '#f4efe3',
+        background_color: '#f4efe3',
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone'],
         orientation: 'portrait',
@@ -40,5 +40,6 @@ export default defineConfig({
       },
     }),
   ],
-  test: { environment: 'jsdom', include: ['src/**/*.test.ts'] },
+  // css.include: the design-system test reads src/theme.css as text
+  test: { environment: 'jsdom', include: ['src/**/*.test.ts'], css: { include: [/theme\.css/] } },
 });

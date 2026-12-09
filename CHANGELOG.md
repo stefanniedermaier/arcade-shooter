@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Design system** (concept B "sketchbook"): every colour, the type scale, spacing, radii and timings are tokens in
+  `src/theme.css`; the menus are paper and graphite, light or dark like the system or fixed in the settings (new
+  "Colour scheme"). Fredoka (OFL, bundled, offline) sets the logo and headings. Buttons, cards, the shop tiles, dialogs
+  and toasts share one look; `theme.test.ts` forbids colour values in the components and checks WCAG AA contrasts of
+  both themes. The static guide and legal pages, the share cards and the PWA colours follow the design.
+- **Controls**: a two-finger tap anywhere on the field fires the special; a left-handed option mirrors the HUD, the
+  pause and the special buttons; no drag starts in the bottom safe zone (home indicator); short vibrations on defeat,
+  a won boss and a ready special (switchable); gamepads work (left stick or d-pad, A special or confirm, Start pause);
+  Enter confirms an overlay's main action; the run pauses when the page is hidden or the device turns.
+- The records page is gone from the start page; best runs still show in the campaign choice.
 - Every cloud may play every campaign; the campaign-only cloud rules are gone (card exclusions stay).
 - Pictures: a newly unlocked cloud is shown in the won overlay; the cloud choice shows every cloud (a locked one as a
   silhouette); the campaign choice shows a portrait of each boss (`npm run boss-portraits` takes them from the game).

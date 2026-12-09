@@ -33,7 +33,10 @@ const de: typeof en = {
 
   settingsPage: {
     controls: 'Steuerung',
-    keyboard: 'Tastatur: Pfeile / WASD bewegen, Leertaste Special, Esc / P Pause',
+    keyboard: 'Tastatur: Pfeile / WASD bewegen, Leertaste Spezial, Esc / P Pause, Enter bestätigt. Gamepad: linker Stick, A Spezial, Start Pause. Zwei-Finger-Tipp löst den Spezial aus.',
+    leftHanded: 'Linkshänder: Spezial und Pause links',
+    haptics: 'Vibration bei Treffer und bereitem Spezial',
+    theme: 'Farbschema',
     accessibility: 'Barrierefreiheit',
     reduceFlashing: 'Weniger Blitzen',
     reduceMotion: 'Weniger Bewegung',
@@ -165,6 +168,7 @@ const de: typeof en = {
   campaignBosses: { city: 'Der Fabrikschlot', forest: 'Der Kahlschläger', mountains: 'Der Rauchdrache', ocean: 'Der Müll-Mahlstrom', mine: 'Der Schaufelradbagger', night: 'Der Lichtfresser' },
   settings: 'Einstellungen',
   inputMode: 'Steuerung',
+  themeModes: { system: 'Wie das System', light: 'Hell', dark: 'Dunkel' },
   inputModes: { touchpad: 'Touchpad (irgendwo ziehen)', joystick: 'Virtueller Joystick' },
   shop: {
     coins: '{n} Münzen',
@@ -387,7 +391,7 @@ const de: typeof en = {
     title: 'So spielst du Cumulo – Clear Skies',
     intro: 'Cumulo – Clear Skies ist ein kostenloser vertikaler Arcade-Shooter für den Browser. Du steuerst eine kleine Wolke und bekämpfst Umweltverschmutzung mit Wetter: Regen, Blitz, Hagel, Regenbogen, Windhose, Böen und Polarlicht. Es läuft auf Handy, Tablet und Computer, braucht kein Konto, zeigt keine Werbung und funktioniert installiert auch offline.',
     controlsTitle: 'Steuerung',
-    controls: 'Zieh irgendwo auf dem Bildschirm, um die Wolke zu bewegen, oder nutze den virtuellen Joystick. Die Wolke schießt von selbst. Tippe auf die Spezial-Taste, sobald sie geladen ist; mit Tastatur steuerst du mit Pfeiltasten oder WASD und der Leertaste.',
+    controls: 'Zieh irgendwo auf dem Bildschirm, um die Wolke zu bewegen, oder nutze den virtuellen Joystick. Die Wolke schießt von selbst. Tippe auf die Spezial-Taste, auf die Wolke oder mit zwei Fingern aufs Feld, sobald der Spezial geladen ist. Mit Tastatur steuerst du mit Pfeiltasten oder WASD und der Leertaste, mit dem Gamepad per Stick und A-Taste. Für Linkshänder lassen sich die Tasten spiegeln.',
     runTitle: 'Ein Lauf',
     run: 'Jede Kampagne hat fünf Abschnitte und einen Boss. Nach jedem Abschnitt gibst du die gesammelten Münzen im Shop aus: vier Upgrades pro Besuch, die du sperren oder neu würfeln kannst. Zwei passende Upgrades ergeben eine Synergie.',
     campaignsTitle: 'Die sechs Kampagnen und ihre Bosse',

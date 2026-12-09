@@ -18,6 +18,10 @@ const { en, de, LEGAL } = await import(pathToFileURL(out).href);
 
 const SITE = 'https://cumulo.niedermaier.bayern';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+// the design system's paper and graphite colours (src/theme.css, concept B), light and dark like the system
+const THEME = ':root{color-scheme:light dark;--bg:#f4efe3;--surface:#fffdf7;--ink:#2a2833;--mute:#5f5a52;--link:#2a62c4;--line:#b9ae96;--primary:#2f6fd6;--on:#fff}'
+  + '@media(prefers-color-scheme:dark){:root{--bg:#1d1c22;--surface:#29282f;--ink:#f1ecdf;--mute:#b9b2a3;--link:#a9c8ff;--line:#5b5866;--primary:#7fb0ff;--on:#14131a}}'
+  + 'h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.15}';
 const address = `${esc(LEGAL.name)}<br>${esc(LEGAL.street)}<br>${esc(LEGAL.city)}<br>${esc(LEGAL.country)}`;
 
 function body(t, kind) {
@@ -51,7 +55,7 @@ for (const [lang, t, prefix] of [['en', en, ''], ['de', de, 'de/']]) {
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${SITE}/${kind}/">
 <link rel="alternate" hreflang="de" href="${SITE}/de/${kind}/">
-<style>body{margin:0 auto;max-width:40rem;padding:16px;font-family:system-ui,sans-serif;background:#0b0a14;color:#dfe6ff;line-height:1.5}a{color:#9fc4ff}.box{border-left:4px solid #5aa8ff;padding:4px 12px;background:#141a3a}address{font-style:normal}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}</style>
+<style>${THEME}body{margin:0 auto;max-width:40rem;padding:16px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}a{color:var(--link)}.box{border-left:4px solid var(--primary);padding:4px 12px;background:var(--surface);border-radius:8px}address{font-style:normal}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}</style>
 </head>
 <body>
 <header><a href="${up}">Cumulo – Clear Skies</a></header>
@@ -101,9 +105,9 @@ for (const [lang, t, prefix] of [['en', en, ''], ['de', de, 'de/']]) {
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${SITE}/og-image.png">
 <script type="application/ld+json">${ld}</script>
-<style>body{margin:0 auto;max-width:44rem;padding:16px;font-family:system-ui,sans-serif;background:#0b0a14;color:#dfe6ff;line-height:1.5}a{color:#9fc4ff}
+<style>${THEME}body{margin:0 auto;max-width:44rem;padding:16px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}a{color:var(--link)}
 ul{list-style:none;padding:0}li{display:flex;gap:14px;align-items:center;margin:12px 0}li img{flex:none;border-radius:8px;max-width:40%;height:auto}h3{margin:0 0 4px}li p{margin:0}
-.play{display:inline-block;margin:8px 0;padding:10px 22px;border-radius:10px;background:#2e7d5b;color:#fff;text-decoration:none;font-weight:600}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}</style>
+.play{display:inline-block;margin:8px 0;padding:12px 24px;border-radius:12px;background:var(--primary);color:var(--on);text-decoration:none;font-weight:600}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}</style>
 </head>
 <body>
 <header><a href="${up}">Cumulo – Clear Skies</a></header>

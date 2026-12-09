@@ -31,7 +31,10 @@ export default {
 
   settingsPage: {
     controls: 'Controls',
-    keyboard: 'Keyboard: arrows / WASD move, Space special, Esc / P pause',
+    keyboard: 'Keyboard: arrows / WASD move, Space special, Esc / P pause, Enter confirms. Gamepad: left stick, A special, Start pause. A two-finger tap fires the special.',
+    leftHanded: 'Left-handed: special and pause on the left',
+    haptics: 'Vibrate on hits and when the special is ready',
+    theme: 'Colour scheme',
     accessibility: 'Accessibility',
     reduceFlashing: 'Reduce flashing',
     reduceMotion: 'Reduce motion',
@@ -163,6 +166,7 @@ export default {
   campaignBosses: { city: 'The Factory Stack', forest: 'The Clear-Cutter', mountains: 'The Smoke Dragon', ocean: 'The Garbage Maelstrom', mine: 'The Bucket-Wheel Excavator', night: 'The Light Eater' },
   settings: 'Settings',
   inputMode: 'Control',
+  themeModes: { system: 'Like the system', light: 'Light', dark: 'Dark' },
   inputModes: { touchpad: 'Touchpad (drag anywhere)', joystick: 'Virtual joystick' },
   shop: {
     coins: '{n} coins',
@@ -385,7 +389,7 @@ export default {
     title: 'How to play Cumulo – Clear Skies',
     intro: 'Cumulo – Clear Skies is a free vertical arcade shooter for the browser. You steer a small cloud and fight pollution with weather: rain, lightning, hail, rainbows, whirlwinds, gusts and aurora. It runs on phones, tablets and computers, needs no account, shows no ads and works offline once installed.',
     controlsTitle: 'Controls',
-    controls: 'Drag anywhere on the screen to move the cloud, or use the virtual joystick. The cloud fires on its own. Tap the special button when it is charged; with a keyboard use the arrow keys or WASD and the space bar.',
+    controls: 'Drag anywhere on the screen to move the cloud, or use the virtual joystick. The cloud fires on its own. Tap the special button, the cloud, or the field with two fingers once the special is charged. With a keyboard use the arrow keys or WASD and the space bar, with a gamepad the stick and the A button. Left-handed players can mirror the buttons.',
     runTitle: 'A run',
     run: 'Every campaign has five sections and a boss. After each section you spend the coins you collected in the shop: four upgrades per visit, which you can lock or reroll. Two matching upgrades complete a synergy.',
     campaignsTitle: 'The six campaigns and their bosses',

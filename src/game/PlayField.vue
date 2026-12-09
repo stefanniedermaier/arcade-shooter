@@ -15,7 +15,7 @@ import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
 import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
-import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
+import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
 import { HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
@@ -271,6 +271,8 @@ let lastX = 0;
 let lastY = 0;
 let pendingDx = 0;
 let pendingDy = 0;
+/** The gamepad's stick this frame, -1 to 1 per axis. */
+let padMove: Input = { dx: 0, dy: 0 };
 const keys = new Set<string>();
 
 const MOVE_KEYS: Record<string, [number, number]> = {
@@ -283,8 +285,18 @@ const TAP_TIME = 300;
 const TAP_SLOP = 12;
 let down = { x: 0, y: 0, t: 0, moved: 0 };
 
+/** Controls (2026-12-09): a second finger's short tap fires the special; no drag starts in the safe zone at the bottom edge. */
+const SAFE_ZONE = 24;
+let second: { id: number; x: number; y: number; t: number } | null = null;
+const controls = loadControls();
 function onPointerDown(e: PointerEvent) {
-  if (pointerId !== null || paused.value) return;
+  if (paused.value) return;
+  if (pointerId !== null) {
+    if (e.pointerType === 'touch' && second === null) second = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    return;
+  }
+  const rect = host.value?.getBoundingClientRect();
+  if (rect && e.pointerType === 'touch' && e.clientY > rect.bottom - SAFE_ZONE) return;
   pointerId = e.pointerId;
   lastX = e.clientX;
   lastY = e.clientY;
@@ -305,6 +317,12 @@ function onPointerMove(e: PointerEvent) {
   lastY = e.clientY;
 }
 function onPointerEnd(e: PointerEvent) {
+  if (second && e.pointerId === second.id) {
+    const tap = e.type === 'pointerup' && performance.now() - second.t < TAP_TIME && Math.hypot(e.clientX - second.x, e.clientY - second.y) < TAP_SLOP * 2;
+    second = null;
+    if (tap) triggerSpecial();
+    return;
+  }
   if (e.pointerId === pointerId) {
     pointerId = null;
     joy.value = null;
@@ -329,6 +347,8 @@ function onKeyDown(e: KeyboardEvent) {
   if (k === 'Escape' || k === 'p') {
     togglePause();
     e.preventDefault();
+  } else if (k === 'Enter' && confirmOverlay(e)) {
+    e.preventDefault();
   } else if (paused.value) {
     return;
   } else if (k === ' ') {
@@ -341,6 +361,43 @@ function onKeyDown(e: KeyboardEvent) {
 }
 function onKeyUp(e: KeyboardEvent) {
   keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+}
+
+/** Enter (or the gamepad's A) confirms an overlay: its main action, unless a focused button takes the key itself. */
+function confirmOverlay(e?: KeyboardEvent): boolean {
+  if (e && (document.activeElement as HTMLElement | null)?.closest('button, a, input, select, textarea')) return false;
+  const main = host.value?.querySelector<HTMLButtonElement>('.overlay:not(.shop) button.primary:not(:disabled), .overlay.shop .shop-actions button:last-child');
+  if (!main || status.value === 'playing' && !paused.value) return false;
+  main.click();
+  return true;
+}
+
+/** Short vibrations where the device has them (settings: controls.haptics). */
+function buzz(pattern: number | number[]) {
+  if (controls.haptics && !loadA11y().reduceMotion) navigator.vibrate?.(pattern);
+}
+
+/** Gamepad (standard mapping): left stick or d-pad moves, A fires the special or confirms, Start pauses. */
+const PAD_DEAD = 0.2;
+let padPressed: boolean[] = [];
+function pollGamepad(): Input {
+  const pad = Array.from(navigator.getGamepads?.() ?? []).find((g) => g?.connected);
+  if (!pad) return { dx: 0, dy: 0 };
+  const pressed = pad.buttons.map((b) => b.pressed);
+  const edge = (i: number) => pressed[i] && !padPressed[i];
+  if (edge(9)) togglePause();
+  else if (edge(0)) {
+    if (status.value === 'playing' && !paused.value) triggerSpecial();
+    else confirmOverlay();
+  }
+  padPressed = pressed;
+  let x = Math.abs(pad.axes[0] ?? 0) > PAD_DEAD ? pad.axes[0] : 0;
+  let y = Math.abs(pad.axes[1] ?? 0) > PAD_DEAD ? pad.axes[1] : 0;
+  if (pressed[14]) x = -1;
+  if (pressed[15]) x = 1;
+  if (pressed[12]) y = -1;
+  if (pressed[13]) y = 1;
+  return { dx: x, dy: y };
 }
 
 function onBlur() {
@@ -364,6 +421,8 @@ function readInput(dt: number): Input {
     dx += MOVE_KEYS[k][0] * KEY_SPEED * dt;
     dy += MOVE_KEYS[k][1] * KEY_SPEED * dt;
   }
+  dx += padMove.dx * KEY_SPEED * dt;
+  dy += padMove.dy * KEY_SPEED * dt;
   return { dx, dy };
 }
 
@@ -838,6 +897,7 @@ async function startField(): Promise<void> {
   layout();
 
   app.ticker.add((ticker) => {
+    padMove = props.hold ? { dx: 0, dy: 0 } : pollGamepad();
     if (paused.value || props.hold) return;
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
@@ -845,6 +905,8 @@ async function startField(): Promise<void> {
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
+      if (world.status === 'dead') buzz(220);
+      if (world.status === 'won') buzz([60, 60, 60, 60, 160]);
       if (world.status === 'cleared') {
         refilled.value = false;
         shop.value = openShop(world.levels, kept, shopContext());
@@ -873,6 +935,7 @@ async function startField(): Promise<void> {
     if (world.score !== score.value) score.value = world.score;
     if (world.coins !== coins.value) coins.value = world.coins;
     const c = Math.round(world.special.charge * 100) / 100;
+    if (c >= 1 && charge.value < 1 && world.status === 'playing') buzz([30, 60, 30]);
     if (c !== charge.value) charge.value = c;
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
     const on = world.special.active > 0;
@@ -1568,6 +1631,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('blur', onBlur);
+  document.removeEventListener('visibilitychange', onHidden);
+  screen.orientation?.removeEventListener('change', onBlur);
   app?.destroy(true, { children: true });
   app = undefined;
 });
@@ -1576,12 +1641,17 @@ window.addEventListener('keydown', onKeyDown);
 window.addEventListener('keyup', onKeyUp);
 // Keys released while the window is not focused would otherwise stay "held" and keep moving the cloud.
 window.addEventListener('blur', onBlur);
+// a hidden page or a turned device pauses the run, with "Continue" as the one main action
+function onHidden() { if (document.hidden) onBlur(); }
+document.addEventListener('visibilitychange', onHidden);
+screen.orientation?.addEventListener('change', onBlur);
 </script>
 
 <template>
   <div
     ref="host"
     class="playfield"
+    :class="{ lefty: controls.leftHanded }"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerEnd"
@@ -2003,100 +2073,107 @@ window.addEventListener('blur', onBlur);
 </template>
 
 <style scoped>
+/* every value comes from src/theme.css: menus and overlays use the themed tokens, what sits on the play field
+   (HUD, special button, joystick) the fixed game-field tokens */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .playfield { position: absolute; inset: 0; touch-action: none; user-select: none; }
 .playfield :deep(canvas) { display: block; }
-.pause { position: absolute; top: 10px; right: 72px; z-index: 1; min-width: 44px; min-height: 44px; padding: 0 10px; opacity: .8; }
-.hud { position: absolute; top: 8px; left: 12px; z-index: 1; width: min(42vw, 170px); pointer-events: none; font-weight: bold; text-align: left; }
+.pause { position: absolute; top: 10px; right: 72px; z-index: 1; min-width: 44px; min-height: 44px; padding: 0 10px; opacity: .85;
+  background: var(--hud-button); color: var(--hud-ink); border-color: var(--hud-mark); }
+.hud { position: absolute; top: 8px; left: 12px; z-index: 1; width: min(42vw, 170px); pointer-events: none; font-weight: bold; text-align: left; color: var(--hud-ink); }
 .hud-label { font-size: .85rem; }
-.hud-bar { position: relative; height: 8px; margin: 3px 0 4px; border-radius: 4px; background: rgba(0, 0, 0, .45); }
-.hud-fill { height: 100%; border-radius: 4px; background: #5aa8ff; transition: width .2s linear; }
-.hud-bar.boss .hud-fill { background: #e0584a; }
-.hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .55); }
+.hud-bar { position: relative; height: 8px; margin: 3px 0 4px; border-radius: 4px; background: var(--hud-shade); }
+.hud-fill { height: 100%; border-radius: 4px; background: var(--hud-fill); transition: width .2s linear; }
+.hud-bar.boss .hud-fill { background: var(--hud-boss); }
+.hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--hud-mark); }
 .hud-score { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .hud-coins { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-.coin { display: inline-block; width: .8em; height: .8em; margin-right: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4c0 0 18%, #f2c94c 22%); border: 1px solid #9a6b12; vertical-align: -0.05em; }
-.shop { justify-content: flex-start; overflow-y: auto; padding: 16px 0 24px; gap: 8px; }
-.shop .purse { font-size: 1.1rem; font-weight: bold; }
-.offers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(360px, 94vw); }
-.offer { position: relative; }
-/* every tile has the same size; a long text is cut off and the info button shows it whole */
-.tile { box-sizing: border-box; width: 100%; height: 176px; display: flex; flex-direction: column; gap: 3px; padding: 40px 10px 8px;
-  text-align: left; background: #1d2447; border-width: 2px; overflow: hidden; }
-.tile strong { line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile .desc { font-size: .82rem; opacity: .9; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.tile .synergy { font-style: normal; font-size: .78rem; color: #ffe27a; }
-.tile small { margin-top: auto; opacity: .7; font-size: .78rem; }
-.tile .price { font-size: 1rem; }
-.tile .picture { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; pointer-events: none; opacity: .9; }
-.tile.sold { display: flex; align-items: center; justify-content: center; opacity: .5; border: 1px dashed #4a5aa0; border-radius: 8px; }
-.tile.weapon { border-color: #4a8be0; }
-.tile.projectile { border-color: #4ac8e0; }
-.tile.element { border-color: #a070e0; }
-.tile.special { border-color: #d8c050; }
-.tile.control { border-color: #58b98a; }
-.tile.risk { border-color: #e0584a; }
-.tile.rare { background: #2a2a58; }
-.tile.epic { background: #4a2a58; box-shadow: 0 0 12px rgba(224, 160, 255, .6); }
-.offer .info, .offer .lock { position: absolute; top: 5px; min-height: 0; width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: .85rem; }
-.offer .info { font-weight: 700; font-style: italic; font-family: Georgia, serif; }
-.offer .lock { left: 5px; }
-.offer .info { right: 5px; }
-.detail { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 6, 16, .82); }
-.detail .card { width: min(320px, 90vw); }
-.detail .card button { margin-top: 8px; }
-.card.dear { opacity: .55; }
-.card .price { align-self: flex-start; font-size: .95em; color: #ffe27a; }
-.card.sold { display: flex; align-items: center; justify-content: center; min-height: 56px; border: 2px dashed #4a5aa0; border-radius: 8px; opacity: .6; }
-.lock.on { background: #4a3a10; border-color: #ffe27a; }
-.shop-actions { display: flex; gap: 8px; width: min(340px, 92vw); }
-.refilled { margin: 0; color: #ffd23a; font-weight: 600; }
-.shop-actions button { flex: 1; }
-.hud.forest .hud-bar, .hud.mountains .hud-bar { background: rgba(38, 48, 58, .2); }
-.hud.forest .hud-fill, .hud.mountains .hud-fill { background: #3a6ea8; }
-.hud.forest { color: #2d3326; text-shadow: 0 0 4px #f6efdc, 0 0 2px #f6efdc; }
-.hud.mountains { color: #26303a; text-shadow: 0 0 4px #eef3f7, 0 0 2px #eef3f7; }
+.hud.forest .hud-bar, .hud.mountains .hud-bar { background: var(--hud-paper-shade); }
+.hud.forest .hud-fill, .hud.mountains .hud-fill { background: var(--hud-paper-fill); }
+.hud.forest { color: var(--hud-paper-ink); text-shadow: 0 0 4px var(--hud-paper-glow), 0 0 2px var(--hud-paper-glow); }
+.hud.mountains { color: var(--hud-snow-ink); text-shadow: 0 0 4px var(--hud-snow-glow), 0 0 2px var(--hud-snow-glow); }
+.coin { display: inline-block; width: .8em; height: .8em; margin-right: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--coin-hi) 0 18%, var(--coin) 22%); border: 1px solid var(--coin-edge); vertical-align: -0.05em; }
+
+/* overlays over the field: pause, shop, won and lost */
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
+  justify-content: center; gap: var(--sp-3); background: var(--scrim); color: var(--ink); animation: fade-in var(--t-overlay) ease-out; }
+.overlay h2 { font-size: var(--fs-title); }
 .overlay h2, .overlay p { margin: 0; }
-/* the cloud a boss unlocked: its picture above the line that names it */
-.unlock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.unlock img { width: 132px; height: 96px; object-fit: contain; filter: drop-shadow(0 0 12px rgba(191, 228, 255, .45)); }
-.share-note { margin: 0; font-size: .85rem; color: #ffd23a; }
-.unlock figcaption { font-weight: 600; color: #ffd23a; }
-.card { display: flex; flex-direction: column; gap: 4px; width: min(300px, 86vw); text-align: left; background: #1d2447;
-  border-width: 2px; }
-.card span { opacity: .9; }
-.card small { opacity: .65; }
-.card.weapon { border-color: #4a8be0; }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .overlay { animation: none; } }
+.unlock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
+.unlock img { width: 132px; height: 96px; object-fit: contain; filter: drop-shadow(0 0 12px var(--glow)); }
+.unlock figcaption { font-weight: 600; color: var(--accent-ink); }
+.share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
+
+/* the shop: four tiles of one size; a long text is cut off and the info button shows it whole */
+.shop { justify-content: flex-start; overflow-y: auto; padding: var(--sp-4) 0 var(--sp-5); gap: var(--sp-2); }
+.shop .purse { font-size: 1.1rem; font-weight: bold; }
+.offers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); width: min(360px, 94vw); }
+.offer { position: relative; }
+.tile { box-sizing: border-box; width: 100%; height: 176px; display: flex; flex-direction: column; gap: 3px; padding: 40px 10px 8px;
+  text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); overflow: hidden; }
+.tile strong { line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .desc { flex: none; font-size: var(--fs-small); line-height: 1.3; max-height: 3.9em; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .synergy, .card .synergy { font-style: normal; font-size: var(--fs-small); color: var(--success); font-weight: 600; }
+.tile small { margin-top: auto; color: var(--mute); font-size: var(--fs-small); }
+.tile .price, .card .price { font-size: 1rem; color: var(--accent-ink); }
+.tile .picture { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; pointer-events: none; opacity: .9; }
+.tile.sold { display: flex; align-items: center; justify-content: center; color: var(--mute); border-style: dashed; box-shadow: none; background: transparent; }
+.tile.weapon, .card.weapon { border-color: var(--cat-weapon); }
+.tile.projectile, .card.projectile { border-color: var(--cat-projectile); }
+.tile.element, .card.element { border-color: var(--cat-element); }
+.tile.special, .card.special { border-color: var(--cat-special); }
+.tile.control, .card.control { border-color: var(--cat-control); }
+.tile.risk, .card.risk { border-color: var(--cat-risk); }
+.tile.rare, .card.rare { background: var(--rare); }
+.tile.epic, .card.epic { background: var(--epic); box-shadow: 0 0 12px var(--epic-glow); }
+.tile:disabled { opacity: .55; }
+.offer .info, .offer .lock { position: absolute; top: 5px; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: .85rem; background: var(--raised); }
+.offer .info { right: 5px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
+.offer .lock { left: 5px; }
+.lock.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.detail { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: var(--scrim); }
+.detail .card { width: min(320px, 90vw); }
+.detail .card button { margin-top: var(--sp-2); }
+.shop-actions { display: flex; gap: var(--sp-2); width: min(360px, 94vw); }
+.shop-actions button { flex: 1; }
+.refilled { margin: 0; color: var(--accent-ink); font-weight: 600; }
+
+/* the card choice (pick a card) and the detail card */
+.card { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--sp-1); width: min(300px, 86vw); padding: var(--sp-3) var(--sp-4); text-align: left; background: var(--surface);
+  border: 2px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.card span { color: var(--ink); }
+.card small { color: var(--mute); }
+.card.dear { opacity: .55; }
+.card.sold { display: flex; align-items: center; justify-content: center; min-height: 56px; border-style: dashed; color: var(--mute); }
+.card .pips { letter-spacing: 2px; }
+.card:has(.picture) { padding-right: 60px; }
+.card .picture { position: absolute; right: 10px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); pointer-events: none; }
+
+/* on the field: joystick and the special button (a ring fills as it charges) */
 .joy { position: absolute; z-index: 1; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
-  border: 2px solid rgba(191, 228, 255, .5); background: rgba(191, 228, 255, .08); pointer-events: none; }
-.joy-knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: rgba(191, 228, 255, .6); }
-.special-btn { position: absolute; top: 6px; right: 10px; z-index: 1; width: 56px; height: 56px; padding: 0; border-radius: 50%;
-  border: none; background: conic-gradient(#5aa8ff var(--charge), rgba(20, 26, 58, .55) var(--charge)); opacity: .9; }
-.special-btn::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #1d2447; }
+  border: 2px solid var(--joy); background: var(--joy-fill); pointer-events: none; }
+.joy-knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: var(--joy-knob); }
+.special-btn { position: absolute; top: 6px; right: 10px; z-index: 1; width: 56px; height: 56px; min-height: 0; padding: 0; border-radius: 50%;
+  border: none; background: conic-gradient(var(--hud-active) var(--charge), var(--hud-ring) var(--charge)); opacity: .9; }
+.special-btn::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--hud-button); }
 .special-btn img { position: relative; width: 42px; height: 42px; object-fit: contain; opacity: .45; }
-.special-btn:disabled { cursor: default; }
-.special-btn.ready { box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
+.special-btn:disabled { cursor: default; opacity: .9; }
+.special-btn.ready { box-shadow: 0 0 12px var(--glow); opacity: 1; }
 .special-btn.ready img, .special-btn.active img { opacity: 1; }
-.special-btn.ready::before { background: #2a3a78; }
-.special-btn.active { background: #bfe4ff; }
-/* the big special button bottom left, easy to reach with the left thumb */
-.special-btn.big { top: auto; right: auto; bottom: calc(14px + env(safe-area-inset-bottom)); left: 14px; width: 84px; height: 84px; opacity: .75; }
+.special-btn.ready::before { background: var(--hud-button-ready); }
+.special-btn.active { background: var(--hud-active); }
+.special-btn .charges { position: absolute; right: -4px; bottom: -2px; padding: 0 4px; border-radius: var(--r-chip); background: var(--hud-button); color: var(--hud-ink); font-size: .75em; font-weight: bold; }
+/* the big special button bottom left, easy to reach with the thumb; above the safe zone of the home indicator */
+.special-btn.big { top: auto; right: auto; bottom: calc(30px + env(safe-area-inset-bottom)); left: 14px; width: 84px; height: 84px; opacity: .75; }
 .special-btn.big::before { inset: 6px; }
 .special-btn.big img { width: 62px; height: 62px; }
 .special-btn.big.ready { opacity: 1; }
-.card.projectile { border-color: #4ac8e0; }
-.card.element { border-color: #a070e0; }
-.card.special { border-color: #d8c050; }
-.card.control { border-color: #58b98a; }
-.card.risk { border-color: #e0584a; }
-.card.rare { background: #2a2a58; outline: 1px solid rgba(255, 255, 255, .35); outline-offset: -6px; }
-.card.epic { background: #4a2a58; box-shadow: 0 0 14px rgba(224, 160, 255, .7); }
-.card .synergy { font-style: normal; font-size: .85em; color: #ffe27a; }
-.card .pips { letter-spacing: 2px; }
-.card { position: relative; }
-.card:has(.picture) { padding-right: 60px; }
-.card .picture { position: absolute; right: 10px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); pointer-events: none; }
-.special-btn .charges { position: absolute; right: -4px; bottom: -2px; padding: 0 4px; border-radius: 8px; background: #1d2447; font-size: .75em; font-weight: bold; }
+/* left-handed: the HUD swaps sides, the buttons come to the left, the big special to the right */
+.lefty .hud { left: auto; right: 12px; text-align: right; }
+.lefty .hud-coins { justify-content: flex-end; }
+.lefty .pause { right: auto; left: 72px; }
+.lefty .special-btn { right: auto; left: 10px; }
+.lefty .special-btn.big { left: auto; right: 14px; }
 </style>

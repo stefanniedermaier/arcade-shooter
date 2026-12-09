@@ -37,10 +37,20 @@ export interface SaveData {
   /** Unlock dates; the rain cloud is implicit. */
   unlocked: Partial<Record<AvatarId, string>>;
   selected: { avatar: AvatarId; campaign: CampaignId };
-  settings: { input: InputMode; locale: SaveLocale | null; a11y: A11y };
+  settings: { input: InputMode; locale: SaveLocale | null; a11y: A11y; theme: ThemeMode; controls: Controls };
   highscores: Partial<Record<CampaignId, Partial<Record<AvatarId, RunEntry[]>>>>;
   totals: { runs: number; bossesDefeated: number; points: number };
 }
+
+/** Colour theme of the menus (design concept B, 2026-12-09): follow the system or fixed light or dark. */
+export type ThemeMode = 'system' | 'light' | 'dark';
+export const THEME_MODES: ThemeMode[] = ['system', 'light', 'dark'];
+/** Control options (2026-12-09): the HUD mirrored for the left hand, a short vibration on hits and a ready special. */
+export interface Controls {
+  leftHanded: boolean;
+  haptics: boolean;
+}
+export const defaultControls = (): Controls => ({ leftHanded: false, haptics: true });
 
 export const defaultA11y = (): A11y => ({ reduceFlashing: false, reduceMotion: false, contrast: false, markers: false });
 
@@ -50,7 +60,7 @@ export function emptySave(): SaveData {
     version: SAVE_VERSION,
     unlocked: {},
     selected: { avatar: 'rainCloud', campaign: 'city' },
-    settings: { input: 'touchpad', locale: null, a11y: defaultA11y() },
+    settings: { input: 'touchpad', locale: null, a11y: defaultA11y(), theme: 'system', controls: defaultControls() },
     highscores: {},
     totals: { runs: 0, bossesDefeated: 0, points: 0 },
   };
@@ -78,6 +88,11 @@ export function validate(raw: unknown): SaveData {
     if (s.input === 'joystick') out.settings.input = 'joystick';
     if (s.locale === 'de' || s.locale === 'en') out.settings.locale = s.locale;
     if (isObj(s.a11y)) for (const k of Object.keys(out.settings.a11y) as (keyof A11y)[]) out.settings.a11y[k] = s.a11y[k] === true;
+    if (THEME_MODES.includes(s.theme as ThemeMode)) out.settings.theme = s.theme as ThemeMode;
+    if (isObj(s.controls)) {
+      out.settings.controls.leftHanded = s.controls.leftHanded === true;
+      out.settings.controls.haptics = s.controls.haptics !== false;
+    }
   }
   if (isObj(raw.highscores)) {
     for (const c of CAMPAIGNS) {
@@ -192,6 +207,10 @@ export const loadInput = (): InputMode => load().settings.input;
 export const saveInput = (m: InputMode): void => { update((d) => { d.settings.input = m; }); };
 export const loadA11y = (): A11y => load().settings.a11y;
 export const saveA11y = (a: A11y): void => { update((d) => { d.settings.a11y = { ...a }; }); };
+export const loadTheme = (): ThemeMode => load().settings.theme;
+export const saveTheme = (m: ThemeMode): void => { update((d) => { d.settings.theme = m; }); };
+export const loadControls = (): Controls => load().settings.controls;
+export const saveControls = (c: Controls): void => { update((d) => { d.settings.controls = { ...c }; }); };
 
 // ---- High scores and totals (plan 09 §2)
 

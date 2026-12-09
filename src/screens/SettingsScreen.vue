@@ -2,7 +2,8 @@
 import { ref, watch } from 'vue';
 import { applyUpdate, checkForUpdate, updateReady, type UpdateCheck } from '../pwa';
 import { useI18n } from 'vue-i18n';
-import { loadA11y, loadInput, saveA11y, saveInput, saveLocale, type A11y, type InputMode } from '../game/save';
+import { THEME_MODES, loadA11y, loadControls, loadInput, loadTheme, saveA11y, saveControls, saveInput, saveLocale, saveTheme, type A11y, type Controls, type InputMode, type ThemeMode } from '../game/save';
+import { applyTheme } from '../theme';
 import { LOCALES, type Locale } from '../i18n';
 import ScreenHeader from './ScreenHeader.vue';
 
@@ -18,6 +19,14 @@ function setMode(m: InputMode) {
   emit('input', m);
 }
 watch(a11y, (v) => saveA11y(v), { deep: true });
+const controls = ref<Controls>(loadControls());
+watch(controls, (v) => saveControls(v), { deep: true });
+const theme = ref<ThemeMode>(loadTheme());
+function setTheme(m: ThemeMode) {
+  theme.value = m;
+  saveTheme(m);
+  applyTheme(m);
+}
 /** Manual update (plan 09 §4.2): check, then reload into the new version. */
 const version = __APP_VERSION__;
 const checking = ref(false);
@@ -53,7 +62,40 @@ watch(locale, (l) => saveLocale(l as Locale));
         >
         {{ t(`inputModes.${m}`) }}
       </label>
+      <label class="row">
+        <input
+          v-model="controls.leftHanded"
+          type="checkbox"
+          role="switch"
+        >
+        {{ t('settingsPage.leftHanded') }}
+      </label>
+      <label class="row">
+        <input
+          v-model="controls.haptics"
+          type="checkbox"
+          role="switch"
+        >
+        {{ t('settingsPage.haptics') }}
+      </label>
       <small class="muted">{{ t('settingsPage.keyboard') }}</small>
+    </fieldset>
+    <fieldset class="group">
+      <legend>{{ t('settingsPage.theme') }}</legend>
+      <label
+        v-for="m in THEME_MODES"
+        :key="m"
+        class="row"
+      >
+        <input
+          type="radio"
+          name="theme"
+          :value="m"
+          :checked="theme === m"
+          @change="setTheme(m)"
+        >
+        {{ t(`themeModes.${m}`) }}
+      </label>
     </fieldset>
     <label class="field">
       {{ t('language') }}
