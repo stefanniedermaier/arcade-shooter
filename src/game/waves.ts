@@ -93,7 +93,11 @@ function dronePairs(from: number, to: number, every: number, middleFrom = Infini
   return out;
 }
 
-/** Section 3: bottling plant – plastic bottles that shoot caps and the first smokestacks (raised after playtest 3). */
+/**
+ * Section 3: bottling plant – plastic bottles that shoot caps and the first smokestacks (raised after playtest 3). Fewer
+ * drones since 2026-12-09 (a pair every 3.75 s instead of 3, the third from 24 s instead of 16: 21 instead of 27 after thinning): five of
+ * six runs in the playtest statistics died here, all but one to enemy shots, mostly the drones'.
+ */
 function section3(): Spawn[] {
   const s: Spawn[] = [];
   s.push(...stream('plasticBottle', 3, 52, 1.8, 5, 3));
@@ -101,7 +105,7 @@ function section3(): Spawn[] {
   s.push(...stream('smogPuff', 1, 52, 2.4, 5, 2, 1));
   for (let i = 0; i < 8; i++) s.push(...vFormation(6 + i * 5.5, 60 + ((i * 113) % 240), 5, 0.2, 24));
   s.push(at(6, 'smokestack', 90), at(8, 'smokestack', 270), at(30, 'smokestack', 180), at(32, 'smokestack', 60));
-  s.push(...dronePairs(6, 52, 3, 16));
+  s.push(...dronePairs(6, 52, 3.75, 24));
   return sorted(s);
 }
 

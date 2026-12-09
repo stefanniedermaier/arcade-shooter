@@ -21,6 +21,9 @@ rain cloud, whose drops missed 62 % of the time; its bolts never miss):
 - Rain cloud: starts with **two drops** side by side, like a free Broad Front (a wider front; the volley is worth 1.25
   drops, so each drop does a little less).
 - Thundercell: 10 % more time between two bolts.
+- Swirl cloud: 5 % more reach (rings live 2.52 s instead of 2.4) and 10 % less time between two rings: fast soot flakes
+  slipped between its rings (7 to 14 of about 100 per run).
+- City section 3 has fewer drones (21 instead of 27): five of six runs died there, all but one to enemy shots.
 - *Sun Behind* is no longer offered to the thundercell: it pays off on the rain cloud through Sunshower, which needs drops.
 - The bot balance measures the rain cloud with one base drop (bots aim perfectly and need no help); the thundercell sits
   about 10 % below it on purpose.

@@ -611,14 +611,20 @@ function stepGusts(w: World, dt: number): void {
   }
 }
 
-// ---- Swirl cloud (plan 06 §8): a spinning ring every 0.6 s, Wasserhose as its special.
-/** Seconds between rings relative to the drop rhythm, and the faster rhythm during Wasserhose. */
-export const RING_INTERVAL_FACTOR = 4;
+// ---- Swirl cloud (plan 06 §8): a spinning ring every 0.54 s, Wasserhose as its special.
+/**
+ * Seconds between rings relative to the drop rhythm, and the faster rhythm during Wasserhose. 3.6 since 2026-12-09 (was 4,
+ * 10 % shorter): in the playtest fast soot flakes slipped between the rings (7 to 14 of about 100 per run).
+ */
+export const RING_INTERVAL_FACTOR = 3.6;
 export const RING_STORM_FIRE = 2;
-/** A ring grows from RING_R0 to RING_R1 over RING_LIFE seconds, sinks at this share of a drop's speed, and hurts every RING_TICK s. */
+/**
+ * A ring grows from RING_R0 to RING_R1 over RING_LIFE seconds, sinks at this share of a drop's speed, and hurts every RING_TICK s.
+ * RING_LIFE 2.52 since 2026-12-09 (was 2.4): 5 % more reach.
+ */
 export const RING_R0 = 10;
 export const RING_R1 = 30;
-export const RING_LIFE = 2.4;
+export const RING_LIFE = 2.52;
 export const RING_SINK = 0.35;
 export const RING_TICK = 0.25;
 /** Sea Spray: a ring that ends bursts into this many droplets with this share of a drop's damage each. */
