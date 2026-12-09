@@ -19,7 +19,7 @@ try { need(ld && JSON.parse(ld[1])['@type'] === 'VideoGame', 'JSON-LD VideoGame'
 for (const m of html.matchAll(/<(?:script|link|img|iframe)\b[^>]*\b(?:src|href)="(https?:)?\/\/([^/"]+)/g)) {
   if (m[2] !== 'cumulo.niedermaier.bayern' && !/rel="(canonical|alternate)"/.test(m[0])) errors.push(`external origin loaded: ${m[2]}`);
 }
-for (const p of ['imprint/index.html', 'privacy/index.html', 'de/imprint/index.html', 'de/privacy/index.html', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'sw.js']) need(existsSync(new URL(p, dist)), `missing ${p}`);
+for (const p of ['imprint/index.html', 'privacy/index.html', 'de/imprint/index.html', 'de/privacy/index.html', 'guide/index.html', 'de/guide/index.html', 'guide/img/city.jpg', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'sw.js']) need(existsSync(new URL(p, dist)), `missing ${p}`);
 if (existsSync(new URL('imprint/index.html', dist))) need(!/\[(Name|Straße|E-Mail)/.test(read('imprint/index.html')), 'imprint still has placeholders');
 
 if (errors.length) {

@@ -36,7 +36,7 @@ export default defineConfig({
         // the share image is for crawlers only
         globIgnores: ['og-image.png'],
         // The stress test lives under /stress-test/ on the same site; keep it out of the app shell.
-        navigateFallbackDenylist: [/\/stress-test\//, /\/(de\/)?(imprint|privacy)\//],
+        navigateFallbackDenylist: [/\/stress-test\//, /\/(de\/)?(imprint|privacy|guide)\//],
       },
     }),
   ],

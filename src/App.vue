@@ -254,6 +254,7 @@ function exit() {
             href="#privacy"
             @click.prevent="go('privacy')"
           >{{ t('privacy') }}</a> ·
+          <a :href="locale === 'de' ? '/de/guide/' : '/guide/'">{{ t('guideLink') }}</a> ·
           <span class="version">v{{ version }}</span>
         </footer>
       </div>
