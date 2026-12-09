@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.4 – new app icon, shop refill, enemy shots in front, aurora curtain, spawn safety
 
 - Shop: when every offer is bought, the shop fills itself again with 4 new cards at once, for free and without raising
   the reroll fee; a short note says so. The playtest statistics count these refills per shop.
