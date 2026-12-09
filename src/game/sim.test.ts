@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ELITE_COINS } from './coins';
 import { FIELD_H, GROUND_Y } from './field';
-import { BASE_HITBOX, BOLT_DAMAGE, RAIN_BASE_DROPS } from './cards';
-import { FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
+import { BASE_HITBOX, BOLT_DAMAGE, DROP_SPACING, RAIN_BASE_DROPS } from './cards';
+import { DROP_JITTER_X, FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
@@ -84,6 +84,20 @@ describe('step', () => {
     expect(w.shots).toHaveLength(RAIN_BASE_DROPS);
     step(w, FIRE_INTERVAL, idle);
     expect(w.shots.length).toBeGreaterThanOrEqual(2 * RAIN_BASE_DROPS);
+  });
+
+  it('drops start a little off their place, so the rain is not a ruler-straight line', () => {
+    const w = createWorld([]);
+    const xs: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      w.fireCooldown = 0;
+      w.shots = [];
+      step(w, 0.001, idle);
+      for (const sh of w.shots) xs.push(sh.x - w.player.x);
+    }
+    const left = xs.filter((x) => x < 0);
+    expect(new Set(left.map((x) => x.toFixed(3))).size).toBeGreaterThan(5);
+    for (const x of left) expect(Math.abs(x + DROP_SPACING / 2)).toBeLessThanOrEqual(DROP_JITTER_X);
   });
 
   it('spawns enemies just below the field edge at their scheduled time', () => {

@@ -320,6 +320,12 @@ const MOTH_HOSTS: EnemyKind[] = ['adDrone', 'skyLantern', 'skyBeamer'];
 export const OCEAN_DRIFT = 9;
 
 /** The cloud starts in the upper part of the field and fires downwards; it may fly over the whole field (plan 01 §4). */
+/**
+ * Rain drops start up to this far off their place (sideways, and along their path): about ±3 % of the cloud's width and
+ * ±5 % of the gap between two volleys, so the rain does not fall in exactly straight lines (visual, by decision).
+ */
+export const DROP_JITTER_X = 2.5;
+export const DROP_JITTER_Y = 4;
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H - 28 };
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
@@ -1320,9 +1326,11 @@ export function step(w: World, dt: number, input: Input): void {
     w.volleys++;
     const split = st.aftershower && w.volleys % AFTERSHOWER_EVERY === 0;
     for (let i = 0; i < drops; i++) {
-      const off = (i - (drops - 1) / 2) * spacing;
+      // each drop starts a little off its place (2026-12-09), so the rain does not fall in exactly straight lines
+      const off = (i - (drops - 1) / 2) * spacing + (w.rand() * 2 - 1) * DROP_JITTER_X;
+      const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
       // Puddles: Wolkenbruch drops make enemies wet
-      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set(), wet: storm && st.puddles, split });
+      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set(), wet: storm && st.puddles, split });
     }
     }
   }
