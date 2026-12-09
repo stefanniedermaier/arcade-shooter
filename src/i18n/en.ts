@@ -188,6 +188,7 @@ export default {
     lock: 'Lock {name}',
     lockHint: 'Locked offers stay through rerolls and into the next shop',
     reroll: 'Reroll ({n})',
+    refilled: 'Sold out – a new selection for free!',
     next: 'Next section',
     toBoss: 'To the boss',
   },

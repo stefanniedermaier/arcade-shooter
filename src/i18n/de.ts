@@ -190,6 +190,7 @@ const de: typeof en = {
     lock: '{name} sperren',
     lockHint: 'Gesperrte Angebote bleiben beim Neu-Würfeln und im nächsten Shop',
     reroll: 'Neu würfeln ({n})',
+    refilled: 'Leergekauft – neue Auswahl gratis!',
     next: 'Nächster Abschnitt',
     toBoss: 'Zum Boss',
   },

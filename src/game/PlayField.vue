@@ -23,7 +23,7 @@ import { SECTION_COUNT, buildSection } from './waves';
 import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
 import { COIN_LIFE } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
-import { createLog, logBuy, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
+import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
 
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
@@ -66,6 +66,8 @@ for (const part of (new URLSearchParams(location.search).get('cards') ?? '').spl
 const offer = ref<CardDef[]>([]);
 /** The shop between the sections (plan 02 §9), the run's coins, and the cards locked in the last shop. */
 const shop = ref<Shop | null>(null);
+/** The open shop was bought empty and filled itself again (a short note above the offers). */
+const refilled = ref(false);
 const coins = ref(0);
 let kept: CardId[] = [];
 /**
@@ -385,10 +387,12 @@ function carry(next: World, prev: World): World {
 /** The shop's context: the coming section sets the rarity weights; before the boss it holds an epic card. */
 const shopContext = (): ShopContext => ({ avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : undefined });
 function buyOffer(i: number) {
-  const r = shop.value && buy(shop.value, i, world.levels, world.coins);
+  const r = shop.value && buy(shop.value, i, world.levels, world.coins, shopContext());
   if (!r) return;
   const card = shop.value!.offers[i]!;
   if (world.log) logBuy(world.log, card, world.coins - r.coins, r.levels[card.id] ?? 1);
+  if (r.refilled && world.log) logRefill(world.log);
+  refilled.value = r.refilled || refilled.value;
   shop.value = r.shop;
   world.levels = r.levels;
   world.coins = coins.value = r.coins;
@@ -397,6 +401,7 @@ function rerollShop() {
   const r = shop.value && reroll(shop.value, world.levels, world.coins, shopContext());
   if (!r) return;
   if (world.log) logReroll(world.log, world.coins - r.coins);
+  refilled.value = false;
   shop.value = r.shop;
   world.coins = coins.value = r.coins;
 }
@@ -810,6 +815,7 @@ async function startField(): Promise<void> {
     if (world.status !== status.value) {
       status.value = world.status;
       if (world.status === 'cleared') {
+        refilled.value = false;
         shop.value = openShop(world.levels, kept, shopContext());
         if (world.log) logShopOpen(world.log, world.section, world.coins);
       }
@@ -1764,6 +1770,13 @@ window.addEventListener('blur', onBlur);
         {{ section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}
       </h2>
       <p
+        v-if="refilled"
+        class="refilled"
+        role="status"
+      >
+        {{ t('shop.refilled') }}
+      </p>
+      <p
         class="purse"
         role="status"
       >
@@ -1908,6 +1921,7 @@ window.addEventListener('blur', onBlur);
 .lock { width: 44px; padding: 0; font-size: 1.1rem; }
 .lock.on { background: #4a3a10; border-color: #ffe27a; }
 .shop-actions { display: flex; gap: 8px; width: min(340px, 92vw); }
+.refilled { margin: 0; color: #ffd23a; font-weight: 600; }
 .shop-actions button { flex: 1; }
 .hud.forest .hud-bar, .hud.mountains .hud-bar { background: rgba(38, 48, 58, .2); }
 .hud.forest .hud-fill, .hud.mountains .hud-fill { background: #3a6ea8; }

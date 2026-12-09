@@ -62,6 +62,8 @@ export interface ShopVisit {
   bought: { id: CardId; rarity: string; price: number; level: number }[];
   rerolls: number;
   rerollCoins: number;
+  /** Times the shop was bought empty and filled itself again for free (since 2026-12-09; missing in older logs). */
+  refills?: number;
   locked: CardId[];
   coinsAfter: number;
 }
@@ -215,6 +217,12 @@ export function logBuy(log: RunLog, card: { id: CardId; rarity: string }, price:
   log.cardsAt[card.id] ??= log.time;
   log.shops.at(-1)?.bought.push({ id: card.id, rarity: card.rarity, price, level });
   log.coins.spent += price;
+}
+
+/** The shop was bought empty and filled itself again for free. */
+export function logRefill(log: RunLog): void {
+  const visit = log.shops.at(-1);
+  if (visit) visit.refills = (visit.refills ?? 0) + 1;
 }
 
 export function logReroll(log: RunLog, price: number): void {

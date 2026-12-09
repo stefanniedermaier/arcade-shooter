@@ -37,6 +37,23 @@ describe('the shop (plan 02 §9)', () => {
     expect(buy(fresh, 0, {}, priceOf(fresh.offers[0]!) - 1)).toBeNull();
   });
 
+  it('a shop bought empty fills itself again with 4 new offers, for free and without counting as a reroll', () => {
+    const shop = openShop({}, [], ctx);
+    let state = { shop, levels: {} as Levels, coins: 999, refilled: false };
+    for (let i = 0; i < SHOP_SIZE; i++) {
+      expect(state.refilled).toBe(false);
+      state = buy(state.shop, i, state.levels, state.coins, ctx)!;
+    }
+    expect(state.refilled).toBe(true);
+    expect(state.coins).toBe(999 - shop.offers.reduce((s, c) => s + priceOf(c!), 0));
+    expect(state.shop.offers.every((c) => c !== null)).toBe(true);
+    expect(new Set(state.shop.offers.map((c) => c!.id)).size).toBe(SHOP_SIZE);
+    expect(state.shop.locked.some((l) => l)).toBe(false);
+    expect(state.shop.rerolls).toBe(0);
+    // none of the new offers is a card at its maximum
+    for (const c of state.shop.offers) expect(state.levels[c!.id] ?? 0).toBeLessThan(c!.max);
+  });
+
   it('a reroll costs 1.5× the one before within a shop, and keeps the locked offers', () => {
     expect([0, 1, 2, 3].map(rerollCost)).toEqual([REROLL_BASE, 12, 18, 27]);
     let shop = toggleLock(openShop({}, [], { ...ctx, random: Math.random }), 1);
