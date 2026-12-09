@@ -21,6 +21,7 @@ import DataScreen from './screens/DataScreen.vue';
 import LegalScreen from './screens/LegalScreen.vue';
 import RecordsScreen from './screens/RecordsScreen.vue';
 import PlaytestScreen from './screens/PlaytestScreen.vue';
+import { share } from './share';
 import SettingsScreen from './screens/SettingsScreen.vue';
 import LoadingScreen from './screens/LoadingScreen.vue';
 
@@ -53,6 +54,15 @@ refreshSummary();
 const legalKind = computed(() => screen.value as 'a11y' | 'imprint' | 'privacy' | 'licences');
 /** Shown in the start page's footer. */
 const version = __APP_VERSION__;
+/** Sharing the game from the start page: a picture card with the app icon (src/share.ts). */
+const sharing = ref(false);
+const shareNote = ref('');
+async function shareGame() {
+  sharing.value = true;
+  const result = await share(t('share.start'), { headline: t('share.startHeadline'), lines: [t('share.startLine')], picture: '/icon-512.png' }, 'cumulo.png');
+  shareNote.value = result === 'copied' ? t('share.copied') : '';
+  sharing.value = false;
+}
 const playing_avatar = computed(() => playableAvatar(campaign.value, avatar.value));
 
 // the page language follows the UI language (WCAG 3.1.1)
@@ -201,6 +211,20 @@ function exit() {
           {{ t('about') }}
         </button>
         <button
+          type="button"
+          :disabled="sharing"
+          @click="shareGame"
+        >
+          {{ t('share.button') }}
+        </button>
+        <p
+          v-if="shareNote"
+          class="share-note"
+          role="status"
+        >
+          {{ shareNote }}
+        </p>
+        <button
           v-if="debug"
           type="button"
           @click="go('playtest')"
@@ -332,6 +356,7 @@ button:disabled { opacity: .5; }
 .muted { opacity: .7; margin: 0; }
 .toast { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 8px; padding: 6px 12px; }
 .foot { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); font-size: .9rem; }
+.share-note { margin: 0; font-size: .85rem; color: #ffd23a; }
 .version { opacity: .6; font-variant-numeric: tabular-nums; }
 .install { display: flex; flex-direction: column; gap: 6px; text-align: left; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 10px; padding: 10px 12px; }
 .install p { margin: 0; opacity: .85; }

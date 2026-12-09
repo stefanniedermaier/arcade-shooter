@@ -25,6 +25,7 @@ import { COIN_LIFE } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
+import { bossPortrait, share } from '../share';
 
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
@@ -48,7 +49,7 @@ const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const host = ref<HTMLDivElement>();
 const status = ref<Status>(props.bossTest ? 'cleared' : 'playing');
@@ -106,6 +107,23 @@ if (props.bossTest) testOffer();
 const bossHp = ref<number | null>(null);
 /** The avatar this run's boss unlocked for the first time, for the message after the win. */
 const newUnlock = ref<AvatarId | null>(null);
+/** Sharing a won run: a picture card with the boss, the cloud and the points (src/share.ts). */
+const sharing = ref(false);
+const shareNote = ref('');
+async function shareWin() {
+  sharing.value = true;
+  const boss = t(`campaignBosses.${campaign}`);
+  const cloud = t(`avatars.${world.avatar}`);
+  const points = score.value.toLocaleString(locale.value);
+  const result = await share(t('share.boss', { boss, cloud, points }), {
+    headline: t('share.headline', { boss }),
+    lines: [t('share.points', { n: points, cloud })],
+    picture: bossPortrait(campaign),
+    badge: spriteUrl(cloudSprite(world.avatar, campaign)),
+  }, `cumulo-${campaign}.png`);
+  shareNote.value = result === 'copied' ? t('share.copied') : '';
+  sharing.value = false;
+}
 /** Points of the run, and whether this run beat the best score of the campaign. */
 const score = ref(0);
 const best = ref(loadBest(campaign));
@@ -1772,6 +1790,20 @@ window.addEventListener('blur', onBlur);
         {{ t('retry') }}
       </button>
       <button
+        type="button"
+        :disabled="sharing"
+        @click="shareWin"
+      >
+        {{ t('share.button') }}
+      </button>
+      <p
+        v-if="shareNote"
+        class="share-note"
+        role="status"
+      >
+        {{ shareNote }}
+      </p>
+      <button
         v-if="runLog"
         type="button"
         @click="showStats = true"
@@ -2030,6 +2062,7 @@ window.addEventListener('blur', onBlur);
 /* the cloud a boss unlocked: its picture above the line that names it */
 .unlock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .unlock img { width: 132px; height: 96px; object-fit: contain; filter: drop-shadow(0 0 12px rgba(191, 228, 255, .45)); }
+.share-note { margin: 0; font-size: .85rem; color: #ffd23a; }
 .unlock figcaption { font-weight: 600; color: #ffd23a; }
 .card { display: flex; flex-direction: column; gap: 4px; width: min(300px, 86vw); text-align: left; background: #1d2447;
   border-width: 2px; }

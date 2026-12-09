@@ -385,6 +385,16 @@ export default {
     mirrorBall: { name: 'Mirror ball (elite)', tip: 'A ring of 8 embers that turns with the ball, every 2.5 s. Follow the gap as it turns.' },
     moth: { name: 'Moth', tip: 'Circles a lamp and is harmless – shots pass through it. Put out its lamp and it flies off free.' },
   },
+  share: {
+    button: 'Share',
+    boss: 'I beat {boss} in Cumulo with the {cloud}: {points} points!',
+    headline: '{boss} defeated!',
+    points: '{n} points with the {cloud}',
+    start: 'Cumulo – Clear Skies: a small cloud fights smog with weather. Free, no ads, works offline.',
+    startHeadline: 'A small cloud fights smog with weather',
+    startLine: 'Six campaigns, seven clouds – free, no ads',
+    copied: 'Picture saved, text and link copied',
+  },
   guideLink: 'How to play',
   guide: {
     title: 'How to play Cumulo – Clear Skies',

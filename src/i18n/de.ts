@@ -387,6 +387,16 @@ const de: typeof en = {
     mirrorBall: { name: 'Diskokugel (Elite)', tip: 'Alle 2,5 s ein Ring aus 8 Glutfunken, der sich mit der Kugel dreht. Folge der Lücke.' },
     moth: { name: 'Nachtfalter', tip: 'Umkreist eine Lampe und ist harmlos – Schüsse fliegen hindurch. Lösch seine Lampe, dann fliegt er frei davon.' },
   },
+  share: {
+    button: 'Teilen',
+    boss: 'Ich habe {boss} in Cumulo mit der {cloud} besiegt: {points} Punkte!',
+    headline: '{boss} besiegt!',
+    points: '{n} Punkte mit der {cloud}',
+    start: 'Cumulo – Clear Skies: Eine kleine Wolke bekämpft Smog mit Wetter. Kostenlos, ohne Werbung, offline spielbar.',
+    startHeadline: 'Eine kleine Wolke bekämpft Smog mit Wetter',
+    startLine: 'Sechs Kampagnen, sieben Wolken – kostenlos, ohne Werbung',
+    copied: 'Bild gespeichert, Text und Link kopiert',
+  },
   guideLink: 'Anleitung',
   guide: {
     title: 'So spielst du Cumulo – Clear Skies',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bossPortrait } from '../share';
 import { useI18n } from 'vue-i18n';
 import { CAMPAIGNS, type CampaignId } from '../game/campaigns';
 import { loadBest } from '../game/save';
@@ -7,9 +8,7 @@ import ScreenHeader from './ScreenHeader.vue';
 defineProps<{ current: CampaignId }>();
 const emit = defineEmits<{ (e: 'back'): void; (e: 'pick', id: CampaignId): void }>();
 const { t } = useI18n();
-/** The bosses' portraits, taken from the game by `npm run boss-portraits`. */
-const PORTRAITS = import.meta.glob('../assets/bosses/*.jpg', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
-const portrait = (c: CampaignId) => PORTRAITS[`../assets/bosses/${c}.jpg`];
+const portrait = bossPortrait;
 </script>
 
 <template>

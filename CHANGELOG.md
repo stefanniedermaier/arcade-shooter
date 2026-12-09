@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Every cloud may play every campaign; the campaign-only cloud rules are gone (card exclusions stay).
+- Pictures: a newly unlocked cloud is shown in the won overlay; the cloud choice shows every cloud (a locked one as a
+  silhouette); the campaign choice shows a portrait of each boss (`npm run boss-portraits` takes them from the game).
+- Shop: four tiles of one size in a 2 × 2 grid; long texts are cut off, the info button shows the whole text and the
+  synergies in an overlay. Tapping a tile still buys it.
+- Start page: the best-run line is gone; imprint, privacy, the guide and the version sit at the bottom.
+- Static game guide `/guide/` and `/de/guide/` (controls, a run, campaigns with boss portraits, clouds) for search
+  engines and readers without JavaScript; the start page's static content is longer; sitemap and check-dist know it.
+- Share buttons on the start page and after a defeated boss: a 1200 × 630 picture card (boss portrait, cloud, points)
+  goes to the system share sheet; without one the picture is downloaded and text and link copied.
+
 ## 0.4.4 – new app icon, shop refill, enemy shots in front, aurora curtain, spawn safety
 
 - Shop: when every offer is bought, the shop fills itself again with 4 new cards at once, for free and without raising
