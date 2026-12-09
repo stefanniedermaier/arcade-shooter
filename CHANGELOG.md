@@ -4,9 +4,6 @@
 
 - Shop: when every offer is bought, the shop fills itself again with 4 new cards at once, for free and without raising
   the reroll fee; a short note says so. The playtest statistics count these refills per shop.
-
-## Unreleased
-
 - Aurora cloud: the light curtain grows straight out of the cloud, widens downwards and fades out to the sides and
   the bottom; it waves softly instead of showing eight vertical stripes in a framed rectangle. The damage area is
   unchanged.
