@@ -20,7 +20,8 @@ window.SPECS = [
   { name: 'plasticBottle1', seed: 9, variants: 2, build: (A) => A.E.bottle(0, 0, 0.6, 1) },
   { name: 'plasticBottle2', seed: 10, variants: 2, build: (A) => A.E.bottle(0, 0, 0.6, 2) },
   { name: 'oilDrop', seed: 11, variants: 2, build: (A) => A.E.oil(0, 0, 1.1) },
-  { name: 'smokestack', seed: 12, variants: 2, build: (A) => A.stack(0, 30, 0.9) + A.ember(0, -4, 0.6) },
+  // the shaft reaches down past the bottom edge of the field (2026-12-09): it stands at GROUND_Y - r - 6, 140 above the edge
+  { name: 'smokestack', seed: 12, variants: 2, build: (A) => A.stack(0, 150, 0.9, 193) + A.ember(0, -4, 0.6) },
   {
     // Factory Stack boss, drawn as in the sketch (sketch coordinates; the stack's centre is x 200)
     // every part has an opaque fill under its hatching, so the skyline never shows through the stack
