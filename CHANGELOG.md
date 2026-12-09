@@ -12,6 +12,7 @@
   searchlights) and blast charges rise from the bottom edge to their place and only start shooting or spitting once
   they stand there. Whatever an enemy or boss spits, throws or leaves behind (puffs, embers, oil slicks, coal lumps,
   snowballs, split pieces) is not spawned in or right next to the cloud; harmless flowers still are.
+- The coin magnet's radius is 20 % smaller (64 instead of 80).
 
 ## 0.4.3 – balance from the playtest statistics, fading shots
 
