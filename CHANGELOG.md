@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Aurora cloud: the light curtain grows straight out of the cloud, widens downwards and fades out to the sides and
+  the bottom; it waves softly instead of showing eight vertical stripes in a framed rectangle. The damage area is
+  unchanged.
+
 ## 0.4.3 – balance from the playtest statistics, fading shots
 
 Balance from the playtest statistics (13 runs in the city):

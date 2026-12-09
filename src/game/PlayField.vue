@@ -22,6 +22,7 @@ import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyK
 import { SECTION_COUNT, buildSection } from './waves';
 import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
 import { COIN_LIFE } from './coins';
+import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
 
@@ -650,7 +651,14 @@ async function startField(): Promise<void> {
   const coinLayer = new Graphics();
   const starLayer = new Graphics();
   const lightLayer = new Graphics();
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, coinLayer, shotLayer, hitLayer, beamLayer, lightLayer, blizzard, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
+  // the aurora cloud's light curtain: a soft band that grows out of the cloud (see auroraCurtain.ts); additive on dark
+  // paper, plain on light paper, where adding light would wash it out
+  const curtain = avatar === 'auroraCloud' ? createAuroraCurtain() : null;
+  if (curtain) {
+    curtain.mesh.blendMode = forest || mountains ? 'normal' : 'add';
+    curtain.mesh.visible = false;
+  }
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, coinLayer, shotLayer, hitLayer, beamLayer, ...(curtain ? [curtain.mesh] : []), lightLayer, blizzard, arcLayer, shelfSprite, sunSprite, cloudSprite, flickerLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1366,18 +1374,16 @@ async function startField(): Promise<void> {
       }
     }
     // the aurora cloud's light curtain, in every campaign (it was drawn only at night: elsewhere enemies burst for no
-    // visible reason); on light paper a bit stronger and with a darker outline
-    if (avatar === 'auroraCloud' && world.status !== 'dead') {
-      const r = curtainRect(world);
-      const w = r.x1 - r.x0;
-      const storm = world.special.active > 0;
-      const boost = forest || mountains ? 1.8 : 1;
-      for (let i = 0; i < 8; i++) {
-        const x = r.x0 + (w * (i + 0.5)) / 8 + Math.sin(world.time * 2.2 + i) * 4;
-        const col = i % 2 === 0 ? 0x5fe0a0 : 0xa890ff;
-        lightLayer.moveTo(x, r.y0).lineTo(x + Math.sin(world.time * 1.6 + i * 0.7) * 5, r.y1).stroke({ width: w / 8 + 1, color: col, alpha: (storm ? 0.3 : 0.2) * boost });
+    // visible reason): it grows out of the cloud and fades out to the sides and the bottom, stronger on light paper
+    if (curtain) {
+      curtain.mesh.visible = world.status !== 'dead';
+      if (curtain.mesh.visible) {
+        const r = curtainRect(world);
+        const k = cloudScale(world.player.r);
+        curtain.update({ topX: world.player.x, topY: world.player.y + 6 * k, x0: r.x0, x1: r.x1, y1: r.y1, cloudW: CLOUD_WIDTH * k, time: world.time });
+        const storm = world.special.active > 0;
+        curtain.mesh.alpha = (storm ? 0.75 : 0.55) * (forest || mountains ? 1.3 : 1) * (0.92 + 0.08 * Math.sin(world.time * 1.7));
       }
-      lightLayer.rect(r.x0, r.y0, w, r.y1 - r.y0).stroke({ width: 1, color: forest || mountains ? 0x3a7a68 : 0xcff8e4, alpha: 0.35 * boost });
     }
     // ocean: the cloud's soft shadow on the water (helps to judge its position)
     if (ocean && world.status !== 'dead') {
