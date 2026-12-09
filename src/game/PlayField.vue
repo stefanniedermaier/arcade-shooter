@@ -156,6 +156,9 @@ function togglePause() {
 }
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
+/** Whirlwind: drawn at this scale and opacity, so it stays in the background of the cloud. */
+const WHIRL_DRAW_SCALE = 0.65;
+const WHIRL_ALPHA = 0.5;
 /** Shots with a limited range fade out over their last this many seconds instead of vanishing; a gust a little longer (about 75 units at its speed). */
 const SHOT_FADE = 0.15;
 const GUST_FADE = 0.18;
@@ -1193,9 +1196,13 @@ async function startField(): Promise<void> {
       s.alpha = sh.color === undefined ? k : 0;
       if (sh.kind === 'gust' && k < 1) s.scale.set(1 + 0.35 * (1 - k));
     });
+    // Whirlwind: smaller and see-through (2026-12-09: drawn as big and bright as the cloud, it drew the eye away from it);
+    // the drawn funnel now matches its reach (14 units plus the enemy)
     whirls.sync(whirlPositions(world), (s, p) => {
       s.position.set(p[0], p[1]);
       s.rotation = Math.sin(world.time * 6) * 0.15;
+      s.scale.set(WHIRL_DRAW_SCALE);
+      s.alpha = WHIRL_ALPHA;
     });
     // Sun Behind: the sun peeks out at the cloud's edge, the rainbow beam sweeps below
     sunSprite.visible = !!world.beam;

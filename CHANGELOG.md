@@ -4,6 +4,8 @@
 
 - Shop: when every offer is bought, the shop fills itself again with 4 new cards at once, for free and without raising
   the reroll fee; a short note says so. The playtest statistics count these refills per shop.
+- *Whirlwind*: the funnels circling the cloud are drawn smaller (65 %) and half see-through, so they no longer draw the
+  eye away from the cloud; the drawn funnel now matches its reach. Damage and reach are unchanged.
 - City: the smokestacks' shaft reaches down to the bottom edge of the field (visual; the hitbox is unchanged).
 - Aurora cloud: the light curtain grows straight out of the cloud, widens downwards and fades out to the sides and
   the bottom; it waves softly instead of showing eight vertical stripes in a framed rectangle. The damage area is
