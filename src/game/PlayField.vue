@@ -597,11 +597,17 @@ async function startField(): Promise<void> {
   const enemyLayer = new Container();
   const shellLayer = new Container();
   const shotLayer = new Container();
+  // enemy shots get a layer of their own, the topmost of the play (over the cloud too): what can hit the player is never hidden
+  const emberLayer = new Container();
   const sunSprite = new Sprite(textures.sun[0]);
   sunSprite.anchor.set(0.5);
   sunSprite.visible = false;
   const beamLayer = new Graphics();
   const arcLayer = new Graphics();
+  /** Enemy announcements (the magnifying glass's cone, the Clear-Cutter's warnings, the flash camera's glow): drawn with the enemies. */
+  const teleLayer = new Graphics();
+  /** Accessibility outlines and status symbols: over everything. */
+  const a11yLayer = new Graphics();
   /** Hit feedback: a bright burst where damage was done, ice chips off a shell, a grey ping where a shot was stopped. */
   const hitLayer = new Graphics();
   function drawHits(w: World): void {
@@ -685,7 +691,9 @@ async function startField(): Promise<void> {
     curtain.mesh.blendMode = forest || mountains ? 'normal' : 'add';
     curtain.mesh.visible = false;
   }
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bossLayer, enemyLayer, shellLayer, bloomLayer, coinLayer, shotLayer, hitLayer, beamLayer, ...(curtain ? [curtain.mesh] : []), lightLayer, blizzard, arcLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), flickerLayer);
+  // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
+  // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -769,8 +777,8 @@ async function startField(): Promise<void> {
   const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
-  const shatters = new Pool<World['shatters'][number]>(shotLayer, () => textures.iceShards ?? []);
-  const embers = new Pool<Shot>(shotLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
+  const shatters = new Pool<World['shatters'][number]>(shellLayer, () => textures.iceShards ?? []);
+  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
   const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
@@ -1210,17 +1218,19 @@ async function startField(): Promise<void> {
     sunSprite.texture = textures.sun[boil];
     sunSprite.scale.set(cloudScale(world.player.r));
     beamLayer.clear();
+    teleLayer.clear();
+    a11yLayer.clear();
     // accessibility options (plan 09 §8.3): outlines for contrast, symbols for statuses (not colour alone)
     if (a11y.contrast) {
-      beamLayer.circle(world.player.x, world.player.y, world.player.r).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
-      for (const sh of world.enemyShots) beamLayer.circle(sh.x, sh.y, sh.r + 2).stroke({ width: 1.5, color: 0xffffff, alpha: 0.75 });
+      a11yLayer.circle(world.player.x, world.player.y, world.player.r).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
+      for (const sh of world.enemyShots) a11yLayer.circle(sh.x, sh.y, sh.r + 2).stroke({ width: 1.5, color: 0xffffff, alpha: 0.75 });
     }
     if (a11y.markers) {
       for (const e of world.enemies) {
         const y = e.y - e.r - 6;
-        if ((e.nass ?? 0) > 0) beamLayer.poly([e.x - 9, y + 4, e.x - 6, y - 3, e.x - 3, y + 4]).fill({ color: 0x86b8ff });
-        if ((e.chill ?? 0) > 0 || (e.ice ?? 0) > 0) beamLayer.poly([e.x, y - 3, e.x + 3, y, e.x, y + 3, e.x - 3, y]).fill({ color: 0xffffff });
-        if ((e.gust ?? 0) > 0) beamLayer.moveTo(e.x + 4, y).lineTo(e.x + 11, y).stroke({ width: 2, color: 0xb4b4bc });
+        if ((e.nass ?? 0) > 0) a11yLayer.poly([e.x - 9, y + 4, e.x - 6, y - 3, e.x - 3, y + 4]).fill({ color: 0x86b8ff });
+        if ((e.chill ?? 0) > 0 || (e.ice ?? 0) > 0) a11yLayer.poly([e.x, y - 3, e.x + 3, y, e.x, y + 3, e.x - 3, y]).fill({ color: 0xffffff });
+        if ((e.gust ?? 0) > 0) a11yLayer.moveTo(e.x + 4, y).lineTo(e.x + 11, y).stroke({ width: 2, color: 0xb4b4bc });
       }
     }
     if (world.beam) {
@@ -1279,15 +1289,15 @@ async function startField(): Promise<void> {
       const half = e.r * 1.1;
       const k = g.burning ? 1 : 1 - g.left / def.telegraph;
       const flicker = g.burning ? 0.85 + 0.15 * Math.sin(world.time * 40) : 1;
-      beamLayer.poly([e.x + nx * half, e.y + ny * half, g.x, g.y, e.x - nx * half, e.y - ny * half]).fill({ color: 0xfff2b0, alpha: (g.burning ? 0.55 : 0.1 + 0.25 * k) * flicker });
-      beamLayer.moveTo(e.x + nx * half, e.y + ny * half).lineTo(g.x, g.y).lineTo(e.x - nx * half, e.y - ny * half);
-      beamLayer.stroke({ width: 1, color: 0xffb02a, alpha: g.burning ? 0.8 : 0.25 + 0.4 * k });
+      teleLayer.poly([e.x + nx * half, e.y + ny * half, g.x, g.y, e.x - nx * half, e.y - ny * half]).fill({ color: 0xfff2b0, alpha: (g.burning ? 0.55 : 0.1 + 0.25 * k) * flicker });
+      teleLayer.moveTo(e.x + nx * half, e.y + ny * half).lineTo(g.x, g.y).lineTo(e.x - nx * half, e.y - ny * half);
+      teleLayer.stroke({ width: 1, color: 0xffb02a, alpha: g.burning ? 0.8 : 0.25 + 0.4 * k });
       // the focus: a small point of light that grows hot, then a burning spot of the focus radius
       if (g.burning) {
-        beamLayer.circle(g.x, g.y, def.focusR * 1.6 * flicker).fill({ color: 0xff7a1a, alpha: 0.35 });
-        beamLayer.circle(g.x, g.y, def.focusR).fill({ color: 0xffb02a, alpha: 0.85 });
-        beamLayer.circle(g.x, g.y, def.focusR * 0.45).fill({ color: 0xfff6d0, alpha: 1 });
-      } else beamLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffd060, alpha: 0.4 + 0.5 * k });
+        teleLayer.circle(g.x, g.y, def.focusR * 1.6 * flicker).fill({ color: 0xff7a1a, alpha: 0.35 });
+        teleLayer.circle(g.x, g.y, def.focusR).fill({ color: 0xffb02a, alpha: 0.85 });
+        teleLayer.circle(g.x, g.y, def.focusR * 0.45).fill({ color: 0xfff6d0, alpha: 1 });
+      } else teleLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffd060, alpha: 0.4 + 0.5 * k });
     }
     // the Clear-Cutter's announcements: the blade's dashed line and landing ring, the arc the flames will sweep,
     // glowing ground where the undergrowth catches fire, the line where the spark wall rises, the exhaust before a ring;
@@ -1302,9 +1312,9 @@ async function startField(): Promise<void> {
         const len = Math.hypot(t.x! - p.x, t.y! - p.y);
         const ux = (t.x! - p.x) / len;
         const uy = (t.y! - p.y) / len;
-        for (let d = 20; d < len; d += 16) beamLayer.moveTo(p.x + ux * d, p.y + uy * d).lineTo(p.x + ux * Math.min(len, d + 8), p.y + uy * Math.min(len, d + 8));
-        beamLayer.stroke({ width: 3, color: 0x3a4046, alpha: 0.45 + 0.5 * k, cap: 'round' });
-        beamLayer.circle(t.x!, t.y!, 20).stroke({ width: 3, color: 0x3a4046, alpha: 0.45 + 0.5 * k });
+        for (let d = 20; d < len; d += 16) teleLayer.moveTo(p.x + ux * d, p.y + uy * d).lineTo(p.x + ux * Math.min(len, d + 8), p.y + uy * Math.min(len, d + 8));
+        teleLayer.stroke({ width: 3, color: 0x3a4046, alpha: 0.45 + 0.5 * k, cap: 'round' });
+        teleLayer.circle(t.x!, t.y!, 20).stroke({ width: 3, color: 0x3a4046, alpha: 0.45 + 0.5 * k });
       } else if (t?.attack === 'sweep') {
         const p = b.cut!.parts.find((q) => q.id === 'burner')!;
         const r = 520;
@@ -1313,15 +1323,15 @@ async function startField(): Promise<void> {
           const a = t.a! - SWEEP_ARC / 2 + (i / 12) * SWEEP_ARC;
           pts.push(p.x + Math.cos(a) * r, p.y - 26 + Math.sin(a) * r);
         }
-        beamLayer.poly(pts).fill({ color: 0xff7a1a, alpha: 0.05 + 0.1 * k });
+        teleLayer.poly(pts).fill({ color: 0xff7a1a, alpha: 0.05 + 0.1 * k });
       } else if (t?.attack === 'seed') {
-        for (let i = -1; i <= 1; i++) beamLayer.ellipse(t.x! + i * 50, FIELD_H - 18, 16, 6).fill({ color: 0xff7a1a, alpha: (0.3 + 0.4 * k) * (0.7 + 0.3 * pulse) });
+        for (let i = -1; i <= 1; i++) teleLayer.ellipse(t.x! + i * 50, FIELD_H - 18, 16, 6).fill({ color: 0xff7a1a, alpha: (0.3 + 0.4 * k) * (0.7 + 0.3 * pulse) });
       } else if (t?.attack === 'wall') {
-        for (let x = 10; x <= FIELD_W - 10; x += 22) if (Math.abs(x - t.gap!) > WALL_GAP / 2) beamLayer.circle(x, FIELD_H - 30, 2 + 2 * k).fill({ color: 0xff7a1a, alpha: 0.35 + 0.5 * k });
+        for (let x = 10; x <= FIELD_W - 10; x += 22) if (Math.abs(x - t.gap!) > WALL_GAP / 2) teleLayer.circle(x, FIELD_H - 30, 2 + 2 * k).fill({ color: 0xff7a1a, alpha: 0.35 + 0.5 * k });
       } else if (t?.attack === 'ring') {
-        beamLayer.circle(b.x + 18, CAB.y - CAB.r - 10, 6 + 8 * k).fill({ color: 0xff9a2a, alpha: 0.3 + 0.4 * pulse });
+        teleLayer.circle(b.x + 18, CAB.y - CAB.r - 10, 6 + 8 * k).fill({ color: 0xff9a2a, alpha: 0.3 + 0.4 * pulse });
       }
-      if (b.phase === 2) beamLayer.circle(b.x, CAB.y, CAB.r).stroke({ width: 2.5, color: 0xff7a1a, alpha: 0.35 + 0.3 * pulse });
+      if (b.phase === 2) teleLayer.circle(b.x, CAB.y, CAB.r).stroke({ width: 2.5, color: 0xff7a1a, alpha: 0.35 + 0.3 * pulse });
     }
     // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
     blooms.sync(world.bloomFx, (sp, b) => {
@@ -1415,7 +1425,7 @@ async function startField(): Promise<void> {
       for (const e of world.enemies) {
         if (e.kind === 'flashCamera' && e.tele !== undefined) {
           const k = 1 - e.tele / (ENEMY_DEFS.flashCamera.telegraph ?? 0.8);
-          lightLayer.circle(e.x, e.y, 6 + 22 * k).fill({ color: 0xffffff, alpha: 0.2 + 0.5 * k });
+          teleLayer.circle(e.x, e.y, 6 + 22 * k).fill({ color: 0xffffff, alpha: 0.2 + 0.5 * k });
         }
       }
     }
