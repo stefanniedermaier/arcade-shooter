@@ -41,8 +41,8 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
             class="pic"
             :src="spriteUrl(cloudSprite(a, campaign))"
             alt=""
-            width="96"
-            height="64"
+            width="128"
+            height="76"
           >
           <strong>{{ t(`avatars.${a}`) }}</strong>
           <small>{{ note(a) }}</small>
@@ -65,6 +65,6 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
 <style scoped>
 /* every cloud with its picture; a locked one is shown as a dark silhouette */
 .card { align-items: center; text-align: center; }
-.pic { width: 96px; height: 64px; object-fit: contain; }
+.pic { width: 128px; max-width: 100%; height: 76px; object-fit: cover; }
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
 </style>
