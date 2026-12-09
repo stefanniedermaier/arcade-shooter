@@ -34,7 +34,7 @@ export const CARDS: CardDef[] = [
   { id: 'aftershower', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 1 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
-  { id: 'quench', category: 'control', rarity: 'rare', max: 1, requires: hasDrops },
+  { id: 'quench', category: 'control', rarity: 'epic', max: 1, requires: hasDrops },
   { id: 'haze', category: 'control', rarity: 'rare', max: 1 },
   { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'humidAir', category: 'special', rarity: 'common', max: 3, requires: hasSpecial },

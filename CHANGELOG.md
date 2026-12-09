@@ -9,6 +9,9 @@
 - Drawing order, back to front: the player's own attacks (drops, beams, rings, lightning, the aurora curtain), coins,
   enemies (with their warnings and the hit bursts), the cloud, and on top the enemy shots, so what can hurt the
   player is never hidden behind the cloud, a coin or an own shot. The accessibility outlines stay above everything.
+- *Whirlwind* is also a shield: enemy shots that touch a funnel are blown away (bottle caps too). Enemies seldom came
+  close enough for its contact damage (one run: no hit in 72 s).
+- *Quench* is epic instead of rare (it made the rain cloud trivial); otherwise unchanged.
 - City: the smokestacks' shaft reaches down to the bottom edge of the field (visual; the hitbox is unchanged).
 - Aurora cloud: the light curtain grows straight out of the cloud, widens downwards and fades out to the sides and
   the bottom; it waves softly instead of showing eight vertical stripes in a framed rectangle. The damage area is
