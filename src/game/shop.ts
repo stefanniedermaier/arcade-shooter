@@ -6,7 +6,7 @@ import type { AvatarId } from './save';
  * The shop between the sections (plan 02 §9): defeated enemies drop coins, after every section the shop offers 4
  * cards for coins, the rarer the dearer. Any number can be bought; a reroll replaces every offer that is not locked,
  * for a fee that grows by half with every reroll in the same shop. A locked offer stays through rerolls and into the
- * next shop. Coins only count within a run.
+ * next shop. Coins only count within a run. A shop bought empty fills itself again with new offers, for free (2026-12-09).
  */
 
 export const SHOP_SIZE = 4;
@@ -60,15 +60,26 @@ export function reroll(shop: Shop, levels: Levels, coins: number, ctx: ShopConte
   return { shop: next, coins: coins - cost };
 }
 
-/** Buy offer `i`: the card goes up a level, its place is sold out. Null when it is gone or too dear. */
-export function buy(shop: Shop, i: number, levels: Levels, coins: number): { shop: Shop; levels: Levels; coins: number } | null {
+/** Every offer is bought (or there was none left to offer). */
+export const soldOut = (shop: Shop) => shop.offers.every((c) => !c);
+
+/**
+ * Buy offer `i`: the card goes up a level, its place is sold out. Null when it is gone or too dear. With `ctx`, a shop
+ * that is bought empty refills all its places with new cards at once, without a fee and without counting as a reroll
+ * (`refilled`).
+ */
+export function buy(shop: Shop, i: number, levels: Levels, coins: number, ctx?: ShopContext): { shop: Shop; levels: Levels; coins: number; refilled: boolean } | null {
   const card = shop.offers[i];
   if (!card || coins < priceOf(card) || (levels[card.id] ?? 0) >= card.max) return null;
   const offers = shop.offers.slice();
   offers[i] = null;
   const locked = shop.locked.slice();
   locked[i] = false;
-  return { shop: { ...shop, offers, locked }, levels: { ...levels, [card.id]: (levels[card.id] ?? 0) + 1 }, coins: coins - priceOf(card) };
+  const after = { ...levels, [card.id]: (levels[card.id] ?? 0) + 1 };
+  let next: Shop = { ...shop, offers, locked };
+  const refilled = !!ctx && soldOut(next);
+  if (refilled) next = fill(next, after, ctx);
+  return { shop: next, levels: after, coins: coins - priceOf(card), refilled };
 }
 
 export function toggleLock(shop: Shop, i: number): Shop {

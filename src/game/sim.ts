@@ -1015,6 +1015,9 @@ function sparkChain(w: World, e: { x: number; y: number }, dmg: number, skip?: E
   }
 }
 
+/** Reach of a whirlwind around its centre, for enemies and enemy shots alike. */
+const WHIRL_REACH = 14;
+
 /** Whirlwinds circle the cloud: one, a second from level 3, faster from level 2. */
 export function whirlPositions(w: World): [number, number][] {
   const n = lv(w, 'whirlwind');
@@ -1107,16 +1110,23 @@ function stepExtras(w: World, dt: number): void {
     w.beam = null;
   }
 
-  // Whirlwind: contact damage and Verweht, but it does not stop shots
+  // Whirlwind: contact damage and Verweht, but it does not stop own shots; enemy shots that touch it are blown away
+  // (2026-12-09: enemies rarely came close enough for the contact damage, so it is a shield against shots as well)
   const wp = whirlPositions(w);
   if (wp.length > 0) {
+    for (const es of w.enemyShots) {
+      if (es.r <= 0) continue;
+      if (!wp.some(([x, y]) => (x - es.x) ** 2 + (y - es.y) ** 2 <= (WHIRL_REACH + es.r) ** 2)) continue;
+      es.r = -1;
+      markBlock(w, es.x, es.y);
+    }
     w.whirlTick -= dt;
     if (w.whirlTick <= 0) {
       w.whirlTick = 0.25;
       w.src = 'whirlwind';
       for (const e of w.enemies) {
         if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
-        if (wp.some(([x, y]) => (x - e.x) ** 2 + (y - e.y) ** 2 <= (14 + e.r) ** 2)) {
+        if (wp.some(([x, y]) => (x - e.x) ** 2 + (y - e.y) ** 2 <= (WHIRL_REACH + e.r) ** 2)) {
           e.gust = GUST_TIME;
           // Snowstorm: the whirlwind carries snow and makes what it touches wet
           if (synergy(w, 'snowstorm')) e.nass = NASS_TIME;

@@ -1,7 +1,7 @@
 {
   "name": "cumulo",
   "private": true,
-  "version": "0.4.3",
+  "version": "0.4.4",
   "type": "module",
   "description": "Cumulo – a weather-powered vertical arcade shooter (PWA)",
   "license": "MIT",
@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "sprites": "node scripts/build-sprites.mjs",
+    "icons": "node scripts/build-icons.mjs",
     "check-dist": "node scripts/check-dist.mjs"
   },
   "dependencies": {

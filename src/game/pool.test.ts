@@ -156,6 +156,16 @@ describe('synergies', () => {
     expect(w.enemies[0].nass).toBeGreaterThan(0);
   });
 
+  it('Whirlwind: enemy shots that touch it are blown away, others fly on', () => {
+    const w = quiet({ whirlwind: 1 });
+    w.time = 0;
+    const [x, y] = [w.player.x + 44, w.player.y];
+    w.enemyShots.push({ x, y, vx: 0, vy: 0, r: 6 }, { x, y, vx: 0, vy: 0, r: 6, cap: true }, { x: x + 60, y, vx: 0, vy: 0, r: 6 });
+    step(w, 0.0001, idle);
+    expect(w.enemyShots).toHaveLength(1);
+    expect(w.enemyShots[0].x).toBeCloseTo(x + 60);
+  });
+
   it('High Voltage: sparks jump on like chain lightning', () => {
     const w = quiet({ charged: 2, chainReaction: 1 }, 'thundercell');
     w.rand = () => 0.99;

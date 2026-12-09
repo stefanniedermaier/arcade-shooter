@@ -1,7 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.4.4 – new app icon, shop refill, enemy shots in front, aurora curtain, spawn safety
 
+- Shop: when every offer is bought, the shop fills itself again with 4 new cards at once, for free and without raising
+  the reroll fee; a short note says so. The playtest statistics count these refills per shop.
+- *Whirlwind*: the funnels circling the cloud are drawn smaller (65 %) and half see-through, so they no longer draw the
+  eye away from the cloud; the drawn funnel now matches its reach. Damage and reach are unchanged.
+- New app icon in the game's coloured-pencil look: the rain cloud with three drops over the dusk sky and the city
+  skyline, drawn by the sprite generator (`npm run icons`, scripts/build-icons.mjs); the maskable icon keeps the cloud
+  inside the safe zone.
+- Drawing order, back to front: the player's own attacks (drops, beams, rings, lightning, the aurora curtain), coins,
+  enemies (with their warnings and the hit bursts), the cloud, and on top the enemy shots, so what can hurt the
+  player is never hidden behind the cloud, a coin or an own shot. The accessibility outlines stay above everything.
+- *Whirlwind* is also a shield: enemy shots that touch a funnel are blown away (bottle caps too). Enemies seldom came
+  close enough for its contact damage (one run: no hit in 72 s).
+- *Quench* is epic instead of rare (it made the rain cloud trivial); otherwise unchanged.
+- City: the smokestacks' shaft reaches down to the bottom edge of the field (visual; the hitbox is unchanged).
 - Aurora cloud: the light curtain grows straight out of the cloud, widens downwards and fades out to the sides and
   the bottom; it waves softly instead of showing eight vertical stripes in a framed rectangle. The damage area is
   unchanged.
