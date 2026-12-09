@@ -8,6 +8,7 @@ import type { MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
 import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
+import { sectionTuning, type SectionTuning } from './difficulty';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
@@ -254,6 +255,8 @@ export interface World {
   /** Seconds the cloud still cannot be hit (grace after a card pick). */
   invulnerable: number;
   campaign: CampaignId;
+  /** The section's difficulty knobs (difficulty.ts): hit points of its script's enemies, time between volleys. */
+  tune: SectionTuning;
   /** Points (plan 04 §3): enemies by their hit points, flowers by their bloom. */
   score: number;
   /** Flowers bloomed so far (drives the sky of the forest), the blooms being drawn, and the colour looks of the meadow spots at the field's edge. */
@@ -359,6 +362,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     rand: Math.random,
     invulnerable: 0,
     campaign,
+    tune: sectionTuning(campaign, section),
     score,
     blooms: 0,
     coins: 0,
@@ -1018,6 +1022,18 @@ function sparkChain(w: World, e: { x: number; y: number }, dmg: number, skip?: E
 /** Reach of a whirlwind around its centre, for enemies and enemy shots alike. */
 const WHIRL_REACH = 14;
 
+/**
+ * A section's enemies get its knobs (difficulty.ts): the hit points (the ice shell too, both rounded to tens), and the section's share of the
+ * fire knob also delays their first volley (the global share does not: the City keeps its rhythm).
+ */
+function tuneEnemy(w: World, e: Enemy): void {
+  // rounded to whole hits of the base drop (10), as every enemy is laid out
+  const scale = (hp: number) => Math.max(10, Math.round((hp * w.tune.hp) / 10) * 10);
+  e.hp = scale(e.hp);
+  if (e.ice) e.ice = scale(e.ice);
+  e.fireCd *= w.tune.fire / ENEMY_FIRE_SLOW;
+}
+
 /** Whirlwinds circle the cloud: one, a second from level 3, faster from level 2. */
 export function whirlPositions(w: World): [number, number][] {
   const n = lv(w, 'whirlwind');
@@ -1376,6 +1392,7 @@ export function step(w: World, dt: number, input: Input): void {
     } else {
       // a blast charge is laid on a terrace at height `y`, everything else comes from below
       const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
+      tuneEnemy(w, e);
       if (s.vx !== undefined) e.bvx = s.vx;
       if (s.star) e.star = true;
       addEnemy(w, e, !!(def.ground || def.fuse), !!(def.ground || def.fuse));
@@ -1391,6 +1408,7 @@ export function step(w: World, dt: number, input: Input): void {
     c.left -= dt;
     if (c.left <= 0) {
       const e = makeEnemy(c.kind, c.dir > 0 ? -30 : FIELD_W + 30, c.y, c.ice);
+      tuneEnemy(w, e);
       e.dir = c.dir;
       w.enemies.push(e);
     }
@@ -1521,7 +1539,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (def.beam && e.hp > 0 && e.y < FIELD_H - 40) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
-        e.fireCd = def.beam.every * ENEMY_FIRE_SLOW;
+        e.fireCd = def.beam.every * w.tune.fire;
         const a = -Math.PI / 2 + Math.sin(e.age * def.beam.sweep + e.phase) * BEAM_SWEEP;
         for (let i = 0; i < 3; i++) w.enemyShots.push({ x: e.x + Math.cos(a) * (e.r + i * 14), y: e.y - e.r + Math.sin(a) * (e.r + i * 14), vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, r: shotRadius(w.campaign), from: e.kind });
       }
@@ -1543,7 +1561,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (def.lobs && e.hp > 0 && e.y < FIELD_H) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
-        e.fireCd = fireGap(def);
+        e.fireCd = fireGap(def, w.tune.fire);
         for (let i = 0; i < def.lobs.n; i++) {
           const lump = makeEnemy(def.lobs.kind, e.x, e.y - e.r);
           lump.bvx = (i - (def.lobs.n - 1) / 2) * 60;
@@ -1563,13 +1581,13 @@ export function step(w: World, dt: number, input: Input): void {
       } else {
         e.fireCd -= dt * slowF;
         if (e.fireCd <= 0) {
-          e.fireCd = fireGap(def);
+          e.fireCd = fireGap(def, w.tune.fire);
           if (def.telegraph) e.tele = def.telegraph;
           else fireVolley(w, e, def.pattern);
         }
       }
     }
-    if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, fireGap(def), dt * slowF);
+    if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, fireGap(def, w.tune.fire), dt * slowF);
     // Afterimage: the beam's colour trail keeps hurting for a moment
     if ((e.trail ?? 0) > 0 && e.hp > 0) {
       e.trail! -= dt;

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **One difficulty for every campaign**, with the City as the reference. The knobs are in one place now
+  (`src/game/difficulty.ts`): global ones (all hit points, time between enemy volleys) and, per campaign and section,
+  a hit-point and a fire knob. The other campaigns are calibrated so each section is about as hard as the City's
+  section of the same number: about the same hit points (±15 %) and about the same enemy shots (±25 %), measured in the
+  simulation (`DIFFICULTY=1 npx vitest run src/game/difficulty.report.test.ts` prints the table, `difficulty.test.ts`
+  keeps the band). Before, the other campaigns fired 1.2 to 3.6 times as many shots as the City, most in sections 1 to 3
+  (the forest, the ocean and the mine the most); the starry night sent a quarter less hit points from section 3 on.
+  Hit points stay whole hits of the base drop (rounded to tens); the fire knob also delays an enemy's first volley.
+  The bosses are unchanged.
+
 ## 0.4.4 – new app icon, shop refill, enemy shots in front, aurora curtain, spawn safety
 
 - Shop: when every offer is bought, the shop fills itself again with 4 new cards at once, for free and without raising
