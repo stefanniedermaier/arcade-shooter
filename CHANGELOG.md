@@ -5,6 +5,9 @@
 - Aurora cloud: the light curtain grows straight out of the cloud, widens downwards and fades out to the sides and
   the bottom; it waves softly instead of showing eight vertical stripes in a framed rectangle. The damage area is
   unchanged.
+- The player cloud stands out more on every paper: a soft halo behind it (light on dark paper, a shadow on light
+  paper), a thin dark rim, and on dark paper a brighter cloud.
+- Coins spin, have a white rim and twinkle, so they no longer look like the round orange enemy shots.
 
 ## 0.4.3 – balance from the playtest statistics, fading shots
 
