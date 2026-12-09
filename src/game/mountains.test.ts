@@ -619,9 +619,8 @@ describe('campaign, unlock and texts', () => {
     expect(CAMPAIGN_DEFS.mountains.unlocks).toBe('hailCloud');
     expect(CAMPAIGN_DEFS.mountains.excluded).toEqual([]);
     for (const a of ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud'] as const) expect(playableAvatar('mountains', a)).toBe(a);
-    // the forest allows every avatar but the thundercell
     expect(playableAvatar('forest', 'hailCloud')).toBe('hailCloud');
-    expect(playableAvatar('forest', 'thundercell')).toBe('rainCloud');
+    expect(playableAvatar('forest', 'thundercell')).toBe('thundercell');
   });
 
   it('the unlock and the chosen campaign and avatar are stored', () => {

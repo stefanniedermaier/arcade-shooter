@@ -37,7 +37,6 @@ describe('the mine campaign rules (plan 07 §4)', () => {
     expect(def.excluded).toEqual([]);
     for (const a of ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud'] as const) expect(playableAvatar('mine', a)).toBe(a);
     expect(def.unlocks).toBe('gustCloud');
-    expect(CAMPAIGN_DEFS.forest.avatars).not.toContain('thundercell');
     expect(unlock('gustCloud')).toBe(true);
     expect(loadUnlocked()).toContain('gustCloud');
     for (let i = 0; i < 80; i++) expect(offerCards({}, Math.random, 3, undefined, 'gustCloud', 3, 'mine').map((c) => c.id)).not.toContain('gusts');

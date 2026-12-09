@@ -30,12 +30,11 @@ const run = (w: World, secs: number) => {
 const drop = (x: number, y: number, dmg = 10, pierce = 0) => ({ x, y, vx: 0, vy: 0, r: 5, dmg, pierce, hit: new Set<object>() });
 
 describe('the ocean campaign rules (plan 06 §7)', () => {
-  it('has no lightning: the thundercell cannot play, and the lightning cards are never offered', () => {
+  it('the lightning cards are never offered; every cloud may play (the thundercell too, since 2026-12-09)', () => {
     expect(CAMPAIGNS).toContain('ocean');
     const def = CAMPAIGN_DEFS.ocean;
     expect(def.excluded).toEqual(NO_LIGHTNING);
-    expect(def.avatars).not.toContain('thundercell');
-    expect(playableAvatar('ocean', 'thundercell')).toBe('rainCloud');
+    expect(playableAvatar('ocean', 'thundercell')).toBe('thundercell');
     expect(playableAvatar('ocean', 'swirlCloud')).toBe('swirlCloud');
     for (const avatar of ['rainCloud', 'rainbowCloud', 'hailCloud', 'swirlCloud'] as const) {
       for (let i = 0; i < 60; i++) {
@@ -396,8 +395,6 @@ describe('texts', () => {
     expect(de.campaigns.ocean).toBe('Meer');
     expect(de.campaignBosses.ocean).toBe('Der Müll-Mahlstrom');
     expect(en.campaignBosses.ocean).toBe('The Garbage Maelstrom');
-    expect(de.noLightningSea).toBe('Kein Blitz über dem Meer voller Tiere');
-    expect(en.noLightningSea).toBe('No lightning over a sea full of animals');
     expect(en.swirlCloudUnlocked).toBeTruthy();
     expect(de.locked.swirlCloud).toBeTruthy();
     expect(de.synergies.cyclone).toBe('Wirbelsturm');

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ELITE_COINS } from './coins';
 import { BLADE_BACK, BLADE_OUT, CAB, CUTTER_HP, CUTTER_PARTS, PART_HP, SWEEP_ARC, SWEEP_TIME, TELEGRAPH, WALL_GAP, cutPart, cutterZones, type CutterPart } from './cutter';
 import { CARDS, computeStats, offerCards, type Levels } from './cards';
-import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
+import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { ENEMY_DEFS, ENEMY_SHOT_SCALE, MATCH_GAPS, SPARK_RADIUS, type EnemyKind } from './enemies';
 import { GROUND_Y, FIELD_H } from './field';
 import { loadBest, loadCampaign, loadSelected, loadUnlocked, saveBest, saveCampaign, saveSelected, unlock } from './save';
@@ -414,9 +414,10 @@ describe('cards in the forest', () => {
     expect(seen.has('charged')).toBe(true);
   });
 
-  it('every avatar but the thundercell may play the forest', () => {
-    expect(CAMPAIGN_DEFS.forest.avatars).toEqual(['rainCloud', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud']);
-    expect(playableAvatar('forest', 'thundercell')).toBe('rainCloud');
+  it('every avatar may play every campaign (owner, 2026-12-09), the thundercell in the forest too', () => {
+    for (const c of CAMPAIGNS) expect(CAMPAIGN_DEFS[c].avatars).toEqual(['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud']);
+    expect(playableAvatar('forest', 'thundercell')).toBe('thundercell');
+    expect(playableAvatar('night', 'rainbowCloud')).toBe('rainbowCloud');
     expect(playableAvatar('forest', 'rainbowCloud')).toBe('rainbowCloud');
     expect(playableAvatar('forest', 'gustCloud')).toBe('gustCloud');
     expect(playableAvatar('city', 'thundercell')).toBe('thundercell');

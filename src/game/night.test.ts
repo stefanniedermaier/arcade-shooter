@@ -36,12 +36,11 @@ const lamp = (x: number, y: number) => {
 };
 
 describe('the night campaign rules (plan 08 §4)', () => {
-  it('has no rainbow cloud and no Sonne im Rücken, lets the thundercell play, unlocks the aurora cloud', () => {
+  it('has no Sonne im Rücken, lets every cloud play, unlocks the aurora cloud', () => {
     expect(CAMPAIGNS).toContain('night');
     const def = CAMPAIGN_DEFS.night;
-    expect(def.avatars).not.toContain('rainbowCloud');
-    expect(def.avatars).toContain('thundercell');
-    expect(playableAvatar('night', 'rainbowCloud')).toBe('rainCloud');
+    expect(def.excluded).toEqual(['sunBehind']);
+    expect(playableAvatar('night', 'rainbowCloud')).toBe('rainbowCloud');
     expect(playableAvatar('night', 'thundercell')).toBe('thundercell');
     expect(def.unlocks).toBe('auroraCloud');
     expect(unlock('auroraCloud')).toBe(true);
@@ -248,10 +247,8 @@ describe('texts', () => {
       expect(t.locked.auroraCloud).toBeTruthy();
       expect(t.campaigns.night).toBeTruthy();
       expect(t.campaignBosses.night).toBeTruthy();
-      expect(t.noRainbowNight).toBeTruthy();
       for (const c of ['corona', 'stardust', 'magnetStorm'] as const) expect(t.cards[c].name).toBeTruthy();
     }
     expect(de.campaignBosses.night).toBe('Der Lichtfresser');
-    expect(en.noRainbowNight).toBe('No rainbow without the sun');
   });
 });
