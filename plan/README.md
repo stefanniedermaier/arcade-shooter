@@ -22,7 +22,7 @@ link to each other, nothing more.
 ## Backlog
 
 - **Rewards for beaten bosses** (owner, 2026-12-10: not decided yet, later brainstorming and concept). The save keeps
-  the first win per campaign and cloud since 0.4.5 (`cleared`, also filled from older high scores), so rewards can be
+  the first win per campaign and cloud since 2026-12-10 (`cleared`, also filled from older high scores), so rewards can be
   given retroactively. Ideas from the first draft: a sticker album of 6 campaigns × 7 clouds; a full column (one cloud
   beats every campaign) could give a golden frame, a second look of the cloud, a chosen starting card or a harder
   master trial; a full row (one campaign with every cloud) could show the healed landscape in the menu, a boss
