@@ -9,6 +9,9 @@
   Fangring, Sturmtief, Lichtschleier.
 - Every card has a hand-drawn pictogram (base sign + modifiers, hatched like the sprites, light and dark); the detail
   card explains the card in full, lists its levels and shows its synergies as recipes.
+- New menu item **Wetterkunde** (Weather Guide) on the start page: how to read a shop card, the categories and
+  rarities, every base sign and modifier of the pictograms, the enemy statuses, the HUD, and every card and synergy of
+  each unlocked cloud.
 - **Balance from the playtest**: the thundercell's bolts come every 2.5 drop rhythms (was 2.2) and Chain Reaction adds
   one jump per level (was two); the gust cloud's special charges an eighth slower (time and kills).
 - **Performance** (hail cloud on slow phones): the blizzard streaks, the mountain snow and the collapse hail are

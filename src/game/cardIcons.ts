@@ -7,8 +7,8 @@
 import type { CardId, Category } from './cards';
 import type { AvatarId } from './save';
 
-type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot';
-type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom';
+export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot';
+export type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom';
 type Colour = Category | 'ink';
 
 /** Ids of the shared <defs> (IconDefs.vue): the rough filter and one hatch pattern per colour. */
@@ -130,3 +130,20 @@ export function baseIcon(avatar: AvatarId): string {
 }
 
 export const hasIcon = (id: string): id is CardId => id in ICONS;
+
+/** A base sign on its own (the weather guide explains them one by one). */
+export function glyphIcon(g: Glyph, c: Colour = 'weapon'): string {
+  return draw(g, c);
+}
+
+/** A modifier disc on its own, filling the 100 × 100 box. */
+export function modIcon(m: Mod): string {
+  return `<g transform="translate(4 4) scale(2.3)">${mod(m, 0, 0)}</g>`;
+}
+
+/** The modifiers in the order the weather guide lists them. */
+export const MODS: Mod[] = ['up', 'down', 'rate', 'fast', 'big', 'small', 'plus', 'pierce', 'jump', 'split', 'time', 'wet', 'cold', 'wind', 'zap', 'boom'];
+/** The base signs besides the clouds' weapons. */
+export const SIGNS: Glyph[] = ['cloud', 'star', 'foe', 'eshot', 'slot'];
+/** The extra projectiles, each in its dashed slot frame. */
+export const EXTRA_SIGNS: Glyph[] = EXTRA;

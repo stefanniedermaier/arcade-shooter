@@ -23,10 +23,11 @@ import PlaytestScreen from './screens/PlaytestScreen.vue';
 import { share } from './share';
 import SettingsScreen from './screens/SettingsScreen.vue';
 import LoadingScreen from './screens/LoadingScreen.vue';
+import WeatherGuideScreen from './screens/WeatherGuideScreen.vue';
 
-type Screen = 'start' | 'playtest' | 'campaign' | 'cloud' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
+type Screen = 'start' | 'guide' | 'playtest' | 'campaign' | 'cloud' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
 /** Where "back" (and the browser's back button) leads from each sub-screen (plan 09 §1.1). */
-const PARENT: Record<Screen, Screen> = { start: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
+const PARENT: Record<Screen, Screen> = { start: 'start', guide: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
 
 const { t, locale } = useI18n();
 const screen = ref<Screen>('start');
@@ -215,6 +216,12 @@ function exit() {
         </button>
         <button
           type="button"
+          @click="go('guide')"
+        >
+          {{ t('glossary.title') }}
+        </button>
+        <button
+          type="button"
           @click="go('settings')"
         >
           {{ t('settings') }}
@@ -320,6 +327,11 @@ function exit() {
         :avatar="avatar"
         @back="back"
         @start="startPlaytest"
+      />
+      <WeatherGuideScreen
+        v-else-if="screen === 'guide'"
+        :avatar="avatar"
+        @back="back"
       />
       <SettingsScreen
         v-else-if="screen === 'settings'"

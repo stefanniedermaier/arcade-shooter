@@ -47,6 +47,10 @@
   --cat-special: #a87b00;
   --cat-control: #3d8a47;
   --cat-risk: #b3361f;
+  /* enemy statuses: the tints of the play field (PlayField), the same in both themes */
+  --status-wet: #86b8ff;
+  --status-chill: #dff2ff;
+  --status-gust: #b4b4bc;
   --rare: #e4ebfb;
   --epic: #f1e3fa;
   --epic-glow: rgba(160, 90, 220, .45);
