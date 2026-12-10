@@ -446,7 +446,7 @@ function track() {
 .legend { margin: 0; padding-left: 1.2em; font-size: var(--fs-small); display: flex; flex-direction: column; gap: 2px; }
 /* a copy of a shop tile, not a button */
 .tile-sample { position: relative; box-sizing: border-box; height: 200px; display: flex; flex-direction: column; gap: 3px; padding: 42px 10px 8px;
-  background: var(--rare); border: 3px solid var(--band-rare); border-left: 6px solid var(--cat-weapon); border-radius: var(--r-card); overflow: hidden; font-size: var(--fs-small); }
+  background: var(--rare); border: 3px solid var(--band-rare); border-left-width: 6px; border-radius: var(--r-card); overflow: hidden; font-size: var(--fs-small); }
 .tile-sample .band { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: center;
   font-weight: 700; background: var(--band-rare); color: var(--on-band-rare); }
 .tile-sample .lock, .tile-sample .info { position: absolute; top: 6px; width: 26px; height: 26px; border-radius: 50%; background: var(--surface);

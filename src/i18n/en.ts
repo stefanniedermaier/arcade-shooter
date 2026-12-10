@@ -283,7 +283,7 @@ export default {
     readCard: 'How to read a card',
     parts: {
       band: 'The coloured band at the top shows the rarity.',
-      edge: 'The coloured left edge and the little square before the word above the name show the category (colours below).',
+      edge: 'The little square before the word above the name shows the category (colours below); the band, the frame and the wide left edge show the rarity.',
       icon: 'The picture bottom right says what the card affects and how.',
       pips: 'The dots show the level: filled up to the level after buying, empty up to the maximum.',
       synergy: '★ Synergy: with your base weapon this card unlocks a synergy.',

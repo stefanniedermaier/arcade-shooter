@@ -306,7 +306,7 @@ reset in every shop, offers can be locked.
 - **Wucht vs. Rückenwind**: the bot measured Wucht at about +20 % per level and Rückenwind at +8 %. Now Wucht gives
   +20 % damage and 10 % size, Rückenwind +20 % damage and 30 % speed: both about +13 to +18 % per level (by cloud);
   Wucht keeps its third level.
-- Shop tiles show the category by name over the card's name (a square in its colour, the colour of the left edge).
+- Shop tiles show the category by name over the card's name (a square in its colour); the left edge is part of the rarity frame, 6 px wide (2026-12-10).
 
 ## 11. Open questions
 

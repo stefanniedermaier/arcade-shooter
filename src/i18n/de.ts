@@ -285,7 +285,7 @@ const de: typeof en = {
     readCard: 'So liest du eine Karte',
     parts: {
       band: 'Das farbige Band oben zeigt die Seltenheit.',
-      edge: 'Der farbige linke Rand und das Kästchen vor dem Wort darüber zeigen die Kategorie (Farben unten).',
+      edge: 'Das Kästchen vor dem Wort darüber zeigt die Kategorie (Farben unten); Band, Rahmen und der breite linke Rand zeigen die Seltenheit.',
       icon: 'Das Bild unten rechts sagt, was die Karte betrifft und wie.',
       pips: 'Die Punkte zeigen die Stufe: gefüllt bis zur Stufe nach dem Kauf, leer bis zum Maximum.',
       synergy: '★ Synergie: Diese Karte schaltet mit deiner Grundwaffe eine Synergie frei.',

@@ -2323,7 +2323,7 @@ screen.orientation?.addEventListener('change', onBlur);
 .pips i { box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--mute); }
 .pips i.on { background: var(--ink); border-color: var(--ink); }
 /* the rarity is what a tile shows first (2026-12-10): a coloured band across the top with its name, the frame in the
-   same colour and a tinted ground; the category keeps a stripe on the left edge */
+   same colour, thicker on the left edge, and a tinted ground; the category is the square before its name */
 .tile .band { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: center;
   font-size: var(--fs-small); font-weight: 700; letter-spacing: .02em; background: var(--band-common); color: var(--on-band-common); }
 .tile.common { border-color: var(--band-common); }
@@ -2331,12 +2331,13 @@ screen.orientation?.addEventListener('change', onBlur);
 .tile.rare .band { background: var(--band-rare); color: var(--on-band-rare); }
 .tile.epic { background: var(--epic); border: 3px solid var(--band-epic); box-shadow: 0 0 14px var(--epic-glow); }
 .tile.epic .band { background: linear-gradient(90deg, var(--band-epic), var(--band-epic-2)); color: var(--on-band-epic); }
-.tile.weapon { --cat: var(--cat-weapon); border-left: 6px solid var(--cat-weapon); }
-.tile.projectile { --cat: var(--cat-projectile); border-left: 6px solid var(--cat-projectile); }
-.tile.element { --cat: var(--cat-element); border-left: 6px solid var(--cat-element); }
-.tile.special { --cat: var(--cat-special); border-left: 6px solid var(--cat-special); }
-.tile.control { --cat: var(--cat-control); border-left: 6px solid var(--cat-control); }
-.tile.risk { --cat: var(--cat-risk); border-left: 6px solid var(--cat-risk); }
+.tile:not(.sold) { border-left-width: 6px; }
+.tile.weapon { --cat: var(--cat-weapon); }
+.tile.projectile { --cat: var(--cat-projectile); }
+.tile.element { --cat: var(--cat-element); }
+.tile.special { --cat: var(--cat-special); }
+.tile.control { --cat: var(--cat-control); }
+.tile.risk { --cat: var(--cat-risk); }
 .card.weapon { border-color: var(--cat-weapon); }
 .card.projectile { border-color: var(--cat-projectile); }
 .card.element { border-color: var(--cat-element); }
