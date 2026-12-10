@@ -18,10 +18,11 @@ German card names are the in-game names; English names are for the code and the 
   longer appears.
 - **No extra lives, no shields.** One hit ends the run. *Control* cards help the player avoid
   hits, they never absorb one, and no projectile type destroys or blocks enemy shots except
-  where a card says so explicitly (*Löschwasser*). Confirmed in the first playtest (2026-12-03): base
+  where a card says so explicitly (*Löschwasser*, *Windhose*; since 2026-12-10 also *Blitzableiter*, *Fangring* and the
+  synergy *Böenwalze*). Confirmed in the first playtest (2026-12-03): base
   drops fly through enemy shots.
-- **Synergies:** certain combinations unlock a named bonus as soon as both parts are owned
-  (§5). The offer marks a card that would complete a synergy.
+- **Synergies:** since 2026-12-10 a synergy is always a cloud's **base weapon + one card**; it is active as soon as
+  the cloud owns the card (§5). The offer marks a card that would complete a synergy; its detail card shows the recipe.
 - The sky getting cleaner is **visual only**; no card depends on it.
 
 ## 2. Avatars and projectile types
@@ -85,8 +86,8 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 7  | Starkregen / Heavy Rain     | C | +20 % fire rate                                           | 3   |
-| 8  | Dicke Tropfen / Fat Drops   | C | +25 % damage, projectiles 15 % larger                     | 3   |
-| 9  | Fallwind / Downdraft        | C | projectiles 30 % faster, +10 % damage                     | 2   |
+| 8  | Dicke Tropfen / Fat Drops   | C | +20 % damage, projectiles 10 % larger (was +25 % / 15 % until 2026-12-10) | 3   |
+| 9  | Fallwind / Downdraft        | C | projectiles 30 % faster, +20 % damage (was +10 % until 2026-12-10) | 2   |
 | 10 | Breite Front / Broad Front  | E | base weapon: +1 projectile in the spread, +1 jump or +1 hailstone | 2 |
 | 11 | Durchnässt / Soaked Through | R | drops pierce 1 more enemy, keeping 50 % damage per enemy passed | 2   |
 | 12 | Nachregen / Aftershower     | R | every 2nd volley splits into 3 droplets (80 % damage each) on hit | 1 |
@@ -152,25 +153,72 @@ cards (#38–40) in [plan 05 §8](05-mountain-campaign.md#8-hail-cloud--the-unlo
 
 ## 5. Synergies
 
-Synergies can now also come from **projectile types**, base weapon or extra:
+Since 2026-12-10 (concept "Upgrade-Karten und Synergien", Fassung 3) every synergy is **base weapon + one card**:
+four per cloud, 28 recipes, 26 names (Gewitterregen and Hagelgewitter stand twice, once from each side). The game
+shows them as a recipe (base-weapon icon + card icon), never with a sign of their own. `SYNERGY_DEFS` in
+`src/game/cards.ts` holds the pairs.
 
-| Synergy (DE / EN)             | Needs                                       | Bonus                                                     |
-| ----------------------------- | ------------------------------------------- | --------------------------------------------------------- |
-| Gewitterregen / Thundershower | drops (Regenwolke or Nieselregen) + bolts (Gewitterzelle or Wetterleuchten) | bolts deal +50 % to *Nass* enemies and jump only between them, up to 3 times |
-| Sonnenregen / Sunshower       | drops + Sonne im Rücken                     | drops that cross the rainbow beam split into 3 coloured droplets |
-| Hagelgewitter / Hailstorm     | hailstones (Hagelwolke or Hagelschauer) + bolts | hailstones are charged and discharge a spark on hit     |
-| Eisregen / Freezing Rain      | Schneegestöber + Unterkühlt                 | *Nass* enemies that get *Unterkühlt* freeze for 1 s       |
-| Schneesturm / Snowstorm       | Schneegestöber + Windhose                   | the whirlwind carries snowflakes along and spreads *Nass* |
-| Wirbelregen / Rain Swirl      | drops + Windhose                            | drops passing the whirlwind are flung sideways and pierce |
-| Löschzug / Fire Brigade       | Löschwasser + Durchnässt                    | every quenched soot ball becomes an own drop              |
-| Hochspannung / High Voltage   | Elektrisiert + Kettenreaktion               | sparks count as chain lightning and can jump on           |
+| Cloud | Card | Synergy (DE / EN) | Bonus |
+| --- | --- | --- | --- |
+| Regenwolke | Unterkühlt | Eisregen / Freezing Rain | drops make wet; a wet enemy that gets chilled freezes for 1 s |
+| Regenwolke | Böen | Schauerböe / Squall | a drop that pushes an enemy back splashes 2 droplets (50 %) on its neighbours |
+| Regenwolke | Wetterleuchten | Gewitterregen / Thundershower | drops make wet; bolts +50 % on wet enemies, jump only between them (up to 3) |
+| Regenwolke | Sonne im Rücken | Sonnenregen / Sunshower | drops crossing the sun beam split into 3 coloured droplets |
+| Gewitterzelle | Elektrisiert | Hochspannung / High Voltage | sparks jump as often as the chain lightning |
+| Gewitterzelle | Nässe | Stromschlag / Shock | the bolt jumps to wet enemies first and keeps its whole damage on them |
+| Gewitterzelle | Nieselschleier | Gewitterregen / Thundershower | drizzle makes wet; as above |
+| Gewitterzelle | Hagelschauer | Hagelgewitter / Hailstorm | hailstones discharge a spark on hit |
+| Regenbogenwolke | Unterkühlt | Halo | the beam hits chilled enemies 25 % harder |
+| Regenbogenwolke | Elektrisiert | Lichtbogen / Arc | sparks from the beam jump once more |
+| Regenbogenwolke | Sonne im Rücken | Doppelregenbogen / Double Rainbow | the sun beam reaches the whole field, +25 % |
+| Regenbogenwolke | Nieselschleier | Sprühbogen / Spray Bow | every second the beam fans into 3 for 0.25 s (70 % each) |
+| Hagelwolke | Unterkühlt | Glatteis / Black Ice | hail +25 % on chilled enemies |
+| Hagelwolke | Böen | Hagelsturm / Hail Gale | a pushed enemy that hits another: both take 2 drops |
+| Hagelwolke | Wetterleuchten | Hagelgewitter / Hailstorm | as above |
+| Hagelwolke | Windhose | Hagelwirbel / Hail Swirl | stones leaving the whirlwinds' path pierce one enemy more |
+| Wirbelwolke | Nässe | Sturmflut / Storm Surge | rings pull wet enemies 50 % harder |
+| Wirbelwolke | Unterkühlt | Eiswirbel / Ice Swirl | rings hold chilled enemies of any size |
+| Wirbelwolke | Schneegestöber | Schneewirbel / Snow Swirl | rings catch flakes and sling them round (+1 s) |
+| Wirbelwolke | Nieselschleier | Wirbelregen / Rain Swirl | droplets through a ring are flung sideways and pierce |
+| Böenwolke | Nässe | Schlagregen / Driving Rain | wet enemies fly twice as far |
+| Böenwolke | Elektrisiert | Gewitterböe / Thunder Gust | a pushed enemy sparks when it crashes into another |
+| Böenwolke | Schneegestöber | Schneesturm / Snowstorm | gusts make wet and carry flakes along |
+| Böenwolke | Windhose | Böenwalze / Gust Roller | gusts pierce one enemy more and blow enemy shots away |
+| Polarlichtwolke | Elektrisiert | Nordlichtfunken / Aurora Sparks | sparks from the curtain jump once more |
+| Polarlichtwolke | Unterkühlt | Polarfrost / Polar Frost | chilled enemies in the curtain another 20 % slower |
+| Polarlichtwolke | Sonne im Rücken | Sonnenwind / Solar Wind | the curtain +25 % |
+| Polarlichtwolke | Schneegestöber | Diamantstaub / Diamond Dust | flakes in the curtain hit twice as hard |
+
+Gone: Löschzug (Löschwasser + Durchnässt) and Wirbelsturm (now Schneewirbel). Freezing Rain, Snowstorm and Rain Swirl
+keep their names with new partners.
+
+**What one card adds** (bot, `cloudDps`, half single target and half waves, level 1, 2026-12-10). Control effects
+(freeze, pull, slow, push) do not show in these numbers.
+
+| Synergy | gain | Synergy | gain | Synergy | gain |
+| --- | --- | --- | --- | --- | --- |
+| Eisregen | +1 % | Halo | +18 % | Sturmflut | +2 % |
+| Schauerböe | +5 % | Lichtbogen | +8 % | Eiswirbel | +4 % |
+| Gewitterregen (Regen) | +18 % | Doppelregenbogen | +56 % | Schneewirbel | +5 % |
+| Sonnenregen | +46 % | Sprühbogen | +23 % | Wirbelregen | +15 % |
+| Hochspannung | +10 % | Glatteis | +13 % | Schlagregen | +0 % |
+| Stromschlag | +32 % | Hagelsturm | +9 % | Gewitterböe | +12 % |
+| Gewitterregen (Gewitter) | +36 % | Hagelgewitter (Hagel) | +28 % | Schneesturm | +5 % |
+| Hagelgewitter (Gewitter) | +69 % | Hagelwirbel | +15 % | Böenwalze | +27 % |
+| Nordlichtfunken | +6 % | Polarfrost | +3 % | Sonnenwind | +21 % |
+| Diamantstaub | +9 % | | | | |
 
 ## 6. Card look
 
 - Portrait card, hatched in the category colour, light outline, a small hatched symbol
   (drop, bolt, snowflake, sun …), name, one line of effect text, level pips (●●○).
 - Rarity: common plain frame, rare with a second inner line, epic with a glowing frame.
-- Projectile cards show the projectile itself in its halo, as on the play field.
+- Since 2026-12-10 every card shows a **pictogram** (`src/game/cardIcons.ts`): a base sign for what it affects (the
+  cloud's own weapon, the cloud, the special, an enemy, an enemy shot; extra projectiles in a dashed slot frame) and up
+  to two small discs for how (more, less, faster, larger, pierce, jump, wet, cold …). Drawn like the sprites: tint,
+  hatching at -32°, rough graphite outline; colours from the theme, so light and dark mode work.
+- The detail card explains the card in full, lists its levels and shows the synergies it completes on this cloud as
+  recipes (base-weapon icon + card icon).
 
 ## 7. Decided (2026-12-03)
 
@@ -238,7 +286,29 @@ reset in every shop, offers can be locked.
   ocean, mine). A player who collects on purpose gets more: 1–2 common cards or a rare one per shop, saving for an epic.
 - HUD: the coins under the score. The boss test level keeps its free picks.
 
-## 10. Open questions
+## 10. Card revision (2026-12-10)
+
+- Renamed: Starkregen → **Hochdruck**, Dicke Tropfen → **Wucht**, Fallwind → **Rückenwind**, Feuchte Luft →
+  **Schwüle**, Nieselregen → **Nieselschleier**, Dauerregen → **Dauertief**, Kettenreaktion → **Kettenblitz** (ids
+  unchanged).
+- Merged: **Sprühregen** (rain cloud, max 3: +2/+4/+6 drops) takes the rain cloud's Breite Front; **Breite Front** is
+  the hail cloud's alone. **Platzregen** (max 2) takes Pfützen: level 1 Wolkenbruch 6 s, level 2 its drops make wet.
+  Old runs that hold `puddles` still show its name in the statistics.
+- No card is barred from a cloud any more (the `not` rule is gone): every projectile card pairs with some base weapon.
+  The Night's campaign exclusion stays.
+- New, rare, max 1: **Blitzableiter** (Gewitterzelle: each bolt destroys one enemy shot near its first target),
+  **Blendung** (Regenbogenwolke: beam-hit enemies aim badly for 1 s), **Fangring** (Wirbelwolke: rings catch small
+  enemy shots), **Sturmtief** (Böenwolke: Orkan 30 % longer), **Lichtschleier** (Polarlichtwolke: the curtain keeps
+  hurting an enemy 1 s after it left). Each cloud now has 4 own cards.
+
+### Feedback of 2026-12-10
+
+- **Wucht vs. Rückenwind**: the bot measured Wucht at about +20 % per level and Rückenwind at +8 %. Now Wucht gives
+  +20 % damage and 10 % size, Rückenwind +20 % damage and 30 % speed: both about +13 to +18 % per level (by cloud);
+  Wucht keeps its third level.
+- Shop tiles show the category by name over the card's name (a square in its colour); the left edge is part of the rarity frame, 6 px wide (2026-12-10).
+
+## 11. Open questions
 
 None at the moment; numbers are settled in playtests.
 

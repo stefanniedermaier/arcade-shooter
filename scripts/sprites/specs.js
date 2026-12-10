@@ -3,6 +3,10 @@
  * reordering sprites leaves all others exactly as they are (give a new sprite the next free number).
  * Each build(A) returns SVG markup centred on (0, 0) unless `box` fixes the viewBox. Sizes are the
  * approved sketch sizes scaled so they match the hitboxes in src/game/enemies.ts. */
+const BOX_BODY = (A) =>
+  A.pencil('<path d="M-24 -16h40v34h-40z"/>', { c: '#8a7458', d: '#4a3a28', ol: '#2c241c', sh: [3, 3], gap: 1.7, w: 1.1, bg: '#5a4a38' }) +
+  A.pencil('<path d="M-27 -16l4 -8h42l4 8z"/>', { c: '#6a7078', d: '#33373c', ol: '#2c241c', sh: [2, 2], gap: 1.5, w: 1 }) +
+  '<path d="M-24 -4h12M-24 7h12" stroke="#2c241c" stroke-width="1" opacity=".5" filter="url(#rough)"/>';
 window.SPECS = [
   { name: 'cloud', seed: 0, variants: 2, build: (A) => A.cloud(0, 0, 0.9) },
   {
@@ -142,6 +146,54 @@ window.SPECS = [
   { name: 'cutterArmR', seed: 140, variants: 2, box: [-70, -30, 100, 100], build: (A) => A.FOREST.CUT.arm(true) },
   { name: 'cutterBlade', seed: 141, variants: 2, box: [-32, -32, 64, 64], build: (A) => A.FOREST.CUT.blade() },
   { name: 'dropF', seed: 50, variants: 2, build: (A) => A.FOREST.drop(0, 0, 0.9) },
+  // ---- mine: the windsock on its mast (the sock's mouth is at (0, 0), where it hangs on the mast) and the belt's box
+  {
+    name: 'vaneMast', seed: 143,
+    variants: 1,
+    build: (A) =>
+      A.pencil('<rect x="-2.2" y="-4" width="4.4" height="64" rx="1.5"/>', { c: '#9a948a', d: '#4a443c', ol: '#2c241c', sh: [1.5, 1.5], gap: 1.4, w: 1 }) +
+      A.pencil('<path d="M-11 66h22l-4 -7h-14z"/>', { c: '#7a6a58', d: '#3a2e24', ol: '#2c241c', sh: [2, 2], gap: 1.4, w: 1 }) +
+      A.pencil('<circle cx="0" cy="-5" r="3"/>', { c: '#d8a040', d: '#7a5216', ol: '#2c241c', sh: [1, 1], gap: 1.2, w: .9 }),
+  },
+  {
+    name: 'vaneSock', seed: 144,
+    variants: 1,
+    build: (A) => {
+      // a cone in five bands, red and white, narrowing from the mouth to the tail
+      const top = (x) => -7 + x * 0.1, bot = (x) => 7 - x * 0.1;
+      let g = '';
+      for (let i = 0; i < 5; i++) {
+        const a = 1 + i * 8, b = a + 8;
+        const shape = `<path d="M${a} ${top(a)}L${b} ${top(b)}L${b} ${bot(b)}L${a} ${bot(a)}z"/>`;
+        g += i % 2 ? A.pencil(shape, { c: '#f2ead8', d: '#a89c86', sh: [1.5, 2], gap: 1.3, w: 1 }) : A.pencil(shape, { c: '#e0623a', d: '#8a3016', sh: [1.5, 2], gap: 1.3, w: 1 });
+      }
+      return g + '<path d="M1 -7L41 -3M1 7L41 3M41 -3L41 3M1 -7.5L1 7.5" stroke="#2c241c" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".85" filter="url(#rough)"/>' +
+        '<ellipse cx="1" cy="0" rx="2" ry="7.5" fill="none" stroke="#2c241c" stroke-width="1.4" filter="url(#rough)"/>';
+    },
+  },
+  {
+    // the box on the rim the belt's lumps come out of; the gate faces the field (+x): shut while the belt stands
+    name: 'beltBox', seed: 145,
+    variants: 1,
+    build: (A) => BOX_BODY(A) +
+      A.pencil('<path d="M-6 -10h18v26h-18z"/>', { c: '#c99a4a', d: '#7a5420', ol: '#2c241c', sh: [2, 2], gap: 1.4, w: 1 }) +
+      '<path d="M-6 -10L12 16M12 -10L-6 16M-6 3h18" stroke="#3a2a18" stroke-width="1.6" stroke-linecap="round" opacity=".85" filter="url(#rough)"/>',
+  },
+  {
+    // ... and open while it runs: a dark mouth, the gate rolled up under the roof
+    name: 'beltBoxOpen', seed: 146,
+    variants: 1,
+    build: (A) => BOX_BODY(A) +
+      A.pencil('<path d="M-6 -6h18v22h-18z"/>', { c: '#2a2018', d: '#0c0806', sh: [2, 2], gap: 1.4, w: 1.1, base: [.8, 1], bg: '#1a140e' }) +
+      A.pencil('<path d="M-7 -12h20v5h-20z"/>', { c: '#c99a4a', d: '#7a5420', ol: '#2c241c', sh: [1, 1], gap: 1.3, w: .9 }),
+  },
+  {
+    // the drizzle veil on light paper (forest, mountains): darker and a little longer, or it vanishes in the cream
+    name: 'mistF', seed: 142,
+    variants: 2,
+    build: () =>
+      '<g opacity=".7" filter="url(#halo)"><path d="M0 -5l-1.2 10" stroke="#3d7fc4" stroke-width="3.6" fill="none"/></g><path d="M0 -5l-1.2 10" stroke="#1d4f86" stroke-width="1.8" stroke-linecap="round" fill="none"/>',
+  },
   { name: 'cloudF', seed: 51, variants: 2, build: (A) => A.FOREST.cloud(0, 0, 0.9) },
   // the rainbow cloud: the cloud under a rainbow arc (dark-paper look, it plays in the City too)
   { name: 'rainbowCloud', seed: 52, variants: 2, build: (A) => A.FOREST.rainbow(0, 12, 62, 6, 12, 2.4) + A.cloud(0, 0, 0.9, '#e6d8ec', '#a08aae', '#f4eefa') },
@@ -151,6 +203,15 @@ window.SPECS = [
     build: (A) => A.FOREST.CUT.body(),
   },
   // saw arms: the blade's centre is at (30, 30) of the left one and (70, 30) of the right one (sprite box 100 x 100)
+  {
+    // the cab's armoured roof (2026-12-10): a riveted steel plate over the cab, it shows the cab cannot be hurt
+    name: 'cutterRoof', seed: 147, variants: 2,
+    build: (A) =>
+      A.pencil('<path d="M-40 4L-34 -8h68l6 12z"/>', { c: '#8a9298', d: '#3e464c', ol: '#161a1e', sh: [3, 3], gap: 1.4, w: 1, bg: '#5a6268' }) +
+      A.pencil('<path d="M-36 4h72v6h-72z"/>', { c: '#5a6268', d: '#262c30', ol: '#161a1e', sh: [2, 2], gap: 1.3, w: 1 }) +
+      [-28, -14, 0, 14, 28].map((x) => `<circle cx="${x}" cy="-1.5" r="2" fill="#c8cdd0" stroke="#161a1e" stroke-width="1"/>`).join('') +
+      '<path d="M-30 4v10M30 4v10" stroke="#161a1e" stroke-width="3.2" stroke-linecap="round" filter="url(#rough)"/>',
+  },
   { name: 'cutterSawL', seed: 54, variants: 2, box: [-30, -30, 100, 100], build: (A) => A.FOREST.CUT.saw(false) },
   { name: 'cutterSawR', seed: 55, variants: 2, box: [-70, -30, 100, 100], build: (A) => A.FOREST.CUT.saw(true) },
   // the burner: the flame's middle is at (30, 40) of its 60 x 90 box

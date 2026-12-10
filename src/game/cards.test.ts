@@ -158,20 +158,17 @@ describe('cards in the simulation', () => {
     }
   });
 
-  it('Sun Behind is not offered to the thundercell (it pays off through Sunshower, which needs drops) or the aurora cloud', () => {
-    let r = 0.1;
-    const rand = () => (r = (r * 16807) % 1);
-    for (const avatar of ['thundercell', 'auroraCloud'] as const) {
-      for (let i = 0; i < 300; i++) expect(offerCards({}, rand, 3, undefined, avatar).map((c) => c.id)).not.toContain('sunBehind');
+  it('Sun Behind is offered to every cloud again (2026-12-10): it pairs with rain, rainbow and aurora', () => {
+    for (const avatar of ['thundercell', 'auroraCloud', 'rainCloud'] as const) {
+      expect(offerCards({}, () => 0.999, 80, undefined, avatar).map((c) => c.id)).toContain('sunBehind');
     }
-    expect(offerCards({}, () => 0.999, 60, undefined, 'rainCloud').map((c) => c.id)).toContain('sunBehind');
   });
 
-  it('the rain cloud fires two base drops, every other cloud one; the bolt comes 2.2 drop rhythms apart', () => {
+  it('the rain cloud fires two base drops, every other cloud one; the bolt comes 2.5 drop rhythms apart', () => {
     expect(computeStats({}, baseDrops('rainCloud')).drops).toBe(2);
     expect(computeStats({}, baseDrops('hailCloud')).drops).toBe(1);
-    expect(computeStats({ broadFront: 1 }, baseDrops('rainCloud')).drops).toBe(3);
-    expect(BOLT_INTERVAL_FACTOR).toBe(2.2);
+    expect(computeStats({ spray: 1 }, baseDrops('rainCloud')).drops).toBe(4);
+    expect(BOLT_INTERVAL_FACTOR).toBe(2.5);
   });
 
   it('bigger damage kills a smog puff in one hit', () => {
@@ -202,11 +199,9 @@ describe('projectile slots', () => {
     expect(ids({ ...full, weatherFront: 1 }).has('whirlwind')).toBe(true);
   });
 
-  it('keeps Heat Lightning from the thundercell and Drizzle Veil from the rain cloud', () => {
-    const rain = new Set(CARDS.filter((c) => c.not !== 'rainCloud').map((c) => c.id));
-    expect(rain.has('drizzleVeil')).toBe(false);
-    const all = (avatar: 'rainCloud' | 'thundercell') => new Set(Array.from({ length: 200 }, () => offerCards({}, Math.random, 3, undefined, avatar)).flat().map((c) => c.id));
-    expect(all('thundercell').has('heatLightning')).toBe(false);
-    expect(all('rainCloud').has('drizzleVeil')).toBe(false);
+  it('bars no card from a cloud: every cloud can take Heat Lightning and Drizzle Veil (2026-12-10)', () => {
+    const all = (avatar: 'rainCloud' | 'thundercell') => new Set(Array.from({ length: 300 }, () => offerCards({}, Math.random, 3, undefined, avatar)).flat().map((c) => c.id));
+    expect(all('thundercell').has('heatLightning')).toBe(true);
+    expect(all('rainCloud').has('drizzleVeil')).toBe(true);
   });
 });

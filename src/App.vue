@@ -19,14 +19,15 @@ import CampaignScreen from './screens/CampaignScreen.vue';
 import CloudScreen from './screens/CloudScreen.vue';
 import DataScreen from './screens/DataScreen.vue';
 import LegalScreen from './screens/LegalScreen.vue';
-import RecordsScreen from './screens/RecordsScreen.vue';
 import PlaytestScreen from './screens/PlaytestScreen.vue';
+import { share } from './share';
 import SettingsScreen from './screens/SettingsScreen.vue';
 import LoadingScreen from './screens/LoadingScreen.vue';
+import WeatherGuideScreen from './screens/WeatherGuideScreen.vue';
 
-type Screen = 'start' | 'playtest' | 'campaign' | 'cloud' | 'records' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
+type Screen = 'start' | 'guide' | 'playtest' | 'campaign' | 'cloud' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
 /** Where "back" (and the browser's back button) leads from each sub-screen (plan 09 §1.1). */
-const PARENT: Record<Screen, Screen> = { start: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', records: 'start', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
+const PARENT: Record<Screen, Screen> = { start: 'start', guide: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
 
 const { t, locale } = useI18n();
 const screen = ref<Screen>('start');
@@ -35,8 +36,23 @@ const playing = ref(false);
 const bossTest = ref(false);
 /** Options of a playtest run (debug only); null for a normal run. */
 const playtest = ref<PlaytestOptions | null>(null);
-/** The playtest panel is on in every build until the release candidate (set `VITE_PLAYTEST=off` at build time to hide it); `?debug=1` always shows it. */
-const debug = import.meta.env.VITE_PLAYTEST !== 'off' || new URLSearchParams(location.search).has('debug');
+/**
+ * The playtest panel is hidden since 2026-12-10. It shows with `?debug=1` (or `?playtest`), or after seven taps on the
+ * version in the footer, which works in the installed app without an address bar; the same taps hide it again.
+ */
+const PLAYTEST_KEY = 'cumulo.playtest';
+const readPlaytestFlag = () => { try { return localStorage.getItem(PLAYTEST_KEY) === '1'; } catch { return false; } };
+const query = new URLSearchParams(location.search);
+const debug = ref(query.has('debug') || query.has('playtest') || readPlaytestFlag());
+let versionTaps: number[] = [];
+function tapVersion() {
+  const now = performance.now();
+  versionTaps = [...versionTaps.filter((t) => now - t < 3000), now];
+  if (versionTaps.length < 7) return;
+  versionTaps = [];
+  debug.value = !debug.value;
+  try { if (debug.value) localStorage.setItem(PLAYTEST_KEY, '1'); else localStorage.removeItem(PLAYTEST_KEY); } catch { /* the flag lasts for this visit */ }
+}
 const inputMode = ref<InputMode>(loadInputMode());
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
@@ -51,6 +67,17 @@ const refreshSummary = () => {
 };
 refreshSummary();
 const legalKind = computed(() => screen.value as 'a11y' | 'imprint' | 'privacy' | 'licences');
+/** Shown in the start page's footer. */
+const version = __APP_VERSION__;
+/** Sharing the game from the start page: a picture card with the app icon (src/share.ts). */
+const sharing = ref(false);
+const shareNote = ref('');
+async function shareGame() {
+  sharing.value = true;
+  const result = await share(t('share.start'), { headline: t('share.startHeadline'), lines: [t('share.startLine')], picture: '/icon-512.png' }, 'cumulo.png');
+  shareNote.value = result === 'copied' ? t('share.copied') : '';
+  sharing.value = false;
+}
 const playing_avatar = computed(() => playableAvatar(campaign.value, avatar.value));
 
 // the page language follows the UI language (WCAG 3.1.1)
@@ -76,6 +103,7 @@ function pickCampaign(id: CampaignId) {
 function pickCloud(id: AvatarId) {
   avatar.value = id;
   saveSelected(id);
+  startRun(false);
 }
 /** Loading screen at the start of a run (null once the player started it): how far the sprites are, and whether all is ready. */
 const loader = ref<{ progress: number; ready: boolean } | null>(null);
@@ -166,6 +194,13 @@ function exit() {
         v-if="screen === 'start'"
         class="start"
       >
+        <img
+          class="logo"
+          src="/icon-192.png"
+          alt=""
+          width="88"
+          height="88"
+        >
         <h1>{{ t('title') }}</h1>
         <p class="subtitle">
           {{ t('subtitle') }}
@@ -182,9 +217,9 @@ function exit() {
         </button>
         <button
           type="button"
-          @click="go('records')"
+          @click="go('guide')"
         >
-          {{ t('records') }}
+          {{ t('glossary.title') }}
         </button>
         <button
           type="button"
@@ -198,6 +233,20 @@ function exit() {
         >
           {{ t('about') }}
         </button>
+        <button
+          type="button"
+          :disabled="sharing"
+          @click="shareGame"
+        >
+          {{ t('share.button') }}
+        </button>
+        <p
+          v-if="shareNote"
+          class="share-note"
+          role="status"
+        >
+          {{ shareNote }}
+        </p>
         <button
           v-if="debug"
           type="button"
@@ -230,12 +279,6 @@ function exit() {
             </button>
           </div>
         </section>
-        <p
-          v-if="best > 0"
-          class="muted"
-        >
-          {{ t('bestRunLine', { n: best, have: unlocked.length, total: 7 }) }}
-        </p>
         <div
           v-if="updateReady"
           class="toast"
@@ -249,7 +292,7 @@ function exit() {
             {{ t('reload') }}
           </button>
         </div>
-        <footer class="foot">
+        <footer class="home-foot">
           <a
             href="#imprint"
             @click.prevent="go('imprint')"
@@ -257,7 +300,12 @@ function exit() {
           <a
             href="#privacy"
             @click.prevent="go('privacy')"
-          >{{ t('privacy') }}</a>
+          >{{ t('privacy') }}</a> ·
+          <a :href="locale === 'de' ? '/de/guide/' : '/guide/'">{{ t('guideLink') }}</a> ·
+          <span
+            class="version"
+            @click="tapVersion"
+          >v{{ version }}</span>
         </footer>
       </div>
       <CampaignScreen
@@ -272,7 +320,6 @@ function exit() {
         :avatar="playing_avatar"
         @back="back"
         @pick="pickCloud"
-        @start="startRun(false)"
       />
       <PlaytestScreen
         v-else-if="screen === 'playtest'"
@@ -281,8 +328,9 @@ function exit() {
         @back="back"
         @start="startPlaytest"
       />
-      <RecordsScreen
-        v-else-if="screen === 'records'"
+      <WeatherGuideScreen
+        v-else-if="screen === 'guide'"
+        :avatar="avatar"
         @back="back"
       />
       <SettingsScreen
@@ -311,51 +359,63 @@ function exit() {
 </template>
 
 <style>
-html, body, #app { margin: 0; height: 100%; background: #0b0a14; color: #dfe6ff; overflow: hidden;
-  font-family: system-ui, sans-serif; touch-action: none; }
+/* global layer of the design system; every value comes from src/theme.css */
+html, body, #app { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+  font-family: var(--font); touch-action: none; }
 .screen { box-sizing: border-box; position: relative; height: 100%; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 16px; text-align: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
-h1 { font-size: 3rem; margin: 0; letter-spacing: .05em; }
-button, select, textarea { font: inherit; color: inherit; background: #26305a; border: 1px solid #4a5aa0;
-  border-radius: 8px; padding: 12px 20px; min-height: 44px; }
-button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, tr:focus-visible { outline: 2px solid #bfe4ff; outline-offset: 2px; }
-a { color: #9fc4ff; }
-button.primary { background: #2f6f4f; border-color: #58b98a; font-size: 1.25rem; padding: 14px 36px; }
-button.danger { border-color: #d0605a; }
-button:disabled { opacity: .5; }
+  justify-content: center; gap: var(--sp-4); text-align: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display); line-height: 1.05; margin: 0; }
+h2, .page-title { font-family: var(--font-display); font-weight: 600; }
+button, select, textarea { font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line);
+  border-radius: var(--r-button); padding: var(--sp-3) var(--sp-5); min-height: var(--tap); font-weight: 500;
+  transition: background-color var(--t-state), border-color var(--t-state); }
+textarea { background: var(--surface); }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, tr:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); width: 20px; height: 20px; }
+a { color: var(--link); }
+button.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; font-size: 1.2rem; font-weight: 600; padding: 14px 36px; }
+button.danger { color: var(--danger); border-color: var(--danger); }
+button:disabled { opacity: .45; }
 .start-failed { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 14px; padding: 24px; background: #0b0a14; text-align: center; }
+  justify-content: center; gap: 14px; padding: 24px; background: var(--bg); text-align: center; }
 .start-failed h2 { margin: 0; }
 .start-failed p { max-width: 30em; margin: 0; }
-.start-failed .reason { font-size: .8em; opacity: .6; }
-.start { display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: min(100%, 22rem); }
-.start .subtitle { margin: -8px 0 0; font-size: 1.2rem; opacity: .85; }
-.controls { max-width: 22em; opacity: .75; margin: 0 auto; }
-.muted { opacity: .7; margin: 0; }
-.toast { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 8px; padding: 6px 12px; }
-.foot { margin-top: 8px; font-size: .9rem; }
-.install { display: flex; flex-direction: column; gap: 6px; text-align: left; background: #1b2150; border: 1px solid #4a5aa0; border-radius: 10px; padding: 10px 12px; }
-.install p { margin: 0; opacity: .85; }
-.install-actions { display: flex; gap: 8px; }
+.start-failed .reason { font-size: var(--fs-small); color: var(--mute); }
+.start { display: flex; flex-direction: column; gap: var(--sp-3); align-items: stretch; width: min(100%, 22rem); }
+.start .subtitle { margin: -8px 0 0; font-size: 1.2rem; color: var(--mute); }
+.start .logo { width: 88px; height: 88px; border-radius: 20px; align-self: center; box-shadow: var(--shadow); }
+.controls { max-width: 22em; color: var(--mute); margin: 0 auto; }
+.muted { color: var(--mute); margin: 0; }
+.toast { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-button); padding: 6px 12px; }
+.home-foot { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); font-size: var(--fs-small); color: var(--mute); }
+.share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
+.version { font-variant-numeric: tabular-nums; }
+.install { display: flex; flex-direction: column; gap: 6px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 10px 12px; }
+.install p { margin: 0; color: var(--mute); }
+.install-actions { display: flex; gap: var(--sp-2); }
 .install-actions button { flex: 1; font-size: 1rem; }
-.page { width: min(100%, 34rem); height: 100%; overflow-y: auto; touch-action: pan-y; text-align: left; display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; box-sizing: border-box; }
-.head { display: flex; gap: 12px; align-items: center; }
-.page-title { font-size: 1.6rem; letter-spacing: 0; }
-.page h2 { font-size: 1.1rem; margin: 8px 0 0; }
-.cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.cards.two { display: grid; grid-template-columns: 1fr 1fr; }
-.card { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; }
-.card.selected, .tabs .selected { border-color: #bfe4ff; box-shadow: 0 0 10px #5aa8ff; }
-.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.group { display: flex; flex-direction: column; gap: 8px; border: 1px solid #4a5aa0; border-radius: 8px; }
-.row { display: flex; gap: 8px; align-items: center; min-height: 44px; }
-.field { display: flex; flex-direction: column; gap: 4px; }
+.page { width: min(100%, 28rem); height: 100%; overflow-y: auto; padding-inline: 6px; padding-top: 4px; touch-action: pan-y; text-align: left; display: flex; flex-direction: column; gap: var(--sp-3); padding-bottom: var(--sp-5); box-sizing: border-box; }
+.head { display: flex; gap: var(--sp-3); align-items: center; }
+.page-title { font-size: var(--fs-title); line-height: 1.1; margin: 0; }
+.page h2 { font-size: 1.15rem; margin: var(--sp-2) 0 0; }
+.cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.cards.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.card { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.card small { color: var(--mute); }
+.card.selected, .tabs .selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary), 0 0 12px var(--selected-glow); }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.group { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--sp-3) var(--sp-4); }
+.group legend { font-family: var(--font-display); font-weight: 600; padding: 0 var(--sp-1); }
+.row { display: flex; gap: var(--sp-2); align-items: center; min-height: 44px; }
+.field { display: flex; flex-direction: column; gap: var(--sp-1); }
 .table { width: 100%; border-collapse: collapse; }
-.table th, .table td { padding: 8px 6px; border-bottom: 1px solid #2a3260; text-align: left; }
+.table th, .table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
 .plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.box { border-left: 4px solid #5aa8ff; padding: 4px 12px; background: #141a3a; border-radius: 4px; }
-.modal { position: fixed; inset: 0; background: rgba(5, 6, 16, .8); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.modal .box { max-width: 24rem; background: #1b2150; }
-.two-buttons { display: flex; gap: 8px; }
+.box { border-left: 4px solid var(--primary); padding: 4px 12px; background: var(--surface); border-radius: var(--r-chip); }
+.modal { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: var(--sp-4); }
+.modal .box { max-width: 24rem; background: var(--surface); }
+.two-buttons { display: flex; gap: var(--sp-2); }
 .legal address { font-style: normal; }
 </style>

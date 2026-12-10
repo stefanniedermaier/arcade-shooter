@@ -16,9 +16,9 @@ const avatar = ref<AvatarId>(props.avatar);
 const opts = reactive(defaultPlaytest());
 const bossTest = ref(false);
 const sections = Array.from({ length: SECTION_COUNT + 1 }, (_, i) => i + 1);
-/** What really plays: the campaign may restrict the cloud (forest: rain cloud only, no rainbow at night). */
+/** What really plays (every cloud may play every campaign since 2026-12-09). */
 const playing = computed(() => playableAvatar(campaign.value, avatar.value));
-const cards = computed(() => CARDS.filter((c) => (!c.avatar || [c.avatar].flat().includes(playing.value)) && ![c.not].flat().includes(playing.value) && !CAMPAIGN_DEFS[campaign.value].excluded.includes(c.id)));
+const cards = computed(() => CARDS.filter((c) => (!c.avatar || [c.avatar].flat().includes(playing.value)) && !CAMPAIGN_DEFS[campaign.value].excluded.includes(c.id)));
 const levelOf = (id: CardId) => opts.levels[id] ?? 0;
 function setLevel(id: CardId, max: number, v: number) {
   const n = Math.max(0, Math.min(max, Math.floor(v) || 0));

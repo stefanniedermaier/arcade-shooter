@@ -263,7 +263,7 @@ function clearAll() {
 </template>
 
 <style scoped>
-.stats { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: rgba(8, 8, 20, .92); color: #e6ebff; }
+.stats { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
 .body { flex: 1; overflow: auto; padding: 12px 14px; font-size: 13px; text-align: left; }
 h2, h3 { margin: 10px 0 6px; }
 h2 { margin-top: 0; text-align: center; }
@@ -273,14 +273,14 @@ h2 { margin-top: 0; text-align: center; }
 .totals dd { margin: 0; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap; }
-th, td { padding: 2px 8px; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+th, td { padding: 2px 8px; text-align: right; border-bottom: 1px solid var(--line); }
 th:first-child, td:first-child { text-align: left; }
 th { font-weight: 600; opacity: .8; }
 .shops { margin: 0; padding-left: 18px; }
 .hint { margin: 4px 0 0; opacity: .7; font-size: 12px; }
 .shops li { margin-bottom: 6px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-  border-top: 1px solid rgba(255, 255, 255, .15); }
+  border-top: 1px solid var(--line); }
 .actions button { padding: 8px 14px; font-size: 14px; }
 .note { flex-basis: 100%; margin: 0; min-height: 1.2em; text-align: center; font-size: 13px; opacity: .8; }
 </style>

@@ -30,12 +30,11 @@ const run = (w: World, secs: number) => {
 const drop = (x: number, y: number, dmg = 10, pierce = 0) => ({ x, y, vx: 0, vy: 0, r: 5, dmg, pierce, hit: new Set<object>() });
 
 describe('the ocean campaign rules (plan 06 §7)', () => {
-  it('has no lightning: the thundercell cannot play, and the lightning cards are never offered', () => {
+  it('the lightning cards are never offered; every cloud may play (the thundercell too, since 2026-12-09)', () => {
     expect(CAMPAIGNS).toContain('ocean');
     const def = CAMPAIGN_DEFS.ocean;
     expect(def.excluded).toEqual(NO_LIGHTNING);
-    expect(def.avatars).not.toContain('thundercell');
-    expect(playableAvatar('ocean', 'thundercell')).toBe('rainCloud');
+    expect(playableAvatar('ocean', 'thundercell')).toBe('thundercell');
     expect(playableAvatar('ocean', 'swirlCloud')).toBe('swirlCloud');
     for (const avatar of ['rainCloud', 'rainbowCloud', 'hailCloud', 'swirlCloud'] as const) {
       for (let i = 0; i < 60; i++) {
@@ -46,14 +45,13 @@ describe('the ocean campaign rules (plan 06 §7)', () => {
     }
   });
 
-  it('unlocks the swirl cloud, which may play every campaign but cannot take Whirlwind', () => {
+  it('unlocks the swirl cloud, which may play every campaign', () => {
     expect(CAMPAIGN_DEFS.ocean.unlocks).toBe('swirlCloud');
     expect(CAMPAIGN_DEFS.city.avatars).toContain('swirlCloud');
     expect(CAMPAIGN_DEFS.mountains.avatars).toContain('swirlCloud');
     expect(CAMPAIGN_DEFS.forest.avatars).toContain('swirlCloud');
     expect(unlock('swirlCloud')).toBe(true);
     expect(loadUnlocked()).toContain('swirlCloud');
-    for (let i = 0; i < 80; i++) expect(offerCards({}, Math.random, 3, undefined, 'swirlCloud', 3, 'ocean').map((c) => c.id)).not.toContain('whirlwind');
   });
 });
 
@@ -355,18 +353,20 @@ describe('Wirbelwolke (plan 06 §8)', () => {
     expect(applyCard).toBeDefined();
   });
 
-  it('Cyclone: rings and Snow Flurry make everything inside a ring wet; Rain Swirl does not apply to it', () => {
-    expect(SYNERGIES.cyclone({ snowFlurry: 1 }, 'swirlCloud')).toBe(true);
-    expect(SYNERGIES.cyclone({ snowFlurry: 1 }, 'rainCloud')).toBe(false);
+  it('Snow Swirl: the rings catch snowflakes and sling them round; Rain Swirl needs Drizzle Veil', () => {
+    expect(SYNERGIES.snowSwirl({ snowFlurry: 1 }, 'swirlCloud')).toBe(true);
+    expect(SYNERGIES.snowSwirl({ snowFlurry: 1 }, 'rainCloud')).toBe(false);
     expect(SYNERGIES.rainSwirl({ whirlwind: 1 }, 'swirlCloud')).toBe(false);
+    expect(SYNERGIES.rainSwirl({ drizzleVeil: 1 }, 'swirlCloud')).toBe(true);
     const w = swirl({ snowFlurry: 1 });
     w.fireCooldown = 99;
     w.extraCd = { snowFlurry: 99 };
     w.rings.push({ x: 180, y: 300, age: 1 });
-    const e = makeEnemy('toxicDrum', 185, 300);
-    w.enemies.push(e);
-    run(w, 0.3);
-    expect(e.nass).toBeGreaterThan(0);
+    w.shots.push({ x: 185, y: 300, vx: 0, vy: 150, r: 4, dmg: 5, pierce: 0, hit: new Set(), kind: 'flake', life: 2, wet: true });
+    run(w, 0.02);
+    const flake = w.shots.find((s) => s.kind === 'flake')!;
+    expect(flake.flung).toBe(true);
+    expect(flake.life).toBeGreaterThan(2.5);
   });
 
   it('the swirl cloud can fight the maelstrom with its rings', () => {
@@ -396,10 +396,8 @@ describe('texts', () => {
     expect(de.campaigns.ocean).toBe('Meer');
     expect(de.campaignBosses.ocean).toBe('Der Müll-Mahlstrom');
     expect(en.campaignBosses.ocean).toBe('The Garbage Maelstrom');
-    expect(de.noLightningSea).toBe('Kein Blitz über dem Meer voller Tiere');
-    expect(en.noLightningSea).toBe('No lightning over a sea full of animals');
     expect(en.swirlCloudUnlocked).toBeTruthy();
     expect(de.locked.swirlCloud).toBeTruthy();
-    expect(de.synergies.cyclone).toBe('Wirbelsturm');
+    expect(de.synergies.snowSwirl.name).toBe('Schneewirbel');
   });
 });

@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
@@ -8,6 +8,7 @@ import type { MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
 import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
+import { sectionTuning, type SectionTuning } from './difficulty';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
@@ -102,8 +103,10 @@ export interface Enemy {
   star?: boolean;
   host?: Enemy;
   inCurtain?: boolean;
-  /** Gale Warning: pushed by a gust and not yet crashed into another enemy. */
+  /** Pushed and not yet crashed into another enemy (Gale Warning, Hail Gale, Thunder Gust). */
   gale?: boolean;
+  /** Light Veil: seconds the curtain keeps glowing on this enemy after it left the curtain. */
+  veil?: number;
   /** Which of its three looks (lookOf), fixed when it appears: rings and the waterspout move `baseX`, and the bag must not change its skin. */
   look?: number;
   /** Playtest statistics (runStats): counted as spawned, world time it first became visible, and how it ended. */
@@ -247,6 +250,9 @@ export interface World {
   beam: { angle: number; len: number } | null;
   beamTick: number;
   whirlTick: number;
+  /** Spray Bow: seconds the beam is still fanned into 3, and seconds until it fans again. */
+  fan: number;
+  fanCd: number;
   /** Lightning drawn this frame and a little after: polyline of points and the seconds left. */
   arcs: { pts: [number, number][]; life: number; seed: number }[];
   /** Random source for damage rolls; tests replace it to get fixed results. */
@@ -254,6 +260,8 @@ export interface World {
   /** Seconds the cloud still cannot be hit (grace after a card pick). */
   invulnerable: number;
   campaign: CampaignId;
+  /** The section's difficulty knobs (difficulty.ts): hit points of its script's enemies, time between volleys. */
+  tune: SectionTuning;
   /** Points (plan 04 §3): enemies by their hit points, flowers by their bloom. */
   score: number;
   /** Flowers bloomed so far (drives the sky of the forest), the blooms being drawn, and the colour looks of the meadow spots at the field's edge. */
@@ -329,6 +337,35 @@ export const DROP_JITTER_Y = 4;
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H - 28 };
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
+/** Conveyor belts (2026-12-10): a little lower than the script's height, starting at the rim in a box the lumps come
+ * out of. The box is scenery: it cannot be hit. */
+export const BELT_LOWER = 60;
+/** Distance from the rim to the box's gate, where the lumps appear. */
+export const BELT_BOX = 34;
+export interface BeltLane { x0: number; y0: number; x1: number; y1: number }
+export function beltLane(s: Pick<Spawn, 'x' | 'y'>): BeltLane {
+  const dir = s.x < FIELD_W / 2 ? 1 : -1;
+  const y0 = (s.y ?? 200) + BELT_LOWER;
+  return { x0: dir > 0 ? 0 : FIELD_W, y0, x1: dir > 0 ? FIELD_W - 90 : 90, y1: y0 + ENEMY_DEFS.conveyor.belt!.drop };
+}
+/** Belts on one side closer than this share one lane (and one box). */
+const BELT_MERGE = 44;
+/** Every belt lane of a section, so the belts can be shown from its start, standing until they run. */
+export function beltLanes(script: Spawn[]): BeltLane[] {
+  const lanes: BeltLane[] = [];
+  for (const s of script) {
+    if (s.kind !== 'conveyor') continue;
+    const l = beltLane(s);
+    if (!lanes.some((o) => o.x0 === l.x0 && Math.abs(o.y0 - l.y0) < BELT_MERGE)) lanes.push(l);
+  }
+  return lanes;
+}
+/** The lane a belt of the script runs on. */
+function laneOf(w: World, s: Spawn): BeltLane {
+  const l = beltLane(s);
+  return beltLanes(w.script).find((o) => o.x0 === l.x0 && Math.abs(o.y0 - l.y0) < BELT_MERGE) ?? l;
+}
+
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
   const stats = computeStats(levels, baseDrops(avatar));
   return {
@@ -355,10 +392,13 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     beam: null,
     beamTick: 0,
     whirlTick: 0,
+    fan: 0,
+    fanCd: SPRAY_BOW_EVERY,
     arcs: [],
     rand: Math.random,
     invulnerable: 0,
     campaign,
+    tune: sectionTuning(campaign, section),
     score,
     blooms: 0,
     coins: 0,
@@ -474,7 +514,7 @@ export function lightStars(w: World, n: number): void {
 }
 
 /**
- * Fire-rate cards (Heavy Rain, Endless Rain, Afterglow) speed up every weapon alike (plan 02 §8): the weapons that fire
+ * Fire-rate cards (High Pressure, Endless Low, Afterglow) speed up every weapon alike (plan 02 §8): the weapons that fire
  * volleys through the fire interval, the curtain and the rings through their tick. This is the tick's share of its base.
  */
 export const rateFactor = (w: World) => w.stats.fireInterval / BASE_FIRE_INTERVAL / (w.special.afterglow > 0 ? 1.5 : 1);
@@ -492,6 +532,11 @@ export const CURTAIN_DAMAGE = 1.16;
 /** Corona: per level the curtain is this much wider and hurts this much more. */
 export const CORONA_WIDTH = 0.2;
 export const CORONA_DAMAGE = 0.2;
+/** Light Veil: seconds the curtain keeps glowing on an enemy; Solar Wind: the curtain's damage with the sun beam; Polar Frost: extra slow in the curtain; Diamond Dust: flakes in the curtain. */
+export const LIGHT_VEIL_TIME = 1;
+export const SOLAR_WIND_BONUS = 1.25;
+export const POLAR_FROST_SLOW = 0.8;
+export const DIAMOND_DUST_BONUS = 2;
 
 /** The area of the curtain: x range and y range. */
 export function curtainRect(w: World): { x0: number; x1: number; y0: number; y1: number } {
@@ -515,17 +560,24 @@ function stepCurtain(w: World, dt: number): void {
   w.curtain.y += (w.player.y - w.curtain.y) * k;
   const rect = curtainRect(w);
   const storm = w.special.active > 0;
-  for (const e of w.enemies) e.inCurtain = e.hp > 0 && !ENEMY_DEFS[e.kind].moth && e.y - e.r < FIELD_H && inRect(rect, e.x, e.y, e.r);
+  const veil = lv(w, 'lightVeil') > 0;
+  for (const e of w.enemies) {
+    e.inCurtain = e.hp > 0 && !ENEMY_DEFS[e.kind].moth && e.y - e.r < FIELD_H && inRect(rect, e.x, e.y, e.r);
+    // Light Veil: the curtain keeps glowing on an enemy for a second after it left
+    if (veil) e.veil = e.inCurtain ? LIGHT_VEIL_TIME : Math.max(0, (e.veil ?? 0) - dt);
+  }
   w.curtainTick -= dt;
   if (w.curtainTick > 0) return;
   w.curtainTick = Math.max(-dt, w.curtainTick) + CURTAIN_TICK * rateFactor(w);
+  // Solar Wind: with the sun beam the curtain shines brighter
+  const dmg = CURTAIN_DAMAGE * (1 + CORONA_DAMAGE * lv(w, 'corona')) * (synergy(w, 'solarWind') ? SOLAR_WIND_BONUS : 1) * w.stats.damage;
   for (const e of w.enemies) {
-    if (!e.inCurtain) continue;
+    if (!e.inCurtain && !(veil && (e.veil ?? 0) > 0 && e.hp > 0)) continue;
     // Solar Storm: dazzled, the aim is thrown off (Verweht without the push)
-    if (storm) e.gust = GUST_TIME;
-    hurt(w, e, CURTAIN_DAMAGE * (1 + CORONA_DAMAGE * lv(w, 'corona')) * w.stats.damage, false);
+    if (storm && e.inCurtain) e.gust = GUST_TIME;
+    hurt(w, e, dmg, false);
   }
-  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) hitZone(w, z, rollDamage(CURTAIN_DAMAGE * (1 + CORONA_DAMAGE * lv(w, 'corona')) * w.stats.damage, w.rand));
+  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) hitZone(w, z, rollDamage(dmg, w.rand));
 }
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
@@ -578,9 +630,12 @@ function fireFan(w: World, storm: boolean): void {
   const n = storm ? 7 : 3;
   const range = storm ? FIELD_H : FAN_RANGE * (1 + 0.25 * lv(w, 'downburst'));
   const arc = FAN_ARC[storm ? 1 : 0];
+  const roller = synergy(w, 'gustRoller');
+  const snow = synergy(w, 'snowstorm');
   for (let i = 0; i < n; i++) {
     const a = (i / (n - 1) - 0.5) * arc;
-    w.shots.push({ x: w.player.x, y: w.player.y + 10, vx: Math.sin(a) * FAN_SPEED, vy: Math.cos(a) * FAN_SPEED, r: 5, dmg: FAN_DAMAGE * (1 + DOWNBURST_DAMAGE * lv(w, 'downburst')) * st.damage, pierce: 0, hit: new Set(), kind: 'gust', life: range / FAN_SPEED });
+    // Gust Roller: the gusts drag the whirlwind along and pass one enemy more; Snowstorm: they carry snow and wet
+    w.shots.push({ x: w.player.x, y: w.player.y + 10, vx: Math.sin(a) * FAN_SPEED, vy: Math.cos(a) * FAN_SPEED, r: 5, dmg: FAN_DAMAGE * (1 + DOWNBURST_DAMAGE * lv(w, 'downburst')) * st.damage, pierce: roller ? 1 : 0, hit: new Set(), kind: 'gust', life: range / FAN_SPEED, wet: snow });
   }
 }
 
@@ -595,7 +650,16 @@ function stepGusts(w: World, dt: number): void {
       e.y = Math.min(floor, e.y + HURRICANE_PUSH * dt);
     }
   }
-  if (lv(w, 'galeWarning') === 0) return;
+}
+
+/** Hail Gale: damage to both enemies when a hailstone pushed one into another, in drops. */
+export const HAIL_GALE_DAMAGE = 2;
+
+/**
+ * A pushed enemy that crashes into another (Gale Warning, Hail Gale): both take damage; Thunder Gust: the crash
+ * discharges a spark. A push ends with Verweht.
+ */
+function stepGale(w: World): void {
   for (const e of w.enemies) {
     if (!e.gale) continue;
     if (e.hp <= 0 || (e.gust ?? 0) <= 0) {
@@ -603,11 +667,15 @@ function stepGusts(w: World, dt: number): void {
       continue;
     }
     const o = w.enemies.find((x) => x !== e && x.hp > 0 && x.y - x.r < FIELD_H && (x.x - e.x) ** 2 + (x.y - e.y) ** 2 <= (x.r + e.r) ** 2);
-    if (o) {
-      e.gale = false;
-      hurt(w, e, GALE_DAMAGE, false, false, 1, true);
-      hurt(w, o, GALE_DAMAGE, false, false, 1, true);
+    if (!o) continue;
+    e.gale = false;
+    w.src = 'gale';
+    const dmg = lv(w, 'galeWarning') > 0 && isGust(w) ? GALE_DAMAGE : synergy(w, 'hailGale') ? HAIL_GALE_DAMAGE * w.stats.damage : 0;
+    if (dmg > 0) {
+      hurt(w, e, dmg, false, false, 1, true);
+      hurt(w, o, dmg, false, false, 1, true);
     }
+    if (synergy(w, 'thunderGust')) spark(w, o, FAN_DAMAGE * w.stats.damage);
   }
 }
 
@@ -639,6 +707,9 @@ export const RING_DAMAGE = 1.45;
 /** Pull towards a ring's centre in units per second (small enemies only: radius up to RING_SMALL). */
 export const RING_PULL = 60;
 export const RING_SMALL = 14;
+/** Storm Surge: wet enemies are pulled this much harder. Catch Ring: enemy shots up to this radius are caught. */
+export const STORM_SURGE_PULL = 1.5;
+export const CATCH_SHOT_R = 6;
 /** Wasserhose: half width of the funnel, damage per second in hits, and the sideways throw of small enemies per tick. */
 export const FUNNEL_HALF = 30;
 export const FUNNEL_DPS = 3;
@@ -675,15 +746,29 @@ function stepRings(w: World, dt: number): void {
   }
   w.rings = left;
   const funnel = swirlStorm(w);
-  // small enemies are herded to the centre of the ring they are in (moves enemies only, never shots)
+  // small enemies are herded to the centre of the ring they are in (moves enemies only, never shots);
+  // Ice Swirl: a chilled enemy of any size is held too; Storm Surge: wet enemies are pulled harder
+  const iceSwirl = synergy(w, 'iceSwirl');
+  const surge = synergy(w, 'stormSurge');
   for (const e of w.enemies) {
-    if (e.hp <= 0 || e.r > RING_SMALL || e.y - e.r >= FIELD_H || (e.ice ?? 0) > 0) continue;
+    if (e.hp <= 0 || e.y - e.r >= FIELD_H || (e.ice ?? 0) > 0) continue;
+    if (e.r > RING_SMALL && !(iceSwirl && (e.chill ?? 0) > 0)) continue;
+    const p = pull * (surge && (e.nass ?? 0) > 0 ? STORM_SURGE_PULL : 1);
     for (const r of w.rings) {
       const d = Math.hypot(r.x - e.x, r.y - e.y);
       if (d > ringRadius(w, r.age) + e.r || d < 1) continue;
-      e.baseX += ((r.x - e.x) / d) * pull * dt;
-      e.y += ((r.y - e.y) / d) * pull * dt;
+      e.baseX += ((r.x - e.x) / d) * p * dt;
+      e.y += ((r.y - e.y) / d) * p * dt;
       break;
+    }
+  }
+  // Catch Ring: small enemy shots (no boss shapes) that touch a ring are caught
+  if (lv(w, 'catchRing') > 0) {
+    for (const es of w.enemyShots) {
+      if (es.r <= 0 || es.shape || es.r > CATCH_SHOT_R) continue;
+      if (!w.rings.some((r) => (r.x - es.x) ** 2 + (r.y - es.y) ** 2 <= (ringRadius(w, r.age) + es.r) ** 2)) continue;
+      es.r = -1;
+      markBlock(w, es.x, es.y);
     }
   }
   w.ringTick -= dt;
@@ -696,7 +781,6 @@ function stepRings(w: World, dt: number): void {
     const ring = inRing(e.x, e.y, e.r);
     const fun = inFunnel(e.x, e.y, e.r);
     if (!ring && !fun) continue;
-    if (ring && synergy(w, 'cyclone')) e.nass = NASS_TIME;
     // the funnel hits with the whole of its damage per second; the rings with one hit per tick
     const dmg = (ring ? RING_DAMAGE * st.damage : 0) + (fun ? (FUNNEL_DPS * RING_TICK * st.damage) : 0);
     if (fun && e.r <= RING_SMALL) {
@@ -788,6 +872,8 @@ export function activateSpecial(w: World): boolean {
 }
 
 interface Target { x: number; y: number; r: number; hp: number; e?: Enemy; zone?: BossZone }
+/** Lightning Rod: how far from the bolt's first target an enemy shot is drawn in. */
+export const LIGHTNING_ROD_RANGE = 90;
 
 /** Chain lightning (thundercell): hits the nearest visible target, then jumps on to the nearest unhit one. */
 function fireBolt(w: World, jumps: number, baseDmg: number): void {
@@ -795,6 +881,8 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   const st = w.stats;
   const wetOnly = synergy(w, 'thundershower');
   if (wetOnly) jumps = Math.min(jumps, 3);
+  // Shock: the bolt jumps to wet enemies first and keeps its whole damage on them
+  const shock = synergy(w, 'shock');
   const pool: Target[] = w.enemies.filter((e) => e.hp > 0 && e.y - e.r < FIELD_H).map((e) => ({ x: e.x, y: e.y, r: e.r, hp: e.hp, e }));
   // the boss counts once, at the hit zone nearest to the cloud
   if (w.boss) {
@@ -808,22 +896,39 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   for (let jump = 0; jump <= jumps && pool.length > 0; jump++) {
     let best = -1;
     let bestD = Infinity;
+    const wet = (t: Target) => (t.e?.nass ?? 0) > 0;
+    const preferWet = shock && jump > 0 && pool.some(wet);
     pool.forEach((t, i) => {
       // Thundershower: after the first target the bolt only jumps between wet enemies
-      if (wetOnly && jump > 0 && !((t.e?.nass ?? 0) > 0)) return;
+      if ((wetOnly || preferWet) && jump > 0 && !wet(t)) return;
       const d = (t.x - from.x) ** 2 + (t.y - from.y) ** 2;
       if (d < bestD) { bestD = d; best = i; }
     });
     if (best < 0) break;
     const t = pool.splice(best, 1)[0];
-    hits.push([t, dmg]);
+    // every jump deals the same share of the first hit (it does not halve again and again)
+    hits.push([t, jump > 0 && shock && wet(t) ? baseDmg : dmg]);
     pts.push([t.x, t.y]);
     from = t;
-    // every jump deals the same share of the first hit (it does not halve again and again)
     dmg = baseDmg * st.jumpKeep;
   }
   if (hits.length === 0) return;
   w.arcs.push({ pts, life: 0.12, seed: Math.floor(w.time * 1000) });
+  // Lightning Rod: the bolt draws in the enemy shot nearest to its first target
+  if (lv(w, 'lightningRod') > 0) {
+    const [first] = hits[0];
+    let near: Shot | undefined;
+    let nd = LIGHTNING_ROD_RANGE ** 2;
+    for (const es of w.enemyShots) {
+      if (es.r <= 0) continue;
+      const d2 = (es.x - first.x) ** 2 + (es.y - first.y) ** 2;
+      if (d2 < nd) { nd = d2; near = es; }
+    }
+    if (near) {
+      near.r = -1;
+      markBlock(w, near.x, near.y);
+    }
+  }
   for (const [t, d] of hits) {
     if (t.e) {
       hurt(w, t.e, d, true);
@@ -849,6 +954,13 @@ export const REFRACT_RANGE = 110;
 export const REFRACT_SHARE = 0.6;
 /** Afterimage: seconds the colour trail keeps hurting. */
 export const TRAIL_TIME = 0.5;
+/** Spray Bow: every this many seconds the beam fans into 3 for SPRAY_BOW_TIME s, this wide, each beam with this share. */
+export const SPRAY_BOW_EVERY = 1;
+export const SPRAY_BOW_TIME = 0.25;
+export const SPRAY_BOW_SPREAD = 0.5;
+export const SPRAY_BOW_SHARE = 0.7;
+/** Halo, Black Ice: chilled enemies take this much more from the beam or the hail. */
+export const CHILL_BONUS = 1.25;
 
 interface BeamHit {
   e?: Enemy;
@@ -866,7 +978,9 @@ interface Beam {
 
 /** Where the beams of this frame go: one straight down, or a fan during Prisma, each stopping at the nearest target. */
 export function aimBeams(w: World, prism: boolean): Beam[] {
-  const n = prism ? (lv(w, 'spectrum') > 0 ? PRISM_BEAMS_SPECTRUM : PRISM_BEAMS) : 1;
+  const fan = !prism && w.fan > 0;
+  const n = prism ? (lv(w, 'spectrum') > 0 ? PRISM_BEAMS_SPECTRUM : PRISM_BEAMS) : fan ? 3 : 1;
+  const spread = fan ? SPRAY_BOW_SPREAD : PRISM_SPREAD;
   const sx = w.player.x;
   const sy = w.player.y + SHELF_OFFSET * cloudScale(w.player.r) - 4;
   const half = Math.max(2.5, w.stats.dropRadius * 0.6);
@@ -874,7 +988,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
   const shield = w.boss ? bossLid(w.boss) : null;
   const out: Beam[] = [];
   for (let i = 0; i < n; i++) {
-    const a = Math.PI / 2 + (n > 1 ? (i / (n - 1) - 0.5) * PRISM_SPREAD : 0);
+    const a = Math.PI / 2 + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0);
     const dx = Math.cos(a);
     const dy = Math.sin(a);
     // distance along the beam to the first thing it touches
@@ -936,20 +1050,25 @@ function hitBeams(w: World, prism: boolean): void {
   w.src = 'beam';
   const st = w.stats;
   const trail = lv(w, 'afterimage') > 0;
+  const halo = synergy(w, 'halo');
+  const glare = lv(w, 'glare') > 0;
+  const fan = !prism && w.fan > 0;
   for (const beam of aimBeams(w, prism)) {
     if (beam.blocked) markBlock(w, beam.pts[1][0], beam.pts[1][1]);
     for (const h of beam.hits) {
-      const dmg = BEAM_DAMAGE * st.damage * h.share * (prism ? PRISM_SHARE : 1);
+      const dmg = BEAM_DAMAGE * st.damage * h.share * (prism ? PRISM_SHARE : fan ? SPRAY_BOW_SHARE : 1);
       if (h.e) {
         if (h.e.hp <= 0) continue;
-        hurt(w, h.e, dmg, false);
+        hurt(w, h.e, halo && (h.e.chill ?? 0) > 0 ? dmg * CHILL_BONUS : dmg, false);
         if (trail) h.e.trail = TRAIL_TIME;
+        // Glare: dazzled, the enemy aims badly for a moment (Verweht without the push)
+        if (glare && h.e.hp > 0) h.e.gust = GUST_TIME;
       } else if (h.zone && w.boss) hitZone(w, h.zone, rollDamage(dmg, w.rand));
     }
   }
 }
 
-/** Synergies of plan 02 §5: active as soon as both parts are owned. */
+/** Synergies of plan 02 §5: active as soon as the cloud with that base weapon owns the card. */
 export function synergy(w: World, id: SynergyId): boolean {
   return SYNERGIES[id](w.levels, w.avatar);
 }
@@ -983,19 +1102,42 @@ function onHit(w: World, sh: Shot, e: Enemy): void {
   if (sh.kind === 'hail' && synergy(w, 'hailstorm')) spark(w, e, 0.5 * (sh.dmg ?? BASE_DAMAGE), e);
 }
 
+/** Hail Swirl: a hailstone is caught when it leaves the whirlwinds' path (up to this share beyond it). */
+export const HAIL_SWIRL_BAND = 1.3;
+
+/** Squall: droplets per push, their speed and their share of the drop's damage. */
+export const SQUALL_DROPS = 2;
+export const SQUALL_SHARE = 0.5;
+/** Driving Rain: a wet enemy is pushed this much further by a gust. */
+export const DRIVING_RAIN_PUSH = 2;
+
+function squall(w: World, sh: Shot, e: Enemy): void {
+  const others = w.enemies
+    .filter((o) => o !== e && o.hp > 0 && o.y - o.r < FIELD_H && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= 100 * 100)
+    .sort((a, b) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 - ((b.x - e.x) ** 2 + (b.y - e.y) ** 2))
+    .slice(0, SQUALL_DROPS);
+  for (const o of others) {
+    const d = Math.hypot(o.x - e.x, o.y - e.y) || 1;
+    w.shots.push({ x: e.x, y: e.y, vx: ((o.x - e.x) / d) * 320, vy: ((o.y - e.y) / d) * 320, r: 3, dmg: SQUALL_SHARE * (sh.dmg ?? w.stats.damage), pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.4, src: 'squall' });
+  }
+}
+
 /** A drop of the rain: base drops, Aftershower / Sunshower droplets and Drizzle Veil (not hail or flakes). */
 const isDrop = (sh: Shot) => sh.kind === undefined || sh.kind === 'mist';
 
 /** A spark (Charged, Hailstorm) from `e` to the nearest enemy within 80 units; with High Voltage it jumps on like chain lightning. */
 function spark(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy): void {
   const was = w.src;
+  // Arc, Aurora Sparks: a spark from the beam or the curtain jumps once more
+  const more = (was === 'beam' && synergy(w, 'arc')) || (was === 'curtain' && synergy(w, 'auroraSparks')) ? 1 : 0;
   w.src = 'spark';
-  sparkChain(w, e, dmg, skip);
+  sparkChain(w, e, dmg, skip, more);
   w.src = was;
 }
 
-function sparkChain(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy): void {
-  const jumps = synergy(w, 'highVoltage') ? 1 + lv(w, 'chainReaction') : 1;
+function sparkChain(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy, more = 0): void {
+  // High Voltage: sparks jump on like the chain lightning
+  const jumps = (synergy(w, 'highVoltage') ? w.stats.chainJumps : 1) + more;
   const done = new Set<Enemy>(skip ? [skip] : []);
   let from = e;
   for (let j = 0; j < jumps; j++) {
@@ -1017,6 +1159,24 @@ function sparkChain(w: World, e: { x: number; y: number }, dmg: number, skip?: E
 
 /** Reach of a whirlwind around its centre, for enemies and enemy shots alike. */
 const WHIRL_REACH = 14;
+/** Sun Behind: damage of a beam tick, in drops; Double Rainbow makes it this much stronger. */
+export const SUN_BEAM_DAMAGE = 0.8;
+export const DOUBLE_RAINBOW_BONUS = 1.25;
+
+/**
+ * A section's enemies get its knobs (difficulty.ts): the hit points (the ice shell too, both rounded to tens), and the section's share of the
+ * fire knob also delays their first volley (the global share does not: the City keeps its rhythm).
+ */
+function tuneEnemy(w: World, e: Enemy): void {
+  // rounded to whole hits of the base drop (10), as every enemy is laid out
+  const scale = (hp: number) => Math.max(10, Math.round((hp * w.tune.hp) / 10) * 10);
+  e.hp = scale(e.hp);
+  if (e.ice) e.ice = scale(e.ice);
+  e.fireCd *= w.tune.fire / ENEMY_FIRE_SLOW;
+}
+
+/** Half axes of the whirlwinds' path round the cloud. */
+export const WHIRL_ORBIT = [44, 30] as const;
 
 /** Whirlwinds circle the cloud: one, a second from level 3, faster from level 2. */
 export function whirlPositions(w: World): [number, number][] {
@@ -1026,11 +1186,11 @@ export function whirlPositions(w: World): [number, number][] {
   const count = n >= 3 ? 2 : 1;
   return Array.from({ length: count }, (_, i): [number, number] => {
     const a = w.time * speed + (i * Math.PI);
-    return [w.player.x + Math.cos(a) * 44, w.player.y + Math.sin(a) * 30];
+    return [w.player.x + Math.cos(a) * WHIRL_ORBIT[0], w.player.y + Math.sin(a) * WHIRL_ORBIT[1]];
   });
 }
 
-/** Extra projectile types from cards, each on its own rhythm; Heavy Rain speeds them up too (plan 02 §2). */
+/** Extra projectile types from cards, each on its own rhythm; High Pressure speeds them up too (plan 02 §2). */
 function stepExtras(w: World, dt: number): void {
   const st = w.stats;
   const rhythm = st.fireInterval / BASE_FIRE_INTERVAL;
@@ -1042,6 +1202,16 @@ function stepExtras(w: World, dt: number): void {
   };
   const px = w.player.x;
   const py = w.player.y;
+
+  // Spray Bow: where the beam meets the drizzle it fans into 3 beams for a moment
+  if (synergy(w, 'sprayBow')) {
+    w.fan = Math.max(0, w.fan - dt);
+    w.fanCd -= dt;
+    if (w.fanCd <= 0) {
+      w.fanCd += SPRAY_BOW_EVERY;
+      w.fan = SPRAY_BOW_TIME;
+    }
+  }
 
   const hl = lv(w, 'heatLightning');
   if (hl > 0 && due('heatLightning', hl >= 2 ? 0.9 : 1.2)) fireBolt(w, hl >= 3 ? 2 : 1, st.damage);
@@ -1066,13 +1236,16 @@ function stepExtras(w: World, dt: number): void {
 
   const dv = lv(w, 'drizzleVeil');
   if (dv > 0 && due('drizzleVeil', 0.05)) {
-    w.shots.push({ x: px + (Math.random() - 0.5) * 40, y: py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 });
+    w.shots.push({ x: px + (Math.random() - 0.5) * 40, y: py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower') });
   }
 
   // Sun Behind: a rainbow beam sweeps left and right below the cloud and hurts whatever it crosses
   const sb = lv(w, 'sunBehind');
   if (sb > 0) {
-    const len = sb >= 2 ? 170 : 110;
+    // Double Rainbow: the sun beam becomes a second full rainbow beam
+    const double = synergy(w, 'doubleRainbow');
+    const len = double ? FIELD_H : sb >= 2 ? 170 : 110;
+    const sunDmg = SUN_BEAM_DAMAGE * (double ? DOUBLE_RAINBOW_BONUS : 1) * st.damage;
     w.beam = { angle: Math.PI / 2 + Math.sin(w.time * 1.3) * (sb >= 3 ? 0.9 : 0.5), len };
     w.beamTick -= dt;
     if (w.beamTick <= 0) {
@@ -1084,10 +1257,10 @@ function stepExtras(w: World, dt: number): void {
         return (px + dx * t - x) ** 2 + (py + dy * t - y) ** 2 <= (r + 4) ** 2;
       };
       w.src = 'sunBeam';
-      for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H && near(e.x, e.y, e.r)) hurt(w, e, 0.8 * st.damage, false);
+      for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H && near(e.x, e.y, e.r)) hurt(w, e, sunDmg, false);
       if (w.boss) {
         const zone = bossZones(w.boss).find((z) => near(z.x, z.y, z.r));
-        if (zone) hitZone(w, zone, rollDamage(0.8 * st.damage, w.rand));
+        if (zone) hitZone(w, zone, rollDamage(sunDmg, w.rand));
       }
     }
     // Sunshower: a base drop crossing the beam splits into 3 coloured droplets
@@ -1128,8 +1301,6 @@ function stepExtras(w: World, dt: number): void {
         if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
         if (wp.some(([x, y]) => (x - e.x) ** 2 + (y - e.y) ** 2 <= (WHIRL_REACH + e.r) ** 2)) {
           e.gust = GUST_TIME;
-          // Snowstorm: the whirlwind carries snow and makes what it touches wet
-          if (synergy(w, 'snowstorm')) e.nass = NASS_TIME;
           hurt(w, e, 0.5 * st.damage, false);
         }
       }
@@ -1204,7 +1375,7 @@ function addKill(w: World, e: Enemy): void {
   if (def.sprouts) sprout(w, e, def.sprouts, def.sproutKind);
   // a big soot snowball splits into two small ones (plan 05 §5); a piece that would land in the cloud is left out
   if (def.splits) for (let i = 0; i < def.splits.n; i++) addEnemy(w, makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
-  if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
+  if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge / chargeSlowdown(w.avatar));
   dropCoins(w, e);
   if (w.stats.explode) {
     const was = w.src;
@@ -1318,7 +1489,7 @@ export function step(w: World, dt: number, input: Input): void {
   if (sp.active > 0) {
     sp.active = Math.max(0, sp.active - dt);
     if (sp.active === 0) sp.afterglow = w.stats.afterglow; // Afterglow: faster fire after the special
-  } else sp.charge = Math.min(w.stats.specialCharges, sp.charge + (dt / SPECIAL_CHARGE_TIME) * w.stats.chargeRate);
+  } else sp.charge = Math.min(w.stats.specialCharges, sp.charge + (dt / (SPECIAL_CHARGE_TIME * chargeSlowdown(w.avatar))) * w.stats.chargeRate);
 
   // The cloud fires continuously, no button or finger needed.
   w.fireCooldown -= dt;
@@ -1343,12 +1514,13 @@ export function step(w: World, dt: number, input: Input): void {
     const spacing = drops > 1 ? DROP_SPACING : 0;
     w.volleys++;
     const split = st.aftershower && w.volleys % AFTERSHOWER_EVERY === 0;
+    // Freezing Rain, Thundershower: the drops make enemies wet; Downpour level 2: so do Wolkenbruch's
+    const wet = (storm && st.puddles) || synergy(w, 'freezingRain') || synergy(w, 'thundershower');
     for (let i = 0; i < drops; i++) {
       // each drop starts a little off its place (2026-12-09), so the rain does not fall in exactly straight lines
       const off = (i - (drops - 1) / 2) * spacing + (w.rand() * 2 - 1) * DROP_JITTER_X;
       const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
-      // Puddles: Wolkenbruch drops make enemies wet
-      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set(), wet: storm && st.puddles, split });
+      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set(), wet, split });
     }
     }
   }
@@ -1357,6 +1529,7 @@ export function step(w: World, dt: number, input: Input): void {
   stepExtras(w, dt);
   if (isSwirl(w)) stepRings(w, dt);
   if (isGust(w)) stepGusts(w, dt);
+  stepGale(w);
   if (isAurora(w)) stepCurtain(w, dt);
   stepSpot(w, dt);
   stepWind(w, dt);
@@ -1369,13 +1542,10 @@ export function step(w: World, dt: number, input: Input): void {
     // a gondola first shows its cable for a second (plan 05 §5): `x` is the side it comes from, `y` the cable's height
     if (def.cable) w.cables.push({ y: s.y ?? 250, dir: s.x < FIELD_W / 2 ? 1 : -1, left: CABLE_TELEGRAPH, kind: s.kind, ice: s.ice });
     // a conveyor belt crosses the field diagonally from the terrace on `x`'s side for a while
-    else if (def.belt) {
-      const dir = s.x < FIELD_W / 2 ? 1 : -1;
-      const y0 = s.y ?? 200;
-      w.belts.push({ x0: dir > 0 ? 24 : FIELD_W - 24, y0, x1: dir > 0 ? FIELD_W - 90 : 90, y1: y0 + def.belt.drop, left: def.belt.time, cd: 0 });
-    } else {
+    else if (def.belt) w.belts.push({ ...laneOf(w, s), left: def.belt.time, cd: 0 }); else {
       // a blast charge is laid on a terrace at height `y`, everything else comes from below
       const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
+      tuneEnemy(w, e);
       if (s.vx !== undefined) e.bvx = s.vx;
       if (s.star) e.star = true;
       addEnemy(w, e, !!(def.ground || def.fuse), !!(def.ground || def.fuse));
@@ -1391,6 +1561,7 @@ export function step(w: World, dt: number, input: Input): void {
     c.left -= dt;
     if (c.left <= 0) {
       const e = makeEnemy(c.kind, c.dir > 0 ? -30 : FIELD_W + 30, c.y, c.ice);
+      tuneEnemy(w, e);
       e.dir = c.dir;
       w.enemies.push(e);
     }
@@ -1404,7 +1575,8 @@ export function step(w: World, dt: number, input: Input): void {
       b.cd = ENEMY_DEFS.conveyor.belt!.every;
       const len = Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
       const v = ENEMY_DEFS.conveyor.belt!.speed;
-      const e = makeEnemy('beltLump', b.x0, b.y0);
+      // the lumps come out of the box's gate on the rim
+      const e = makeEnemy('beltLump', b.x0 + ((b.x1 - b.x0) / len) * BELT_BOX, b.y0 + ((b.y1 - b.y0) / len) * BELT_BOX);
       e.bvx = ((b.x1 - b.x0) / len) * v;
       e.bvy = ((b.y1 - b.y0) / len) * v;
       e.g = 0;
@@ -1414,8 +1586,24 @@ export function step(w: World, dt: number, input: Input): void {
   }
   w.belts = w.belts.filter((b) => b.left > 0);
 
-  const whirls = lv(w, 'whirlwind') > 0 && synergy(w, 'rainSwirl') ? whirlPositions(w) : [];
-  const snowWhirls = synergy(w, 'snowstorm') ? whirlPositions(w) : [];
+  // Rain Swirl: the swirl cloud's rings fling drizzle; Hail Swirl: the whirlwind takes hailstones round once more;
+  // Snow Swirl: rings catch flakes and sling them round; Snowstorm: gusts carry flakes along
+  const ringSpots: [number, number, number][] = synergy(w, 'rainSwirl') || synergy(w, 'snowSwirl') ? w.rings.map((r) => [r.x, r.y, ringRadius(w, r.age)]) : [];
+  const rainSwirl = synergy(w, 'rainSwirl');
+  const snowSwirl = synergy(w, 'snowSwirl');
+  const hailSwirl = synergy(w, 'hailSwirl') && lv(w, 'whirlwind') > 0;
+  const gusts = synergy(w, 'snowstorm') ? w.shots.filter((g) => g.kind === 'gust' && g.r > 0) : [];
+  // Gust Roller: gusts blow enemy shots away like the whirlwind
+  if (synergy(w, 'gustRoller')) {
+    for (const g of w.shots) {
+      if (g.kind !== 'gust' || g.r <= 0) continue;
+      for (const es of w.enemyShots) {
+        if (es.r <= 0 || es.shape || (g.x - es.x) ** 2 + (g.y - es.y) ** 2 > (WHIRL_REACH + es.r) ** 2) continue;
+        es.r = -1;
+        markBlock(w, es.x, es.y);
+      }
+    }
+  }
   for (const sh of w.shots) {
     sh.x += sh.vx * dt;
     sh.y += sh.vy * dt;
@@ -1423,24 +1611,41 @@ export function step(w: World, dt: number, input: Input): void {
       if (w.log) logMisses(w, [sh]);
       sh.r = -1;
     }
-    // Rain Swirl: drops passing a whirlwind are flung sideways and pierce
-    if (whirls.length > 0 && !sh.flung && (sh.kind === undefined || sh.kind === 'mist') && sh.pierce !== undefined) {
-      for (const [wx, wy] of whirls) {
-        if ((sh.x - wx) ** 2 + (sh.y - wy) ** 2 <= 16 * 16) {
-          sh.flung = true;
-          sh.vx += (sh.x >= wx ? 1 : -1) * 120;
-          sh.pierce += 1;
-        }
+    if (sh.flung || sh.r <= 0) continue;
+    if (rainSwirl && sh.kind === 'mist' && sh.pierce !== undefined) {
+      const ring = ringSpots.find(([x, y, rad]) => (sh.x - x) ** 2 + (sh.y - y) ** 2 <= rad * rad);
+      if (ring) {
+        sh.flung = true;
+        sh.vx += (sh.x >= ring[0] ? 1 : -1) * 120;
+        sh.pierce += 1;
       }
     }
-    // Snowstorm: a whirlwind catches flakes and carries them along a little longer
-    if (snowWhirls.length > 0 && sh.kind === 'flake' && !sh.flung) {
-      for (const [wx, wy] of snowWhirls) {
-        if ((sh.x - wx) ** 2 + (sh.y - wy) ** 2 <= 18 * 18) {
-          sh.flung = true;
-          sh.vx += (sh.x >= wx ? 1 : -1) * 60;
-          sh.life = (sh.life ?? 0) + 1;
-        }
+    if (snowSwirl && sh.kind === 'flake') {
+      const ring = ringSpots.find(([x, y, rad]) => (sh.x - x) ** 2 + (sh.y - y) ** 2 <= rad * rad);
+      if (ring) {
+        // slung round the ring: the flake flies on along its edge
+        const d = Math.hypot(sh.x - ring[0], sh.y - ring[1]) || 1;
+        sh.flung = true;
+        sh.vx = (-(sh.y - ring[1]) / d) * 160;
+        sh.vy = ((sh.x - ring[0]) / d) * 160;
+        sh.life = (sh.life ?? 0) + 1;
+      }
+    }
+    if (hailSwirl && sh.kind === 'hail' && sh.pierce !== undefined) {
+      // the stone crosses the whirlwinds' path round the cloud: the spin hardens it, it pierces one enemy more
+      const k = Math.hypot((sh.x - w.player.x) / WHIRL_ORBIT[0], (sh.y - w.player.y) / WHIRL_ORBIT[1]);
+      if (k >= 1 && k <= HAIL_SWIRL_BAND) {
+        sh.flung = true;
+        sh.pierce += 1;
+      }
+    }
+    if (gusts.length > 0 && sh.kind === 'flake') {
+      const g = gusts.find((o) => (o.x - sh.x) ** 2 + (o.y - sh.y) ** 2 <= 18 * 18);
+      if (g) {
+        sh.flung = true;
+        sh.vx = g.vx * 0.6;
+        sh.vy = g.vy * 0.6;
+        sh.life = (sh.life ?? 0) + 1;
       }
     }
   }
@@ -1467,7 +1672,7 @@ export function step(w: World, dt: number, input: Input): void {
       continue;
     }
     for (const k of ['nass', 'chill', 'gust'] as const) if ((e[k] ?? 0) > 0) e[k]! -= dt;
-    const slowF = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * (e.inCurtain && lv(w, 'magnetStorm') > 0 ? MAGNET_SLOW : 1);
+    const slowF = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * (e.inCurtain && lv(w, 'magnetStorm') > 0 ? MAGNET_SLOW : 1) * (e.inCurtain && (e.chill ?? 0) > 0 && synergy(w, 'polarFrost') ? POLAR_FROST_SLOW : 1);
     // an object on the ground or a blast charge first rises from the bottom edge; its clock starts once it is in place
     if (e.riseTo !== undefined) {
       e.y = Math.max(e.riseTo, e.y - RISE_SPEED * slowF * dt);
@@ -1521,7 +1726,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (def.beam && e.hp > 0 && e.y < FIELD_H - 40) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
-        e.fireCd = def.beam.every * ENEMY_FIRE_SLOW;
+        e.fireCd = def.beam.every * w.tune.fire;
         const a = -Math.PI / 2 + Math.sin(e.age * def.beam.sweep + e.phase) * BEAM_SWEEP;
         for (let i = 0; i < 3; i++) w.enemyShots.push({ x: e.x + Math.cos(a) * (e.r + i * 14), y: e.y - e.r + Math.sin(a) * (e.r + i * 14), vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, r: shotRadius(w.campaign), from: e.kind });
       }
@@ -1543,7 +1748,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (def.lobs && e.hp > 0 && e.y < FIELD_H) {
       e.fireCd -= dt * slowF;
       if (e.fireCd <= 0) {
-        e.fireCd = fireGap(def);
+        e.fireCd = fireGap(def, w.tune.fire);
         for (let i = 0; i < def.lobs.n; i++) {
           const lump = makeEnemy(def.lobs.kind, e.x, e.y - e.r);
           lump.bvx = (i - (def.lobs.n - 1) / 2) * 60;
@@ -1563,13 +1768,13 @@ export function step(w: World, dt: number, input: Input): void {
       } else {
         e.fireCd -= dt * slowF;
         if (e.fireCd <= 0) {
-          e.fireCd = fireGap(def);
+          e.fireCd = fireGap(def, w.tune.fire);
           if (def.telegraph) e.tele = def.telegraph;
           else fireVolley(w, e, def.pattern);
         }
       }
     }
-    if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, fireGap(def), dt * slowF);
+    if (def.glint && e.hp > 0 && e.y < FIELD_H - 40) stepGlint(w, e, def.glint, fireGap(def, w.tune.fire), dt * slowF);
     // Afterimage: the beam's colour trail keeps hurting for a moment
     if ((e.trail ?? 0) > 0 && e.hp > 0) {
       e.trail! -= dt;
@@ -1612,9 +1817,8 @@ export function step(w: World, dt: number, input: Input): void {
   for (const b of w.bloomFx) b.life -= dt;
   w.bloomFx = w.bloomFx.filter((b) => b.life > 0);
 
-  // Quench: drops put out soot balls (not bottle caps); with Fire Brigade every one becomes a drop
+  // Quench: drops put out soot balls (not bottle caps)
   if (st.quench) {
-    const born: Shot[] = [];
     for (const sh of w.shots) {
       if (sh.r <= 0 || !isDrop(sh)) continue;
       for (const es of w.enemyShots) {
@@ -1622,7 +1826,6 @@ export function step(w: World, dt: number, input: Input): void {
         const rr = sh.r + es.r;
         if ((sh.x - es.x) ** 2 + (sh.y - es.y) ** 2 > rr * rr) continue;
         es.r = -1;
-        if (synergy(w, 'fireBrigade')) born.push({ x: es.x, y: es.y, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: 0, hit: new Set() });
         if ((sh.pierce ?? 0) > 0) sh.pierce!--;
         else {
           sh.r = -1;
@@ -1630,7 +1833,6 @@ export function step(w: World, dt: number, input: Input): void {
         }
       }
     }
-    w.shots.push(...born);
   }
 
   // Shots against enemies; enemies can only be hit once they are (partly) inside the field.
@@ -1641,15 +1843,26 @@ export function step(w: World, dt: number, input: Input): void {
       const rr = sh.r + e.r;
       if ((sh.x - e.x) ** 2 + (sh.y - e.y) ** 2 <= rr * rr) {
         w.src = sh.src ?? sh.kind ?? 'drop';
-        hurt(w, e, sh.dmg ?? BASE_DAMAGE, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));
-        if (sh.wet && e.hp > 0) e.nass = NASS_TIME;
+        // the shot wets before it hits, so Freezing Rain can freeze on the same hit
+        if (sh.wet) e.nass = NASS_TIME;
+        const wasGust = (e.gust ?? 0) > 0;
+        let dmg = sh.dmg ?? BASE_DAMAGE;
+        // Black Ice: chilled enemies take more from hail; Diamond Dust: flakes in the curtain hit twice as hard
+        if (sh.kind === 'hail' && (e.chill ?? 0) > 0 && synergy(w, 'blackIce')) dmg *= CHILL_BONUS;
+        if (sh.kind === 'flake' && e.inCurtain && synergy(w, 'diamondDust')) dmg *= DIAMOND_DUST_BONUS;
+        hurt(w, e, dmg, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));
         onHit(w, sh, e);
         // a gust of the gust cloud pushes small enemies back (Verweht); Gale Warning lets them crash into others
         if (sh.kind === 'gust' && e.hp > 0 && e.r <= RING_SMALL) {
-          if (!e.gust) e.y += 16;
+          // Driving Rain: wet enemies fly further
+          if (!e.gust) e.y += 16 * ((e.nass ?? 0) > 0 && synergy(w, 'drivingRain') ? DRIVING_RAIN_PUSH : 1);
           e.gust = GUST_TIME;
-          if (lv(w, 'galeWarning') > 0) e.gale = true;
+          if (lv(w, 'galeWarning') > 0 || synergy(w, 'thunderGust')) e.gale = true;
         }
+        // Hail Gale: a hailstone that pushed an enemy sends it into the next one
+        if (sh.kind === 'hail' && e.hp > 0 && !wasGust && (e.gust ?? 0) > 0 && synergy(w, 'hailGale')) e.gale = true;
+        // Squall: a drop that pushed an enemy back scatters into droplets towards its neighbours
+        if (sh.kind === undefined && !sh.src && !wasGust && (e.gust ?? 0) > 0 && synergy(w, 'squall')) squall(w, sh, e);
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);

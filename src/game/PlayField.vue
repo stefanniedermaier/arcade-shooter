@@ -5,18 +5,21 @@ import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { baseIcon, cardIcon } from './cardIcons';
+import CardIcon from './CardIcon.vue';
+import IconDefs from './IconDefs.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
-import { CAB, SWEEP_ARC, TELEGRAPH as CUT_TELEGRAPH, WALL_GAP, armAt } from './cutter';
+import { CAB, SWEEP_ARC, armAt } from './cutter';
 import { EXC_Y, cabLocked, excPart } from './excavator';
 import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
 import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
-import { dropBackup, loadA11y, loadBest, recordRun, unlock, type AvatarId } from './save';
-import { HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
+import { HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -25,6 +28,7 @@ import { COIN_LIFE } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
+import { bossPortrait, share } from '../share';
 
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
@@ -48,7 +52,7 @@ const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const host = ref<HTMLDivElement>();
 const status = ref<Status>(props.bossTest ? 'cleared' : 'playing');
@@ -68,6 +72,8 @@ const offer = ref<CardDef[]>([]);
 const shop = ref<Shop | null>(null);
 /** The open shop was bought empty and filled itself again (a short note above the offers). */
 const refilled = ref(false);
+/** The shop card whose whole text is shown in an overlay over the shop. */
+const detail = ref<CardDef | null>(null);
 const coins = ref(0);
 let kept: CardId[] = [];
 /**
@@ -104,6 +110,23 @@ if (props.bossTest) testOffer();
 const bossHp = ref<number | null>(null);
 /** The avatar this run's boss unlocked for the first time, for the message after the win. */
 const newUnlock = ref<AvatarId | null>(null);
+/** Sharing a won run: a picture card with the boss, the cloud and the points (src/share.ts). */
+const sharing = ref(false);
+const shareNote = ref('');
+async function shareWin() {
+  sharing.value = true;
+  const boss = t(`campaignBosses.${campaign}`);
+  const cloud = t(`avatars.${world.avatar}`);
+  const points = score.value.toLocaleString(locale.value);
+  const result = await share(t('share.boss', { boss, cloud, points }), {
+    headline: t('share.headline', { boss }),
+    lines: [t('share.points', { n: points, cloud })],
+    picture: bossPortrait(campaign),
+    badge: spriteUrl(cloudSprite(world.avatar, campaign)),
+  }, `cumulo-${campaign}.png`);
+  shareNote.value = result === 'copied' ? t('share.copied') : '';
+  sharing.value = false;
+}
 /** Points of the run, and whether this run beat the best score of the campaign. */
 const score = ref(0);
 const best = ref(loadBest(campaign));
@@ -129,13 +152,17 @@ const charge = ref(0);
 const hasSpecial = ref(true);
 /** Synergies a card of the offer would complete, for its badge (plan 02 §1). */
 const synergiesFor = (card: CardDef) => newSynergies(world.levels, card.id, world.avatar);
-/** Projectile cards show their projectile, as on the play field (plan 02 §6); Heat Lightning is drawn in code, so it has none. */
-const CARD_PICTURES: Partial<Record<CardId, string>> = { snowFlurry: 'flake', sunBehind: 'sun', hailShower: 'hail', whirlwind: 'whirl', drizzleVeil: 'mist' };
-const pictureOf = (card: CardDef) => (CARD_PICTURES[card.id] ? spriteUrl(CARD_PICTURES[card.id]!) : undefined);
+/** Every card shows its pictogram (cardIcons.ts): a base sign for what it affects, small discs for how. */
+const iconOf = (card: CardDef) => cardIcon(card.id, card.category, world.avatar);
+/** The detail card explains the synergies the card takes part in on this cloud, as a recipe: base weapon + card. */
+const recipesOf = (card: CardDef) => synergiesOf(world.avatar).filter((s) => s.card === card.id).map((s) => ({ id: s.id, fresh: newSynergies(world.levels, card.id, world.avatar).includes(s.id) }));
+const weaponIcon = computed(() => baseIcon(world.avatar));
+/** The level lines of a card ("a · b · c"), with the level it would reach. */
+const levelLines = (card: CardDef) => t(`cards.${card.id}.levels`).split(' · ');
 /** Level pips of a card after taking it: filled up to the new level, empty up to its maximum (plan 02 §6). */
 const pips = (card: CardDef) => {
   const next = (world.levels[card.id] ?? 0) + 1;
-  return '●'.repeat(next) + '○'.repeat(Math.max(0, card.max - next));
+  return Array.from({ length: Math.max(card.max, next) }, (_, i) => i < next);
 };
 const knob = computed(() => {
   if (!joy.value) return { x: 0, y: 0 };
@@ -251,6 +278,8 @@ let lastX = 0;
 let lastY = 0;
 let pendingDx = 0;
 let pendingDy = 0;
+/** The gamepad's stick this frame, -1 to 1 per axis. */
+let padMove: Input = { dx: 0, dy: 0 };
 const keys = new Set<string>();
 
 const MOVE_KEYS: Record<string, [number, number]> = {
@@ -263,8 +292,18 @@ const TAP_TIME = 300;
 const TAP_SLOP = 12;
 let down = { x: 0, y: 0, t: 0, moved: 0 };
 
+/** Controls (2026-12-09): a second finger's short tap fires the special; no drag starts in the safe zone at the bottom edge. */
+const SAFE_ZONE = 24;
+let second: { id: number; x: number; y: number; t: number } | null = null;
+const controls = loadControls();
 function onPointerDown(e: PointerEvent) {
-  if (pointerId !== null || paused.value) return;
+  if (paused.value) return;
+  if (pointerId !== null) {
+    if (e.pointerType === 'touch' && second === null) second = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    return;
+  }
+  const rect = host.value?.getBoundingClientRect();
+  if (rect && e.pointerType === 'touch' && e.clientY > rect.bottom - SAFE_ZONE) return;
   pointerId = e.pointerId;
   lastX = e.clientX;
   lastY = e.clientY;
@@ -285,6 +324,12 @@ function onPointerMove(e: PointerEvent) {
   lastY = e.clientY;
 }
 function onPointerEnd(e: PointerEvent) {
+  if (second && e.pointerId === second.id) {
+    const tap = e.type === 'pointerup' && performance.now() - second.t < TAP_TIME && Math.hypot(e.clientX - second.x, e.clientY - second.y) < TAP_SLOP * 2;
+    second = null;
+    if (tap) triggerSpecial();
+    return;
+  }
   if (e.pointerId === pointerId) {
     pointerId = null;
     joy.value = null;
@@ -309,6 +354,8 @@ function onKeyDown(e: KeyboardEvent) {
   if (k === 'Escape' || k === 'p') {
     togglePause();
     e.preventDefault();
+  } else if (k === 'Enter' && confirmOverlay(e)) {
+    e.preventDefault();
   } else if (paused.value) {
     return;
   } else if (k === ' ') {
@@ -321,6 +368,43 @@ function onKeyDown(e: KeyboardEvent) {
 }
 function onKeyUp(e: KeyboardEvent) {
   keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+}
+
+/** Enter (or the gamepad's A) confirms an overlay: its main action, unless a focused button takes the key itself. */
+function confirmOverlay(e?: KeyboardEvent): boolean {
+  if (e && (document.activeElement as HTMLElement | null)?.closest('button, a, input, select, textarea')) return false;
+  const main = host.value?.querySelector<HTMLButtonElement>('.overlay:not(.shop) button.primary:not(:disabled), .overlay.shop .shop-actions button:last-child');
+  if (!main || status.value === 'playing' && !paused.value) return false;
+  main.click();
+  return true;
+}
+
+/** Short vibrations where the device has them (settings: controls.haptics). */
+function buzz(pattern: number | number[]) {
+  if (controls.haptics && !loadA11y().reduceMotion) navigator.vibrate?.(pattern);
+}
+
+/** Gamepad (standard mapping): left stick or d-pad moves, A fires the special or confirms, Start pauses. */
+const PAD_DEAD = 0.2;
+let padPressed: boolean[] = [];
+function pollGamepad(): Input {
+  const pad = Array.from(navigator.getGamepads?.() ?? []).find((g) => g?.connected);
+  if (!pad) return { dx: 0, dy: 0 };
+  const pressed = pad.buttons.map((b) => b.pressed);
+  const edge = (i: number) => pressed[i] && !padPressed[i];
+  if (edge(9)) togglePause();
+  else if (edge(0)) {
+    if (status.value === 'playing' && !paused.value) triggerSpecial();
+    else confirmOverlay();
+  }
+  padPressed = pressed;
+  let x = Math.abs(pad.axes[0] ?? 0) > PAD_DEAD ? pad.axes[0] : 0;
+  let y = Math.abs(pad.axes[1] ?? 0) > PAD_DEAD ? pad.axes[1] : 0;
+  if (pressed[14]) x = -1;
+  if (pressed[15]) x = 1;
+  if (pressed[12]) y = -1;
+  if (pressed[13]) y = 1;
+  return { dx: x, dy: y };
 }
 
 function onBlur() {
@@ -344,6 +428,8 @@ function readInput(dt: number): Input {
     dx += MOVE_KEYS[k][0] * KEY_SPEED * dt;
     dy += MOVE_KEYS[k][1] * KEY_SPEED * dt;
   }
+  dx += padMove.dx * KEY_SPEED * dt;
+  dy += padMove.dy * KEY_SPEED * dt;
   return { dx, dy };
 }
 
@@ -467,6 +553,11 @@ const announce = computed(() => {
 
 /** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
 let boil = 0;
+/** The windsock's mast on the left rim, below the HUD. */
+const VANE_X = 16;
+const VANE_Y = 128;
+/** How fast the cleats of a running belt move (field units per second). */
+const BELT_SPEED = 90;
 
 class Pool<T> {
   private sprites: Sprite[] = [];
@@ -489,6 +580,21 @@ class Pool<T> {
       }
     });
   }
+}
+
+/**
+ * Resolution of the play field (2026-12-10): at most 2× the CSS pixels; when frames stay slow (over 24 ms for about
+ * 2 s of play) it drops by a quarter, down to 1×, so weak phones keep a steady frame rate.
+ */
+const MAX_RESOLUTION = 2;
+const SLOW_FRAME_MS = 24;
+let slowFor = 0;
+function lowerResolutionIfSlow(ms: number) {
+  if (!app || ms > 250) return; // a hidden tab or a stall is no measure
+  slowFor = ms > SLOW_FRAME_MS ? slowFor + ms / 1000 : Math.max(0, slowFor - ms / 2000);
+  if (slowFor < 2 || app.renderer.resolution <= 1) return;
+  slowFor = 0;
+  app.renderer.resolution = Math.max(1, Math.round(app.renderer.resolution * 0.75 * 100) / 100);
 }
 
 /** Height of the rain layer under the cloud, in field units at cloud scale 1. */
@@ -539,7 +645,8 @@ async function startField(): Promise<void> {
   const created = new Application();
   await created.init({
     resizeTo: host.value,
-    resolution: window.devicePixelRatio || 1,
+    // at most twice the CSS pixels: phones at 2.75× or 3× paint half again as many pixels for little to see
+    resolution: Math.min(MAX_RESOLUTION, window.devicePixelRatio || 1),
     autoDensity: true,
     antialias: false,
     background: forest ? '#efe6cf' : mountains ? '#dfe6ec' : ocean ? '#1f5a56' : mine ? '#5a4f45' : night ? '#070a1c' : '#0b0a14',
@@ -590,8 +697,35 @@ async function startField(): Promise<void> {
   cleanRidge.visible = mountains || mine;
   cleanRidge.alpha = 0;
   // snowfall in the background and the hail after the dragon, the blizzard of the hail cloud, the cable lines of the gondolas
-  const weather = new Graphics();
-  const blizzard = new Graphics();
+  // (2026-12-10) drawn as sprites of textures rendered once, not as shapes built anew every frame: on weak phones
+  // (Redmi test phone) rebuilding a hundred shapes a frame cost frames, most with the hail cloud's blizzard
+  const weather = new Container();
+  const blizzard = new Container();
+  const dot = (r: number, fill: number, line: number, width: number) => created.renderer.generateTexture({
+    target: new Graphics().circle(0, 0, r).fill({ color: fill }).stroke({ width, color: line }), resolution: 3,
+  });
+  const flakeTex = mountains ? dot(1.9, 0xffffff, 0x9fb2c4, 0.5) : null;
+  const hailTex = mountains ? dot(2.4, 0xeef6fb, 0x46637a, 0.8) : null;
+  const streakTex = avatar === 'hailCloud'
+    ? created.renderer.generateTexture({ target: new Graphics().moveTo(0, 0).lineTo(32, 32 * 0.18).stroke({ width: 2.2, color: 0xffffff, cap: 'round' }), resolution: 2 })
+    : null;
+  /** A fixed set of sprites, shown or hidden each frame (the count only grows). */
+  const spriteSet = (layer: Container, tex: Texture | null) => {
+    const list: Sprite[] = [];
+    return (n: number): Sprite[] => {
+      while (tex && list.length < n) {
+        const sp = new Sprite(tex);
+        sp.anchor.set(0.5);
+        layer.addChild(sp);
+        list.push(sp);
+      }
+      list.forEach((sp, i) => { sp.visible = i < n; });
+      return list;
+    };
+  };
+  const flakeSprites = spriteSet(weather, flakeTex);
+  const hailSprites = spriteSet(weather, hailTex);
+  const streakSprites = spriteSet(blizzard, streakTex);
   // the skyline sprite reaches down to the bottom edge of the field
   const bossLayer = new Container();
   const enemyLayer = new Container();
@@ -603,6 +737,28 @@ async function startField(): Promise<void> {
   sunSprite.anchor.set(0.5);
   sunSprite.visible = false;
   const beamLayer = new Graphics();
+  /** Mine scenery over the belts: the boxes the belts' lumps come out of and the windsock on the left rim. */
+  const mineLayer = new Container();
+  const beltBoxes = new Pool<{ lane: BeltLane; open: boolean }>(mineLayer, (b) => textures[b.open ? 'beltBoxOpen' : 'beltBox'] ?? []);
+  const vaneMast = mine && textures.vaneMast ? new Sprite(textures.vaneMast[0]) : null;
+  const vaneSock = mine && textures.vaneSock ? new Sprite(textures.vaneSock[0]) : null;
+  if (vaneMast && vaneSock) {
+    vaneMast.anchor.set(0.5);
+    vaneSock.anchor.set(0.5);
+    vaneMast.position.set(VANE_X, VANE_Y);
+    vaneSock.position.set(VANE_X, VANE_Y - 5);
+    mineLayer.addChild(vaneMast, vaneSock);
+  }
+  let vaneDir = 1;
+  let laneScript: World['script'] | null = null;
+  let laneCache: BeltLane[] = [];
+  const lanesOf = (script: World['script']) => {
+    if (script !== laneScript) {
+      laneScript = script;
+      laneCache = beltLanes(script);
+    }
+    return laneCache;
+  };
   const arcLayer = new Graphics();
   /** Enemy announcements (the magnifying glass's cone, the Clear-Cutter's warnings, the flash camera's glow): drawn with the enemies. */
   const teleLayer = new Graphics();
@@ -693,7 +849,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -723,6 +879,9 @@ async function startField(): Promise<void> {
   cutSaws[1].anchor.set(0.7, 0.3);
   const cutBurner = new Sprite(textures.cutterBurner[0]);
   cutBurner.anchor.set(0.5, 40 / 90);
+  // the cab's armoured roof: the cab is never a target
+  const cutRoof = new Sprite(textures.cutterRoof?.[0]);
+  cutRoof.anchor.set(0.5);
   // the saw blades in flight (phase 1), drawn over everything of the machine
   const cutBlades = [new Sprite(textures.cutterBlade[0]), new Sprite(textures.cutterBlade[0])];
   for (const sp of cutBlades) sp.anchor.set(0.5);
@@ -769,7 +928,7 @@ async function startField(): Promise<void> {
   else if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
   else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer);
   else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
-  else if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner, ...cutBlades);
+  else if (forest) bossLayer.addChild(cutBody, cutRoof, ...cutSaws, cutBurner, ...cutBlades);
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = (Object.keys(ENEMY_DEFS) as EnemyKind[]).filter((k) => !ENEMY_DEFS[k].belt);
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
@@ -779,7 +938,7 @@ async function startField(): Promise<void> {
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
   const shatters = new Pool<World['shatters'][number]>(shellLayer, () => textures.iceShards ?? []);
   const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : 'mist'] : light ? textures.dropF : textures.drop));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures[light ? 'whirlDark' : 'whirl']);
@@ -818,13 +977,17 @@ async function startField(): Promise<void> {
   layout();
 
   app.ticker.add((ticker) => {
+    padMove = props.hold ? { dx: 0, dy: 0 } : pollGamepad();
     if (paused.value || props.hold) return;
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
+    lowerResolutionIfSlow(ticker.deltaMS);
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
     if (props.playtest?.charged && world.status === 'playing') world.special.charge = world.stats.specialCharges;
     step(world, dt, readInput(dt));
     if (world.status !== status.value) {
       status.value = world.status;
+      if (world.status === 'dead') buzz(220);
+      if (world.status === 'won') buzz([60, 60, 60, 60, 160]);
       if (world.status === 'cleared') {
         refilled.value = false;
         shop.value = openShop(world.levels, kept, shopContext());
@@ -853,6 +1016,7 @@ async function startField(): Promise<void> {
     if (world.score !== score.value) score.value = world.score;
     if (world.coins !== coins.value) coins.value = world.coins;
     const c = Math.round(world.special.charge * 100) / 100;
+    if (c >= 1 && charge.value < 1 && world.status === 'playing') buzz([30, 60, 30]);
     if (c !== charge.value) charge.value = c;
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
     const on = world.special.active > 0;
@@ -905,8 +1069,8 @@ async function startField(): Promise<void> {
     if (mountains) cleanRidge.alpha = world.boss ? Math.max(0.55, collapse) : 0.55 * progress;
     // mine: grass spreads over the terraces section by section, the pit turns green when the excavator stops
     if (mine) cleanRidge.alpha = world.boss ? Math.max(0.7, collapse) : 0.7 * progress;
-    // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 2 (visual only)
-    if (forest && world.boss && world.boss.phase === 1 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
+    // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 3 (visual only)
+    if (forest && world.boss && world.boss.phase === 2 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
     rainbowSprite.visible = forest && !!world.boss && collapse > 0;
     rainbowSprite.alpha = collapse;
     cloudSprite.position.set(world.player.x, world.player.y);
@@ -945,20 +1109,21 @@ async function startField(): Promise<void> {
       const c = boss.cut!;
       cutBody.texture = textures.cutterBody[boil];
       cutBody.position.set(boss.x - 100, CAB.y - 33 - 34);
+      cutRoof.texture = textures.cutterRoof[boil];
+      cutRoof.position.set(boss.x, CAB.y - 33 - 30 - 2);
       const tele = c.tele;
       c.parts.forEach((part) => {
-        if (part.id === 'cab') return;
         const sprite = part.id === 'burner' ? cutBurner : cutSaws[part.id === 'sawL' ? 0 : 1];
         sprite.visible = part.hp > 0;
         const at = armAt(boss, part);
         sprite.position.set(at.x, at.y);
         if (part.id === 'burner') {
           sprite.texture = textures.cutterBurner[boil];
-          // cold and grey while the saws work; lit in phase 2, flaring while an attack is announced
+          // cold and grey while the saws work; lit in phase 3, flaring while an attack is announced
           const flare = tele?.id === 'burner' ? 1 + 0.12 * Math.sin(world.time * 30) : 1;
-          sprite.tint = boss.phase === 0 ? 0x9a9a9a : 0xffffff;
+          sprite.tint = boss.phase < 2 ? 0x9a9a9a : 0xffffff;
           sprite.scale.set(flare);
-          sprite.rotation = boss.phase === 0 ? 0 : Math.sin(world.time * 9) * 0.05;
+          sprite.rotation = boss.phase < 2 ? 0 : Math.sin(world.time * 9) * 0.05;
           return;
         }
         const blade = cutBlades[part.id === 'sawL' ? 0 : 1];
@@ -971,7 +1136,7 @@ async function startField(): Promise<void> {
         // the arm that has just thrown sawdust swings up for a moment; before a throw it draws back, before sawdust it shakes
         const side = part.id === 'sawL' ? 1 : -1;
         const swing = c.swing && c.swing.id === part.id ? Math.sin((c.swing.t / 0.5) * Math.PI) : 0;
-        const ready = tele?.id === part.id ? (tele.attack === 'blade' ? -0.35 * (1 - tele.left / CUT_TELEGRAPH) : Math.sin(world.time * 45) * 0.06) : 0;
+        const ready = tele?.id === part.id ? (tele.attack === 'blade' ? -0.35 * (1 - tele.left / tele.len) : Math.sin(world.time * 45) * 0.06) : 0;
         sprite.rotation = side * (swing * 0.45 + ready);
       });
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
@@ -1300,12 +1465,11 @@ async function startField(): Promise<void> {
       } else teleLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffd060, alpha: 0.4 + 0.5 * k });
     }
     // the Clear-Cutter's announcements: the blade's dashed line and landing ring, the arc the flames will sweep,
-    // glowing ground where the undergrowth catches fire, the line where the spark wall rises, the exhaust before a ring;
-    // in phase 3 the bare cab glows as the target
+    // and glowing ground where the undergrowth catches fire
     if (world.boss?.kind === 'cutter' && world.boss.down === undefined) {
       const b = world.boss;
       const t = b.cut!.tele;
-      const k = t ? 1 - t.left / CUT_TELEGRAPH : 0;
+      const k = t ? 1 - t.left / t.len : 0;
       const pulse = 0.5 + 0.5 * Math.sin(world.time * 20);
       if (t?.attack === 'blade') {
         const p = armAt(b, b.cut!.parts.find((q) => q.id === t.id)!);
@@ -1323,15 +1487,14 @@ async function startField(): Promise<void> {
           const a = t.a! - SWEEP_ARC / 2 + (i / 12) * SWEEP_ARC;
           pts.push(p.x + Math.cos(a) * r, p.y - 26 + Math.sin(a) * r);
         }
-        teleLayer.poly(pts).fill({ color: 0xff7a1a, alpha: 0.05 + 0.1 * k });
+        // the narrow cone of the coming flame stream fills up and its edges flicker faster towards the end
+        teleLayer.poly(pts).fill({ color: 0xff7a1a, alpha: 0.06 + 0.2 * k });
+        const edge = 0.35 + 0.45 * k * (0.6 + 0.4 * Math.sin(world.time * (12 + 24 * k)));
+        for (const a of [t.a! - SWEEP_ARC / 2, t.a! + SWEEP_ARC / 2]) teleLayer.moveTo(p.x, p.y - 26).lineTo(p.x + Math.cos(a) * r, p.y - 26 + Math.sin(a) * r);
+        teleLayer.stroke({ width: 2.5, color: 0xff7a1a, alpha: edge });
       } else if (t?.attack === 'seed') {
         for (let i = -1; i <= 1; i++) teleLayer.ellipse(t.x! + i * 50, FIELD_H - 18, 16, 6).fill({ color: 0xff7a1a, alpha: (0.3 + 0.4 * k) * (0.7 + 0.3 * pulse) });
-      } else if (t?.attack === 'wall') {
-        for (let x = 10; x <= FIELD_W - 10; x += 22) if (Math.abs(x - t.gap!) > WALL_GAP / 2) teleLayer.circle(x, FIELD_H - 30, 2 + 2 * k).fill({ color: 0xff7a1a, alpha: 0.35 + 0.5 * k });
-      } else if (t?.attack === 'ring') {
-        teleLayer.circle(b.x + 18, CAB.y - CAB.r - 10, 6 + 8 * k).fill({ color: 0xff9a2a, alpha: 0.3 + 0.4 * pulse });
       }
-      if (b.phase === 2) teleLayer.circle(b.x, CAB.y, CAB.r).stroke({ width: 2.5, color: 0xff7a1a, alpha: 0.35 + 0.3 * pulse });
     }
     // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
     blooms.sync(world.bloomFx, (sp, b) => {
@@ -1347,26 +1510,48 @@ async function startField(): Promise<void> {
       sp.position.set(m.x, m.y);
       sp.scale.set(MEADOW_SCALE);
     });
-    // mine: dust streaks and a windsock announce a gust 1 s ahead, and blow with it; belts show their line
-    if (mine && world.gust) {
-      const g = world.gust;
-      const strength = g.tele > 0 ? 0.35 * (1 - g.tele / WIND_TELE) : 1;
+    // mine: dust streaks blow with a gust; the windsock on the left rim turns and stiffens 1 s ahead of it
+    const gust = mine ? world.gust : null;
+    const strength = gust ? (gust.tele > 0 ? 0.35 * (1 - gust.tele / WIND_TELE) : 1) : 0;
+    if (gust) {
+      vaneDir = gust.dir;
       for (let i = 0; i < 18; i++) {
         const y = ((i * 53 + world.time * 40) % (GROUND_Y - 40)) + 10;
-        const x = ((((i * 83 + world.time * 220 * g.dir * strength) % (FIELD_W + 60)) + FIELD_W + 60) % (FIELD_W + 60)) - 30;
-        beamLayer.moveTo(x, y).lineTo(x + g.dir * (14 + (i % 3) * 8) * strength, y + 1);
+        const x = ((((i * 83 + world.time * 220 * gust.dir * strength) % (FIELD_W + 60)) + FIELD_W + 60) % (FIELD_W + 60)) - 30;
+        beamLayer.moveTo(x, y).lineTo(x + gust.dir * (14 + (i % 3) * 8) * strength, y + 1);
       }
       beamLayer.stroke({ width: 1.6, color: 0xe8dcc0, alpha: 0.55 * strength, cap: 'round' });
-      // the windsock on the rim: turns and stiffens
-      const px = g.dir > 0 ? 28 : FIELD_W - 28;
-      beamLayer.moveTo(px, 60).lineTo(px, 38).stroke({ width: 2, color: 0xe8dcc0 });
-      const len = 10 + 16 * strength;
-      beamLayer.poly([px, 38, px + g.dir * len, 41 + (1 - strength) * 8, px + g.dir * len, 47 + (1 - strength) * 8, px, 46]).fill({ color: 0xe0824a, alpha: 0.95 }).stroke({ width: 1, color: 0xf6efdc });
     }
-    for (const b of world.belts) {
-      beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 6, color: 0x1a1614, alpha: 0.7, cap: 'round' });
-      beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 1.2, color: 0xcfc8bc, alpha: 0.7 });
+    if (vaneSock) {
+      // calm: the sock hangs down the mast; in the wind it stands out and flutters
+      vaneSock.scale.set(vaneDir * (0.7 + 0.3 * strength), 0.85 + 0.15 * strength);
+      vaneSock.rotation = vaneDir * ((1 - strength) * 1.25 + Math.sin(world.time * 9) * 0.07 * strength);
     }
+    // belts: every lane of the section is there from its start; while one runs its box's gate is open and the cleats move
+    const lanes = mine && !world.boss ? lanesOf(world.script) : [];
+    for (const l of lanes) {
+      const on = world.belts.some((b) => b.x0 === l.x0 && b.y0 === l.y0);
+      const len = Math.hypot(l.x1 - l.x0, l.y1 - l.y0);
+      const ux = (l.x1 - l.x0) / len;
+      const uy = (l.y1 - l.y0) / len;
+      const [ax, ay, bx, by] = [l.x0, l.y0 + 12, l.x1, l.y1 + 12];
+      beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 8, color: 0x2a221c, alpha: on ? 0.9 : 0.7, cap: 'round' });
+      beamLayer.moveTo(ax, ay - 3).lineTo(bx, by - 3).stroke({ width: 1.2, color: 0xcfc8bc, alpha: on ? 0.75 : 0.45 });
+      for (let d = 10; d < len; d += 22) beamLayer.circle(ax + ux * d, ay + uy * d + 1, 2).fill({ color: 0x8a8278, alpha: 0.8 });
+      if (on) {
+        for (let d = (world.time * BELT_SPEED) % 14; d < len; d += 14) {
+          const x = ax + ux * d;
+          const y = ay + uy * d;
+          beamLayer.moveTo(x - uy * 3, y + ux * 3 - 3).lineTo(x + uy * 3, y - ux * 3 - 3);
+        }
+        beamLayer.stroke({ width: 1.4, color: 0xe8dcc0, alpha: 0.6 });
+      }
+    }
+    beltBoxes.sync(lanes.map((lane) => ({ lane, open: world.belts.some((b) => b.x0 === lane.x0 && b.y0 === lane.y0) })), (sp, b) => {
+      const dir = b.lane.x1 > b.lane.x0 ? 1 : -1;
+      sp.position.set(b.lane.x0 + dir * (BELT_BOX - 14), b.lane.y0 - 6);
+      sp.scale.set(dir, 1);
+    });
     // night: stars, searchlight cones, the flash camera's glow and the aurora curtain
     lightLayer.clear();
     if (night) {
@@ -1480,32 +1665,28 @@ async function startField(): Promise<void> {
       beamLayer.moveTo(0, e.y - hang).lineTo(FIELD_W, e.y - hang).stroke({ width: 1, color: 0x2e3640, alpha: 0.4 });
     }
     // weather of the mountains: snow falls in the background (more as the run clears), hail falls once the dragon is down
-    weather.clear();
     if (mountains) {
-      const flakes = Math.round(10 + 40 * progress);
-      for (let i = 0; i < flakes; i++) {
-        const x = (i * 97 + Math.sin(world.time * 0.7 + i) * 14 + FIELD_W) % FIELD_W;
-        const y = (i * 61 + world.time * (22 + (i % 4) * 8)) % (GROUND_Y + 20);
-        weather.circle(x, y, 1 + (i % 3) * 0.45).fill({ color: 0xffffff, alpha: 0.85 }).stroke({ width: 0.5, color: 0x9fb2c4, alpha: 0.7 });
+      const flakes = flakeSprites(Math.round(10 + 40 * progress));
+      for (let i = 0; i < flakes.length; i++) {
+        if (!flakes[i].visible) break;
+        flakes[i].position.set((i * 97 + Math.sin(world.time * 0.7 + i) * 14 + FIELD_W) % FIELD_W, (i * 61 + world.time * (22 + (i % 4) * 8)) % (GROUND_Y + 20));
+        flakes[i].scale.set((1 + (i % 3) * 0.45) / 1.9);
+        flakes[i].alpha = 0.85;
       }
-      if (world.boss && world.boss.down !== undefined) {
-        for (let i = 0; i < Math.round(70 * collapse); i++) {
-          const x = (i * 53) % FIELD_W;
-          const y = (i * 37 + (world.boss.down ?? 0) * (240 + (i % 5) * 40)) % (FIELD_H + 30) - 15;
-          weather.circle(x, y, 2.4).fill({ color: 0xeef6fb }).stroke({ width: 0.8, color: 0x46637a });
-        }
+      const stones = hailSprites(world.boss && world.boss.down !== undefined ? Math.round(70 * collapse) : 0);
+      for (let i = 0; i < stones.length && stones[i].visible; i++) {
+        stones[i].position.set((i * 53) % FIELD_W, (i * 37 + (world.boss?.down ?? 0) * (240 + (i % 5) * 40)) % (FIELD_H + 30) - 15);
       }
     }
     // Blizzard: white snow drives across the field
-    blizzard.clear();
-    if (world.avatar === 'hailCloud' && world.special.active > 0) {
-      for (let i = 0; i < 46; i++) {
-        const len = 14 + ((i * 7) % 5) * 6;
-        const x = ((i * 83 + world.time * (260 + (i % 4) * 60)) % (FIELD_W + 80)) - 40;
-        const y = (i * 53 + world.time * 40 * (1 + (i % 3))) % FIELD_H;
-        blizzard.moveTo(x, y).lineTo(x + len, y + len * 0.18);
-      }
-      blizzard.stroke({ width: 2.2, color: 0xffffff, alpha: 0.85, cap: 'round' });
+    const streaks = streakSprites(world.avatar === 'hailCloud' && world.special.active > 0 ? 46 : 0);
+    for (let i = 0; i < streaks.length && streaks[i].visible; i++) {
+      const len = 14 + ((i * 7) % 5) * 6;
+      const x = ((i * 83 + world.time * (260 + (i % 4) * 60)) % (FIELD_W + 80)) - 40;
+      const y = (i * 53 + world.time * 40 * (1 + (i % 3))) % FIELD_H;
+      streaks[i].position.set(x + len / 2, y + (len * 0.18) / 2);
+      streaks[i].scale.set(len / 32);
+      streaks[i].alpha = 0.85;
     }
     // coins: gold discs that spin (they narrow and widen) with a white rim and a twinkle, so they never read as the
     // round orange enemy shots; bigger for more value; they blink out in their last second and a half
@@ -1548,6 +1729,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('blur', onBlur);
+  document.removeEventListener('visibilitychange', onHidden);
+  screen.orientation?.removeEventListener('change', onBlur);
   app?.destroy(true, { children: true });
   app = undefined;
 });
@@ -1556,17 +1739,23 @@ window.addEventListener('keydown', onKeyDown);
 window.addEventListener('keyup', onKeyUp);
 // Keys released while the window is not focused would otherwise stay "held" and keep moving the cloud.
 window.addEventListener('blur', onBlur);
+// a hidden page or a turned device pauses the run, with "Continue" as the one main action
+function onHidden() { if (document.hidden) onBlur(); }
+document.addEventListener('visibilitychange', onHidden);
+screen.orientation?.addEventListener('change', onBlur);
 </script>
 
 <template>
   <div
     ref="host"
     class="playfield"
+    :class="{ lefty: controls.leftHanded }"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerEnd"
     @pointercancel="onPointerEnd"
   >
+    <IconDefs />
     <div
       class="sr-only"
       role="status"
@@ -1740,9 +1929,18 @@ window.addEventListener('blur', onBlur);
       @pointerdown.stop
     >
       <h2>{{ t('bossDefeated') }}</h2>
-      <p v-if="newUnlock">
-        {{ t(`${newUnlock}Unlocked`) }}
-      </p>
+      <figure
+        v-if="newUnlock"
+        class="unlock"
+      >
+        <img
+          :src="spriteUrl(newUnlock)"
+          alt=""
+          width="264"
+          height="192"
+        >
+        <figcaption>{{ t(`${newUnlock}Unlocked`) }}</figcaption>
+      </figure>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
       <p v-if="rank > 0">
         {{ t('rankLine', { n: rank }) }}
@@ -1760,6 +1958,20 @@ window.addEventListener('blur', onBlur);
       >
         {{ t('retry') }}
       </button>
+      <button
+        type="button"
+        :disabled="sharing"
+        @click="shareWin"
+      >
+        {{ t('share.button') }}
+      </button>
+      <p
+        v-if="shareNote"
+        class="share-note"
+        role="status"
+      >
+        {{ shareNote }}
+      </p>
       <button
         v-if="runLog"
         type="button"
@@ -1802,67 +2014,202 @@ window.addEventListener('blur', onBlur);
           aria-hidden="true"
         />{{ t('shop.coins', { n: coins }) }}
       </p>
-      <div
-        v-for="(card, i) in shop.offers"
-        :key="card ? card.id : `sold${i}`"
-        class="offer"
-      >
-        <button
-          v-if="card"
-          class="card"
-          :class="[card.category, card.rarity, { dear: priceOf(card) > coins }]"
-          type="button"
-          :disabled="priceOf(card) > coins"
-          @click="buyOffer(i)"
+      <!-- four tiles of one size (2026-12-09): name, a short text, level and price; the whole text and the synergies in an overlay -->
+      <div class="offers">
+        <div
+          v-for="(card, i) in shop.offers"
+          :key="card ? card.id : `sold${i}`"
+          class="offer"
         >
-          <img
-            v-if="pictureOf(card)"
-            class="picture"
-            :src="pictureOf(card)"
-            alt=""
+          <button
+            v-if="card"
+            class="tile"
+            :class="[card.category, card.rarity, { dear: priceOf(card) > coins }]"
+            type="button"
+            :disabled="priceOf(card) > coins"
+            @click="buyOffer(i)"
           >
-          <strong>{{ t(`cards.${card.id}.name`) }}</strong>
-          <span>{{ t(`cards.${card.id}.desc`) }}</span>
-          <em
-            v-for="syn in synergiesFor(card)"
-            :key="syn"
-            class="synergy"
-          >{{ t('completesSynergy', { name: t(`synergies.${syn}`) }) }}</em>
+            <span class="band">{{ t(`rarity.${card.rarity}`) }}</span>
+            <span class="picture"><CardIcon :markup="iconOf(card)" /></span>
+            <span class="cat">{{ t(`glossary.cat.${card.category}.name`) }}</span>
+            <strong>{{ t(`cards.${card.id}.name`) }}</strong>
+            <span class="desc">{{ t(`cards.${card.id}.desc`) }}</span>
+            <em
+              v-if="synergiesFor(card).length"
+              class="synergy"
+            >★ {{ t('shop.synergy') }}</em>
+            <span class="foot">
+              <span
+                class="pips"
+                role="img"
+                :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
+              ><i
+                v-for="(on, n) in pips(card)"
+                :key="n"
+                :class="{ on }"
+              /></span>
+              <b class="price"><span
+                class="coin"
+                aria-hidden="true"
+              />{{ t('shop.price', { n: priceOf(card) }) }}</b>
+            </span>
+          </button>
+          <div
+            v-else
+            class="tile sold"
+          >
+            {{ t('shop.sold') }}
+          </div>
+          <button
+            v-if="card"
+            class="info"
+            type="button"
+            :aria-label="t('shop.details', { name: t(`cards.${card.id}.name`) })"
+            @click="detail = card"
+          >
+            i
+          </button>
+          <button
+            v-if="card"
+            class="lock"
+            :class="{ on: shop.locked[i] }"
+            type="button"
+            :aria-pressed="shop.locked[i]"
+            :aria-label="t('shop.lock', { name: t(`cards.${card.id}.name`) })"
+            :title="t('shop.lockHint')"
+            @click="lockOffer(i)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              class="lock-ic"
+            ><path :d="shop.locked[i] ? 'M7.5 11V8a4.5 4.5 0 0 1 9 0v3' : 'M7.5 11V8a4.5 4.5 0 0 1 8.7-1.6'" /><rect
+              x="4.5"
+              y="11"
+              width="15"
+              height="10"
+              rx="2.5"
+              :class="{ shut: shop.locked[i] }"
+            /></svg>
+          </button>
+        </div>
+      </div>
+      <div
+        v-if="detail"
+        class="detail"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t(`cards.${detail.id}.name`)"
+        @click.self="detail = null"
+      >
+        <div
+          class="card"
+          :class="[detail.category, detail.rarity]"
+        >
+          <div class="head">
+            <span class="big-icon"><CardIcon :markup="iconOf(detail)" /></span>
+            <strong>{{ t(`cards.${detail.id}.name`) }}</strong>
+          </div>
+          <span>{{ t(`cards.${detail.id}.more`) }}</span>
+          <ol class="levels">
+            <li
+              v-for="(line, n) in levelLines(detail)"
+              :key="n"
+              :class="{ owned: n < (world.levels[detail.id] ?? 0), next: n === (world.levels[detail.id] ?? 0) }"
+            >
+              {{ t('shop.levelLine', { n: n + 1, text: line }) }}
+            </li>
+          </ol>
+          <div
+            v-for="r in recipesOf(detail)"
+            :key="r.id"
+            class="recipe"
+            :class="{ fresh: r.fresh }"
+          >
+            <span class="r-icon"><CardIcon :markup="weaponIcon" /></span>
+            <span aria-hidden="true">+</span>
+            <span class="r-icon"><CardIcon :markup="iconOf(detail)" /></span>
+            <p>
+              <b>{{ t('shop.synergyName', { name: t(`synergies.${r.id}.name`) }) }}</b>
+              {{ t(`synergies.${r.id}.desc`) }}
+            </p>
+          </div>
           <small><span
             class="pips"
-            :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
-          >{{ pips(card) }}</span> {{ t(`rarity.${card.rarity}`) }}</small>
-          <b class="price"><span
-            class="coin"
             aria-hidden="true"
-          />{{ t('shop.price', { n: priceOf(card) }) }}</b>
-        </button>
-        <div
-          v-else
-          class="card sold"
-        >
-          {{ t('shop.sold') }}
+          ><i
+            v-for="(on, n) in pips(detail)"
+            :key="n"
+            :class="{ on }"
+          /></span> {{ t(`glossary.cat.${detail.category}.name`) }} · {{ t(`rarity.${detail.rarity}`) }} · {{ t('shop.price', { n: priceOf(detail) }) }}</small>
+          <button
+            type="button"
+            @click="detail = null"
+          >
+            {{ t('shop.close') }}
+          </button>
         </div>
-        <button
-          v-if="card"
-          class="lock"
-          :class="{ on: shop.locked[i] }"
-          type="button"
-          :aria-pressed="shop.locked[i]"
-          :aria-label="t('shop.lock', { name: t(`cards.${card.id}.name`) })"
-          :title="t('shop.lockHint')"
-          @click="lockOffer(i)"
-        >
-          {{ shop.locked[i] ? '🔒' : '🔓' }}
-        </button>
       </div>
       <div class="shop-actions">
         <button
           type="button"
+          class="reroll"
           :disabled="rerollCost(shop.rerolls) > coins || shop.offers.every((c, i) => c && shop!.locked[i])"
+          :aria-label="t('shop.rerollFor', { n: rerollCost(shop.rerolls) })"
           @click="rerollShop"
         >
-          {{ t('shop.reroll', { n: rerollCost(shop.rerolls) }) }}
+          <svg
+            viewBox="0 0 32 24"
+            aria-hidden="true"
+            class="dice"
+          ><rect
+            x="2"
+            y="5"
+            width="15"
+            height="15"
+            rx="3.5"
+            transform="rotate(-12 9.5 12.5)"
+          /><rect
+            x="14"
+            y="3"
+            width="15"
+            height="15"
+            rx="3.5"
+            transform="rotate(10 21.5 10.5)"
+          /><circle
+            cx="6.5"
+            cy="9.5"
+            r="1.4"
+          /><circle
+            cx="12.5"
+            cy="15.5"
+            r="1.4"
+          /><circle
+            cx="9.5"
+            cy="12.5"
+            r="1.4"
+          /><circle
+            cx="18.5"
+            cy="7"
+            r="1.4"
+          /><circle
+            cx="24.5"
+            cy="8"
+            r="1.4"
+          /><circle
+            cx="18"
+            cy="13"
+            r="1.4"
+          /><circle
+            cx="24"
+            cy="14"
+            r="1.4"
+          /></svg>
+          <span>{{ t('shop.reroll') }}</span>
+          <b class="cost"><span
+            class="coin"
+            aria-hidden="true"
+          />{{ rerollCost(shop.rerolls) }}</b>
         </button>
         <button
           class="primary"
@@ -1892,94 +2239,177 @@ window.addEventListener('blur', onBlur);
         type="button"
         @click="pickCard(card.id)"
       >
-        <img
-          v-if="pictureOf(card)"
-          class="picture"
-          :src="pictureOf(card)"
-          alt=""
-        >
+        <span class="picture"><CardIcon :markup="iconOf(card)" /></span>
         <strong>{{ t(`cards.${card.id}.name`) }}</strong>
         <span>{{ t(`cards.${card.id}.desc`) }}</span>
         <em
           v-for="s in synergiesFor(card)"
           :key="s"
           class="synergy"
-        >{{ t('completesSynergy', { name: t(`synergies.${s}`) }) }}</em>
+        >{{ t('completesSynergy', { name: t(`synergies.${s}.name`) }) }}</em>
         <small><span
           class="pips"
+          role="img"
           :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
-        >{{ pips(card) }}</span> {{ t(`rarity.${card.rarity}`) }}</small>
+        ><i
+          v-for="(on, n) in pips(card)"
+          :key="n"
+          :class="{ on }"
+        /></span> {{ t(`rarity.${card.rarity}`) }}</small>
       </button>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* every value comes from src/theme.css: menus and overlays use the themed tokens, what sits on the play field
+   (HUD, special button, joystick) the fixed game-field tokens */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .playfield { position: absolute; inset: 0; touch-action: none; user-select: none; }
 .playfield :deep(canvas) { display: block; }
-.pause { position: absolute; top: 10px; right: 72px; z-index: 1; min-width: 44px; min-height: 44px; padding: 0 10px; opacity: .8; }
-.hud { position: absolute; top: 8px; left: 12px; z-index: 1; width: min(42vw, 170px); pointer-events: none; font-weight: bold; text-align: left; }
+.pause { position: absolute; top: 10px; right: 72px; z-index: 1; min-width: 44px; min-height: 44px; padding: 0 10px; opacity: .85;
+  background: var(--hud-button); color: var(--hud-ink); border-color: var(--hud-mark); }
+.hud { position: absolute; top: 8px; left: 12px; z-index: 1; width: min(42vw, 170px); pointer-events: none; font-weight: bold; text-align: left; color: var(--hud-ink); }
 .hud-label { font-size: .85rem; }
-.hud-bar { position: relative; height: 8px; margin: 3px 0 4px; border-radius: 4px; background: rgba(0, 0, 0, .45); }
-.hud-fill { height: 100%; border-radius: 4px; background: #5aa8ff; transition: width .2s linear; }
-.hud-bar.boss .hud-fill { background: #e0584a; }
-.hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .55); }
+.hud-bar { position: relative; height: 8px; margin: 3px 0 4px; border-radius: 4px; background: var(--hud-shade); }
+.hud-fill { height: 100%; border-radius: 4px; background: var(--hud-fill); transition: width .2s linear; }
+.hud-bar.boss .hud-fill { background: var(--hud-boss); }
+.hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--hud-mark); }
 .hud-score { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .hud-coins { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-.coin { display: inline-block; width: .8em; height: .8em; margin-right: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4c0 0 18%, #f2c94c 22%); border: 1px solid #9a6b12; vertical-align: -0.05em; }
-.shop { justify-content: flex-start; overflow-y: auto; padding: 16px 0 24px; gap: 8px; }
-.shop .purse { font-size: 1.1rem; font-weight: bold; }
-.offer { display: flex; gap: 6px; align-items: stretch; width: min(340px, 92vw); }
-.offer .card { flex: 1; width: auto; min-width: 0; }
-.card.dear { opacity: .55; }
-.card .price { align-self: flex-start; font-size: .95em; color: #ffe27a; }
-.card.sold { display: flex; align-items: center; justify-content: center; min-height: 56px; border: 2px dashed #4a5aa0; border-radius: 8px; opacity: .6; }
-.lock { width: 44px; padding: 0; font-size: 1.1rem; }
-.lock.on { background: #4a3a10; border-color: #ffe27a; }
-.shop-actions { display: flex; gap: 8px; width: min(340px, 92vw); }
-.refilled { margin: 0; color: #ffd23a; font-weight: 600; }
-.shop-actions button { flex: 1; }
-.hud.forest .hud-bar, .hud.mountains .hud-bar { background: rgba(38, 48, 58, .2); }
-.hud.forest .hud-fill, .hud.mountains .hud-fill { background: #3a6ea8; }
-.hud.forest { color: #2d3326; text-shadow: 0 0 4px #f6efdc, 0 0 2px #f6efdc; }
-.hud.mountains { color: #26303a; text-shadow: 0 0 4px #eef3f7, 0 0 2px #eef3f7; }
+.hud.forest .hud-bar, .hud.mountains .hud-bar { background: var(--hud-paper-shade); }
+.hud.forest .hud-fill, .hud.mountains .hud-fill { background: var(--hud-paper-fill); }
+.hud.forest { color: var(--hud-paper-ink); text-shadow: 0 0 4px var(--hud-paper-glow), 0 0 2px var(--hud-paper-glow); }
+.hud.mountains { color: var(--hud-snow-ink); text-shadow: 0 0 4px var(--hud-snow-glow), 0 0 2px var(--hud-snow-glow); }
+.coin { display: inline-block; width: .8em; height: .8em; margin-right: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--coin-hi) 0 18%, var(--coin) 22%); border: 1px solid var(--coin-edge); vertical-align: -0.05em; }
+
+/* overlays over the field: pause, shop, won and lost */
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 12px; background: rgba(8, 8, 20, .7); }
+  justify-content: center; gap: var(--sp-3); background: var(--scrim); color: var(--ink); animation: fade-in var(--t-overlay) ease-out; }
+.overlay h2 { font-size: var(--fs-title); }
 .overlay h2, .overlay p { margin: 0; }
-.card { display: flex; flex-direction: column; gap: 4px; width: min(300px, 86vw); text-align: left; background: #1d2447;
-  border-width: 2px; }
-.card span { opacity: .9; }
-.card small { opacity: .65; }
-.card.weapon { border-color: #4a8be0; }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .overlay { animation: none; } }
+.unlock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
+.unlock img { width: min(264px, 70vw); height: auto; aspect-ratio: 132 / 96; object-fit: contain; filter: drop-shadow(0 0 12px var(--glow)); }
+.unlock figcaption { font-weight: 600; color: var(--accent-ink); }
+.share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
+
+/* the shop: four tiles of one size; a long text is cut off and the info button shows it whole */
+.shop { justify-content: flex-start; overflow-y: auto; padding: var(--sp-3) var(--sp-2) var(--sp-4); gap: var(--sp-2); }
+.shop .purse { font-size: 1.1rem; font-weight: bold; }
+.shop > * { flex: none; }
+/* the tiles take the height the screen has (2026-12-10): two rows that grow up to a comfortable size */
+.shop > .offers { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: minmax(220px, 1fr);
+  gap: var(--sp-2); width: min(440px, 100%); max-height: 540px; }
+.offer { position: relative; min-height: 0; container-type: size; }
+.tile { position: relative; box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 4px; padding: 44px 10px 8px 12px;
+  text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); overflow: hidden; }
+.tile > * { flex: none; }
+.tile .cat { display: flex; align-items: center; gap: 5px; font-size: .75rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--mute); }
+.tile .cat::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--cat); }
+.tile strong { font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .desc { flex: 0 1 auto; min-height: 0; font-size: var(--fs-small); line-height: 1.3; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 5; line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+/* the short text gets the lines the tile has room for; the name and the foot always stay whole */
+@container (max-height: 300px) { .tile .desc { -webkit-line-clamp: 4; line-clamp: 4; } .tile:has(.synergy) .desc { -webkit-line-clamp: 3; line-clamp: 3; } }
+@container (max-height: 250px) { .tile .desc { -webkit-line-clamp: 3; line-clamp: 3; } .tile:has(.synergy) .desc { -webkit-line-clamp: 2; line-clamp: 2; } }
+.tile .synergy, .card .synergy { font-style: normal; font-size: var(--fs-small); color: var(--success); font-weight: 600; }
+.tile .foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 50px; }
+.tile .price, .card .price { font-size: 1rem; color: var(--accent-ink); }
+.tile .picture { position: absolute; right: 6px; bottom: 6px; width: 48px; height: 48px; pointer-events: none; }
+.tile.sold { padding: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--mute); font-weight: 600; border-style: dashed; box-shadow: none; background: transparent; }
+/* level pips: drawn circles of one size, filled up to the level after buying */
+.pips { display: inline-flex; gap: 4px; align-items: center; vertical-align: middle; }
+.pips i { box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--mute); }
+.pips i.on { background: var(--ink); border-color: var(--ink); }
+/* the rarity is what a tile shows first (2026-12-10): a coloured band across the top with its name, the frame in the
+   same colour, thicker on the left edge, and a tinted ground; the category is the square before its name */
+.tile .band { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: center;
+  font-size: var(--fs-small); font-weight: 700; letter-spacing: .02em; background: var(--band-common); color: var(--on-band-common); }
+.tile.common { border-color: var(--band-common); }
+.tile.rare { background: var(--rare); border: 3px solid var(--band-rare); }
+.tile.rare .band { background: var(--band-rare); color: var(--on-band-rare); }
+.tile.epic { background: var(--epic); border: 3px solid var(--band-epic); box-shadow: 0 0 14px var(--epic-glow); }
+.tile.epic .band { background: var(--band-epic); color: var(--on-band-epic); }
+.tile:not(.sold) { border-left-width: 6px; }
+.tile.weapon { --cat: var(--cat-weapon); }
+.tile.projectile { --cat: var(--cat-projectile); }
+.tile.element { --cat: var(--cat-element); }
+.tile.special { --cat: var(--cat-special); }
+.tile.control { --cat: var(--cat-control); }
+.tile.risk { --cat: var(--cat-risk); }
+.card.weapon { border-color: var(--cat-weapon); }
+.card.projectile { border-color: var(--cat-projectile); }
+.card.element { border-color: var(--cat-element); }
+.card.special { border-color: var(--cat-special); }
+.card.control { border-color: var(--cat-control); }
+.card.risk { border-color: var(--cat-risk); }
+.card.rare { background: var(--rare); }
+.card.epic { background: var(--epic); box-shadow: 0 0 12px var(--epic-glow); }
+.tile:disabled { opacity: .6; }
+.offer .info, .offer .lock { position: absolute; top: 5px; z-index: 1; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: .85rem; color: var(--ink); background: var(--surface); border: 2px solid var(--ink); }
+.offer .info { right: 6px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
+/* the lock sits right of the category stripe; one colour from the theme, filled with the accent when locked */
+.offer .lock { left: 12px; }
+.lock-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.lock-ic .shut { fill: currentColor; }
+.lock.on { background: var(--accent); color: var(--on-accent); border-color: var(--on-accent); box-shadow: 0 0 0 2px var(--accent); }
+.detail { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: var(--scrim); }
+.detail .card { width: min(340px, 92vw); max-height: 92%; overflow-y: auto; }
+.detail .card button { margin-top: var(--sp-2); }
+.shop-actions { display: flex; gap: var(--sp-2); width: min(440px, 100%); }
+.shop-actions button { flex: 1; }
+.reroll { display: flex; align-items: center; justify-content: center; gap: 6px; padding-inline: var(--sp-2); }
+.dice { width: 26px; height: 20px; flex: none; }
+.reroll span { line-height: 1.15; }
+.dice rect { fill: var(--surface); stroke: currentColor; stroke-width: 1.8; }
+.dice circle { fill: currentColor; }
+.reroll .cost { display: inline-flex; align-items: center; color: var(--accent-ink); }
+.refilled { margin: 0; color: var(--accent-ink); font-weight: 600; }
+
+/* the card choice (pick a card) and the detail card */
+.card { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--sp-1); width: min(300px, 86vw); padding: var(--sp-3) var(--sp-4); text-align: left; background: var(--surface);
+  border: 2px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.card span { color: var(--ink); }
+.card small { color: var(--mute); }
+.card.dear { opacity: .55; }
+.card.sold { display: flex; align-items: center; justify-content: center; min-height: 56px; border-style: dashed; color: var(--mute); }
+.card:has(.picture) { padding-right: 60px; }
+.card .picture { position: absolute; right: 10px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); pointer-events: none; }
+.card .head { display: flex; align-items: center; gap: var(--sp-2); }
+.card .big-icon { flex: none; width: 56px; height: 56px; }
+.card .levels { margin: 0; padding-left: 0; list-style: none; font-size: var(--fs-small); color: var(--mute); }
+.card .levels .owned { color: var(--ink); }
+.card .levels .next { color: var(--ink); font-weight: 700; }
+.card .recipe { display: grid; grid-template-columns: 36px auto 36px minmax(0, 1fr); align-items: center; gap: 4px; padding-top: var(--sp-1); border-top: 1px solid var(--line); font-size: var(--fs-small); }
+.card .recipe .r-icon { width: 36px; height: 36px; }
+.card .recipe p { margin: 0 0 0 4px; }
+.card .recipe.fresh b { color: var(--success); }
+
+/* on the field: joystick and the special button (a ring fills as it charges) */
 .joy { position: absolute; z-index: 1; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
-  border: 2px solid rgba(191, 228, 255, .5); background: rgba(191, 228, 255, .08); pointer-events: none; }
-.joy-knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: rgba(191, 228, 255, .6); }
-.special-btn { position: absolute; top: 6px; right: 10px; z-index: 1; width: 56px; height: 56px; padding: 0; border-radius: 50%;
-  border: none; background: conic-gradient(#5aa8ff var(--charge), rgba(20, 26, 58, .55) var(--charge)); opacity: .9; }
-.special-btn::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #1d2447; }
+  border: 2px solid var(--joy); background: var(--joy-fill); pointer-events: none; }
+.joy-knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: var(--joy-knob); }
+.special-btn { position: absolute; top: 6px; right: 10px; z-index: 1; width: 56px; height: 56px; min-height: 0; padding: 0; border-radius: 50%;
+  border: none; background: conic-gradient(var(--hud-active) var(--charge), var(--hud-ring) var(--charge)); opacity: .9; }
+.special-btn::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--hud-button); }
 .special-btn img { position: relative; width: 42px; height: 42px; object-fit: contain; opacity: .45; }
-.special-btn:disabled { cursor: default; }
-.special-btn.ready { box-shadow: 0 0 12px #5aa8ff; opacity: 1; }
+.special-btn:disabled { cursor: default; opacity: .9; }
+.special-btn.ready { box-shadow: 0 0 12px var(--glow); opacity: 1; }
 .special-btn.ready img, .special-btn.active img { opacity: 1; }
-.special-btn.ready::before { background: #2a3a78; }
-.special-btn.active { background: #bfe4ff; }
-/* the big special button bottom left, easy to reach with the left thumb */
-.special-btn.big { top: auto; right: auto; bottom: calc(14px + env(safe-area-inset-bottom)); left: 14px; width: 84px; height: 84px; opacity: .75; }
+.special-btn.ready::before { background: var(--hud-button-ready); }
+.special-btn.active { background: var(--hud-active); }
+.special-btn .charges { position: absolute; right: -4px; bottom: -2px; padding: 0 4px; border-radius: var(--r-chip); background: var(--hud-button); color: var(--hud-ink); font-size: .75em; font-weight: bold; }
+/* the big special button bottom left, easy to reach with the thumb; above the safe zone of the home indicator */
+.special-btn.big { top: auto; right: auto; bottom: calc(30px + env(safe-area-inset-bottom)); left: 14px; width: 84px; height: 84px; opacity: .75; }
 .special-btn.big::before { inset: 6px; }
 .special-btn.big img { width: 62px; height: 62px; }
 .special-btn.big.ready { opacity: 1; }
-.card.projectile { border-color: #4ac8e0; }
-.card.element { border-color: #a070e0; }
-.card.special { border-color: #d8c050; }
-.card.control { border-color: #58b98a; }
-.card.risk { border-color: #e0584a; }
-.card.rare { background: #2a2a58; outline: 1px solid rgba(255, 255, 255, .35); outline-offset: -6px; }
-.card.epic { background: #4a2a58; box-shadow: 0 0 14px rgba(224, 160, 255, .7); }
-.card .synergy { font-style: normal; font-size: .85em; color: #ffe27a; }
-.card .pips { letter-spacing: 2px; }
-.card { position: relative; }
-.card:has(.picture) { padding-right: 60px; }
-.card .picture { position: absolute; right: 10px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); pointer-events: none; }
-.special-btn .charges { position: absolute; right: -4px; bottom: -2px; padding: 0 4px; border-radius: 8px; background: #1d2447; font-size: .75em; font-weight: bold; }
+/* left-handed: the HUD swaps sides, the buttons come to the left, the big special to the right */
+.lefty .hud { left: auto; right: 12px; text-align: right; }
+.lefty .hud-coins { justify-content: flex-end; }
+.lefty .pause { right: auto; left: 72px; }
+.lefty .special-btn { right: auto; left: 10px; }
+.lefty .special-btn.big { left: auto; right: 14px; }
 </style>

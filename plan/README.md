@@ -18,3 +18,12 @@ link to each other, nothing more.
 | 07 | [Open-pit mine campaign](07-open-pit-campaign.md) | implemented | Side-view pit cross-section on brown-grey paper, gusts that drift enemy shots, coal / dust / machine enemies, Bucket-Wheel Excavator boss, Böenwolke unlock with its skills and cards |
 | 08 | [Starry night campaign](08-starry-night-campaign.md) | implemented | Light pollution over a hill village, constellations, searchlights (seen / unseen), harmless moths, no rainbow, Light Eater boss, Polarlichtwolke unlock with its skills and cards |
 | 09 | [App shell and compliance](09-app-shell-and-compliance.md) | implemented (open: CI tests, flash audit) | Menus, points and high scores, versioned save data with export / import, PWA hardening, imprint and privacy notice like Riddles, SEO, accessibility (WCAG for menus, game-accessibility options for play), subtitle (Clear Skies), wireframes of the main screens |
+
+## Backlog
+
+- **Rewards for beaten bosses** (owner, 2026-12-10: not decided yet, later brainstorming and concept). The save keeps
+  the first win per campaign and cloud since 2026-12-10 (`cleared`, also filled from older high scores), so rewards can be
+  given retroactively. Ideas from the first draft: a sticker album of 6 campaigns × 7 clouds; a full column (one cloud
+  beats every campaign) could give a golden frame, a second look of the cloud, a chosen starting card or a harder
+  master trial; a full row (one campaign with every cloud) could show the healed landscape in the menu, a boss
+  sticker, a boss rush or a coin bonus; all 42 a further cloud, an endless mode or a closing sequence.

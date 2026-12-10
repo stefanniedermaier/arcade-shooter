@@ -15,7 +15,7 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
     'bgMeadow', 'bgHaze', 'bgTrees',
     'bud', 'budOpen', 'bellflower', 'bellflowerOpen', 'dandelion', 'dandelionOpen', 'sunflower', 'sunflowerOpen',
     'barkBeetle', 'emberSprite', 'matchstick', 'grill', 'glassShard', 'emberCone',
-    'cutterArmL', 'cutterArmR', 'cutterBlade', 'cutterBody', 'cutterBurner', 'cutterSawL', 'cutterSawR',
+    'cutterArmL', 'cutterArmR', 'cutterBlade', 'cutterBody', 'cutterRoof', 'cutterBurner', 'cutterSawL', 'cutterSawR',
   ],
   mountains: [
     'bgFrost', 'bgFoehn', 'bgRidge', 'bgRidgeClean',
@@ -30,7 +30,7 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
   mine: [
     'bgMine', 'bgDust', 'bgTerraces', 'bgTerracesGreen',
     'coalLump', 'beltLump', 'dustPlume', 'briquette', 'dumpTruck', 'blastCharge', 'smoulderingSeam',
-    'excBoom', 'excCab', 'excHull', 'excWheel',
+    'excBoom', 'excCab', 'excHull', 'excWheel', 'vaneMast', 'vaneSock', 'beltBox', 'beltBoxOpen',
   ],
   night: [
     'bgNight', 'bgDome', 'bgHill',

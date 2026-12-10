@@ -1,5 +1,89 @@
 # Changelog
 
+## 0.5.0 – synergies per cloud, card pictograms, Weather Guide, design system, three-phase Clear-Cutter
+
+- Shop tiles: the rarity band matches the frame for every rarity; the epic band lost its pink gradient and a tile
+  you cannot afford fades as a whole instead of greying only its band.
+- Shop tiles: the level dots and the price line up with the text again; the start screen's footer rule (`.foot`)
+  had leaked into the tiles and pinned them to the left edge (now `.home-foot`).
+- Shop tiles: the wide left edge now takes the rarity colour (like the band and the frame) instead of the category
+  colour; the category stays as the small square before its name.
+- Weather guide: on desktop the section chips can be dragged with the mouse or turned with the wheel, and a thin
+  scrollbar shows there is more; a click after dragging no longer jumps to a section.
+- Forest meadow: each section adds only a few spots (at most 3, 7, 12, 18, 24 by the end of sections 1–5, all 30 in
+  the boss fight), and their colours take turns (pink, white, blue in equal shares) instead of depending on where the
+  flower grew.
+- Clear-Cutter in three phases: 1 the saw blades are the targets, throw sawdust more often and do not break (each
+  keeps 25 %); 2 from half their hit points they are also hurled like boomerangs and now break; 3 the burner, which
+  after a 1.4 s warning fires a steady stream of flames into a narrow cone. The cab phase with spark walls and rings
+  is gone; the cab wears an armoured roof and is never a target.
+- A newly unlocked cloud is shown twice as large.
+- Pictograms are now coloured in like the sprites: pencil hatching, crossed shadow strokes, paper grain and a rough
+  outline.
+- Pages (settings, campaign, clouds, …) are narrower; the selection frame is no longer cut off. Tapping a cloud starts
+  the run at once; each cloud shows its best score.
+- Wetterkunde: chips at the top jump to each part; every part is a card of its own.
+- Shop: tiles use the screen's height, names are never hidden, the category is named above the name; the lock is a
+  drawn one-colour lock at the top left (accent when locked); level pips are circles of one size;
+  "Gekauft" is centred; the reroll button shows dice and the cost in coins.
+- Balance: Wucht +20 % damage and 10 % size per level (was +25 % / 15 %), Rückenwind +20 % damage (was +10 %).
+- Nieselschleier is drawn darker on light paper (forest, mountains).
+- Mine: a hatched windsock on the left rim hangs limp and stands out with the gust. Conveyor belts sit a little lower,
+  start at the rim and are shown from the start of the section; the lumps come out of a box whose gate opens while
+  the belt runs (scenery, cannot be hit). Close belts on one side share one lane.
+- Starry night: the light dome fades in from above instead of starting at a hard edge.
+- **Upgrade cards and synergies** (concept of 2026-12-10): every synergy is now a cloud's base weapon plus one card,
+  four per cloud (28 recipes); Löschzug and Wirbelsturm are gone. Seven cards are renamed (Hochdruck, Wucht,
+  Rückenwind, Schwüle, Nieselschleier, Dauertief, Kettenblitz); Sprühregen takes the rain cloud's Breite Front (max 3),
+  Platzregen takes Pfützen (level 2); no card is barred from a cloud any more. New cards: Blitzableiter, Blendung,
+  Fangring, Sturmtief, Lichtschleier.
+- Every card has a hand-drawn pictogram (base sign + modifiers, hatched like the sprites, light and dark); the detail
+  card explains the card in full, lists its levels and shows its synergies as recipes.
+- New menu item **Wetterkunde** (Weather Guide) on the start page: how to read a shop card, the categories and
+  rarities, every base sign and modifier of the pictograms, the enemy statuses, the HUD, and every card and synergy of
+  each unlocked cloud.
+- **Balance from the playtest**: the thundercell's bolts come every 2.5 drop rhythms (was 2.2) and Chain Reaction adds
+  one jump per level (was two); the gust cloud's special charges an eighth slower (time and kills).
+- **Performance** (hail cloud on slow phones): the blizzard streaks, the mountain snow and the collapse hail are
+  sprites from one texture each instead of shapes redrawn every frame; the renderer's resolution is capped at 2 and
+  drops by a quarter (down to 1) when frames stay slower than 24 ms for two seconds.
+- The campaign choice shows which clouds have beaten each boss (coloured clouds, n/7); the cloud choice ticks the
+  clouds that have beaten this campaign. The save keeps the first win per campaign and cloud (`cleared`), filled from
+  older high scores.
+- The playtest is gone from the menu; it opens with `?debug=1` or `?playtest`, or seven taps on the version in the
+  footer (remembered on the device until tapped off again).
+- Shop: the rarity is a coloured band across the top of a tile with a matching frame (rare blue, epic purple with a
+  glow).
+- **Design system** (concept B "sketchbook"): every colour, the type scale, spacing, radii and timings are tokens in
+  `src/theme.css`; the menus are paper and graphite, light or dark like the system or fixed in the settings (new
+  "Colour scheme"). Fredoka (OFL, bundled, offline) sets the logo and headings. Buttons, cards, the shop tiles, dialogs
+  and toasts share one look; `theme.test.ts` forbids colour values in the components and checks WCAG AA contrasts of
+  both themes. The static guide and legal pages, the share cards and the PWA colours follow the design.
+- **Controls**: a two-finger tap anywhere on the field fires the special; a left-handed option mirrors the HUD, the
+  pause and the special buttons; no drag starts in the bottom safe zone (home indicator); short vibrations on defeat,
+  a won boss and a ready special (switchable); gamepads work (left stick or d-pad, A special or confirm, Start pause);
+  Enter confirms an overlay's main action; the run pauses when the page is hidden or the device turns.
+- The records page is gone from the start page; best runs still show in the campaign choice.
+- Every cloud may play every campaign; the campaign-only cloud rules are gone (card exclusions stay).
+- Pictures: a newly unlocked cloud is shown in the won overlay; the cloud choice shows every cloud (a locked one as a
+  silhouette); the campaign choice shows a portrait of each boss (`npm run boss-portraits` takes them from the game).
+- Shop: four tiles of one size in a 2 × 2 grid; long texts are cut off, the info button shows the whole text and the
+  synergies in an overlay. Tapping a tile still buys it.
+- Start page: the best-run line is gone; imprint, privacy, the guide and the version sit at the bottom.
+- Static game guide `/guide/` and `/de/guide/` (controls, a run, campaigns with boss portraits, clouds) for search
+  engines and readers without JavaScript; the start page's static content is longer; sitemap and check-dist know it.
+- Share buttons on the start page and after a defeated boss: a 1200 × 630 picture card (boss portrait, cloud, points)
+  goes to the system share sheet; without one the picture is downloaded and text and link copied.
+- **One difficulty for every campaign**, with the City as the reference. The knobs are in one place now
+  (`src/game/difficulty.ts`): global ones (all hit points, time between enemy volleys) and, per campaign and section,
+  a hit-point and a fire knob. The other campaigns are calibrated so each section is about as hard as the City's
+  section of the same number: about the same hit points (±15 %) and about the same enemy shots (±25 %), measured in the
+  simulation (`DIFFICULTY=1 npx vitest run src/game/difficulty.report.test.ts` prints the table, `difficulty.test.ts`
+  keeps the band). Before, the other campaigns fired 1.2 to 3.6 times as many shots as the City, most in sections 1 to 3
+  (the forest, the ocean and the mine the most); the starry night sent a quarter less hit points from section 3 on.
+  Hit points stay whole hits of the base drop (rounded to tens); the fire knob also delays an enemy's first volley.
+  The bosses are unchanged.
+
 ## 0.4.4 – new app icon, shop refill, enemy shots in front, aurora curtain, spawn safety
 
 - Shop: when every offer is bought, the shop fills itself again with 4 new cards at once, for free and without raising

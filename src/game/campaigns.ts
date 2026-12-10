@@ -17,19 +17,22 @@ export interface CampaignDef {
 /** Forest: rain cloud only, and no lightning cards – a bolt would start a forest fire (plan 04 §1, §7). */
 export const NO_LIGHTNING: CardId[] = ['heatLightning', 'charged'];
 
+/** Every cloud may play every campaign (owner, 2026-12-09); before, the forest and the ocean had no thundercell, the night no rainbow cloud. */
+const EVERY_CLOUD: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'];
+
 /** Ocean (plan 06 §7): no lightning over a sea full of animals; the cards are the same as the forest's. */
 export const CAMPAIGN_DEFS: Record<CampaignId, CampaignDef> = {
-  city: { avatars: ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: [], unlocks: 'thundercell' },
-  // Forest (plan 04): every avatar but the thundercell (no lightning in a dry forest; owner, 2026-12-07)
-  forest: { avatars: ['rainCloud', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: NO_LIGHTNING, unlocks: 'rainbowCloud' },
-  // Mountains (plan 05 §4): every unlocked avatar may play, no card is removed; the Smoke Dragon unlocks the hail cloud
-  mountains: { avatars: ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: [], unlocks: 'hailCloud' },
-  ocean: { avatars: ['rainCloud', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: NO_LIGHTNING, unlocks: 'swirlCloud' },
-  // Open-pit mine (plan 07 §4): every avatar may play, no card is removed; the wind is the restriction
-  // Starry night (plan 08 §4): no rainbow without the sun, so the rainbow cloud cannot play and Sonne im Rücken is not offered; the thundercell may
-  night: { avatars: ['rainCloud', 'thundercell', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: ['sunBehind'], unlocks: 'auroraCloud' },
-  mine: { avatars: ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'], excluded: [], unlocks: 'gustCloud' },
+  city: { avatars: EVERY_CLOUD, excluded: [], unlocks: 'thundercell' },
+  // Forest (plan 04): no lightning cards in a dry forest; the Clear-Cutter unlocks the rainbow cloud
+  forest: { avatars: EVERY_CLOUD, excluded: NO_LIGHTNING, unlocks: 'rainbowCloud' },
+  // Mountains (plan 05 §4): no card is removed; the Smoke Dragon unlocks the hail cloud
+  mountains: { avatars: EVERY_CLOUD, excluded: [], unlocks: 'hailCloud' },
+  ocean: { avatars: EVERY_CLOUD, excluded: NO_LIGHTNING, unlocks: 'swirlCloud' },
+  // Starry night (plan 08 §4): Sonne im Rücken is not offered without the sun
+  night: { avatars: EVERY_CLOUD, excluded: ['sunBehind'], unlocks: 'auroraCloud' },
+  // Open-pit mine (plan 07 §4): no card is removed; the wind is the restriction
+  mine: { avatars: EVERY_CLOUD, excluded: [], unlocks: 'gustCloud' },
 };
 
-/** The avatar that actually plays `campaign`: the chosen one if it is allowed there, else the rain cloud. */
+/** The avatar that actually plays `campaign`: the chosen one if it is allowed there, else the rain cloud (all are allowed everywhere now). */
 export const playableAvatar = (campaign: CampaignId, avatar: AvatarId): AvatarId => (CAMPAIGN_DEFS[campaign].avatars.includes(avatar) ? avatar : 'rainCloud');

@@ -1,7 +1,8 @@
 // Writes the static imprint and privacy pages into dist/ from the same i18n texts and provider data as the app
 // (plan 09 §5.3): /imprint/, /privacy/, /de/imprint/, /de/privacy/. They work without JavaScript.
+// Also the static game guide /guide/ and /de/guide/ for search engines and readers without JavaScript (2026-12-09).
 import { build } from 'esbuild';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,6 +18,10 @@ const { en, de, LEGAL } = await import(pathToFileURL(out).href);
 
 const SITE = 'https://cumulo.niedermaier.bayern';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+// the design system's paper and graphite colours (src/theme.css, concept B), light and dark like the system
+const THEME = ':root{color-scheme:light dark;--bg:#f4efe3;--surface:#fffdf7;--ink:#2a2833;--mute:#5f5a52;--link:#2a62c4;--line:#b9ae96;--primary:#2f6fd6;--on:#fff}'
+  + '@media(prefers-color-scheme:dark){:root{--bg:#1d1c22;--surface:#29282f;--ink:#f1ecdf;--mute:#b9b2a3;--link:#a9c8ff;--line:#5b5866;--primary:#7fb0ff;--on:#14131a}}'
+  + 'h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.15}';
 const address = `${esc(LEGAL.name)}<br>${esc(LEGAL.street)}<br>${esc(LEGAL.city)}<br>${esc(LEGAL.country)}`;
 
 function body(t, kind) {
@@ -50,7 +55,7 @@ for (const [lang, t, prefix] of [['en', en, ''], ['de', de, 'de/']]) {
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${SITE}/${kind}/">
 <link rel="alternate" hreflang="de" href="${SITE}/de/${kind}/">
-<style>body{margin:0 auto;max-width:40rem;padding:16px;font-family:system-ui,sans-serif;background:#0b0a14;color:#dfe6ff;line-height:1.5}a{color:#9fc4ff}.box{border-left:4px solid #5aa8ff;padding:4px 12px;background:#141a3a}address{font-style:normal}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}</style>
+<style>${THEME}body{margin:0 auto;max-width:40rem;padding:16px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}a{color:var(--link)}.box{border-left:4px solid var(--primary);padding:4px 12px;background:var(--surface);border-radius:8px}address{font-style:normal}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}</style>
 </head>
 <body>
 <header><a href="${up}">Cumulo – Clear Skies</a></header>
@@ -67,4 +72,65 @@ ${body(t, kind)}
     pages.push(url);
   }
 }
-console.log(`prerendered ${pages.length} legal pages`);
+
+// the game guide: what the game is, controls, a run, the campaigns with their bosses, the clouds – with pictures
+const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night'];
+const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'];
+const assets = join(root, 'dist', 'guide', 'img');
+mkdirSync(assets, { recursive: true });
+for (const c of CAMPAIGNS) copyFileSync(join(root, 'src', 'assets', 'bosses', `${c}.jpg`), join(assets, `${c}.jpg`));
+for (const a of CLOUDS) copyFileSync(join(root, 'src', 'assets', 'sprites', `${a === 'rainCloud' ? 'cloud' : a}-0.svg`), join(assets, `${a}.svg`));
+
+for (const [lang, t, prefix] of [['en', en, ''], ['de', de, 'de/']]) {
+  const G = t.guide;
+  const up = lang === 'de' ? '../../' : '../';
+  const url = `${SITE}/${prefix}guide/`;
+  const camps = CAMPAIGNS.map((c) => `<li><img src="/guide/img/${c}.jpg" alt="${esc(t.campaignBosses[c])}" width="240" height="192" loading="lazy">
+<div><h3>${esc(t.campaigns[c])} – ${esc(t.campaignBosses[c])}</h3><p>${esc(t.bossTips[c])}</p></div></li>`).join('\n');
+  const clouds = CLOUDS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="96" height="96" loading="lazy">
+<div><h3>${esc(t.avatars[a])}</h3><p>${esc(G.cloudSpecial.replace('{name}', t.specials[a]))}${a === 'rainCloud' ? '' : ` · ${esc(t.locked[a])}`}</p></div></li>`).join('\n');
+  const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'VideoGame', name: 'Cumulo – Clear Skies', description: G.intro, url: `${SITE}/`, inLanguage: lang, genre: "Shoot 'em up", gamePlatform: 'Web browser', isAccessibleForFree: true }).replace(/</g, '\\u003c');
+  const html = `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(G.title)}</title>
+<meta name="description" content="${esc(G.intro.slice(0, 155))}">
+<link rel="canonical" href="${url}">
+<link rel="alternate" hreflang="en" href="${SITE}/guide/">
+<link rel="alternate" hreflang="de" href="${SITE}/de/guide/">
+<meta property="og:title" content="${esc(G.title)}">
+<meta property="og:description" content="${esc(G.intro.slice(0, 200))}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}/og-image.png">
+<script type="application/ld+json">${ld}</script>
+<style>${THEME}body{margin:0 auto;max-width:44rem;padding:16px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}a{color:var(--link)}
+ul{list-style:none;padding:0}li{display:flex;gap:14px;align-items:center;margin:12px 0}li img{flex:none;border-radius:8px;max-width:40%;height:auto}h3{margin:0 0 4px}li p{margin:0}
+.play{display:inline-block;margin:8px 0;padding:12px 24px;border-radius:12px;background:var(--primary);color:var(--on);text-decoration:none;font-weight:600}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}</style>
+</head>
+<body>
+<header><a href="${up}">Cumulo – Clear Skies</a></header>
+<main><h1>${esc(G.title)}</h1>
+<p>${esc(G.intro)}</p>
+<p><a class="play" href="${up}">${esc(G.play)}</a></p>
+<h2>${esc(G.controlsTitle)}</h2><p>${esc(G.controls)}</p>
+<h2>${esc(G.runTitle)}</h2><p>${esc(G.run)}</p>
+<h2>${esc(G.campaignsTitle)}</h2><ul>
+${camps}
+</ul>
+<h2>${esc(G.cloudsTitle)}</h2><p>${esc(G.clouds)}</p><ul>
+${clouds}
+</ul>
+<p><a class="play" href="${up}">${esc(G.play)}</a></p>
+</main>
+<nav><a href="${lang === 'de' ? '../../guide/' : '../de/guide/'}" hreflang="${lang === 'de' ? 'en' : 'de'}" lang="${lang === 'de' ? 'en' : 'de'}">${lang === 'de' ? 'English' : 'Deutsch'}</a><a href="../imprint/">${esc(t.imprint)}</a><a href="../privacy/">${esc(t.privacy)}</a></nav>
+</body>
+</html>
+`;
+  const dir = join(root, 'dist', prefix, 'guide');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), html);
+  pages.push(url);
+}
+console.log(`prerendered ${pages.length} static pages`);

@@ -1,0 +1,201 @@
+/* Cumulo design system (design concept B "Zeichenblock", chosen 2026-12-09).
+   Every colour of the app lives here; components use only these tokens (theme.test.ts keeps it so).
+   The menus follow the system's light or dark mode unless the settings fix one (data-theme on <html>).
+   Game art that sits on the play field (HUD, special button, joystick, the campaigns' loading screens) has fixed tokens:
+   it is drawn over the campaign's own background, not over the menu's paper. */
+
+@font-face {
+  font-family: Fredoka;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Fredoka;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/fredoka/files/fredoka-latin-700-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light;
+  /* paper and graphite */
+  --bg: #f4efe3;
+  --surface: #fffdf7;
+  --raised: #ebe4d3;
+  --line: #b9ae96;
+  --ink: #2a2833;
+  --mute: #5f5a52;
+  /* actions and meaning */
+  --primary: #2f6fd6;
+  --on-primary: #ffffff;
+  --accent: #e0a100;
+  --on-accent: #2a1d00;
+  --accent-ink: #855c00;
+  --danger: #b3361f;
+  --success: #357a3e;
+  --link: #2a62c4;
+  --focus: #2a62c4;
+  --scrim: rgba(244, 239, 227, .9);
+  --shadow: 0 2px 0 rgba(42, 40, 51, .12);
+  /* upgrade categories and rarities */
+  --cat-weapon: #2f6fd6;
+  --cat-projectile: #1688a8;
+  --cat-element: #7a4cc4;
+  --cat-special: #a87b00;
+  --cat-control: #3d8a47;
+  --cat-risk: #b3361f;
+  /* enemy statuses: the tints of the play field (PlayField), the same in both themes */
+  --status-wet: #86b8ff;
+  --status-chill: #dff2ff;
+  --status-gust: #b4b4bc;
+  /* the darker pencil of the pictograms' shadow hatching (mixed into the category colour) */
+  --pencil-shade: #14131a;
+  --rare: #e4ebfb;
+  --epic: #f1e3fa;
+  --epic-glow: rgba(160, 90, 220, .45);
+  --band-common: #ddd5c2;
+  --on-band-common: #2a2833;
+  --band-rare: #2f6fd6;
+  --on-band-rare: #ffffff;
+  --band-epic: #7a3fc4;
+  --on-band-epic: #ffffff;
+  --selected-glow: rgba(47, 111, 214, .45);
+
+  /* type, space and shape */
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: Fredoka, var(--font);
+  --fs-display: 2.75rem;
+  --fs-title: 1.5rem;
+  --fs-body: 1rem;
+  --fs-small: .8125rem;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --r-chip: 8px;
+  --r-button: 12px;
+  --r-card: 16px;
+  --tap: 48px;
+  --t-state: 150ms;
+  --t-overlay: 250ms;
+
+  /* fixed game-field tokens (not themed) */
+  --hud-ink: #f1ecdf;
+  --hud-shade: rgba(0, 0, 0, .45);
+  --hud-mark: rgba(255, 255, 255, .55);
+  --hud-fill: #7fb0ff;
+  --hud-boss: #ff7a66;
+  --hud-paper-ink: #2d3326;
+  --hud-paper-glow: #f6efdc;
+  --hud-snow-ink: #26303a;
+  --hud-snow-glow: #eef3f7;
+  --hud-paper-fill: #2f6fd6;
+  --hud-paper-shade: rgba(38, 48, 58, .2);
+  --hud-button: #29282f;
+  --hud-button-ready: #34333b;
+  --hud-ring: rgba(41, 40, 47, .55);
+  --hud-active: #ffcf4a;
+  --joy: rgba(241, 236, 223, .5);
+  --joy-fill: rgba(241, 236, 223, .08);
+  --joy-knob: rgba(241, 236, 223, .6);
+  --glow: rgba(255, 207, 74, .45);
+  --coin-hi: #fff4c0;
+  --coin: #f2c94c;
+  --coin-edge: #9a6b12;
+  --camp-city: #0b0a14;
+  --camp-forest: #efe6cf;
+  --camp-mountains: #dfe6ec;
+  --camp-ocean: #1f5a56;
+  --camp-mine: #5a4f45;
+  --camp-night: #070a1c;
+  --camp-paper-ink: #26303a;
+  --drop: #6fb8ee;
+  --drop-paper: #2f6fa8;
+  --tip-dark: rgba(29, 28, 34, .8);
+  --tip-paper: rgba(255, 252, 242, .85);
+  --tip-paper-line: #9a8a64;
+  --on-dark: #ffffff;
+}
+
+/* dark: graphite and chalk; the same idea at night */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1d1c22;
+  --surface: #29282f;
+  --raised: #34333b;
+  --line: #5b5866;
+  --ink: #f1ecdf;
+  --mute: #b9b2a3;
+  --primary: #7fb0ff;
+  --on-primary: #14131a;
+  --accent: #ffcf4a;
+  --on-accent: #241a00;
+  --accent-ink: #ffcf4a;
+  --danger: #ff7a66;
+  --success: #79c68a;
+  --link: #a9c8ff;
+  --focus: #ffcf4a;
+  --scrim: rgba(29, 28, 34, .9);
+  --shadow: 0 2px 0 rgba(0, 0, 0, .35);
+  --cat-weapon: #7fb0ff;
+  --cat-projectile: #5fd0e8;
+  --cat-element: #b48cf0;
+  --cat-special: #e8c850;
+  --cat-control: #79c68a;
+  --cat-risk: #ff7a66;
+  --pencil-shade: #000000;
+  --rare: #2c3148;
+  --epic: #3f2c4c;
+  --epic-glow: rgba(214, 160, 255, .55);
+  --band-common: #45434d;
+  --on-band-common: #f1ecdf;
+  --band-rare: #7fb0ff;
+  --on-band-rare: #14131a;
+  --band-epic: #b48cf0;
+  --on-band-epic: #1d1020;
+  --selected-glow: rgba(127, 176, 255, .6);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #1d1c22;
+    --surface: #29282f;
+    --raised: #34333b;
+    --line: #5b5866;
+    --ink: #f1ecdf;
+    --mute: #b9b2a3;
+    --primary: #7fb0ff;
+    --on-primary: #14131a;
+    --accent: #ffcf4a;
+    --on-accent: #241a00;
+    --accent-ink: #ffcf4a;
+    --danger: #ff7a66;
+    --success: #79c68a;
+    --link: #a9c8ff;
+    --focus: #ffcf4a;
+    --scrim: rgba(29, 28, 34, .9);
+    --shadow: 0 2px 0 rgba(0, 0, 0, .35);
+    --cat-weapon: #7fb0ff;
+    --cat-projectile: #5fd0e8;
+    --cat-element: #b48cf0;
+    --cat-special: #e8c850;
+    --cat-control: #79c68a;
+    --cat-risk: #ff7a66;
+  --pencil-shade: #000000;
+    --rare: #2c3148;
+    --epic: #3f2c4c;
+    --epic-glow: rgba(214, 160, 255, .55);
+    --band-common: #45434d;
+    --on-band-common: #f1ecdf;
+    --band-rare: #7fb0ff;
+    --on-band-rare: #14131a;
+    --band-epic: #b48cf0;
+    --on-band-epic: #1d1020;
+    --selected-glow: rgba(127, 176, 255, .6);
+  }
+}

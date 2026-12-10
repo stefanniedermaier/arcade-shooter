@@ -259,6 +259,12 @@ describe('Wolkenbruch (special)', () => {
     expect(b.special.charge).toBeCloseTo((5 / 25) * 1.5, 2);
   });
 
+  it('charges an eighth slower on the gust cloud', () => {
+    const w = createWorld([], {}, 0, 1, 0, 'gustCloud');
+    for (let i = 0; i < 100; i++) step(w, 0.05, idle);
+    expect(w.special.charge).toBeCloseTo(5 / (25 * 1.125), 2);
+  });
+
   it('only starts when fully charged, fires faster and wider, then ends', () => {
     const w = createWorld([], { downpour: 1 });
     expect(activateSpecial(w)).toBe(false);
@@ -309,9 +315,9 @@ describe('thundercell', () => {
     const w = world({ chainReaction: 1, flashover: 1 }, 6);
     w.fireCooldown = 0;
     step(w, 0.001, idle);
-    // 2 + 2 jumps + the first target = 5 struck, all at the full damage of the first hit; 1 untouched
+    // 2 + 1 jumps + the first target = 4 struck, all at the full damage of the first hit; 2 untouched
     const hurtHp = w.enemies.filter((e) => e.hp < 20).map((e) => e.hp);
-    expect(hurtHp).toHaveLength(5);
+    expect(hurtHp).toHaveLength(4);
     // whole hits: 13.3 damage rolls 13 or 14 on every target
     expect(hurtHp.every((hp) => hp === 6 || hp === 7)).toBe(true);
   });

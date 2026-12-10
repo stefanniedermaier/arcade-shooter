@@ -118,15 +118,15 @@ even when it gets busy.
 ## 6. Boss – Der Kahlschläger / The Clear-Cutter
 
 A big forest machine rolls along the floor of the field, half hidden in the control zone, with
-**two saw arms**, a **burner** on its back and an armoured **cab**. The fight runs in three phases,
-each with **its own target and its own attacks** (changed 2026-12-06: before, all three parts could
-be hit at once and every phase threw fans of sparks). Every attack is announced for 0.7 s.
+**two saw arms**, a **burner** on its back and a **cab** under an armoured, riveted roof: the cab is never a
+target. The fight runs in three phases (changed 2026-12-10; before, the third phase had the cab as target with
+spark walls and exhaust rings). Every attack is announced for 0.7 s, the flame stream for 1.4 s.
 
 | Phase | Target | Attacks |
 | ----- | ------ | ------- |
-| 1 *Sägen* | the two saw blades | the arms take turns: the arm shakes and throws a **fan of 5 sawdust sparks**; every third attack the arm draws back, a dashed line and a ring show where it aims, and it **hurls its blade like a boomerang** (out and back, 1.6 s). The flying blade hurts the cloud – and can be hit, its zone flies along. The last saw attacks faster. |
-| 2 *Brandrodung* | the burner (cold and grey until now, now lit) | **flame sweep**: an orange wedge shows the arc, then a stream of flames sweeps over the cloud from one side to the other (alternating); **undergrowth fire**: the ground glows in three spots, then a line of 3 ember sprites rises. Heat shimmer over the field. |
-| 3 *Kahlschlag* | the cab (its armour falls; a glowing ring marks it) | the machine races left and right at full throttle; **spark wall**: two buds sprout in the gap and the line of the wall glows, then a wall of sparks rises with one gap near the cloud; **exhaust ring**: a ring of 9 slow sparks over the upper half, turned a little each time, with an aimed pair. |
+| 1 *Sägen* | the two saw blades – they do not break yet: each keeps at least 25 % of its hit points | the arms take turns, often (every 0.95 s): the arm shakes and throws a **fan of 5 sawdust sparks**. Ends when both blades together are down to half their hit points (boss bar mark at 2/3). |
+| 2 *Sägewurf* | the two saw blades, which now break | sawdust fans, and every third attack the arm draws back, a dashed line and a ring show where it aims, and it **hurls its blade like a boomerang** (out and back, 1.6 s). The flying blade hurts the cloud – and can be hit, its zone flies along. The last saw attacks faster. |
+| 3 *Brandrodung* | the burner (cold and grey until now, now lit) | **flame stream**: a narrow orange cone (0.5 rad) fills up for 1.4 s, its edges flickering faster, then a steady stream of flames (one every 0.03 s for 1.1 s) turns slowly through the cone over the cloud (alternating sides); **undergrowth fire**: the ground glows in three spots, then a line of 3 ember sprites rises. Heat shimmer over the field. |
 | End | last target down | the machine stalls, the last rain puts out every glow, all flowers on screen bloom at once, the sun breaks through and a **rainbow** forms – the rainbow cloud is unlocked |
 
 As in the City, every pattern leaves safe lanes and can be passed with the small hitbox and no
