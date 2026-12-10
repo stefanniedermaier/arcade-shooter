@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS, offerCards, type Levels } from './cards';
+import { CARDS, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_SPEED, WIND_TELE, activateSpecial, createBossWorld, createWorld, step, windNow, type World } from './sim';
 import { BOSS_HP, PHASE_AT, bossLid, bossZones, damageBoss } from './boss';
@@ -39,7 +39,6 @@ describe('the mine campaign rules (plan 07 §4)', () => {
     expect(def.unlocks).toBe('gustCloud');
     expect(unlock('gustCloud')).toBe(true);
     expect(loadUnlocked()).toContain('gustCloud');
-    for (let i = 0; i < 80; i++) expect(offerCards({}, Math.random, 3, undefined, 'gustCloud', 3, 'mine').map((c) => c.id)).not.toContain('gusts');
   });
 });
 
@@ -405,13 +404,12 @@ describe('Böenwolke (plan 07 §8)', () => {
     expect(o.hp).toBeLessThanOrEqual(600 - GALE_DAMAGE);
   });
 
-  it('cards: avatar-only, and Böen is not offered to it', () => {
+  it('cards: avatar-only', () => {
     for (const id of ['downburst', 'slipstream', 'galeWarning'] as const) {
       expect(CARDS.find((c) => c.id === id)!.avatar).toBe('gustCloud');
       expect(en.cards[id].name).toBeTruthy();
       expect(de.cards[id].desc).toBeTruthy();
     }
-    expect(CARDS.find((c) => c.id === 'gusts')!.not).toBe('gustCloud');
   });
 });
 

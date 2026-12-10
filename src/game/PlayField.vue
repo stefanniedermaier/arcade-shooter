@@ -5,7 +5,10 @@ import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { baseIcon, cardIcon } from './cardIcons';
+import CardIcon from './CardIcon.vue';
+import IconDefs from './IconDefs.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, TELEGRAPH as CUT_TELEGRAPH, WALL_GAP, armAt } from './cutter';
@@ -149,9 +152,13 @@ const charge = ref(0);
 const hasSpecial = ref(true);
 /** Synergies a card of the offer would complete, for its badge (plan 02 §1). */
 const synergiesFor = (card: CardDef) => newSynergies(world.levels, card.id, world.avatar);
-/** Projectile cards show their projectile, as on the play field (plan 02 §6); Heat Lightning is drawn in code, so it has none. */
-const CARD_PICTURES: Partial<Record<CardId, string>> = { snowFlurry: 'flake', sunBehind: 'sun', hailShower: 'hail', whirlwind: 'whirl', drizzleVeil: 'mist' };
-const pictureOf = (card: CardDef) => (CARD_PICTURES[card.id] ? spriteUrl(CARD_PICTURES[card.id]!) : undefined);
+/** Every card shows its pictogram (cardIcons.ts): a base sign for what it affects, small discs for how. */
+const iconOf = (card: CardDef) => cardIcon(card.id, card.category, world.avatar);
+/** The detail card explains the synergies the card takes part in on this cloud, as a recipe: base weapon + card. */
+const recipesOf = (card: CardDef) => synergiesOf(world.avatar).filter((s) => s.card === card.id).map((s) => ({ id: s.id, fresh: newSynergies(world.levels, card.id, world.avatar).includes(s.id) }));
+const weaponIcon = computed(() => baseIcon(world.avatar));
+/** The level lines of a card ("a · b · c"), with the level it would reach. */
+const levelLines = (card: CardDef) => t(`cards.${card.id}.levels`).split(' · ');
 /** Level pips of a card after taking it: filled up to the new level, empty up to its maximum (plan 02 §6). */
 const pips = (card: CardDef) => {
   const next = (world.levels[card.id] ?? 0) + 1;
@@ -1697,6 +1704,7 @@ screen.orientation?.addEventListener('change', onBlur);
     @pointerup="onPointerEnd"
     @pointercancel="onPointerEnd"
   >
+    <IconDefs />
     <div
       class="sr-only"
       role="status"
@@ -1971,12 +1979,7 @@ screen.orientation?.addEventListener('change', onBlur);
             @click="buyOffer(i)"
           >
             <span class="band">{{ t(`rarity.${card.rarity}`) }}</span>
-            <img
-              v-if="pictureOf(card)"
-              class="picture"
-              :src="pictureOf(card)"
-              alt=""
-            >
+            <span class="picture"><CardIcon :markup="iconOf(card)" /></span>
             <strong>{{ t(`cards.${card.id}.name`) }}</strong>
             <span class="desc">{{ t(`cards.${card.id}.desc`) }}</span>
             <em
@@ -2033,19 +2036,34 @@ screen.orientation?.addEventListener('change', onBlur);
           class="card"
           :class="[detail.category, detail.rarity]"
         >
-          <img
-            v-if="pictureOf(detail)"
-            class="picture"
-            :src="pictureOf(detail)"
-            alt=""
+          <div class="head">
+            <span class="big-icon"><CardIcon :markup="iconOf(detail)" /></span>
+            <strong>{{ t(`cards.${detail.id}.name`) }}</strong>
+          </div>
+          <span>{{ t(`cards.${detail.id}.more`) }}</span>
+          <ol class="levels">
+            <li
+              v-for="(line, n) in levelLines(detail)"
+              :key="n"
+              :class="{ owned: n < (world.levels[detail.id] ?? 0), next: n === (world.levels[detail.id] ?? 0) }"
+            >
+              {{ t('shop.levelLine', { n: n + 1, text: line }) }}
+            </li>
+          </ol>
+          <div
+            v-for="r in recipesOf(detail)"
+            :key="r.id"
+            class="recipe"
+            :class="{ fresh: r.fresh }"
           >
-          <strong>{{ t(`cards.${detail.id}.name`) }}</strong>
-          <span>{{ t(`cards.${detail.id}.desc`) }}</span>
-          <em
-            v-for="syn in synergiesFor(detail)"
-            :key="syn"
-            class="synergy"
-          >{{ t('completesSynergy', { name: t(`synergies.${syn}`) }) }}</em>
+            <span class="r-icon"><CardIcon :markup="weaponIcon" /></span>
+            <span aria-hidden="true">+</span>
+            <span class="r-icon"><CardIcon :markup="iconOf(detail)" /></span>
+            <p>
+              <b>{{ t('shop.synergyName', { name: t(`synergies.${r.id}.name`) }) }}</b>
+              {{ t(`synergies.${r.id}.desc`) }}
+            </p>
+          </div>
           <small><span class="pips">{{ pips(detail) }}</span> {{ t(`rarity.${detail.rarity}`) }} · {{ t('shop.price', { n: priceOf(detail) }) }}</small>
           <button
             type="button"
@@ -2091,19 +2109,14 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="pickCard(card.id)"
       >
-        <img
-          v-if="pictureOf(card)"
-          class="picture"
-          :src="pictureOf(card)"
-          alt=""
-        >
+        <span class="picture"><CardIcon :markup="iconOf(card)" /></span>
         <strong>{{ t(`cards.${card.id}.name`) }}</strong>
         <span>{{ t(`cards.${card.id}.desc`) }}</span>
         <em
           v-for="s in synergiesFor(card)"
           :key="s"
           class="synergy"
-        >{{ t('completesSynergy', { name: t(`synergies.${s}`) }) }}</em>
+        >{{ t('completesSynergy', { name: t(`synergies.${s}.name`) }) }}</em>
         <small><span
           class="pips"
           :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
@@ -2159,7 +2172,7 @@ screen.orientation?.addEventListener('change', onBlur);
 .tile .synergy, .card .synergy { font-style: normal; font-size: var(--fs-small); color: var(--success); font-weight: 600; }
 .tile small { margin-top: auto; color: var(--mute); font-size: var(--fs-small); }
 .tile .price, .card .price { font-size: 1rem; color: var(--accent-ink); }
-.tile .picture { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; pointer-events: none; opacity: .9; }
+.tile .picture { position: absolute; right: 6px; bottom: 6px; width: 38px; height: 38px; pointer-events: none; }
 .tile.sold { display: flex; align-items: center; justify-content: center; color: var(--mute); border-style: dashed; box-shadow: none; background: transparent; }
 /* the rarity is what a tile shows first (2026-12-10): a coloured band across the top with its name, the frame in the
    same colour and a tinted ground; the category keeps a stripe on the left edge */
@@ -2191,7 +2204,7 @@ screen.orientation?.addEventListener('change', onBlur);
 .offer .lock { left: 5px; }
 .lock.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .detail { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: var(--scrim); }
-.detail .card { width: min(320px, 90vw); }
+.detail .card { width: min(340px, 92vw); max-height: 92%; overflow-y: auto; }
 .detail .card button { margin-top: var(--sp-2); }
 .shop-actions { display: flex; gap: var(--sp-2); width: min(360px, 94vw); }
 .shop-actions button { flex: 1; }
@@ -2206,7 +2219,16 @@ screen.orientation?.addEventListener('change', onBlur);
 .card.sold { display: flex; align-items: center; justify-content: center; min-height: 56px; border-style: dashed; color: var(--mute); }
 .card .pips { letter-spacing: 2px; }
 .card:has(.picture) { padding-right: 60px; }
-.card .picture { position: absolute; right: 10px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); pointer-events: none; }
+.card .picture { position: absolute; right: 10px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); pointer-events: none; }
+.card .head { display: flex; align-items: center; gap: var(--sp-2); }
+.card .big-icon { flex: none; width: 56px; height: 56px; }
+.card .levels { margin: 0; padding-left: 0; list-style: none; font-size: var(--fs-small); color: var(--mute); }
+.card .levels .owned { color: var(--ink); }
+.card .levels .next { color: var(--ink); font-weight: 700; }
+.card .recipe { display: grid; grid-template-columns: 36px auto 36px minmax(0, 1fr); align-items: center; gap: 4px; padding-top: var(--sp-1); border-top: 1px solid var(--line); font-size: var(--fs-small); }
+.card .recipe .r-icon { width: 36px; height: 36px; }
+.card .recipe p { margin: 0 0 0 4px; }
+.card .recipe.fresh b { color: var(--success); }
 
 /* on the field: joystick and the special button (a ring fills as it charges) */
 .joy { position: absolute; z-index: 1; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;

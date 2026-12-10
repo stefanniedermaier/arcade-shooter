@@ -1,5 +1,7 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'puddles' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil';
+/** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10). */
+export const RETIRED_CARDS = ['puddles'] as const;
 import { CAMPAIGN_DEFS, type CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
@@ -12,8 +14,6 @@ export interface CardDef {
   max: number;
   /** Only offered to this avatar (default: all). */
   avatar?: AvatarId | AvatarId[];
-  /** Not offered to this avatar (it has that projectile as its own). */
-  not?: AvatarId | AvatarId[];
   /** Adds a further projectile type; the number of those is limited (plan 02 §2). */
   projectile?: true;
   /** Only offered while this holds (e.g. Quench needs drops, special cards need a special). */
@@ -29,34 +29,34 @@ export const CARDS: CardDef[] = [
   { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'fatDrops', category: 'weapon', rarity: 'common', max: 3 },
   { id: 'downdraft', category: 'weapon', rarity: 'common', max: 2 },
-  { id: 'broadFront', avatar: ['rainCloud', 'hailCloud'], category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'broadFront', avatar: 'hailCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'soakedThrough', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'aftershower', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 1 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
   { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
   { id: 'quench', category: 'control', rarity: 'epic', max: 1, requires: hasDrops },
   { id: 'haze', category: 'control', rarity: 'rare', max: 1 },
-  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
+  { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 3 },
   { id: 'humidAir', category: 'special', rarity: 'common', max: 3, requires: hasSpecial },
   { id: 'staticBuildup', category: 'special', rarity: 'common', max: 2, requires: hasSpecial },
   { id: 'afterglow', category: 'special', rarity: 'common', max: 1, requires: hasSpecial },
   { id: 'secondCell', category: 'special', rarity: 'rare', max: 1, requires: hasSpecial },
-  { id: 'downpour', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud', requires: hasSpecial },
-  { id: 'puddles', category: 'special', rarity: 'rare', max: 1, avatar: 'rainCloud', requires: hasSpecial },
+  // Downpour level 2 is the former Puddles card (2026-12-10)
+  { id: 'downpour', category: 'special', rarity: 'rare', max: 2, avatar: 'rainCloud', requires: hasSpecial },
   { id: 'chainReaction', category: 'weapon', rarity: 'common', max: 3, avatar: 'thundercell' },
   { id: 'flashover', category: 'weapon', rarity: 'rare', max: 1, avatar: 'thundercell' },
   { id: 'thunderclap', category: 'special', rarity: 'rare', max: 1, avatar: 'thundercell', requires: hasSpecial },
   { id: 'wetness', category: 'element', rarity: 'common', max: 1 },
   { id: 'charged', category: 'element', rarity: 'common', max: 2 },
   { id: 'chilled', category: 'element', rarity: 'rare', max: 1 },
-  { id: 'gusts', category: 'element', rarity: 'rare', max: 1, not: 'gustCloud' },
-  { id: 'heatLightning', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'thundercell' },
+  { id: 'gusts', category: 'element', rarity: 'rare', max: 1 },
+  { id: 'heatLightning', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'snowFlurry', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
-  // Sun Behind pays off on the rain cloud through Sunshower; the thundercell has no drops for it (playtest 2026-12-09)
-  { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: ['auroraCloud', 'thundercell'] },
-  { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'hailCloud' },
-  { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, not: 'swirlCloud' },
-  { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true, not: 'rainCloud' },
+  // No card is barred for a cloud since 2026-12-10: every projectile card pairs with some base weapon (synergies)
+  { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true },
   { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
   { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1 },
@@ -81,6 +81,12 @@ export const CARDS: CardDef[] = [
   { id: 'stardust', category: 'special', rarity: 'rare', max: 1, avatar: 'auroraCloud', requires: hasSpecial },
   { id: 'magnetStorm', category: 'control', rarity: 'rare', max: 1, avatar: 'auroraCloud' },
   { id: 'stormEye', category: 'special', rarity: 'rare', max: 1, avatar: 'swirlCloud', requires: hasSpecial },
+  // One control or special card more for the clouds with three own cards (2026-12-10)
+  { id: 'lightningRod', category: 'control', rarity: 'rare', max: 1, avatar: 'thundercell' },
+  { id: 'glare', category: 'control', rarity: 'rare', max: 1, avatar: 'rainbowCloud' },
+  { id: 'catchRing', category: 'control', rarity: 'rare', max: 1, avatar: 'swirlCloud' },
+  { id: 'stormLow', category: 'special', rarity: 'rare', max: 1, avatar: 'gustCloud', requires: hasSpecial },
+  { id: 'lightVeil', category: 'weapon', rarity: 'rare', max: 1, avatar: 'auroraCloud' },
 ];
 
 export type Levels = Partial<Record<CardId, number>>;
@@ -148,7 +154,7 @@ export interface Stats {
   specialCharges: number;
   /** Seconds of +50 % fire rate after the special ends (Afterglow). */
   afterglow: number;
-  /** Wolkenbruch drops make enemies wet (Puddles). */
+  /** Wolkenbruch drops make enemies wet (Downpour level 2). */
   puddles: boolean;
   /** Every 2nd base volley splits into 3 droplets on hit (Aftershower). */
   aftershower: boolean;
@@ -230,10 +236,10 @@ export function computeStats(levels: Levels, base = 1): Stats {
     chill: L('chilled') > 0,
     gust: L('gusts') > 0,
     sparkChance: 0.25 * L('charged'),
-    specialDuration: SPECIAL_BASE_DURATION * (1 + 0.5 * L('downpour')),
+    specialDuration: SPECIAL_BASE_DURATION * (L('downpour') > 0 ? 1.5 : 1) * (L('stormLow') > 0 ? 1.3 : 1),
     specialCharges: L('endlessRain') > 0 ? 0 : 1 + L('secondCell'),
     afterglow: 3 * L('afterglow'),
-    puddles: L('puddles') > 0,
+    puddles: L('downpour') >= 2,
     aftershower: L('aftershower') > 0,
     quench: L('quench') > 0,
     haze: L('haze') > 0 ? 0.75 : 1,
@@ -252,30 +258,60 @@ export function projectileSlots(levels: Levels): { used: number; max: number } {
   return { used: CARDS.filter((c) => c.projectile && (levels[c.id] ?? 0) > 0).length, max: 2 + (levels.weatherFront ?? 0) };
 }
 
-export type SynergyId = 'thundershower' | 'sunshower' | 'hailstorm' | 'freezingRain' | 'snowstorm' | 'rainSwirl' | 'fireBrigade' | 'highVoltage' | 'cyclone';
+/**
+ * Synergies (concept of 2026-12-10): each pairs a cloud's base weapon with one upgrade card, four per cloud.
+ * Thundershower and Hailstorm stand twice: the rain cloud with Heat Lightning and the thundercell with Drizzle Veil
+ * meet in the same synergy, as do the hail cloud with Heat Lightning and the thundercell with Hail Shower.
+ */
+export const SYNERGY_DEFS = {
+  freezingRain: [['rainCloud', 'chilled']],
+  squall: [['rainCloud', 'gusts']],
+  thundershower: [['rainCloud', 'heatLightning'], ['thundercell', 'drizzleVeil']],
+  sunshower: [['rainCloud', 'sunBehind']],
+  highVoltage: [['thundercell', 'charged']],
+  shock: [['thundercell', 'wetness']],
+  hailstorm: [['thundercell', 'hailShower'], ['hailCloud', 'heatLightning']],
+  halo: [['rainbowCloud', 'chilled']],
+  arc: [['rainbowCloud', 'charged']],
+  doubleRainbow: [['rainbowCloud', 'sunBehind']],
+  sprayBow: [['rainbowCloud', 'drizzleVeil']],
+  blackIce: [['hailCloud', 'chilled']],
+  hailGale: [['hailCloud', 'gusts']],
+  hailSwirl: [['hailCloud', 'whirlwind']],
+  stormSurge: [['swirlCloud', 'wetness']],
+  iceSwirl: [['swirlCloud', 'chilled']],
+  snowSwirl: [['swirlCloud', 'snowFlurry']],
+  rainSwirl: [['swirlCloud', 'drizzleVeil']],
+  drivingRain: [['gustCloud', 'wetness']],
+  thunderGust: [['gustCloud', 'charged']],
+  snowstorm: [['gustCloud', 'snowFlurry']],
+  gustRoller: [['gustCloud', 'whirlwind']],
+  auroraSparks: [['auroraCloud', 'charged']],
+  polarFrost: [['auroraCloud', 'chilled']],
+  solarWind: [['auroraCloud', 'sunBehind']],
+  diamondDust: [['auroraCloud', 'snowFlurry']],
+} satisfies Record<string, [AvatarId, CardId][]>;
 
-/** The cloud fires bolts: the thundercell's base weapon, or Heat Lightning. */
-const hasBolts = (levels: Levels, avatar: AvatarId) => avatar === 'thundercell' || (levels.heatLightning ?? 0) > 0;
-const has = (levels: Levels, id: CardId) => (levels[id] ?? 0) > 0;
+export type SynergyId = keyof typeof SYNERGY_DEFS;
+export const SYNERGY_IDS = Object.keys(SYNERGY_DEFS) as SynergyId[];
 
-/** Synergies of plan 02 §5: the named bonus is active as soon as both parts are owned. */
-export const SYNERGIES: Record<SynergyId, (levels: Levels, avatar: AvatarId) => boolean> = {
-  thundershower: (l, a) => hasDrops(l, a) && hasBolts(l, a),
-  sunshower: (l, a) => hasDrops(l, a) && has(l, 'sunBehind'),
-  hailstorm: (l, a) => (has(l, 'hailShower') || a === 'hailCloud') && hasBolts(l, a),
-  freezingRain: (l) => has(l, 'snowFlurry') && has(l, 'chilled'),
-  snowstorm: (l) => has(l, 'snowFlurry') && has(l, 'whirlwind'),
-  rainSwirl: (l, a) => hasDrops(l, a) && has(l, 'whirlwind'),
-  // the swirl cloud's rings catch the snowflakes (plan 06 §8)
-  cyclone: (l, a) => a === 'swirlCloud' && has(l, 'snowFlurry'),
-  fireBrigade: (l) => has(l, 'quench') && has(l, 'soakedThrough'),
-  highVoltage: (l) => has(l, 'charged') && has(l, 'chainReaction'),
-};
+/** The base-weapon / card pairs of a synergy. */
+export const synergyRecipes = (id: SynergyId): readonly (readonly [AvatarId, CardId])[] => SYNERGY_DEFS[id];
+
+/** The named bonus is active as soon as the cloud with that base weapon owns the card. */
+export const SYNERGIES = Object.fromEntries(
+  SYNERGY_IDS.map((id) => [id, (levels: Levels, avatar: AvatarId) => synergyRecipes(id).some(([a, c]) => a === avatar && (levels[c] ?? 0) > 0)]),
+) as Record<SynergyId, (levels: Levels, avatar: AvatarId) => boolean>;
+
+/** The synergies a cloud can reach, with the card each needs. */
+export function synergiesOf(avatar: AvatarId): { id: SynergyId; card: CardId }[] {
+  return SYNERGY_IDS.flatMap((id) => synergyRecipes(id).filter(([a]) => a === avatar).map(([, card]) => ({ id, card })));
+}
 
 /** The synergies that taking card `id` would newly complete (the offer marks them, plan 02 §1). */
 export function newSynergies(levels: Levels, id: CardId, avatar: AvatarId): SynergyId[] {
   const after = takeCard(levels, id);
-  return (Object.keys(SYNERGIES) as SynergyId[]).filter((s) => !SYNERGIES[s](levels, avatar) && SYNERGIES[s](after, avatar));
+  return SYNERGY_IDS.filter((s) => !SYNERGIES[s](levels, avatar) && SYNERGIES[s](after, avatar));
 }
 
 /**
@@ -300,7 +336,7 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
   const slots = projectileSlots(levels);
   // once the slots are full, only level-ups of the owned projectile types are offered
   const pool = CARDS.filter(
-    (c) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && ![c.not].flat().includes(avatar) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
+    (c) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
   );
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {

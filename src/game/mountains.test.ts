@@ -495,7 +495,7 @@ describe('hail cloud (plan 05 §8)', () => {
     expect(hail).toBeLessThan(rain * 0.85);
   });
 
-  it('Broad Front adds a hailstone, Spray and Hail Shower are not offered, its own cards are', () => {
+  it('Broad Front adds a hailstone, Spray is not offered, its own cards are', () => {
     const w = quiet({ broadFront: 1 }, 'hailCloud');
     w.fireCooldown = 0;
     step(w, 0.001, idle);
@@ -504,7 +504,6 @@ describe('hail cloud (plan 05 §8)', () => {
     for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'hailCloud', 3, 'mountains')) seen.add(c.id);
     expect(seen.has('broadFront')).toBe(true);
     expect(seen.has('spray')).toBe(false);
-    expect(seen.has('hailShower')).toBe(false);
     for (const id of ['graupel', 'iceCore', 'whiteout']) expect(seen.has(id)).toBe(true);
     const others = new Set<string>();
     for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 3, 'mountains')) others.add(c.id);

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Upgrade cards and synergies** (concept of 2026-12-10): every synergy is now a cloud's base weapon plus one card,
+  four per cloud (28 recipes); Löschzug and Wirbelsturm are gone. Seven cards are renamed (Hochdruck, Wucht,
+  Rückenwind, Schwüle, Nieselschleier, Dauertief, Kettenblitz); Sprühregen takes the rain cloud's Breite Front (max 3),
+  Platzregen takes Pfützen (level 2); no card is barred from a cloud any more. New cards: Blitzableiter, Blendung,
+  Fangring, Sturmtief, Lichtschleier.
+- Every card has a hand-drawn pictogram (base sign + modifiers, hatched like the sprites, light and dark); the detail
+  card explains the card in full, lists its levels and shows its synergies as recipes.
 - **Balance from the playtest**: the thundercell's bolts come every 2.5 drop rhythms (was 2.2) and Chain Reaction adds
   one jump per level (was two); the gust cloud's special charges an eighth slower (time and kills).
 - **Performance** (hail cloud on slow phones): the blizzard streaks, the mountain snow and the collapse hail are

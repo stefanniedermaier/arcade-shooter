@@ -431,7 +431,7 @@ describe('cards in the forest', () => {
 
   it('the rainbow cloud has its three avatar cards (#35 to #37), offered to it alone', () => {
     const own = CARDS.filter((c) => c.avatar === 'rainbowCloud').map((c) => c.id).sort();
-    expect(own).toEqual(['afterimage', 'refraction', 'spectrum']);
+    expect(own).toEqual(['afterimage', 'glare', 'refraction', 'spectrum']);
     const rain = new Set<string>();
     const rainbow = new Set<string>();
     for (let i = 0; i < 400; i++) {

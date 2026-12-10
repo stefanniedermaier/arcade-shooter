@@ -1,3 +1,4 @@
+import type { AvatarId } from './save';
 import { describe, expect, it } from 'vitest';
 import { BASE_DAMAGE, BASE_FIRE_INTERVAL, RAIN_BASE_DROPS, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
 import { BOTTLE_GAPS } from './enemies';
@@ -6,7 +7,7 @@ import { HAZE_RANGE, activateSpecial, createWorld, step, type Enemy, type World 
 const idle = { dx: 0, dy: 0 };
 
 /** A world without spawns where the cloud does not fire on its own. */
-function quiet(levels: Levels = {}, avatar: 'rainCloud' | 'thundercell' = 'rainCloud'): World {
+function quiet(levels: Levels = {}, avatar: AvatarId = 'rainCloud'): World {
   const w = createWorld([], levels, 0, 1, 0, avatar);
   w.fireCooldown = 99;
   w.extraCd = { heatLightning: 99, snowFlurry: 99, hailShower: 99, drizzleVeil: 99 };
@@ -54,8 +55,8 @@ describe('special cards', () => {
     expect(w.special.afterglow).toBeGreaterThan(2.9);
   });
 
-  it('Puddles: Cloudburst drops make enemies wet', () => {
-    const w = quiet({ puddles: 1 });
+  it('Downpour level 2 (formerly Puddles): Cloudburst drops make enemies wet', () => {
+    const w = quiet({ downpour: 2 });
     w.special.charge = 1;
     activateSpecial(w);
     w.fireCooldown = 0;
@@ -91,14 +92,13 @@ describe('weapon and control cards', () => {
     expect(w.enemyShots[0].cap).toBe(true);
   });
 
-  it('Fire Brigade (Quench + Soaked Through): a quenched soot ball becomes a drop', () => {
+  it('Quench with Soaked Through: the drop puts out a soot ball and flies on (Fire Brigade is gone since 2026-12-10)', () => {
     const w = quiet({ quench: 1, soakedThrough: 1 });
-    w.shots.push({ x: 100, y: 300, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set() });
+    w.shots.push({ x: 100, y: 300, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 1, hit: new Set() });
     w.enemyShots.push({ x: 100, y: 300, vx: 0, vy: 0, r: 6 });
     step(w, 0.001, idle);
     expect(w.enemyShots).toHaveLength(0);
     expect(w.shots).toHaveLength(1);
-    expect(w.shots[0].vy).toBeGreaterThan(0);
   });
 
   it('Haze: enemy shots close to the cloud are 25 % slower', () => {
@@ -136,7 +136,7 @@ describe('synergies', () => {
   });
 
   it('Hailstorm: hailstones discharge a spark on hit', () => {
-    const w = quiet({ hailShower: 1, heatLightning: 1 });
+    const w = quiet({ heatLightning: 1 }, 'hailCloud');
     w.enemies.push(enemy(180, 300, 100), enemy(220, 300, 100));
     w.shots.push({ x: 180, y: 300, vx: 0, vy: 0, r: 5, dmg: 20, pierce: 0, hit: new Set(), kind: 'hail' });
     step(w, 0.001, idle);
@@ -144,16 +144,20 @@ describe('synergies', () => {
     expect(w.enemies[1].hp).toBe(90);
   });
 
-  it('Snowstorm: the whirlwind makes enemies wet', () => {
-    const w = quiet({ snowFlurry: 1, whirlwind: 1 });
-    w.whirlTick = 0;
-    step(w, 0.001, idle);
-    const [x, y] = [w.player.x + 44, w.player.y];
-    w.enemies.push(enemy(x, y, 100));
-    w.whirlTick = 0;
-    w.time = 0;
-    step(w, 0.0001, idle);
+  it('Snowstorm (gust cloud + Snow Flurry): gusts make enemies wet and carry flakes along', () => {
+    const w = quiet({ snowFlurry: 1 }, 'gustCloud');
+    w.enemies.push(enemy(w.player.x, w.player.y + 60, 100));
+    w.fireCooldown = 0;
+    for (let i = 0; i < 20; i++) step(w, 0.01, idle);
     expect(w.enemies[0].nass).toBeGreaterThan(0);
+    w.enemies = [];
+    w.fireCooldown = 0;
+    step(w, 0.01, idle);
+    const g = w.shots.find((s) => s.kind === 'gust')!;
+    w.shots.push({ x: g.x, y: g.y, vx: 0, vy: 150, r: 4, dmg: 5, pierce: 0, hit: new Set(), kind: 'flake', life: 2, wet: true });
+    w.fireCooldown = 99;
+    step(w, 0.001, idle);
+    expect(w.shots.at(-1)!.flung).toBe(true);
   });
 
   it('Whirlwind: enemy shots that touch it are blown away, others fly on', () => {
@@ -184,7 +188,8 @@ describe('synergies', () => {
 
   it('the offer knows which card completes a synergy', () => {
     expect(newSynergies({}, 'sunBehind', 'rainCloud')).toEqual(['sunshower']);
-    expect(newSynergies({ quench: 1 }, 'soakedThrough', 'rainCloud')).toEqual(['fireBrigade']);
+    expect(newSynergies({}, 'sunBehind', 'auroraCloud')).toEqual(['solarWind']);
+    expect(newSynergies({}, 'sunBehind', 'thundercell')).toEqual([]);
     expect(newSynergies({}, 'heavyRain', 'rainCloud')).toEqual([]);
   });
 });

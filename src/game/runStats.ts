@@ -14,7 +14,7 @@ import type { Enemy, Shot, World } from './sim';
 export type DamageSource =
   | 'drop' | 'hail' | 'flake' | 'mist' | 'gust'
   | 'bolt' | 'beam' | 'ring' | 'curtain' | 'spark' | 'sunBeam' | 'whirlwind' | 'gale' | 'blast' | 'trail'
-  | 'sunshower' | 'aftershower' | 'graupel' | 'seaSpray' | 'other';
+  | 'sunshower' | 'aftershower' | 'graupel' | 'seaSpray' | 'squall' | 'other';
 
 export interface SourceStats {
   /** Damage that came off hit points (overkill not counted). */
