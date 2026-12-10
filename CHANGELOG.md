@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Weather guide: on desktop the section chips can be dragged with the mouse or turned with the wheel, and a thin
+  scrollbar shows there is more; a click after dragging no longer jumps to a section.
 - Forest meadow: each section adds only a few spots (at most 3, 7, 12, 18, 24 by the end of sections 1–5, all 30 in
   the boss fight), and their colours take turns (pink, white, blue in equal shares) instead of depending on where the
   flower grew.

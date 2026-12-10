@@ -43,6 +43,50 @@ watch(current, async () => {
   const n = nav.value, chip = n?.querySelector<HTMLElement>('.on');
   if (n && chip) n.scrollTo({ left: chip.offsetLeft - (n.clientWidth - chip.offsetWidth) / 2 });
 });
+/*
+ * Desktop: the chip row can be dragged with the mouse and turned with the wheel (touch scrolls it natively). A drag
+ * that moved swallows the click at its end, so it does not jump.
+ */
+const DRAG_SLOP = 5;
+const drag = ref<{ x: number; left: number; moved: boolean } | null>(null);
+let swallow = false;
+function dragStart(e: PointerEvent) {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || !nav.value) return;
+  drag.value = { x: e.clientX, left: nav.value.scrollLeft, moved: false };
+}
+function dragMove(e: PointerEvent) {
+  const d = drag.value;
+  if (!d || !nav.value) return;
+  const dx = e.clientX - d.x;
+  if (!d.moved && Math.abs(dx) > DRAG_SLOP) {
+    d.moved = true;
+    nav.value.setPointerCapture(e.pointerId);
+  }
+  if (d.moved) nav.value.scrollLeft = d.left - dx;
+}
+function dragEnd(e: PointerEvent) {
+  if (drag.value?.moved) {
+    swallow = true;
+    if (nav.value?.hasPointerCapture(e.pointerId)) nav.value.releasePointerCapture(e.pointerId);
+  }
+  drag.value = null;
+}
+function swallowClick(e: MouseEvent) {
+  if (!swallow) return;
+  swallow = false;
+  e.stopPropagation();
+  e.preventDefault();
+}
+/** A vertical wheel turn scrolls the chips sideways while there is room to scroll; at either end the page scrolls on. */
+function wheel(e: WheelEvent) {
+  const n = nav.value;
+  if (!n || Math.abs(e.deltaX) > Math.abs(e.deltaY) || n.scrollWidth <= n.clientWidth) return;
+  const max = n.scrollWidth - n.clientWidth;
+  if ((e.deltaY < 0 && n.scrollLeft <= 0) || (e.deltaY > 0 && n.scrollLeft >= max - 1)) return;
+  e.preventDefault();
+  n.scrollLeft = Math.max(0, Math.min(max, n.scrollLeft + e.deltaY));
+}
+
 function jump(k: Part) {
   const el = page.value?.querySelector<HTMLElement>(`#guide-${k}`);
   if (!el || !page.value) return;
@@ -79,7 +123,14 @@ function track() {
     <nav
       ref="nav"
       class="guide-nav"
+      :class="{ dragging: drag?.moved }"
       :aria-label="t('glossary.navLabel')"
+      @pointerdown="dragStart"
+      @pointermove="dragMove"
+      @pointerup="dragEnd"
+      @pointercancel="dragEnd"
+      @wheel="wheel"
+      @click.capture="swallowClick"
     >
       <button
         v-for="k in PARTS"
@@ -347,6 +398,14 @@ function track() {
 .guide-nav { flex: none; position: sticky; scroll-behavior: auto; top: 0; z-index: 2; display: flex; gap: var(--sp-1); overflow-x: auto; scrollbar-width: none;
   margin: 0 -6px; padding: var(--sp-2) 6px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .guide-nav::-webkit-scrollbar { display: none; }
+/* with a mouse: a grab hand and a thin scrollbar show that the row moves */
+@media (hover: hover) and (pointer: fine) {
+  .guide-nav { cursor: grab; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-bottom: var(--sp-1); }
+  .guide-nav::-webkit-scrollbar { display: block; height: 6px; }
+  .guide-nav::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+  .guide-nav button { cursor: pointer; }
+  .guide-nav.dragging, .guide-nav.dragging button { cursor: grabbing; user-select: none; }
+}
 .guide-nav button { flex: none; min-height: 36px; padding: var(--sp-1) var(--sp-3); font-size: var(--fs-small); border-radius: 999px; background: var(--surface); }
 .guide-nav button.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 /* every part is a card of its own, with its title on a band */
