@@ -11,7 +11,7 @@ import CardIcon from './CardIcon.vue';
 import IconDefs from './IconDefs.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
-import { CAB, SWEEP_ARC, TELEGRAPH as CUT_TELEGRAPH, WALL_GAP, armAt } from './cutter';
+import { CAB, SWEEP_ARC, armAt } from './cutter';
 import { EXC_Y, cabLocked, excPart } from './excavator';
 import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
@@ -879,6 +879,9 @@ async function startField(): Promise<void> {
   cutSaws[1].anchor.set(0.7, 0.3);
   const cutBurner = new Sprite(textures.cutterBurner[0]);
   cutBurner.anchor.set(0.5, 40 / 90);
+  // the cab's armoured roof: the cab is never a target
+  const cutRoof = new Sprite(textures.cutterRoof?.[0]);
+  cutRoof.anchor.set(0.5);
   // the saw blades in flight (phase 1), drawn over everything of the machine
   const cutBlades = [new Sprite(textures.cutterBlade[0]), new Sprite(textures.cutterBlade[0])];
   for (const sp of cutBlades) sp.anchor.set(0.5);
@@ -925,7 +928,7 @@ async function startField(): Promise<void> {
   else if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
   else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer);
   else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
-  else if (forest) bossLayer.addChild(cutBody, ...cutSaws, cutBurner, ...cutBlades);
+  else if (forest) bossLayer.addChild(cutBody, cutRoof, ...cutSaws, cutBurner, ...cutBlades);
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = (Object.keys(ENEMY_DEFS) as EnemyKind[]).filter((k) => !ENEMY_DEFS[k].belt);
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
@@ -1066,8 +1069,8 @@ async function startField(): Promise<void> {
     if (mountains) cleanRidge.alpha = world.boss ? Math.max(0.55, collapse) : 0.55 * progress;
     // mine: grass spreads over the terraces section by section, the pit turns green when the excavator stops
     if (mine) cleanRidge.alpha = world.boss ? Math.max(0.7, collapse) : 0.7 * progress;
-    // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 2 (visual only)
-    if (forest && world.boss && world.boss.phase === 1 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
+    // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 3 (visual only)
+    if (forest && world.boss && world.boss.phase === 2 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
     rainbowSprite.visible = forest && !!world.boss && collapse > 0;
     rainbowSprite.alpha = collapse;
     cloudSprite.position.set(world.player.x, world.player.y);
@@ -1106,20 +1109,21 @@ async function startField(): Promise<void> {
       const c = boss.cut!;
       cutBody.texture = textures.cutterBody[boil];
       cutBody.position.set(boss.x - 100, CAB.y - 33 - 34);
+      cutRoof.texture = textures.cutterRoof[boil];
+      cutRoof.position.set(boss.x, CAB.y - 33 - 30 - 2);
       const tele = c.tele;
       c.parts.forEach((part) => {
-        if (part.id === 'cab') return;
         const sprite = part.id === 'burner' ? cutBurner : cutSaws[part.id === 'sawL' ? 0 : 1];
         sprite.visible = part.hp > 0;
         const at = armAt(boss, part);
         sprite.position.set(at.x, at.y);
         if (part.id === 'burner') {
           sprite.texture = textures.cutterBurner[boil];
-          // cold and grey while the saws work; lit in phase 2, flaring while an attack is announced
+          // cold and grey while the saws work; lit in phase 3, flaring while an attack is announced
           const flare = tele?.id === 'burner' ? 1 + 0.12 * Math.sin(world.time * 30) : 1;
-          sprite.tint = boss.phase === 0 ? 0x9a9a9a : 0xffffff;
+          sprite.tint = boss.phase < 2 ? 0x9a9a9a : 0xffffff;
           sprite.scale.set(flare);
-          sprite.rotation = boss.phase === 0 ? 0 : Math.sin(world.time * 9) * 0.05;
+          sprite.rotation = boss.phase < 2 ? 0 : Math.sin(world.time * 9) * 0.05;
           return;
         }
         const blade = cutBlades[part.id === 'sawL' ? 0 : 1];
@@ -1132,7 +1136,7 @@ async function startField(): Promise<void> {
         // the arm that has just thrown sawdust swings up for a moment; before a throw it draws back, before sawdust it shakes
         const side = part.id === 'sawL' ? 1 : -1;
         const swing = c.swing && c.swing.id === part.id ? Math.sin((c.swing.t / 0.5) * Math.PI) : 0;
-        const ready = tele?.id === part.id ? (tele.attack === 'blade' ? -0.35 * (1 - tele.left / CUT_TELEGRAPH) : Math.sin(world.time * 45) * 0.06) : 0;
+        const ready = tele?.id === part.id ? (tele.attack === 'blade' ? -0.35 * (1 - tele.left / tele.len) : Math.sin(world.time * 45) * 0.06) : 0;
         sprite.rotation = side * (swing * 0.45 + ready);
       });
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
@@ -1461,12 +1465,11 @@ async function startField(): Promise<void> {
       } else teleLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffd060, alpha: 0.4 + 0.5 * k });
     }
     // the Clear-Cutter's announcements: the blade's dashed line and landing ring, the arc the flames will sweep,
-    // glowing ground where the undergrowth catches fire, the line where the spark wall rises, the exhaust before a ring;
-    // in phase 3 the bare cab glows as the target
+    // and glowing ground where the undergrowth catches fire
     if (world.boss?.kind === 'cutter' && world.boss.down === undefined) {
       const b = world.boss;
       const t = b.cut!.tele;
-      const k = t ? 1 - t.left / CUT_TELEGRAPH : 0;
+      const k = t ? 1 - t.left / t.len : 0;
       const pulse = 0.5 + 0.5 * Math.sin(world.time * 20);
       if (t?.attack === 'blade') {
         const p = armAt(b, b.cut!.parts.find((q) => q.id === t.id)!);
@@ -1484,15 +1487,14 @@ async function startField(): Promise<void> {
           const a = t.a! - SWEEP_ARC / 2 + (i / 12) * SWEEP_ARC;
           pts.push(p.x + Math.cos(a) * r, p.y - 26 + Math.sin(a) * r);
         }
-        teleLayer.poly(pts).fill({ color: 0xff7a1a, alpha: 0.05 + 0.1 * k });
+        // the narrow cone of the coming flame stream fills up and its edges flicker faster towards the end
+        teleLayer.poly(pts).fill({ color: 0xff7a1a, alpha: 0.06 + 0.2 * k });
+        const edge = 0.35 + 0.45 * k * (0.6 + 0.4 * Math.sin(world.time * (12 + 24 * k)));
+        for (const a of [t.a! - SWEEP_ARC / 2, t.a! + SWEEP_ARC / 2]) teleLayer.moveTo(p.x, p.y - 26).lineTo(p.x + Math.cos(a) * r, p.y - 26 + Math.sin(a) * r);
+        teleLayer.stroke({ width: 2.5, color: 0xff7a1a, alpha: edge });
       } else if (t?.attack === 'seed') {
         for (let i = -1; i <= 1; i++) teleLayer.ellipse(t.x! + i * 50, FIELD_H - 18, 16, 6).fill({ color: 0xff7a1a, alpha: (0.3 + 0.4 * k) * (0.7 + 0.3 * pulse) });
-      } else if (t?.attack === 'wall') {
-        for (let x = 10; x <= FIELD_W - 10; x += 22) if (Math.abs(x - t.gap!) > WALL_GAP / 2) teleLayer.circle(x, FIELD_H - 30, 2 + 2 * k).fill({ color: 0xff7a1a, alpha: 0.35 + 0.5 * k });
-      } else if (t?.attack === 'ring') {
-        teleLayer.circle(b.x + 18, CAB.y - CAB.r - 10, 6 + 8 * k).fill({ color: 0xff9a2a, alpha: 0.3 + 0.4 * pulse });
       }
-      if (b.phase === 2) teleLayer.circle(b.x, CAB.y, CAB.r).stroke({ width: 2.5, color: 0xff7a1a, alpha: 0.35 + 0.3 * pulse });
     }
     // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
     blooms.sync(world.bloomFx, (sp, b) => {
@@ -1934,8 +1936,8 @@ screen.orientation?.addEventListener('change', onBlur);
         <img
           :src="spriteUrl(newUnlock)"
           alt=""
-          width="132"
-          height="96"
+          width="264"
+          height="192"
         >
         <figcaption>{{ t(`${newUnlock}Unlocked`) }}</figcaption>
       </figure>
@@ -2289,7 +2291,7 @@ screen.orientation?.addEventListener('change', onBlur);
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .overlay { animation: none; } }
 .unlock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
-.unlock img { width: 132px; height: 96px; object-fit: contain; filter: drop-shadow(0 0 12px var(--glow)); }
+.unlock img { width: min(264px, 70vw); height: auto; aspect-ratio: 132 / 96; object-fit: contain; filter: drop-shadow(0 0 12px var(--glow)); }
 .unlock figcaption { font-weight: 600; color: var(--accent-ink); }
 .share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
 

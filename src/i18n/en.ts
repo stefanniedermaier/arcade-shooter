@@ -516,7 +516,7 @@ export default {
   },
   bossTips: {
     city: 'The Factory Stack: first hit the opening and the side pipes. Later the pipes fly as drones, and in the end the glow spreads over the whole stack.',
-    forest: 'The Clear-Cutter: saws first, then the burner, then the cab. Watch the dashed line – the saw blade comes back like a boomerang.',
+    forest: 'The Clear-Cutter: saws first, then the burner – the armoured cab takes every hit. Watch the dashed line: the saw blade comes back like a boomerang.',
     mountains: 'The Smoke Dragon: its smoke is no target, its ember hearths are – wings and tail first, then the throat behind the smoke veil.',
     ocean: 'The Garbage Maelstrom: shoot the three trash knots orbiting the whirlpool; the ember eye in the centre opens once two are down.',
     mine: 'The Bucket-Wheel Excavator: wheel and boom first, in any order – a warning lamp shows the next attack. Then the cab behind the dust.',

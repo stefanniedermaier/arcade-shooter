@@ -26,6 +26,17 @@ export const MEADOW_MAX = 30;
 /** Only every n-th bloomed flower leaves a spot in the meadow, so it fills up slowly over the run. */
 export const MEADOW_EVERY = 5;
 /**
+ * How many spots the meadow may hold by the end of each section (2026-12-10): a few at first, more with every
+ * section, the rest in the boss fight.
+ */
+export const MEADOW_CAP = [3, 7, 12, 18, 24];
+export const meadowCap = (w: Pick<World, 'section' | 'boss'>) => (w.boss ? MEADOW_MAX : (MEADOW_CAP[w.section - 1] ?? MEADOW_MAX));
+/**
+ * The spots' colours take turns in a mixed order (pink, white, blue in equal shares): the look of the flower that
+ * bloomed depends on where it grew, and that left the meadow almost all one colour.
+ */
+export const MEADOW_MIX = [0, 1, 2, 1, 2, 0, 2, 0, 1];
+/**
  * Spots of the meadow along the ground: a fixed slot per bloomed flower, two staggered rows across the field, so the
  * flowers never overlap (visual only). The slots fill in a spread-out order (7 and MEADOW_MAX share no factor).
  */
@@ -117,9 +128,9 @@ export function bloom(w: World, e: Enemy): void {
   w.score += flower.points;
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + flower.charge);
   w.bloomFx.push({ x: e.x, y: e.y, kind: e.kind, look, life: BLOOM_TIME });
-  // freed animals fly or swim off; only flowers stay in the meadow, and only every MEADOW_EVERY-th of them
-  // once full, the meadow stays as it is: the spots never move or change colour
-  if (!ANIMALS.includes(e.kind) && w.blooms % MEADOW_EVERY === 0 && w.meadow.length < MEADOW_MAX) w.meadow.push(look);
+  // freed animals fly or swim off; only flowers stay in the meadow, and only every MEADOW_EVERY-th of them, up to the
+  // section's cap; the spots never move or change colour
+  if (!ANIMALS.includes(e.kind) && w.blooms % MEADOW_EVERY === 0 && w.meadow.length < meadowCap(w)) w.meadow.push(MEADOW_MIX[w.meadow.length % MEADOW_MIX.length]);
 }
 
 /** `n` thirsty buds sprout where an enemy was put out (disposable grill, ember cone). */

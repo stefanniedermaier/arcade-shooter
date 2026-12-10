@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Forest meadow: each section adds only a few spots (at most 3, 7, 12, 18, 24 by the end of sections 1–5, all 30 in
+  the boss fight), and their colours take turns (pink, white, blue in equal shares) instead of depending on where the
+  flower grew.
+- Clear-Cutter in three phases: 1 the saw blades are the targets, throw sawdust more often and do not break (each
+  keeps 25 %); 2 from half their hit points they are also hurled like boomerangs and now break; 3 the burner, which
+  after a 1.4 s warning fires a steady stream of flames into a narrow cone. The cab phase with spark walls and rings
+  is gone; the cab wears an armoured roof and is never a target.
+- A newly unlocked cloud is shown twice as large.
 - Pictograms are now coloured in like the sprites: pencil hatching, crossed shadow strokes, paper grain and a rough
   outline.
 - Pages (settings, campaign, clouds, …) are narrower; the selection frame is no longer cut off. Tapping a cloud starts

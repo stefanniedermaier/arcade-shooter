@@ -203,6 +203,15 @@ window.SPECS = [
     build: (A) => A.FOREST.CUT.body(),
   },
   // saw arms: the blade's centre is at (30, 30) of the left one and (70, 30) of the right one (sprite box 100 x 100)
+  {
+    // the cab's armoured roof (2026-12-10): a riveted steel plate over the cab, it shows the cab cannot be hurt
+    name: 'cutterRoof', seed: 147, variants: 2,
+    build: (A) =>
+      A.pencil('<path d="M-40 4L-34 -8h68l6 12z"/>', { c: '#8a9298', d: '#3e464c', ol: '#161a1e', sh: [3, 3], gap: 1.4, w: 1, bg: '#5a6268' }) +
+      A.pencil('<path d="M-36 4h72v6h-72z"/>', { c: '#5a6268', d: '#262c30', ol: '#161a1e', sh: [2, 2], gap: 1.3, w: 1 }) +
+      [-28, -14, 0, 14, 28].map((x) => `<circle cx="${x}" cy="-1.5" r="2" fill="#c8cdd0" stroke="#161a1e" stroke-width="1"/>`).join('') +
+      '<path d="M-30 4v10M30 4v10" stroke="#161a1e" stroke-width="3.2" stroke-linecap="round" filter="url(#rough)"/>',
+  },
   { name: 'cutterSawL', seed: 54, variants: 2, box: [-30, -30, 100, 100], build: (A) => A.FOREST.CUT.saw(false) },
   { name: 'cutterSawR', seed: 55, variants: 2, box: [-70, -30, 100, 100], build: (A) => A.FOREST.CUT.saw(true) },
   // the burner: the flame's middle is at (30, 40) of its 60 x 90 box

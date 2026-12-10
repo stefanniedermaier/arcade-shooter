@@ -1,5 +1,5 @@
 import type { CampaignId } from './campaigns';
-import { CUTTER_MARKS, cutterHazards, cutterShield, cutterZones, createCutter, setCutterHealth, stepCutter, syncCutter } from './cutter';
+import { CUTTER_MARKS, hurtCutterPart, type CutterPart, cutterHazards, cutterShield, cutterZones, createCutter, setCutterHealth, stepCutter, syncCutter } from './cutter';
 import { LIGHT_EATER_MARKS, createLightEater, lightEaterBeams, lightEaterGlass, lightEaterZones, setLightEaterHealth, stepLightEater, syncLightEater } from './lighteater';
 import { EXCAVATOR_MARKS, createExcavator, excavatorScreen, excavatorZones, setExcavatorHealth, stepExcavator, syncExcavator } from './excavator';
 import { createMaelstrom, MAELSTROM_MARKS, maelstromVeil, maelstromZones, setMaelstromHealth, stepMaelstrom, syncMaelstrom } from './maelstrom';
@@ -92,12 +92,15 @@ export function bossLid(b: Boss): { x: number; y: number; r: number } | null {
 /** A hit on a boss zone: parts of the Clear-Cutter have their own hit points, everything else shares the core's. */
 export function damageBoss(b: Boss, zone: BossZone, dmg: number): void {
   if (zone.part) {
+    if (b.kind === 'cutter') {
+      hurtCutterPart(b, zone.part as CutterPart, dmg);
+      return;
+    }
     zone.part.hp -= dmg;
     if (b.kind === 'dragon') syncDragon(b);
     else if (b.kind === 'maelstrom') syncMaelstrom(b);
     else if (b.kind === 'excavator') syncExcavator(b);
     else if (b.kind === 'lighteater') syncLightEater(b);
-    else syncCutter(b);
   } else b.core.hp -= dmg;
 }
 
