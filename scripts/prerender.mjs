@@ -3,7 +3,7 @@
 // Also the static game guide /guide/ and /de/guide/ for search engines and readers without JavaScript (2026-12-09),
 // the static Weather Guide /weather-guide/ with one page per cloud (2026-12-10), and the sitemap of all these pages.
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,7 +13,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'cumulo-prerender-'));
 const out = join(tmp, 'texts.mjs');
 await build({
   stdin: { contents: "export { default as en } from './src/i18n/en'; export { default as de } from './src/i18n/de'; export { LEGAL } from './src/legal';"
-    + " export { CARDS, synergiesOf } from './src/game/cards'; export { ALL_AVATARS } from './src/game/save';"
+    + " export { CARDS, synergiesOf } from './src/game/cards'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save';"
     + " export { BASE_GLYPH, EXTRA_SIGNS, ICON_DEFS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from './src/game/cardIcons';", resolveDir: root, loader: 'ts' },
   bundle: true, format: 'esm', outfile: out, logLevel: 'silent',
 });
@@ -82,6 +82,7 @@ ${body(t, kind)}
 
 // the game guide: what the game is, controls, a run, the campaigns with their bosses, the clouds – with pictures
 const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night'];
+const CAMPAIGN_SLUG = { city: 'city', forest: 'forest', mountains: 'mountains', ocean: 'ocean', mine: 'open-pit-mine', night: 'starry-night' };
 const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'];
 const assets = join(root, 'dist', 'guide', 'img');
 mkdirSync(assets, { recursive: true });
@@ -93,7 +94,7 @@ for (const [lang, t, prefix] of [['en', en, ''], ['de', de, 'de/']]) {
   const up = lang === 'de' ? '../../' : '../';
   const url = `${SITE}/${prefix}guide/`;
   const camps = CAMPAIGNS.map((c) => `<li><img src="/guide/img/${c}.jpg" alt="${esc(t.campaignBosses[c])}" width="240" height="192" loading="lazy">
-<div><h3>${esc(t.campaigns[c])} – ${esc(t.campaignBosses[c])}</h3><p>${esc(t.bossTips[c])}</p></div></li>`).join('\n');
+<div><h3><a href="/${prefix}guide/${CAMPAIGN_SLUG[c]}/">${esc(t.campaigns[c])} – ${esc(t.campaignBosses[c])}</a></h3><p>${esc(t.bossTips[c])}</p></div></li>`).join('\n');
   const clouds = CLOUDS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="96" height="96" loading="lazy">
 <div><h3>${esc(t.avatars[a])}</h3><p>${esc(G.cloudSpecial.replace('{name}', t.specials[a]))}${a === 'rainCloud' ? '' : ` · ${esc(t.locked[a])}`}</p></div></li>`).join('\n');
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'VideoGame', name: 'Cumulo – Clear Skies', description: G.intro, url: `${SITE}/`, inLanguage: lang, genre: "Shoot 'em up", gamePlatform: 'Web browser', isAccessibleForFree: true }).replace(/</g, '\\u003c');
@@ -163,7 +164,7 @@ body{margin:0 auto;max-width:44rem;padding:16px;font-family:system-ui,sans-serif
 section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 16px 12px;margin:16px 0}
 ul{list-style:none;padding:0}li{display:flex;gap:12px;align-items:center;margin:10px 0}li p{margin:0}.ic{flex:none;width:48px;height:48px;overflow:visible}.ic.small{width:30px;height:30px}
 .sw{flex:none;width:16px;height:16px;border-radius:4px}.muted{color:var(--mute)}small{color:var(--mute)}.plus{flex:none;font-weight:700}
-.clouds li img{flex:none;width:64px;height:64px}.hero{display:flex;gap:16px;align-items:center}.hero img{flex:none;width:96px;height:96px}
+.clouds li img{flex:none;width:64px;height:64px}.foes li img{flex:none;width:56px;height:56px;object-fit:contain}.hero{display:flex;gap:16px;align-items:center}.hero img{flex:none;width:96px;height:96px}
 .play{display:inline-block;margin:8px 0;padding:12px 24px;border-radius:12px;background:var(--primary);color:var(--on-primary);text-decoration:none;font-weight:600}
 nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.toc{margin:8px 0}`;
 
@@ -238,6 +239,46 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
     weatherPage({
       lang, t, path: `weather-guide/${SLUG[a]}/`, title: fill(G.cloudTitle, { cloud }), desc: fill(G.cloudIntro, { cloud }),
       h1: fill(G.cloudHeading, { cloud }), body, crumbs: ` › <a href="${pre}/weather-guide/">${esc(G.back)}</a>`,
+    });
+  }
+}
+
+/*
+ * One page per campaign (2026-12-10): what it is about, its enemies with a picture and a tip each, the boss with its
+ * portrait and tip, the cloud it unlocks and the cards the shop leaves out there. /guide/<campaign>/ in both languages.
+ */
+const FIRST_FOE = { city: 'smogPuff', forest: 'bud', mountains: 'blackSnow', ocean: 'fish', mine: 'coalLump', night: 'showDrone' };
+const foeImg = join(root, 'dist', 'guide', 'img', 'foes');
+mkdirSync(foeImg, { recursive: true });
+const sprites = join(root, 'src', 'assets', 'sprites');
+const foePic = (k) => {
+  const file = [`${k}-0.svg`, `${k}0-0.svg`, ...(k === 'conveyor' ? ['beltBox-0.svg'] : [])].find((f) => existsSync(join(sprites, f)));
+  if (!file) return '';
+  copyFileSync(join(sprites, file), join(foeImg, `${k}.svg`));
+  return `<img src="/guide/img/foes/${k}.svg" alt="" width="56" height="56" loading="lazy">`;
+};
+const roster = (c) => {
+  const keys = Object.keys(en.foes), at = keys.indexOf(FIRST_FOE[c]);
+  const next = CAMPAIGNS.map((o) => keys.indexOf(FIRST_FOE[o])).filter((i) => i > at);
+  return keys.slice(at, next.length ? Math.min(...next) : keys.length);
+};
+for (const [lang, t] of [['en', en], ['de', de]]) {
+  const G = t.guide, pre = lang === 'de' ? '/de' : '';
+  for (const c of CAMPAIGNS) {
+    const campaign = t.campaigns[c], boss = t.campaignBosses[c], unlock = T.CAMPAIGN_DEFS[c].unlocks;
+    const out = T.CAMPAIGN_DEFS[c].excluded.map((id) => t.cards[id].name);
+    const others = CAMPAIGNS.filter((o) => o !== c).map((o) => `<a href="${pre}/guide/${CAMPAIGN_SLUG[o]}/">${esc(t.campaigns[o])}</a>`).join(' · ');
+    const body = [
+      `<p>${esc(G.campaignText[c])}</p>`,
+      `<section><h2>${esc(fill(G.bossHeading, { boss }))}</h2><div class="hero"><img src="/guide/img/${c}.jpg" alt="${esc(boss)}" width="240" height="192" style="width:min(240px,45%);height:auto;border-radius:8px"><p>${esc(t.bossTips[c])}</p></div>
+<p>${esc(fill(G.unlocks, { boss, cloud: t.avatars[unlock] })).replace(esc(t.avatars[unlock]), `<a href="${pre}/weather-guide/${SLUG[unlock]}/">${esc(t.avatars[unlock])}</a>`)}</p></section>`,
+      `<section><h2>${esc(G.foesHeading)}</h2><ul class="foes">${roster(c).map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`,
+      out.length ? `<p class="muted">${esc(fill(G.excluded, { cards: out.join(', ') }))}</p>` : '',
+      `<p>${esc(G.allCampaigns)}: ${others}</p>`,
+    ].join('\n');
+    weatherPage({
+      lang, t, path: `guide/${CAMPAIGN_SLUG[c]}/`, title: fill(G.campaignTitle, { campaign }), desc: G.campaignText[c],
+      h1: fill(G.campaignHeading, { campaign }), body, crumbs: ` › <a href="${pre}/guide/">${esc(G.title)}</a>`,
     });
   }
 }

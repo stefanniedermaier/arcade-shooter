@@ -24,7 +24,7 @@ for (const p of ['imprint/index.html', 'privacy/index.html', 'de/imprint/index.h
 if (existsSync(new URL('sitemap.xml', dist))) {
   const map = read('sitemap.xml');
   for (const loc of map.matchAll(/<loc>https:\/\/cumulo\.niedermaier\.bayern\/([^<]*)<\/loc>/g)) need(!loc[1] || existsSync(new URL(`${loc[1]}index.html`, dist)), `sitemap lists a missing page: /${loc[1]}`);
-  for (const p of ['weather-guide/', 'de/weather-guide/', 'weather-guide/aurora-cloud/', 'de/weather-guide/aurora-cloud/']) need(map.includes(`/${p}</loc>`), `sitemap misses /${p}`);
+  for (const p of ['weather-guide/', 'de/weather-guide/', 'weather-guide/aurora-cloud/', 'de/weather-guide/aurora-cloud/', 'guide/city/', 'de/guide/starry-night/']) need(map.includes(`/${p}</loc>`), `sitemap misses /${p}`);
 }
 if (existsSync(new URL('imprint/index.html', dist))) need(!/\[(Name|Straße|E-Mail)/.test(read('imprint/index.html')), 'imprint still has placeholders');
 

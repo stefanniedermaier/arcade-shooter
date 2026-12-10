@@ -7,6 +7,9 @@
   synergies (`/weather-guide/rain-cloud/` …), English and German, with the app's own pictograms and colours. The
   sitemap is now written by the build from every static page (23 addresses); the start page and the game guide link
   the Weather Guide.
+- One static page per campaign, `/guide/city/` … `/guide/starry-night/` in English and German: what the campaign is
+  about, its boss with portrait and tip, the cloud it unlocks, every enemy with its picture and how to beat it, and
+  the cards the shop leaves out there; the game guide links each of them (35 addresses in the sitemap).
 - The game guide says how a synergy forms now: a cloud's base weapon plus a matching card.
 
 ## 0.5.0 – synergies per cloud, card pictograms, Weather Guide, design system, three-phase Clear-Cutter
