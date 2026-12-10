@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Every page's back button is an arrow alone (a 48 px square, still named "Back" for screen readers).
+- Campaign choice: the seven clouds share their row evenly, the same distance from both edges, and shrink instead of
+  overflowing on narrow phones or with large system fonts; "Beaten with n of 7 clouds" moved into the text beside
+  the boss (shown once a cloud has beaten it).
 - Static **Weather Guide** for search engines and readers without JavaScript: `/weather-guide/` (how to read a card,
   categories, pictograms, statuses, the screen) and one page per cloud with every card, its levels and the cloud's
   synergies (`/weather-guide/rain-cloud/` …), English and German, with the app's own pictograms and colours. The

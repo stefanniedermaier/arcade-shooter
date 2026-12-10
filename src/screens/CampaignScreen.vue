@@ -43,6 +43,10 @@ const cleared = Object.fromEntries(CAMPAIGNS.map((c) => [c, clearedWith(c)])) as
             <strong>{{ t(`campaigns.${c}`) }}</strong>
             <small>{{ t('bossLabel') }}: {{ t(`campaignBosses.${c}`) }}</small>
             <small>{{ loadBest(c) > 0 ? t('bestScore', { n: loadBest(c) }) : t('noRunsYet') }}<template v-if="c === current"> · {{ t('lastPlayed') }}</template></small>
+            <small
+              v-if="cleared[c].length"
+              class="count"
+            >{{ t('clearedWith', { n: cleared[c].length, total: ALL_AVATARS.length }) }}</small>
           </span>
           <span
             class="cleared"
@@ -59,7 +63,6 @@ const cleared = Object.fromEntries(CAMPAIGNS.map((c) => [c, clearedWith(c)])) as
               width="40"
               height="24"
             >
-            <small class="count">{{ cleared[c].length }}/{{ ALL_AVATARS.length }}</small>
           </span>
         </button>
       </li>
@@ -69,13 +72,14 @@ const cleared = Object.fromEntries(CAMPAIGNS.map((c) => [c, clearedWith(c)])) as
 
 <style scoped>
 /* each campaign with its boss: the portrait on the left, the names on the right */
-.card { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; }
+.card { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px; }
 .boss { width: 120px; height: 96px; object-fit: cover; border-radius: 6px; flex: none; }
 .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .text { flex: 1; }
 /* one small cloud per avatar: the ones that have beaten the boss in full colour, the rest faint */
-.cleared { flex-basis: 100%; display: flex; align-items: center; gap: 4px; }
-.cleared img { width: 40px; height: 24px; object-fit: cover; filter: grayscale(1) opacity(.25); }
-.count { margin-left: auto; font-weight: 600; }
+.cleared { flex-basis: 100%; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; gap: 4px; }
+/* the clouds share the row evenly, the same distance from both edges, and shrink before anything overflows */
+.cleared img { justify-self: center; width: 100%; max-width: 40px; height: auto; aspect-ratio: 5 / 3; object-fit: cover; filter: grayscale(1) opacity(.25); }
+.count { font-weight: 600; }
 .cleared img.done { filter: none; }
 </style>
