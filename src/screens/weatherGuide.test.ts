@@ -13,5 +13,6 @@ describe('weather guide (Wetterkunde)', () => {
       for (const w of Object.values(BASE_GLYPH)) expect(g.weapons[w as keyof typeof g.weapons]).toBeTruthy();
     }
     expect(de.glossary.title).toBe('Wetterkunde');
+    expect(Object.keys(en.glossary.nav)).toEqual(Object.keys(de.glossary.nav));
   });
 });

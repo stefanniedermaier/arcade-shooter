@@ -7,12 +7,13 @@ import ScreenHeader from './ScreenHeader.vue';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 
 const props = defineProps<{ campaign: CampaignId; avatar: AvatarId }>();
-const emit = defineEmits<{ (e: 'back'): void; (e: 'pick', id: AvatarId): void; (e: 'start'): void }>();
+const emit = defineEmits<{ (e: 'back'): void; (e: 'pick', id: AvatarId): void }>();
 const { t } = useI18n();
 const unlocked = loadUnlocked();
 const cleared = clearedWith(props.campaign);
 const chosen = computed(() => playableAvatar(props.campaign, props.avatar));
-const best = computed(() => highscores(props.campaign, chosen.value)[0]?.points ?? 0);
+/** A tap on a cloud starts the run at once; each card shows that cloud's best score in this campaign. */
+const best = (id: AvatarId) => highscores(props.campaign, id)[0]?.points ?? 0;
 
 /** The line under a cloud: its special, or how it is unlocked. */
 const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id}`) : t(`locked.${id}`));
@@ -25,6 +26,9 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
       :sub="`${t(`campaigns.${campaign}`)} · ${t(`campaignBosses.${campaign}`)}`"
       @back="emit('back')"
     />
+    <p class="muted">
+      {{ t('cloudStartHint') }}
+    </p>
     <ul class="cards two">
       <li
         v-for="a in ALL_AVATARS"
@@ -51,19 +55,13 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
             :title="t('clearedHere')"
           > ✓</span><span class="sr-only">{{ t('clearedHere') }}</span></template></strong>
           <small>{{ note(a) }}</small>
+          <small
+            v-if="best(a) > 0"
+            class="best"
+          >{{ t('bestScore', { n: best(a) }) }}</small>
         </button>
       </li>
     </ul>
-    <p class="muted">
-      {{ best > 0 ? t('bestHere', { n: best }) : t('noRunsYet') }}
-    </p>
-    <button
-      type="button"
-      class="primary"
-      @click="emit('start')"
-    >
-      {{ t('startRun') }}
-    </button>
   </section>
 </template>
 
@@ -73,5 +71,6 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
 .pic { width: 128px; max-width: 100%; height: 76px; object-fit: cover; }
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
 .done { color: var(--success); }
+.best { font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

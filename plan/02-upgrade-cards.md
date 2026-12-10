@@ -86,8 +86,8 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 7  | Starkregen / Heavy Rain     | C | +20 % fire rate                                           | 3   |
-| 8  | Dicke Tropfen / Fat Drops   | C | +25 % damage, projectiles 15 % larger                     | 3   |
-| 9  | Fallwind / Downdraft        | C | projectiles 30 % faster, +10 % damage                     | 2   |
+| 8  | Dicke Tropfen / Fat Drops   | C | +20 % damage, projectiles 10 % larger (was +25 % / 15 % until 2026-12-10) | 3   |
+| 9  | Fallwind / Downdraft        | C | projectiles 30 % faster, +20 % damage (was +10 % until 2026-12-10) | 2   |
 | 10 | Breite Front / Broad Front  | E | base weapon: +1 projectile in the spread, +1 jump or +1 hailstone | 2 |
 | 11 | Durchnässt / Soaked Through | R | drops pierce 1 more enemy, keeping 50 % damage per enemy passed | 2   |
 | 12 | Nachregen / Aftershower     | R | every 2nd volley splits into 3 droplets (80 % damage each) on hit | 1 |
@@ -300,6 +300,13 @@ reset in every shop, offers can be locked.
   **Blendung** (Regenbogenwolke: beam-hit enemies aim badly for 1 s), **Fangring** (Wirbelwolke: rings catch small
   enemy shots), **Sturmtief** (Böenwolke: Orkan 30 % longer), **Lichtschleier** (Polarlichtwolke: the curtain keeps
   hurting an enemy 1 s after it left). Each cloud now has 4 own cards.
+
+### Feedback of 2026-12-10
+
+- **Wucht vs. Rückenwind**: the bot measured Wucht at about +20 % per level and Rückenwind at +8 %. Now Wucht gives
+  +20 % damage and 10 % size, Rückenwind +20 % damage and 30 % speed: both about +13 to +18 % per level (by cloud);
+  Wucht keeps its third level.
+- Shop tiles show the category by name over the card's name (a square in its colour, the colour of the left edge).
 
 ## 11. Open questions
 

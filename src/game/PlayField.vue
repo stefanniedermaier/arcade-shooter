@@ -19,7 +19,7 @@ import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, ty
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
-import { HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -162,7 +162,7 @@ const levelLines = (card: CardDef) => t(`cards.${card.id}.levels`).split(' · ')
 /** Level pips of a card after taking it: filled up to the new level, empty up to its maximum (plan 02 §6). */
 const pips = (card: CardDef) => {
   const next = (world.levels[card.id] ?? 0) + 1;
-  return '●'.repeat(next) + '○'.repeat(Math.max(0, card.max - next));
+  return Array.from({ length: Math.max(card.max, next) }, (_, i) => i < next);
 };
 const knob = computed(() => {
   if (!joy.value) return { x: 0, y: 0 };
@@ -553,6 +553,11 @@ const announce = computed(() => {
 
 /** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
 let boil = 0;
+/** The windsock's mast on the left rim, below the HUD. */
+const VANE_X = 16;
+const VANE_Y = 128;
+/** How fast the cleats of a running belt move (field units per second). */
+const BELT_SPEED = 90;
 
 class Pool<T> {
   private sprites: Sprite[] = [];
@@ -732,6 +737,28 @@ async function startField(): Promise<void> {
   sunSprite.anchor.set(0.5);
   sunSprite.visible = false;
   const beamLayer = new Graphics();
+  /** Mine scenery over the belts: the boxes the belts' lumps come out of and the windsock on the left rim. */
+  const mineLayer = new Container();
+  const beltBoxes = new Pool<{ lane: BeltLane; open: boolean }>(mineLayer, (b) => textures[b.open ? 'beltBoxOpen' : 'beltBox'] ?? []);
+  const vaneMast = mine && textures.vaneMast ? new Sprite(textures.vaneMast[0]) : null;
+  const vaneSock = mine && textures.vaneSock ? new Sprite(textures.vaneSock[0]) : null;
+  if (vaneMast && vaneSock) {
+    vaneMast.anchor.set(0.5);
+    vaneSock.anchor.set(0.5);
+    vaneMast.position.set(VANE_X, VANE_Y);
+    vaneSock.position.set(VANE_X, VANE_Y - 5);
+    mineLayer.addChild(vaneMast, vaneSock);
+  }
+  let vaneDir = 1;
+  let laneScript: World['script'] | null = null;
+  let laneCache: BeltLane[] = [];
+  const lanesOf = (script: World['script']) => {
+    if (script !== laneScript) {
+      laneScript = script;
+      laneCache = beltLanes(script);
+    }
+    return laneCache;
+  };
   const arcLayer = new Graphics();
   /** Enemy announcements (the magnifying glass's cone, the Clear-Cutter's warnings, the flash camera's glow): drawn with the enemies. */
   const teleLayer = new Graphics();
@@ -822,7 +849,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -908,7 +935,7 @@ async function startField(): Promise<void> {
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
   const shatters = new Pool<World['shatters'][number]>(shellLayer, () => textures.iceShards ?? []);
   const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : 'mist'] : light ? textures.dropF : textures.drop));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures[light ? 'whirlDark' : 'whirl']);
@@ -1481,26 +1508,48 @@ async function startField(): Promise<void> {
       sp.position.set(m.x, m.y);
       sp.scale.set(MEADOW_SCALE);
     });
-    // mine: dust streaks and a windsock announce a gust 1 s ahead, and blow with it; belts show their line
-    if (mine && world.gust) {
-      const g = world.gust;
-      const strength = g.tele > 0 ? 0.35 * (1 - g.tele / WIND_TELE) : 1;
+    // mine: dust streaks blow with a gust; the windsock on the left rim turns and stiffens 1 s ahead of it
+    const gust = mine ? world.gust : null;
+    const strength = gust ? (gust.tele > 0 ? 0.35 * (1 - gust.tele / WIND_TELE) : 1) : 0;
+    if (gust) {
+      vaneDir = gust.dir;
       for (let i = 0; i < 18; i++) {
         const y = ((i * 53 + world.time * 40) % (GROUND_Y - 40)) + 10;
-        const x = ((((i * 83 + world.time * 220 * g.dir * strength) % (FIELD_W + 60)) + FIELD_W + 60) % (FIELD_W + 60)) - 30;
-        beamLayer.moveTo(x, y).lineTo(x + g.dir * (14 + (i % 3) * 8) * strength, y + 1);
+        const x = ((((i * 83 + world.time * 220 * gust.dir * strength) % (FIELD_W + 60)) + FIELD_W + 60) % (FIELD_W + 60)) - 30;
+        beamLayer.moveTo(x, y).lineTo(x + gust.dir * (14 + (i % 3) * 8) * strength, y + 1);
       }
       beamLayer.stroke({ width: 1.6, color: 0xe8dcc0, alpha: 0.55 * strength, cap: 'round' });
-      // the windsock on the rim: turns and stiffens
-      const px = g.dir > 0 ? 28 : FIELD_W - 28;
-      beamLayer.moveTo(px, 60).lineTo(px, 38).stroke({ width: 2, color: 0xe8dcc0 });
-      const len = 10 + 16 * strength;
-      beamLayer.poly([px, 38, px + g.dir * len, 41 + (1 - strength) * 8, px + g.dir * len, 47 + (1 - strength) * 8, px, 46]).fill({ color: 0xe0824a, alpha: 0.95 }).stroke({ width: 1, color: 0xf6efdc });
     }
-    for (const b of world.belts) {
-      beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 6, color: 0x1a1614, alpha: 0.7, cap: 'round' });
-      beamLayer.moveTo(b.x0, b.y0 + 12).lineTo(b.x1, b.y1 + 12).stroke({ width: 1.2, color: 0xcfc8bc, alpha: 0.7 });
+    if (vaneSock) {
+      // calm: the sock hangs down the mast; in the wind it stands out and flutters
+      vaneSock.scale.set(vaneDir * (0.7 + 0.3 * strength), 0.85 + 0.15 * strength);
+      vaneSock.rotation = vaneDir * ((1 - strength) * 1.25 + Math.sin(world.time * 9) * 0.07 * strength);
     }
+    // belts: every lane of the section is there from its start; while one runs its box's gate is open and the cleats move
+    const lanes = mine && !world.boss ? lanesOf(world.script) : [];
+    for (const l of lanes) {
+      const on = world.belts.some((b) => b.x0 === l.x0 && b.y0 === l.y0);
+      const len = Math.hypot(l.x1 - l.x0, l.y1 - l.y0);
+      const ux = (l.x1 - l.x0) / len;
+      const uy = (l.y1 - l.y0) / len;
+      const [ax, ay, bx, by] = [l.x0, l.y0 + 12, l.x1, l.y1 + 12];
+      beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 8, color: 0x2a221c, alpha: on ? 0.9 : 0.7, cap: 'round' });
+      beamLayer.moveTo(ax, ay - 3).lineTo(bx, by - 3).stroke({ width: 1.2, color: 0xcfc8bc, alpha: on ? 0.75 : 0.45 });
+      for (let d = 10; d < len; d += 22) beamLayer.circle(ax + ux * d, ay + uy * d + 1, 2).fill({ color: 0x8a8278, alpha: 0.8 });
+      if (on) {
+        for (let d = (world.time * BELT_SPEED) % 14; d < len; d += 14) {
+          const x = ax + ux * d;
+          const y = ay + uy * d;
+          beamLayer.moveTo(x - uy * 3, y + ux * 3 - 3).lineTo(x + uy * 3, y - ux * 3 - 3);
+        }
+        beamLayer.stroke({ width: 1.4, color: 0xe8dcc0, alpha: 0.6 });
+      }
+    }
+    beltBoxes.sync(lanes.map((lane) => ({ lane, open: world.belts.some((b) => b.x0 === lane.x0 && b.y0 === lane.y0) })), (sp, b) => {
+      const dir = b.lane.x1 > b.lane.x0 ? 1 : -1;
+      sp.position.set(b.lane.x0 + dir * (BELT_BOX - 14), b.lane.y0 - 6);
+      sp.scale.set(dir, 1);
+    });
     // night: stars, searchlight cones, the flash camera's glow and the aurora curtain
     lightLayer.clear();
     if (night) {
@@ -1980,20 +2029,28 @@ screen.orientation?.addEventListener('change', onBlur);
           >
             <span class="band">{{ t(`rarity.${card.rarity}`) }}</span>
             <span class="picture"><CardIcon :markup="iconOf(card)" /></span>
+            <span class="cat">{{ t(`glossary.cat.${card.category}.name`) }}</span>
             <strong>{{ t(`cards.${card.id}.name`) }}</strong>
             <span class="desc">{{ t(`cards.${card.id}.desc`) }}</span>
             <em
               v-if="synergiesFor(card).length"
               class="synergy"
             >★ {{ t('shop.synergy') }}</em>
-            <small><span
-              class="pips"
-              :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
-            >{{ pips(card) }}</span></small>
-            <b class="price"><span
-              class="coin"
-              aria-hidden="true"
-            />{{ t('shop.price', { n: priceOf(card) }) }}</b>
+            <span class="foot">
+              <span
+                class="pips"
+                role="img"
+                :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
+              ><i
+                v-for="(on, n) in pips(card)"
+                :key="n"
+                :class="{ on }"
+              /></span>
+              <b class="price"><span
+                class="coin"
+                aria-hidden="true"
+              />{{ t('shop.price', { n: priceOf(card) }) }}</b>
+            </span>
           </button>
           <div
             v-else
@@ -2020,7 +2077,18 @@ screen.orientation?.addEventListener('change', onBlur);
             :title="t('shop.lockHint')"
             @click="lockOffer(i)"
           >
-            {{ shop.locked[i] ? '🔒' : '🔓' }}
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              class="lock-ic"
+            ><path :d="shop.locked[i] ? 'M7.5 11V8a4.5 4.5 0 0 1 9 0v3' : 'M7.5 11V8a4.5 4.5 0 0 1 8.7-1.6'" /><rect
+              x="4.5"
+              y="11"
+              width="15"
+              height="10"
+              rx="2.5"
+              :class="{ shut: shop.locked[i] }"
+            /></svg>
           </button>
         </div>
       </div>
@@ -2064,7 +2132,14 @@ screen.orientation?.addEventListener('change', onBlur);
               {{ t(`synergies.${r.id}.desc`) }}
             </p>
           </div>
-          <small><span class="pips">{{ pips(detail) }}</span> {{ t(`rarity.${detail.rarity}`) }} · {{ t('shop.price', { n: priceOf(detail) }) }}</small>
+          <small><span
+            class="pips"
+            aria-hidden="true"
+          ><i
+            v-for="(on, n) in pips(detail)"
+            :key="n"
+            :class="{ on }"
+          /></span> {{ t(`glossary.cat.${detail.category}.name`) }} · {{ t(`rarity.${detail.rarity}`) }} · {{ t('shop.price', { n: priceOf(detail) }) }}</small>
           <button
             type="button"
             @click="detail = null"
@@ -2076,10 +2151,63 @@ screen.orientation?.addEventListener('change', onBlur);
       <div class="shop-actions">
         <button
           type="button"
+          class="reroll"
           :disabled="rerollCost(shop.rerolls) > coins || shop.offers.every((c, i) => c && shop!.locked[i])"
+          :aria-label="t('shop.rerollFor', { n: rerollCost(shop.rerolls) })"
           @click="rerollShop"
         >
-          {{ t('shop.reroll', { n: rerollCost(shop.rerolls) }) }}
+          <svg
+            viewBox="0 0 32 24"
+            aria-hidden="true"
+            class="dice"
+          ><rect
+            x="2"
+            y="5"
+            width="15"
+            height="15"
+            rx="3.5"
+            transform="rotate(-12 9.5 12.5)"
+          /><rect
+            x="14"
+            y="3"
+            width="15"
+            height="15"
+            rx="3.5"
+            transform="rotate(10 21.5 10.5)"
+          /><circle
+            cx="6.5"
+            cy="9.5"
+            r="1.4"
+          /><circle
+            cx="12.5"
+            cy="15.5"
+            r="1.4"
+          /><circle
+            cx="9.5"
+            cy="12.5"
+            r="1.4"
+          /><circle
+            cx="18.5"
+            cy="7"
+            r="1.4"
+          /><circle
+            cx="24.5"
+            cy="8"
+            r="1.4"
+          /><circle
+            cx="18"
+            cy="13"
+            r="1.4"
+          /><circle
+            cx="24"
+            cy="14"
+            r="1.4"
+          /></svg>
+          <span>{{ t('shop.reroll') }}</span>
+          <b class="cost"><span
+            class="coin"
+            aria-hidden="true"
+          />{{ rerollCost(shop.rerolls) }}</b>
         </button>
         <button
           class="primary"
@@ -2119,8 +2247,13 @@ screen.orientation?.addEventListener('change', onBlur);
         >{{ t('completesSynergy', { name: t(`synergies.${s}.name`) }) }}</em>
         <small><span
           class="pips"
+          role="img"
           :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
-        >{{ pips(card) }}</span> {{ t(`rarity.${card.rarity}`) }}</small>
+        ><i
+          v-for="(on, n) in pips(card)"
+          :key="n"
+          :class="{ on }"
+        /></span> {{ t(`rarity.${card.rarity}`) }}</small>
       </button>
     </div>
   </div>
@@ -2161,19 +2294,32 @@ screen.orientation?.addEventListener('change', onBlur);
 .share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
 
 /* the shop: four tiles of one size; a long text is cut off and the info button shows it whole */
-.shop { justify-content: flex-start; overflow-y: auto; padding: var(--sp-4) 0 var(--sp-5); gap: var(--sp-2); }
+.shop { justify-content: flex-start; overflow-y: auto; padding: var(--sp-3) var(--sp-2) var(--sp-4); gap: var(--sp-2); }
 .shop .purse { font-size: 1.1rem; font-weight: bold; }
-.offers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); width: min(360px, 94vw); }
-.offer { position: relative; }
-.tile { position: relative; box-sizing: border-box; width: 100%; height: 176px; display: flex; flex-direction: column; gap: 3px; padding: 40px 10px 8px;
+.shop > * { flex: none; }
+/* the tiles take the height the screen has (2026-12-10): two rows that grow up to a comfortable size */
+.shop > .offers { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: minmax(220px, 1fr);
+  gap: var(--sp-2); width: min(440px, 100%); max-height: 540px; }
+.offer { position: relative; min-height: 0; container-type: size; }
+.tile { position: relative; box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 4px; padding: 44px 10px 8px 12px;
   text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); overflow: hidden; }
-.tile strong { line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile .desc { flex: none; font-size: var(--fs-small); line-height: 1.3; max-height: 3.9em; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tile > * { flex: none; }
+.tile .cat { display: flex; align-items: center; gap: 5px; font-size: .75rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--mute); }
+.tile .cat::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--cat); }
+.tile strong { font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .desc { flex: 0 1 auto; min-height: 0; font-size: var(--fs-small); line-height: 1.3; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 5; line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+/* the short text gets the lines the tile has room for; the name and the foot always stay whole */
+@container (max-height: 300px) { .tile .desc { -webkit-line-clamp: 4; line-clamp: 4; } .tile:has(.synergy) .desc { -webkit-line-clamp: 3; line-clamp: 3; } }
+@container (max-height: 250px) { .tile .desc { -webkit-line-clamp: 3; line-clamp: 3; } .tile:has(.synergy) .desc { -webkit-line-clamp: 2; line-clamp: 2; } }
 .tile .synergy, .card .synergy { font-style: normal; font-size: var(--fs-small); color: var(--success); font-weight: 600; }
-.tile small { margin-top: auto; color: var(--mute); font-size: var(--fs-small); }
+.tile .foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 50px; }
 .tile .price, .card .price { font-size: 1rem; color: var(--accent-ink); }
-.tile .picture { position: absolute; right: 6px; bottom: 6px; width: 38px; height: 38px; pointer-events: none; }
-.tile.sold { display: flex; align-items: center; justify-content: center; color: var(--mute); border-style: dashed; box-shadow: none; background: transparent; }
+.tile .picture { position: absolute; right: 6px; bottom: 6px; width: 48px; height: 48px; pointer-events: none; }
+.tile.sold { padding: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--mute); font-weight: 600; border-style: dashed; box-shadow: none; background: transparent; }
+/* level pips: drawn circles of one size, filled up to the level after buying */
+.pips { display: inline-flex; gap: 4px; align-items: center; vertical-align: middle; }
+.pips i { box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--mute); }
+.pips i.on { background: var(--ink); border-color: var(--ink); }
 /* the rarity is what a tile shows first (2026-12-10): a coloured band across the top with its name, the frame in the
    same colour and a tinted ground; the category keeps a stripe on the left edge */
 .tile .band { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: center;
@@ -2183,12 +2329,12 @@ screen.orientation?.addEventListener('change', onBlur);
 .tile.rare .band { background: var(--band-rare); color: var(--on-band-rare); }
 .tile.epic { background: var(--epic); border: 3px solid var(--band-epic); box-shadow: 0 0 14px var(--epic-glow); }
 .tile.epic .band { background: linear-gradient(90deg, var(--band-epic), var(--band-epic-2)); color: var(--on-band-epic); }
-.tile.weapon { border-left: 6px solid var(--cat-weapon); }
-.tile.projectile { border-left: 6px solid var(--cat-projectile); }
-.tile.element { border-left: 6px solid var(--cat-element); }
-.tile.special { border-left: 6px solid var(--cat-special); }
-.tile.control { border-left: 6px solid var(--cat-control); }
-.tile.risk { border-left: 6px solid var(--cat-risk); }
+.tile.weapon { --cat: var(--cat-weapon); border-left: 6px solid var(--cat-weapon); }
+.tile.projectile { --cat: var(--cat-projectile); border-left: 6px solid var(--cat-projectile); }
+.tile.element { --cat: var(--cat-element); border-left: 6px solid var(--cat-element); }
+.tile.special { --cat: var(--cat-special); border-left: 6px solid var(--cat-special); }
+.tile.control { --cat: var(--cat-control); border-left: 6px solid var(--cat-control); }
+.tile.risk { --cat: var(--cat-risk); border-left: 6px solid var(--cat-risk); }
 .card.weapon { border-color: var(--cat-weapon); }
 .card.projectile { border-color: var(--cat-projectile); }
 .card.element { border-color: var(--cat-element); }
@@ -2199,15 +2345,25 @@ screen.orientation?.addEventListener('change', onBlur);
 .card.epic { background: var(--epic); box-shadow: 0 0 12px var(--epic-glow); }
 .tile:disabled { opacity: .6; }
 .tile:disabled .band { filter: saturate(.6); }
-.offer .info, .offer .lock { position: absolute; top: 4px; z-index: 1; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: .85rem; background: var(--surface); }
-.offer .info { right: 5px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
-.offer .lock { left: 5px; }
-.lock.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.offer .info, .offer .lock { position: absolute; top: 5px; z-index: 1; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: .85rem; color: var(--ink); background: var(--surface); border: 2px solid var(--ink); }
+.offer .info { right: 6px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
+/* the lock sits right of the category stripe; one colour from the theme, filled with the accent when locked */
+.offer .lock { left: 12px; }
+.lock-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.lock-ic .shut { fill: currentColor; }
+.lock.on { background: var(--accent); color: var(--on-accent); border-color: var(--on-accent); box-shadow: 0 0 0 2px var(--accent); }
 .detail { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: var(--scrim); }
 .detail .card { width: min(340px, 92vw); max-height: 92%; overflow-y: auto; }
 .detail .card button { margin-top: var(--sp-2); }
-.shop-actions { display: flex; gap: var(--sp-2); width: min(360px, 94vw); }
+.shop-actions { display: flex; gap: var(--sp-2); width: min(440px, 100%); }
 .shop-actions button { flex: 1; }
+.reroll { display: flex; align-items: center; justify-content: center; gap: 6px; padding-inline: var(--sp-2); }
+.dice { width: 26px; height: 20px; flex: none; }
+.reroll span { line-height: 1.15; }
+.dice rect { fill: var(--surface); stroke: currentColor; stroke-width: 1.8; }
+.dice circle { fill: currentColor; }
+.reroll .cost { display: inline-flex; align-items: center; color: var(--accent-ink); }
 .refilled { margin: 0; color: var(--accent-ink); font-weight: 600; }
 
 /* the card choice (pick a card) and the detail card */
@@ -2217,7 +2373,6 @@ screen.orientation?.addEventListener('change', onBlur);
 .card small { color: var(--mute); }
 .card.dear { opacity: .55; }
 .card.sold { display: flex; align-items: center; justify-content: center; min-height: 56px; border-style: dashed; color: var(--mute); }
-.card .pips { letter-spacing: 2px; }
 .card:has(.picture) { padding-right: 60px; }
 .card .picture { position: absolute; right: 10px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); pointer-events: none; }
 .card .head { display: flex; align-items: center; gap: var(--sp-2); }

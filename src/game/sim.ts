@@ -337,6 +337,35 @@ export const DROP_JITTER_Y = 4;
 export const PLAYER_ZONE = { minX: 14, maxX: FIELD_W - 14, minY: 28, maxY: FIELD_H - 28 };
 export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 
+/** Conveyor belts (2026-12-10): a little lower than the script's height, starting at the rim in a box the lumps come
+ * out of. The box is scenery: it cannot be hit. */
+export const BELT_LOWER = 60;
+/** Distance from the rim to the box's gate, where the lumps appear. */
+export const BELT_BOX = 34;
+export interface BeltLane { x0: number; y0: number; x1: number; y1: number }
+export function beltLane(s: Pick<Spawn, 'x' | 'y'>): BeltLane {
+  const dir = s.x < FIELD_W / 2 ? 1 : -1;
+  const y0 = (s.y ?? 200) + BELT_LOWER;
+  return { x0: dir > 0 ? 0 : FIELD_W, y0, x1: dir > 0 ? FIELD_W - 90 : 90, y1: y0 + ENEMY_DEFS.conveyor.belt!.drop };
+}
+/** Belts on one side closer than this share one lane (and one box). */
+const BELT_MERGE = 44;
+/** Every belt lane of a section, so the belts can be shown from its start, standing until they run. */
+export function beltLanes(script: Spawn[]): BeltLane[] {
+  const lanes: BeltLane[] = [];
+  for (const s of script) {
+    if (s.kind !== 'conveyor') continue;
+    const l = beltLane(s);
+    if (!lanes.some((o) => o.x0 === l.x0 && Math.abs(o.y0 - l.y0) < BELT_MERGE)) lanes.push(l);
+  }
+  return lanes;
+}
+/** The lane a belt of the script runs on. */
+function laneOf(w: World, s: Spawn): BeltLane {
+  const l = beltLane(s);
+  return beltLanes(w.script).find((o) => o.x0 === l.x0 && Math.abs(o.y0 - l.y0) < BELT_MERGE) ?? l;
+}
+
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
   const stats = computeStats(levels, baseDrops(avatar));
   return {
@@ -1513,11 +1542,7 @@ export function step(w: World, dt: number, input: Input): void {
     // a gondola first shows its cable for a second (plan 05 §5): `x` is the side it comes from, `y` the cable's height
     if (def.cable) w.cables.push({ y: s.y ?? 250, dir: s.x < FIELD_W / 2 ? 1 : -1, left: CABLE_TELEGRAPH, kind: s.kind, ice: s.ice });
     // a conveyor belt crosses the field diagonally from the terrace on `x`'s side for a while
-    else if (def.belt) {
-      const dir = s.x < FIELD_W / 2 ? 1 : -1;
-      const y0 = s.y ?? 200;
-      w.belts.push({ x0: dir > 0 ? 24 : FIELD_W - 24, y0, x1: dir > 0 ? FIELD_W - 90 : 90, y1: y0 + def.belt.drop, left: def.belt.time, cd: 0 });
-    } else {
+    else if (def.belt) w.belts.push({ ...laneOf(w, s), left: def.belt.time, cd: 0 }); else {
       // a blast charge is laid on a terrace at height `y`, everything else comes from below
       const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
       tuneEnemy(w, e);
@@ -1550,7 +1575,8 @@ export function step(w: World, dt: number, input: Input): void {
       b.cd = ENEMY_DEFS.conveyor.belt!.every;
       const len = Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
       const v = ENEMY_DEFS.conveyor.belt!.speed;
-      const e = makeEnemy('beltLump', b.x0, b.y0);
+      // the lumps come out of the box's gate on the rim
+      const e = makeEnemy('beltLump', b.x0 + ((b.x1 - b.x0) / len) * BELT_BOX, b.y0 + ((b.y1 - b.y0) / len) * BELT_BOX);
       e.bvx = ((b.x1 - b.x0) / len) * v;
       e.bvy = ((b.y1 - b.y0) / len) * v;
       e.g = 0;

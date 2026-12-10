@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Pictograms are now coloured in like the sprites: pencil hatching, crossed shadow strokes, paper grain and a rough
+  outline.
+- Pages (settings, campaign, clouds, …) are narrower; the selection frame is no longer cut off. Tapping a cloud starts
+  the run at once; each cloud shows its best score.
+- Wetterkunde: chips at the top jump to each part; every part is a card of its own.
+- Shop: tiles use the screen's height, names are never hidden, the category is named above the name; the lock is a
+  drawn one-colour lock right of the category stripe (accent when locked); level pips are circles of one size;
+  "Gekauft" is centred; the reroll button shows dice and the cost in coins.
+- Balance: Wucht +20 % damage and 10 % size per level (was +25 % / 15 %), Rückenwind +20 % damage (was +10 %).
+- Nieselschleier is drawn darker on light paper (forest, mountains).
+- Mine: a hatched windsock on the left rim hangs limp and stands out with the gust. Conveyor belts sit a little lower,
+  start at the rim and are shown from the start of the section; the lumps come out of a box whose gate opens while
+  the belt runs (scenery, cannot be hit). Close belts on one side share one lane.
+- Starry night: the light dome fades in from above instead of starting at a hard edge.
 - **Upgrade cards and synergies** (concept of 2026-12-10): every synergy is now a cloud's base weapon plus one card,
   four per cloud (28 recipes); Löschzug and Wirbelsturm are gone. Seven cards are renamed (Hochdruck, Wucht,
   Rückenwind, Schwüle, Nieselschleier, Dauertief, Kettenblitz); Sprühregen takes the rain cloud's Breite Front (max 3),

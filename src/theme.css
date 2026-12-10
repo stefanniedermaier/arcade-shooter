@@ -51,6 +51,8 @@
   --status-wet: #86b8ff;
   --status-chill: #dff2ff;
   --status-gust: #b4b4bc;
+  /* the darker pencil of the pictograms' shadow hatching (mixed into the category colour) */
+  --pencil-shade: #14131a;
   --rare: #e4ebfb;
   --epic: #f1e3fa;
   --epic-glow: rgba(160, 90, 220, .45);
@@ -147,6 +149,7 @@
   --cat-special: #e8c850;
   --cat-control: #79c68a;
   --cat-risk: #ff7a66;
+  --pencil-shade: #000000;
   --rare: #2c3148;
   --epic: #3f2c4c;
   --epic-glow: rgba(214, 160, 255, .55);
@@ -185,6 +188,7 @@
     --cat-special: #e8c850;
     --cat-control: #79c68a;
     --cat-risk: #ff7a66;
+  --pencil-shade: #000000;
     --rare: #2c3148;
     --epic: #3f2c4c;
     --epic-glow: rgba(214, 160, 255, .55);

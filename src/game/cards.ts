@@ -212,13 +212,13 @@ export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' ? RAIN_BA
 export function computeStats(levels: Levels, base = 1): Stats {
   const L = (id: CardId) => levels[id] ?? 0;
   const hitbox = BASE_HITBOX * 0.85 ** L('compact') * 1.25 ** L('stormFront');
-  const dropRadius = BASE_DROP_RADIUS * (1 + 0.15 * L('fatDrops'));
+  const dropRadius = BASE_DROP_RADIUS * (1 + 0.1 * L('fatDrops'));
   const drops = base + L('broadFront') + 2 * L('spray');
   const dropSpacing = drops > 1 ? DROP_SPACING : 0;
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? 3 : 1),
-    damage: BASE_DAMAGE * (1 + 0.25 * L('fatDrops')) * (1 + 0.1 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * dropShare(drops),
+    damage: BASE_DAMAGE * (1 + 0.2 * L('fatDrops')) * (1 + 0.2 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * dropShare(drops),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
     pierce: L('soakedThrough'),

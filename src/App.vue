@@ -103,6 +103,7 @@ function pickCampaign(id: CampaignId) {
 function pickCloud(id: AvatarId) {
   avatar.value = id;
   saveSelected(id);
+  startRun(false);
 }
 /** Loading screen at the start of a run (null once the player started it): how far the sprites are, and whether all is ready. */
 const loader = ref<{ progress: number; ready: boolean } | null>(null);
@@ -319,7 +320,6 @@ function exit() {
         :avatar="playing_avatar"
         @back="back"
         @pick="pickCloud"
-        @start="startRun(false)"
       />
       <PlaytestScreen
         v-else-if="screen === 'playtest'"
@@ -396,7 +396,7 @@ button:disabled { opacity: .45; }
 .install p { margin: 0; color: var(--mute); }
 .install-actions { display: flex; gap: var(--sp-2); }
 .install-actions button { flex: 1; font-size: 1rem; }
-.page { width: min(100%, 34rem); height: 100%; overflow-y: auto; touch-action: pan-y; text-align: left; display: flex; flex-direction: column; gap: var(--sp-3); padding-bottom: var(--sp-5); box-sizing: border-box; }
+.page { width: min(100%, 28rem); height: 100%; overflow-y: auto; padding-inline: 6px; padding-top: 4px; touch-action: pan-y; text-align: left; display: flex; flex-direction: column; gap: var(--sp-3); padding-bottom: var(--sp-5); box-sizing: border-box; }
 .head { display: flex; gap: var(--sp-3); align-items: center; }
 .page-title { font-size: var(--fs-title); line-height: 1.1; margin: 0; }
 .page h2 { font-size: 1.15rem; margin: var(--sp-2) 0 0; }
@@ -406,7 +406,7 @@ button:disabled { opacity: .45; }
 .card small { color: var(--mute); }
 .card.selected, .tabs .selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary), 0 0 12px var(--selected-glow); }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.group { display: flex; flex-direction: column; gap: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--sp-3) var(--sp-4); }
+.group { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--sp-3) var(--sp-4); }
 .group legend { font-family: var(--font-display); font-weight: 600; padding: 0 var(--sp-1); }
 .row { display: flex; gap: var(--sp-2); align-items: center; min-height: 44px; }
 .field { display: flex; flex-direction: column; gap: var(--sp-1); }

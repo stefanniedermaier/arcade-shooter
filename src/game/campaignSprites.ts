@@ -30,7 +30,7 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
   mine: [
     'bgMine', 'bgDust', 'bgTerraces', 'bgTerracesGreen',
     'coalLump', 'beltLump', 'dustPlume', 'briquette', 'dumpTruck', 'blastCharge', 'smoulderingSeam',
-    'excBoom', 'excCab', 'excHull', 'excWheel',
+    'excBoom', 'excCab', 'excHull', 'excWheel', 'vaneMast', 'vaneSock', 'beltBox', 'beltBoxOpen',
   ],
   night: [
     'bgNight', 'bgDome', 'bgHill',

@@ -1,7 +1,7 @@
 /**
  * Pictograms of the upgrade cards (concept of 2026-12-10): a base sign says what a card affects, up to two small
- * discs say how. Drawn like the sprites (scripts/sprites/lib.js pencil()): a light tint, hatching at -32° and a rough
- * graphite outline. The colours are theme variables, so the icons follow light and dark mode. Synergies have no
+ * discs say how. Drawn like the sprites (scripts/sprites/lib.js pencil()): hatching at -32°, a sparse second layer, crossed
+ * shadow hatching and a rough graphite outline, with the paper grain. The colours are theme variables, so the icons follow light and dark mode. Synergies have no
  * sign of their own: they are shown as a recipe, base weapon + card.
  */
 import type { CardId, Category } from './cards';
@@ -11,20 +11,66 @@ export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curta
 export type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom';
 type Colour = Category | 'ink';
 
-/** Ids of the shared <defs> (IconDefs.vue): the rough filter and one hatch pattern per colour. */
+/** Ids of the shared <defs> (IconDefs.vue): the rough outline filter and the paper grain, as in the sprites. */
 export const ROUGH = 'ci-rough';
-export const HATCH_COLOURS: Colour[] = ['weapon', 'projectile', 'element', 'special', 'control', 'risk', 'ink'];
-const cssVar = (c: Colour) => (c === 'ink' ? 'var(--ink)' : `var(--cat-${c})`);
-export const hatchId = (c: Colour) => `ci-h-${c}`;
-export function hatchPattern(c: Colour): string {
-  return `<pattern id="${hatchId(c)}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)"><line x1="0" y1="-1" x2="0" y2="6" style="stroke:${cssVar(c)}" stroke-width="1.7" stroke-opacity=".85"/></pattern>`;
+export const GRAIN = 'ci-grain';
+const cssVar = (c: Colour | string) => (c === 'ink' ? 'var(--ink)' : c.startsWith('var(') ? c : `var(--cat-${c})`);
+/** The darker pencil of a colour, for the crossed shadow hatching. */
+const shadeOf = (col: string) => `color-mix(in srgb, ${col} 55%, var(--pencil-shade))`;
+
+/* Deterministic randomness: each drawing seeds from its own path, so a pictogram looks the same on every render. */
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const reseed = (s: string) => {
+  let h = 7;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 2147483646;
+  seed = h + 1;
+};
+let uid = 0;
+const f = (v: number) => v.toFixed(1);
+const dash = () => Array.from({ length: 6 }, () => f(6 + rnd() * 26)).join(' ');
+const BIG = 'x="-50" y="-50" width="200" height="200"';
+
+/** Parallel pencil strokes across the whole box, each a little wobbly, thicker or lighter (lines() of the sprites). */
+function lines(ang: number, gap: number, col: string, w: number, op: [number, number]): string {
+  const a = (ang * Math.PI) / 180, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx, R = 76;
+  let s = '';
+  for (let t = -R; t <= R; t += gap * (0.7 + rnd() * 0.6)) {
+    const px = 50 + nx * t, py = 50 + ny * t, j1 = (rnd() - 0.5) * 3, j2 = (rnd() - 0.5) * 3;
+    s += `<path d="M${f(px - dx * R + nx * j1)} ${f(py - dy * R + ny * j1)}L${f(px + dx * R + nx * j2)} ${f(py + dy * R + ny * j2)}" stroke-opacity="${(op[0] + rnd() * (op[1] - op[0])).toFixed(2)}" stroke-width="${f(w * (0.7 + rnd() * 0.6))}"/>`;
+  }
+  return `<g style="stroke:${col}" stroke-linecap="round" fill="none">${s}</g>`;
 }
 
-/** pencil(): light tint, hatching, then a rough graphite outline drawn twice (overdraw). */
-const pen = (d: string, c: Colour, noFill = false) =>
-  `<g>${noFill ? '' : `<path d="${d}" style="fill:${cssVar(c)}" fill-opacity=".16" fill-rule="evenodd"/><path d="${d}" fill="url(#${hatchId(c)})" fill-rule="evenodd"/>`}<path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" filter="url(#${ROUGH})"/><path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="1.4" stroke-opacity=".45" transform="translate(1.2 .8)" stroke-linejoin="round"/></g>`;
-const strokes = (d: string, c: Colour, w = 5) =>
-  `<path d="${d}" fill="none" style="stroke:${cssVar(c)}" stroke-width="${w + 2.5}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".35"/><path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" filter="url(#${ROUGH})"/>`;
+/** The hatching inside a mask: base strokes, a sparse second layer and crossed shadow strokes on the lower right. */
+function hatch(id: string, col: string, shadowMask: string | null): string {
+  const shade = shadowMask ? `<g mask="url(#${shadowMask})">${lines(30, 4.2, shadeOf(col), 2.1, [0.5, 0.95])}</g>` : '';
+  return `<g mask="url(#${id})" filter="url(#${GRAIN})">${lines(-32, 4.4, col, 2.3, [0.6, 1])}${lines(-23, 8.8, col, 1.8, [0.25, 0.55])}${shade}</g>`;
+}
+
+/** pencil(): a shape coloured in like the sprites (hatching, shadow hatching, grain, a few strokes over the edge),
+ * then a rough graphite outline. */
+function pen(d: string, c: Colour | string, outline = true): string {
+  reseed(d + c);
+  const id = `ci${uid++}`, col = cssVar(c), sh = 7;
+  const shape = `<path d="${d}" fill-rule="evenodd"/>`;
+  const defs = `<mask id="${id}c" maskUnits="userSpaceOnUse" ${BIG}><g fill="#fff">${shape}</g><g fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="${dash()}" filter="url(#${ROUGH})">${shape}</g></mask>`
+    + `<mask id="${id}s" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000" transform="translate(${-sh} ${-sh})">${shape}</g></mask>`;
+  const out = outline
+    ? `<path d="${d}" fill="none" fill-rule="evenodd" style="stroke:var(--ink)" stroke-width="3.2" stroke-opacity=".85" stroke-linejoin="round" stroke-dasharray="${dash()} 400" filter="url(#${ROUGH})"/><path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="2.4" stroke-linejoin="round" filter="url(#${ROUGH})"/>`
+    : '';
+  return `<defs>${defs}</defs>${hatch(`${id}c`, col, `${id}s`)}${out}`;
+}
+
+/** A pencil line: graphite on its own, or a coloured band hatched like pen() with a graphite core. */
+function strokes(d: string, c: Colour | string, w = 5): string {
+  const core = `<path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="${c === 'ink' ? w : f(w * 0.5)}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".9" filter="url(#${ROUGH})"/>`;
+  if (c === 'ink') return core;
+  reseed(d + c);
+  const id = `ci${uid++}`;
+  const band = `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w + 6}" stroke-linecap="round" stroke-linejoin="round" filter="url(#${ROUGH})"/>`;
+  return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" ${BIG}>${band}</mask></defs>${hatch(id, cssVar(c), null)}${core}`;
+}
 const circ = (x: number, y: number, r: number, ry = r) => `M${x - r} ${y}a${r} ${ry} 0 1 0 ${2 * r} 0a${r} ${ry} 0 1 0 ${-2 * r} 0Z`;
 const stone = (x: number, y: number, r: number) => {
   let p = '';
@@ -50,7 +96,7 @@ const flake = (x: number, y: number, s: number) => {
 const G: Record<Glyph, (c: Colour) => string> = {
   drop: (c) => pen('M50 12C63 33 73 47 73 62A23 23 0 0 1 27 62C27 47 37 33 50 12Z', c),
   bolt: (c) => pen('M60 8L28 54H47L37 92L74 40H54L66 8Z', c),
-  beam: (c) => `<path d="M38 14H62L70 88H30Z" fill="url(#${hatchId(c)})"/><path d="M38 14L30 88H43L45 14Z" fill="#e8574a" fill-opacity=".45"/><path d="M45 14L43 88H57L55 14Z" fill="#f0c419" fill-opacity=".5"/><path d="M55 14L57 88H70L62 14Z" fill="#3f7fd6" fill-opacity=".45"/>` + pen('M38 14H62L70 88H30Z', c, true),
+  beam: () => pen('M38 14L30 88H43L45 14Z', 'var(--danger)', false) + pen('M45 14L43 88H57L55 14Z', 'special', false) + pen('M55 14L57 88H70L62 14Z', 'weapon', false) + strokes('M38 14H62L70 88H30Z', 'ink', 2.6),
   hail: (c) => pen(stone(50, 54, 30), c) + strokes('M38 42q6-6 14-5', 'ink', 3),
   ring: (c) => pen(circ(50, 54, 34, 18) + circ(50, 54, 16, 8), c) + strokes('M22 30q28-16 58 0', c, 3.5),
   gust: (c) => strokes('M14 38H60A12 12 0 1 0 48 26M14 56H74A12 12 0 1 1 62 68M14 74H42', c, 6),
@@ -64,7 +110,7 @@ const G: Record<Glyph, (c: Colour) => string> = {
   sbolt: (c) => pen('M58 14L34 52H48L40 86L68 44H53L62 14Z', c),
   sun: (c) => pen(circ(50, 50, 17), c) + strokes('M50 12V24M50 76V88M12 50H24M76 50H88M23 23l8 8M69 69l8 8M23 77l8-8M69 31l8-8', 'ink', 4.5),
   hail3: (c) => pen(stone(34, 38, 15) + stone(66, 40, 15) + stone(50, 68, 15), c),
-  flake: (c) => `<circle cx="50" cy="50" r="30" style="fill:${cssVar(c)}" fill-opacity=".14"/>` + strokes(flake(50, 50, 3.6), c, 4.5),
+  flake: (c) => strokes(flake(50, 50, 3.6), c, 4.5),
   whirl: (c) => pen('M18 20Q50 10 82 20Q76 32 64 38Q60 50 54 58Q52 70 50 86Q44 72 46 60Q36 50 34 40Q22 32 18 20Z', c) + strokes('M28 26q22 8 44 0M38 40q12 5 24 0M45 54q5 3 10 0', 'ink', 2.5),
   slot: () => `<rect x="18" y="18" width="64" height="64" rx="14" fill="none" style="stroke:var(--cat-projectile)" stroke-width="4" stroke-dasharray="9 7" filter="url(#${ROUGH})"/><text x="50" y="62" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="34" style="fill:var(--ink)">+1</text>`,
 };
@@ -78,10 +124,10 @@ const LINES: Partial<Record<Mod, string>> = {
 };
 const DRAWN: Partial<Record<Mod, string>> = {
   plus: '<text x="20" y="27.5" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" style="fill:var(--ink)">+1</text>',
-  wet: '<path d="M20 8c5 8 8 12 8 16a8 8 0 0 1-16 0c0-4 3-8 8-16Z" style="fill:var(--cat-projectile)"/>',
+  wet: pen('M20 7c5 8 8.5 12 8.5 16.5a8.5 8.5 0 0 1-17 0C11.5 19 15 15 20 7Z', 'projectile'),
   cold: `<path d="${flake(20, 20, 1.45)}" style="stroke:var(--cat-weapon)" stroke-width="1.7" stroke-linecap="round"/>`,
-  zap: '<path d="M23 6L12 22h8l-3 12 11-16h-8z" style="fill:var(--cat-special);stroke:var(--ink)" stroke-width="2" stroke-linejoin="round"/>',
-  boom: '<path d="M20 6l3 8 8-3-3 8 8 3-8 3 3 8-8-3-3 8-3-8-8 3 3-8-8-3 8-3-3-8 8 3z" style="fill:var(--cat-risk);stroke:var(--ink)" stroke-width="1.8" stroke-linejoin="round"/>',
+  zap: pen('M23 5L11 22h8.5l-3 13 12-17h-8.5z', 'special'),
+  boom: pen('M20 5l3 8.5 8.5-3-3 8.5 8.5 3-8.5 3 3 8.5-8.5-3-3 8.5-3-8.5-8.5 3 3-8.5-8.5-3 8.5-3-3-8.5 8.5 3z', 'risk'),
 };
 const MOD_COLOUR: Partial<Record<Mod, string>> = { up: 'var(--success)', down: 'var(--danger)' };
 const mod = (m: Mod | undefined, x: number, y: number) => {
@@ -118,27 +164,35 @@ function draw(base: Glyph, c: Colour, m1?: Mod, m2?: Mod): string {
   return inner + mod(m1, 58, 58) + mod(m2, 2, 58);
 }
 
+/** The markup is built once per pictogram, so re-renders hand the same string to v-html. */
+const memo = new Map<string, string>();
+const once = (key: string, make: () => string) => {
+  let m = memo.get(key);
+  if (m === undefined) memo.set(key, (m = make()));
+  return m;
+};
+
 /** The inner markup of a card's pictogram (viewBox 0 0 100 100) for this cloud, coloured by the card's category. */
 export function cardIcon(id: CardId | 'puddles', category: Category, avatar: AvatarId): string {
   const [base, m1, m2] = ICONS[id] ?? ['aim'];
-  return draw(base === 'W' ? BASE_GLYPH[avatar] : base, category, m1, m2);
+  return once(`${id} ${category} ${avatar}`, () => draw(base === 'W' ? BASE_GLYPH[avatar] : base, category, m1, m2));
 }
 
 /** A cloud's base weapon, for the left side of a synergy recipe. */
 export function baseIcon(avatar: AvatarId): string {
-  return draw(BASE_GLYPH[avatar], 'weapon');
+  return once(`base ${avatar}`, () => draw(BASE_GLYPH[avatar], 'weapon'));
 }
 
 export const hasIcon = (id: string): id is CardId => id in ICONS;
 
 /** A base sign on its own (the weather guide explains them one by one). */
 export function glyphIcon(g: Glyph, c: Colour = 'weapon'): string {
-  return draw(g, c);
+  return once(`glyph ${g} ${c}`, () => draw(g, c));
 }
 
 /** A modifier disc on its own, filling the 100 × 100 box. */
 export function modIcon(m: Mod): string {
-  return `<g transform="translate(4 4) scale(2.3)">${mod(m, 0, 0)}</g>`;
+  return once(`mod ${m}`, () => `<g transform="translate(4 4) scale(2.3)">${mod(m, 0, 0)}</g>`);
 }
 
 /** The modifiers in the order the weather guide lists them. */
