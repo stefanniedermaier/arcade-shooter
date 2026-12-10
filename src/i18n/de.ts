@@ -27,6 +27,8 @@ const de: typeof en = {
   lastPlayed: 'zuletzt gespielt',
   bestHere: 'Deine Bestleistung hier: {n}',
   noRunsYet: 'Noch kein Lauf',
+  clearedWith: 'Mit {n} von {total} Wolken geschafft',
+  clearedHere: 'Hier schon geschafft',
   bestRunLine: 'Bester Lauf: {n} · {have} von {total} Wolken',
   rankLine: 'Platz {n} in der Liste dieser Wolke',
   restrictedRain: 'Nur Regenwolke',

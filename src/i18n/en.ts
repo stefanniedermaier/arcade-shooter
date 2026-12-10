@@ -25,6 +25,8 @@ export default {
   lastPlayed: 'last played',
   bestHere: 'Your best here: {n}',
   noRunsYet: 'No runs yet',
+  clearedWith: 'Beaten with {n} of {total} clouds',
+  clearedHere: 'Already beaten here',
   bestRunLine: 'Best run: {n} · {have} of {total} clouds',
   rankLine: 'Rank {n} in the list of this cloud',
   restrictedRain: 'Rain cloud only',

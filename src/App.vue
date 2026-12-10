@@ -35,8 +35,23 @@ const playing = ref(false);
 const bossTest = ref(false);
 /** Options of a playtest run (debug only); null for a normal run. */
 const playtest = ref<PlaytestOptions | null>(null);
-/** The playtest panel is on in every build until the release candidate (set `VITE_PLAYTEST=off` at build time to hide it); `?debug=1` always shows it. */
-const debug = import.meta.env.VITE_PLAYTEST !== 'off' || new URLSearchParams(location.search).has('debug');
+/**
+ * The playtest panel is hidden since 2026-12-10. It shows with `?debug=1` (or `?playtest`), or after seven taps on the
+ * version in the footer, which works in the installed app without an address bar; the same taps hide it again.
+ */
+const PLAYTEST_KEY = 'cumulo.playtest';
+const readPlaytestFlag = () => { try { return localStorage.getItem(PLAYTEST_KEY) === '1'; } catch { return false; } };
+const query = new URLSearchParams(location.search);
+const debug = ref(query.has('debug') || query.has('playtest') || readPlaytestFlag());
+let versionTaps: number[] = [];
+function tapVersion() {
+  const now = performance.now();
+  versionTaps = [...versionTaps.filter((t) => now - t < 3000), now];
+  if (versionTaps.length < 7) return;
+  versionTaps = [];
+  debug.value = !debug.value;
+  try { if (debug.value) localStorage.setItem(PLAYTEST_KEY, '1'); else localStorage.removeItem(PLAYTEST_KEY); } catch { /* the flag lasts for this visit */ }
+}
 const inputMode = ref<InputMode>(loadInputMode());
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
@@ -279,7 +294,10 @@ function exit() {
             @click.prevent="go('privacy')"
           >{{ t('privacy') }}</a> ·
           <a :href="locale === 'de' ? '/de/guide/' : '/guide/'">{{ t('guideLink') }}</a> ·
-          <span class="version">v{{ version }}</span>
+          <span
+            class="version"
+            @click="tapVersion"
+          >v{{ version }}</span>
         </footer>
       </div>
       <CampaignScreen

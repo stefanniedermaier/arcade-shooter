@@ -963,7 +963,7 @@ Status: implemented except the items listed under *Not done*.
 - **Screens** (`src/App.vue`, `src/screens/`): Start → Campaign → Cloud → Run; Records, Settings, Your data, About, Imprint,
   Privacy, Accessibility, Licences; back button / browser back via `history.pushState`. `PlayField` (PixiJS) is lazy-loaded.
   In-run overlays are `role="dialog"` with focus on the first button and a polite live region.
-- **Playtest** (shown in every build without URL parameters, for the first E2E tests and phone playtests; build with `VITE_PLAYTEST=off` to hide it, `?debug=1` shows it anyway; `PlaytestScreen.vue`): any campaign, any cloud (also locked ones; the campaign's own
+- **Playtest** (hidden since 2026-12-10: `?debug=1` or `?playtest` shows it, and seven taps on the version in the start page's footer switch it on or off for this device; `PlaytestScreen.vue`): any campaign, any cloud (also locked ones; the campaign's own
   restriction still applies), start at any section or the boss, the boss test level, start cards with levels, *cannot be hit*,
   *special always charged*. Playtest runs, `?section=` / `?cards=` runs and the boss test are never recorded and unlock nothing.
 - **Playtest statistics** (`src/game/runStats.ts`, `RunStatsPanel.vue`): a test run (as above) carries a log on its world

@@ -39,6 +39,8 @@ export interface SaveData {
   selected: { avatar: AvatarId; campaign: CampaignId };
   settings: { input: InputMode; locale: SaveLocale | null; a11y: A11y; theme: ThemeMode; controls: Controls };
   highscores: Partial<Record<CampaignId, Partial<Record<AvatarId, RunEntry[]>>>>;
+  /** Bosses beaten, per campaign and cloud: the date of the first win (2026-12-10; older saves are filled from their runs). */
+  cleared: Partial<Record<CampaignId, Partial<Record<AvatarId, string>>>>;
   totals: { runs: number; bossesDefeated: number; points: number };
 }
 
@@ -62,6 +64,7 @@ export function emptySave(): SaveData {
     selected: { avatar: 'rainCloud', campaign: 'city' },
     settings: { input: 'touchpad', locale: null, a11y: defaultA11y(), theme: 'system', controls: defaultControls() },
     highscores: {},
+    cleared: {},
     totals: { runs: 0, bossesDefeated: 0, points: 0 },
   };
 }
@@ -115,6 +118,20 @@ export function validate(raw: unknown): SaveData {
         entries.sort((x, y) => y.points - x.points);
         if (entries.length) (out.highscores[c] ??= {})[a] = entries.slice(0, TOP);
       }
+    }
+  }
+  if (isObj(raw.cleared)) {
+    for (const c of CAMPAIGNS) {
+      const per = raw.cleared[c];
+      if (!isObj(per)) continue;
+      for (const a of ALL_AVATARS) if (a in per) (out.cleared[c] ??= {})[a] = date(per[a]);
+    }
+  }
+  // saves from before 2026-12-10: a run that reached the boss and is still in the records was a win
+  for (const c of CAMPAIGNS) {
+    for (const a of ALL_AVATARS) {
+      const won = out.highscores[c]?.[a]?.filter((e) => e.reached === 'boss').map((e) => e.date).sort()[0];
+      if (won && !out.cleared[c]?.[a]) (out.cleared[c] ??= {})[a] = won;
     }
   }
   if (isObj(raw.totals)) out.totals = { runs: num(raw.totals.runs, 1e7), bossesDefeated: num(raw.totals.bossesDefeated, 1e7), points: num(raw.totals.points, 1e12) };
@@ -229,7 +246,10 @@ export function recordRun(campaign: CampaignId, avatar: AvatarId, entry: Omit<Ru
   update((d) => {
     d.totals.runs++;
     d.totals.points += Math.floor(entry.points);
-    if (won) d.totals.bossesDefeated++;
+    if (won) {
+      d.totals.bossesDefeated++;
+      (d.cleared[campaign] ??= {})[avatar] ??= today();
+    }
     if (!(entry.points > 0)) return;
     const list = ((d.highscores[campaign] ??= {})[avatar] ??= []);
     const e: RunEntry = { ...entry, points: Math.floor(entry.points), date: today() };
@@ -241,6 +261,11 @@ export function recordRun(campaign: CampaignId, avatar: AvatarId, entry: Omit<Ru
   });
   return rank;
 }
+
+/** The clouds that have beaten a campaign's boss. */
+export const clearedWith = (campaign: CampaignId): AvatarId[] => ALL_AVATARS.filter((a) => load().cleared[campaign]?.[a]);
+/** The campaigns a cloud has beaten. */
+export const clearedBy = (avatar: AvatarId): CampaignId[] => CAMPAIGNS.filter((c) => load().cleared[c]?.[avatar]);
 
 /** Remember a score if it beats the best one of the campaign; returns true if it does. */
 export function saveBest(campaign: CampaignId, score: number): boolean {

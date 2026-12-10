@@ -570,6 +570,21 @@ class Pool<T> {
   }
 }
 
+/**
+ * Resolution of the play field (2026-12-10): at most 2× the CSS pixels; when frames stay slow (over 24 ms for about
+ * 2 s of play) it drops by a quarter, down to 1×, so weak phones keep a steady frame rate.
+ */
+const MAX_RESOLUTION = 2;
+const SLOW_FRAME_MS = 24;
+let slowFor = 0;
+function lowerResolutionIfSlow(ms: number) {
+  if (!app || ms > 250) return; // a hidden tab or a stall is no measure
+  slowFor = ms > SLOW_FRAME_MS ? slowFor + ms / 1000 : Math.max(0, slowFor - ms / 2000);
+  if (slowFor < 2 || app.renderer.resolution <= 1) return;
+  slowFor = 0;
+  app.renderer.resolution = Math.max(1, Math.round(app.renderer.resolution * 0.75 * 100) / 100);
+}
+
 /** Height of the rain layer under the cloud, in field units at cloud scale 1. */
 const SHELF_H = 20;
 
@@ -618,7 +633,8 @@ async function startField(): Promise<void> {
   const created = new Application();
   await created.init({
     resizeTo: host.value,
-    resolution: window.devicePixelRatio || 1,
+    // at most twice the CSS pixels: phones at 2.75× or 3× paint half again as many pixels for little to see
+    resolution: Math.min(MAX_RESOLUTION, window.devicePixelRatio || 1),
     autoDensity: true,
     antialias: false,
     background: forest ? '#efe6cf' : mountains ? '#dfe6ec' : ocean ? '#1f5a56' : mine ? '#5a4f45' : night ? '#070a1c' : '#0b0a14',
@@ -669,8 +685,35 @@ async function startField(): Promise<void> {
   cleanRidge.visible = mountains || mine;
   cleanRidge.alpha = 0;
   // snowfall in the background and the hail after the dragon, the blizzard of the hail cloud, the cable lines of the gondolas
-  const weather = new Graphics();
-  const blizzard = new Graphics();
+  // (2026-12-10) drawn as sprites of textures rendered once, not as shapes built anew every frame: on weak phones
+  // (Redmi test phone) rebuilding a hundred shapes a frame cost frames, most with the hail cloud's blizzard
+  const weather = new Container();
+  const blizzard = new Container();
+  const dot = (r: number, fill: number, line: number, width: number) => created.renderer.generateTexture({
+    target: new Graphics().circle(0, 0, r).fill({ color: fill }).stroke({ width, color: line }), resolution: 3,
+  });
+  const flakeTex = mountains ? dot(1.9, 0xffffff, 0x9fb2c4, 0.5) : null;
+  const hailTex = mountains ? dot(2.4, 0xeef6fb, 0x46637a, 0.8) : null;
+  const streakTex = avatar === 'hailCloud'
+    ? created.renderer.generateTexture({ target: new Graphics().moveTo(0, 0).lineTo(32, 32 * 0.18).stroke({ width: 2.2, color: 0xffffff, cap: 'round' }), resolution: 2 })
+    : null;
+  /** A fixed set of sprites, shown or hidden each frame (the count only grows). */
+  const spriteSet = (layer: Container, tex: Texture | null) => {
+    const list: Sprite[] = [];
+    return (n: number): Sprite[] => {
+      while (tex && list.length < n) {
+        const sp = new Sprite(tex);
+        sp.anchor.set(0.5);
+        layer.addChild(sp);
+        list.push(sp);
+      }
+      list.forEach((sp, i) => { sp.visible = i < n; });
+      return list;
+    };
+  };
+  const flakeSprites = spriteSet(weather, flakeTex);
+  const hailSprites = spriteSet(weather, hailTex);
+  const streakSprites = spriteSet(blizzard, streakTex);
   // the skyline sprite reaches down to the bottom edge of the field
   const bossLayer = new Container();
   const enemyLayer = new Container();
@@ -900,6 +943,7 @@ async function startField(): Promise<void> {
     padMove = props.hold ? { dx: 0, dy: 0 } : pollGamepad();
     if (paused.value || props.hold) return;
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
+    lowerResolutionIfSlow(ticker.deltaMS);
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
     if (props.playtest?.charged && world.status === 'playing') world.special.charge = world.stats.specialCharges;
     step(world, dt, readInput(dt));
@@ -1563,32 +1607,28 @@ async function startField(): Promise<void> {
       beamLayer.moveTo(0, e.y - hang).lineTo(FIELD_W, e.y - hang).stroke({ width: 1, color: 0x2e3640, alpha: 0.4 });
     }
     // weather of the mountains: snow falls in the background (more as the run clears), hail falls once the dragon is down
-    weather.clear();
     if (mountains) {
-      const flakes = Math.round(10 + 40 * progress);
-      for (let i = 0; i < flakes; i++) {
-        const x = (i * 97 + Math.sin(world.time * 0.7 + i) * 14 + FIELD_W) % FIELD_W;
-        const y = (i * 61 + world.time * (22 + (i % 4) * 8)) % (GROUND_Y + 20);
-        weather.circle(x, y, 1 + (i % 3) * 0.45).fill({ color: 0xffffff, alpha: 0.85 }).stroke({ width: 0.5, color: 0x9fb2c4, alpha: 0.7 });
+      const flakes = flakeSprites(Math.round(10 + 40 * progress));
+      for (let i = 0; i < flakes.length; i++) {
+        if (!flakes[i].visible) break;
+        flakes[i].position.set((i * 97 + Math.sin(world.time * 0.7 + i) * 14 + FIELD_W) % FIELD_W, (i * 61 + world.time * (22 + (i % 4) * 8)) % (GROUND_Y + 20));
+        flakes[i].scale.set((1 + (i % 3) * 0.45) / 1.9);
+        flakes[i].alpha = 0.85;
       }
-      if (world.boss && world.boss.down !== undefined) {
-        for (let i = 0; i < Math.round(70 * collapse); i++) {
-          const x = (i * 53) % FIELD_W;
-          const y = (i * 37 + (world.boss.down ?? 0) * (240 + (i % 5) * 40)) % (FIELD_H + 30) - 15;
-          weather.circle(x, y, 2.4).fill({ color: 0xeef6fb }).stroke({ width: 0.8, color: 0x46637a });
-        }
+      const stones = hailSprites(world.boss && world.boss.down !== undefined ? Math.round(70 * collapse) : 0);
+      for (let i = 0; i < stones.length && stones[i].visible; i++) {
+        stones[i].position.set((i * 53) % FIELD_W, (i * 37 + (world.boss?.down ?? 0) * (240 + (i % 5) * 40)) % (FIELD_H + 30) - 15);
       }
     }
     // Blizzard: white snow drives across the field
-    blizzard.clear();
-    if (world.avatar === 'hailCloud' && world.special.active > 0) {
-      for (let i = 0; i < 46; i++) {
-        const len = 14 + ((i * 7) % 5) * 6;
-        const x = ((i * 83 + world.time * (260 + (i % 4) * 60)) % (FIELD_W + 80)) - 40;
-        const y = (i * 53 + world.time * 40 * (1 + (i % 3))) % FIELD_H;
-        blizzard.moveTo(x, y).lineTo(x + len, y + len * 0.18);
-      }
-      blizzard.stroke({ width: 2.2, color: 0xffffff, alpha: 0.85, cap: 'round' });
+    const streaks = streakSprites(world.avatar === 'hailCloud' && world.special.active > 0 ? 46 : 0);
+    for (let i = 0; i < streaks.length && streaks[i].visible; i++) {
+      const len = 14 + ((i * 7) % 5) * 6;
+      const x = ((i * 83 + world.time * (260 + (i % 4) * 60)) % (FIELD_W + 80)) - 40;
+      const y = (i * 53 + world.time * 40 * (1 + (i % 3))) % FIELD_H;
+      streaks[i].position.set(x + len / 2, y + (len * 0.18) / 2);
+      streaks[i].scale.set(len / 32);
+      streaks[i].alpha = 0.85;
     }
     // coins: gold discs that spin (they narrow and widen) with a white rim and a twinkle, so they never read as the
     // round orange enemy shots; bigger for more value; they blink out in their last second and a half
@@ -1930,6 +1970,7 @@ screen.orientation?.addEventListener('change', onBlur);
             :disabled="priceOf(card) > coins"
             @click="buyOffer(i)"
           >
+            <span class="band">{{ t(`rarity.${card.rarity}`) }}</span>
             <img
               v-if="pictureOf(card)"
               class="picture"
@@ -1945,7 +1986,7 @@ screen.orientation?.addEventListener('change', onBlur);
             <small><span
               class="pips"
               :aria-label="t('level', { n: (world.levels[card.id] ?? 0) + 1, max: card.max })"
-            >{{ pips(card) }}</span> {{ t(`rarity.${card.rarity}`) }}</small>
+            >{{ pips(card) }}</span></small>
             <b class="price"><span
               class="coin"
               aria-hidden="true"
@@ -2111,7 +2152,7 @@ screen.orientation?.addEventListener('change', onBlur);
 .shop .purse { font-size: 1.1rem; font-weight: bold; }
 .offers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); width: min(360px, 94vw); }
 .offer { position: relative; }
-.tile { box-sizing: border-box; width: 100%; height: 176px; display: flex; flex-direction: column; gap: 3px; padding: 40px 10px 8px;
+.tile { position: relative; box-sizing: border-box; width: 100%; height: 176px; display: flex; flex-direction: column; gap: 3px; padding: 40px 10px 8px;
   text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); overflow: hidden; }
 .tile strong { line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile .desc { flex: none; font-size: var(--fs-small); line-height: 1.3; max-height: 3.9em; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -2120,16 +2161,32 @@ screen.orientation?.addEventListener('change', onBlur);
 .tile .price, .card .price { font-size: 1rem; color: var(--accent-ink); }
 .tile .picture { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; pointer-events: none; opacity: .9; }
 .tile.sold { display: flex; align-items: center; justify-content: center; color: var(--mute); border-style: dashed; box-shadow: none; background: transparent; }
-.tile.weapon, .card.weapon { border-color: var(--cat-weapon); }
-.tile.projectile, .card.projectile { border-color: var(--cat-projectile); }
-.tile.element, .card.element { border-color: var(--cat-element); }
-.tile.special, .card.special { border-color: var(--cat-special); }
-.tile.control, .card.control { border-color: var(--cat-control); }
-.tile.risk, .card.risk { border-color: var(--cat-risk); }
-.tile.rare, .card.rare { background: var(--rare); }
-.tile.epic, .card.epic { background: var(--epic); box-shadow: 0 0 12px var(--epic-glow); }
-.tile:disabled { opacity: .55; }
-.offer .info, .offer .lock { position: absolute; top: 5px; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: .85rem; background: var(--raised); }
+/* the rarity is what a tile shows first (2026-12-10): a coloured band across the top with its name, the frame in the
+   same colour and a tinted ground; the category keeps a stripe on the left edge */
+.tile .band { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: center;
+  font-size: var(--fs-small); font-weight: 700; letter-spacing: .02em; background: var(--band-common); color: var(--on-band-common); }
+.tile.common { border-color: var(--band-common); }
+.tile.rare { background: var(--rare); border: 3px solid var(--band-rare); }
+.tile.rare .band { background: var(--band-rare); color: var(--on-band-rare); }
+.tile.epic { background: var(--epic); border: 3px solid var(--band-epic); box-shadow: 0 0 14px var(--epic-glow); }
+.tile.epic .band { background: linear-gradient(90deg, var(--band-epic), var(--band-epic-2)); color: var(--on-band-epic); }
+.tile.weapon { border-left: 6px solid var(--cat-weapon); }
+.tile.projectile { border-left: 6px solid var(--cat-projectile); }
+.tile.element { border-left: 6px solid var(--cat-element); }
+.tile.special { border-left: 6px solid var(--cat-special); }
+.tile.control { border-left: 6px solid var(--cat-control); }
+.tile.risk { border-left: 6px solid var(--cat-risk); }
+.card.weapon { border-color: var(--cat-weapon); }
+.card.projectile { border-color: var(--cat-projectile); }
+.card.element { border-color: var(--cat-element); }
+.card.special { border-color: var(--cat-special); }
+.card.control { border-color: var(--cat-control); }
+.card.risk { border-color: var(--cat-risk); }
+.card.rare { background: var(--rare); }
+.card.epic { background: var(--epic); box-shadow: 0 0 12px var(--epic-glow); }
+.tile:disabled { opacity: .6; }
+.tile:disabled .band { filter: saturate(.6); }
+.offer .info, .offer .lock { position: absolute; top: 4px; z-index: 1; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: .85rem; background: var(--surface); }
 .offer .info { right: 5px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
 .offer .lock { left: 5px; }
 .lock.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

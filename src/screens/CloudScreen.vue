@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { playableAvatar, type CampaignId } from '../game/campaigns';
-import { ALL_AVATARS, highscores, loadUnlocked, type AvatarId } from '../game/save';
+import { ALL_AVATARS, clearedWith, highscores, loadUnlocked, type AvatarId } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 
@@ -10,6 +10,7 @@ const props = defineProps<{ campaign: CampaignId; avatar: AvatarId }>();
 const emit = defineEmits<{ (e: 'back'): void; (e: 'pick', id: AvatarId): void; (e: 'start'): void }>();
 const { t } = useI18n();
 const unlocked = loadUnlocked();
+const cleared = clearedWith(props.campaign);
 const chosen = computed(() => playableAvatar(props.campaign, props.avatar));
 const best = computed(() => highscores(props.campaign, chosen.value)[0]?.points ?? 0);
 
@@ -44,7 +45,11 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
             width="128"
             height="76"
           >
-          <strong>{{ t(`avatars.${a}`) }}</strong>
+          <strong>{{ t(`avatars.${a}`) }}<template v-if="cleared.includes(a)"><span
+            class="done"
+            aria-hidden="true"
+            :title="t('clearedHere')"
+          > ✓</span><span class="sr-only">{{ t('clearedHere') }}</span></template></strong>
           <small>{{ note(a) }}</small>
         </button>
       </li>
@@ -67,4 +72,6 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
 .card { align-items: center; text-align: center; }
 .pic { width: 128px; max-width: 100%; height: 76px; object-fit: cover; }
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
+.done { color: var(--success); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

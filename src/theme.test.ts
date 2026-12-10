@@ -50,6 +50,10 @@ describe('design system', () => {
     expect(contrast(t['--success'], t['--surface'])).toBeGreaterThanOrEqual(3);
     expect(contrast(t['--link'], t['--bg'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t['--focus'], t['--bg'])).toBeGreaterThanOrEqual(3);
+    expect(contrast(t['--on-band-common'], t['--band-common'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--on-band-rare'], t['--band-rare'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--on-band-epic'], t['--band-epic'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--on-band-epic'], t['--band-epic-2'])).toBeGreaterThanOrEqual(4.5);
     for (const c of ['weapon', 'projectile', 'element', 'special', 'control', 'risk']) expect(contrast(t[`--cat-${c}`], t['--surface']), c).toBeGreaterThanOrEqual(3);
   });
 });

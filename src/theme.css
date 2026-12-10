@@ -50,6 +50,13 @@
   --rare: #e4ebfb;
   --epic: #f1e3fa;
   --epic-glow: rgba(160, 90, 220, .45);
+  --band-common: #ddd5c2;
+  --on-band-common: #2a2833;
+  --band-rare: #2f6fd6;
+  --on-band-rare: #ffffff;
+  --band-epic: #7a3fc4;
+  --band-epic-2: #b8389a;
+  --on-band-epic: #ffffff;
   --selected-glow: rgba(47, 111, 214, .45);
 
   /* type, space and shape */
@@ -139,6 +146,13 @@
   --rare: #2c3148;
   --epic: #3f2c4c;
   --epic-glow: rgba(214, 160, 255, .55);
+  --band-common: #45434d;
+  --on-band-common: #f1ecdf;
+  --band-rare: #7fb0ff;
+  --on-band-rare: #14131a;
+  --band-epic: #b48cf0;
+  --band-epic-2: #f08ad0;
+  --on-band-epic: #1d1020;
   --selected-glow: rgba(127, 176, 255, .6);
 }
 @media (prefers-color-scheme: dark) {
@@ -170,6 +184,13 @@
     --rare: #2c3148;
     --epic: #3f2c4c;
     --epic-glow: rgba(214, 160, 255, .55);
+    --band-common: #45434d;
+    --on-band-common: #f1ecdf;
+    --band-rare: #7fb0ff;
+    --on-band-rare: #14131a;
+    --band-epic: #b48cf0;
+    --band-epic-2: #f08ad0;
+    --on-band-epic: #1d1020;
     --selected-glow: rgba(127, 176, 255, .6);
   }
 }

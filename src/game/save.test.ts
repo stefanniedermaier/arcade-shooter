@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SAVE_KEY, MAX_IMPORT, applyImport, deleteAll, emptySave, exportSave, hasBackup, highscores, load, loadBest, loadCampaign, loadInput, loadLocale, loadUnlocked, migrate, parseImport, recordRun, saveCampaign, saveInput, saveLocale, undoImport, unlock, validate } from './save';
+import { SAVE_KEY, clearedBy, clearedWith, MAX_IMPORT, applyImport, deleteAll, emptySave, exportSave, hasBackup, highscores, load, loadBest, loadCampaign, loadInput, loadLocale, loadUnlocked, migrate, parseImport, recordRun, saveCampaign, saveInput, saveLocale, undoImport, unlock, validate } from './save';
 const docs = import.meta.glob('../../docs/privacy.md', { query: '?raw', import: 'default', eager: true });
 const sources = import.meta.glob(['./save.ts', './settings.ts', '../pwa.ts'], { query: '?raw', import: 'default', eager: true });
 import de from '../i18n/de';
@@ -65,6 +65,25 @@ describe('high scores and totals (plan 09 §2.2)', () => {
     expect(load().totals.bossesDefeated).toBe(1);
     expect(highscores('city', 'thundercell')).toEqual([]);
     expect(loadBest('city')).toBe(5000);
+  });
+});
+
+describe('levels beaten per cloud', () => {
+  it('records a win once with its first date and lists it both ways', () => {
+    recordRun('city', 'hailCloud', { points: 10, reached: 3, kills: 1, cards: [] }, false);
+    expect(clearedWith('city')).toEqual([]);
+    recordRun('city', 'hailCloud', { points: 900, reached: 'boss', kills: 9, cards: [] }, true);
+    const first = load().cleared.city?.hailCloud;
+    recordRun('city', 'hailCloud', { points: 950, reached: 'boss', kills: 9, cards: [] }, true);
+    expect(load().cleared.city?.hailCloud).toBe(first);
+    expect(clearedWith('city')).toEqual(['hailCloud']);
+    expect(clearedBy('hailCloud')).toEqual(['city']);
+    expect(clearedBy('rainCloud')).toEqual([]);
+  });
+
+  it('fills the record from older saves with a won run in the high scores', () => {
+    const d = validate({ ...emptySave(), cleared: undefined, highscores: { forest: { gustCloud: [{ points: 5, reached: 'boss', kills: 1, cards: [], date: '2026-11-02' }] } } });
+    expect(d.cleared.forest?.gustCloud).toBe('2026-11-02');
   });
 });
 

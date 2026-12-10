@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Balance from the playtest**: the thundercell's bolts come every 2.5 drop rhythms (was 2.2) and Chain Reaction adds
+  one jump per level (was two); the gust cloud's special charges an eighth slower (time and kills).
+- **Performance** (hail cloud on slow phones): the blizzard streaks, the mountain snow and the collapse hail are
+  sprites from one texture each instead of shapes redrawn every frame; the renderer's resolution is capped at 2 and
+  drops by a quarter (down to 1) when frames stay slower than 24 ms for two seconds.
+- The campaign choice shows which clouds have beaten each boss (coloured clouds, n/7); the cloud choice ticks the
+  clouds that have beaten this campaign. The save keeps the first win per campaign and cloud (`cleared`), filled from
+  older high scores.
+- The playtest is gone from the menu; it opens with `?debug=1` or `?playtest`, or seven taps on the version in the
+  footer (remembered on the device until tapped off again).
+- Shop: the rarity is a coloured band across the top of a tile with a matching frame (rare blue, epic purple with a
+  glow); the category stays as the left edge.
+
 - **Design system** (concept B "sketchbook"): every colour, the type scale, spacing, radii and timings are tokens in
   `src/theme.css`; the menus are paper and graphite, light or dark like the system or fixed in the settings (new
   "Colour scheme"). Fredoka (OFL, bundled, offline) sets the logo and headings. Buttons, cards, the shop tiles, dialogs
