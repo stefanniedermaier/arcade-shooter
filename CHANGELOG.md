@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 – synergies per cloud, card pictograms, Weather Guide, design system, three-phase Clear-Cutter
 
 - Shop tiles: the rarity band matches the frame for every rarity; the epic band lost its pink gradient and a tile
   you cannot afford fades as a whole instead of greying only its band.
@@ -24,7 +24,7 @@
   the run at once; each cloud shows its best score.
 - Wetterkunde: chips at the top jump to each part; every part is a card of its own.
 - Shop: tiles use the screen's height, names are never hidden, the category is named above the name; the lock is a
-  drawn one-colour lock right of the category stripe (accent when locked); level pips are circles of one size;
+  drawn one-colour lock at the top left (accent when locked); level pips are circles of one size;
   "Gekauft" is centred; the reroll button shows dice and the cost in coins.
 - Balance: Wucht +20 % damage and 10 % size per level (was +25 % / 15 %), Rückenwind +20 % damage (was +10 %).
 - Nieselschleier is drawn darker on light paper (forest, mountains).
@@ -53,8 +53,7 @@
 - The playtest is gone from the menu; it opens with `?debug=1` or `?playtest`, or seven taps on the version in the
   footer (remembered on the device until tapped off again).
 - Shop: the rarity is a coloured band across the top of a tile with a matching frame (rare blue, epic purple with a
-  glow); the category stays as the left edge.
-
+  glow).
 - **Design system** (concept B "sketchbook"): every colour, the type scale, spacing, radii and timings are tokens in
   `src/theme.css`; the menus are paper and graphite, light or dark like the system or fixed in the settings (new
   "Colour scheme"). Fredoka (OFL, bundled, offline) sets the logo and headings. Buttons, cards, the shop tiles, dialogs
