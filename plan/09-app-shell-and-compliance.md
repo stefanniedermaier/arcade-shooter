@@ -329,7 +329,8 @@ German home page `/de/` like Riddles' phase 7 later, if Search Console shows Ger
   sentence, the campaigns as a short list, links to imprint and privacy. Same texts as the app –
   no hidden extra content.
 - `public/robots.txt` (allow all, `Disallow: /stress-test/`, sitemap URL) and a generated
-  `sitemap.xml` (home + the four legal pages with `hreflang` alternates).
+  `sitemap.xml` (home + the four legal pages with `hreflang` alternates; since 2026-12-10 written by
+  `scripts/prerender.mjs` from every static page, the game guide and the Weather Guide included).
   `stress-test/index.html` gets `<meta name="robots" content="noindex">`.
 - **Performance** (Core Web Vitals): start screen without PixiJS (§1.2 item 5), sprites only
   rasterised when a run starts. Target: LCP < 2.5 s on 4G.

@@ -14,6 +14,8 @@ type Colour = Category | 'ink';
 /** Ids of the shared <defs> (IconDefs.vue): the rough outline filter and the paper grain, as in the sprites. */
 export const ROUGH = 'ci-rough';
 export const GRAIN = 'ci-grain';
+/** The shared defs of the pictograms (rough outline, paper grain): IconDefs.vue in the app, the static Weather Guide pages. */
+export const ICON_DEFS = `<filter id="${ROUGH}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="${GRAIN}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -0.45" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>`;
 const cssVar = (c: Colour | string) => (c === 'ink' ? 'var(--ink)' : c.startsWith('var(') ? c : `var(--cat-${c})`);
 /** The darker pencil of a colour, for the crossed shadow hatching. */
 const shadeOf = (col: string) => `color-mix(in srgb, ${col} 55%, var(--pencil-shade))`;

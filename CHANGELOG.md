@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Static **Weather Guide** for search engines and readers without JavaScript: `/weather-guide/` (how to read a card,
+  categories, pictograms, statuses, the screen) and one page per cloud with every card, its levels and the cloud's
+  synergies (`/weather-guide/rain-cloud/` …), English and German, with the app's own pictograms and colours. The
+  sitemap is now written by the build from every static page (23 addresses); the start page and the game guide link
+  the Weather Guide.
+- The game guide says how a synergy forms now: a cloud's base weapon plus a matching card.
+
 ## 0.5.0 – synergies per cloud, card pictograms, Weather Guide, design system, three-phase Clear-Cutter
 
 - Shop tiles: the rarity band matches the frame for every rarity; the epic band lost its pink gradient and a tile
