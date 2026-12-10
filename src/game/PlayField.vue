@@ -2330,7 +2330,7 @@ screen.orientation?.addEventListener('change', onBlur);
 .tile.rare { background: var(--rare); border: 3px solid var(--band-rare); }
 .tile.rare .band { background: var(--band-rare); color: var(--on-band-rare); }
 .tile.epic { background: var(--epic); border: 3px solid var(--band-epic); box-shadow: 0 0 14px var(--epic-glow); }
-.tile.epic .band { background: linear-gradient(90deg, var(--band-epic), var(--band-epic-2)); color: var(--on-band-epic); }
+.tile.epic .band { background: var(--band-epic); color: var(--on-band-epic); }
 .tile:not(.sold) { border-left-width: 6px; }
 .tile.weapon { --cat: var(--cat-weapon); }
 .tile.projectile { --cat: var(--cat-projectile); }
@@ -2347,7 +2347,6 @@ screen.orientation?.addEventListener('change', onBlur);
 .card.rare { background: var(--rare); }
 .card.epic { background: var(--epic); box-shadow: 0 0 12px var(--epic-glow); }
 .tile:disabled { opacity: .6; }
-.tile:disabled .band { filter: saturate(.6); }
 .offer .info, .offer .lock { position: absolute; top: 5px; z-index: 1; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; font-size: .85rem; color: var(--ink); background: var(--surface); border: 2px solid var(--ink); }
 .offer .info { right: 6px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }

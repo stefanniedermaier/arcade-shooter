@@ -61,7 +61,6 @@
   --band-rare: #2f6fd6;
   --on-band-rare: #ffffff;
   --band-epic: #7a3fc4;
-  --band-epic-2: #b8389a;
   --on-band-epic: #ffffff;
   --selected-glow: rgba(47, 111, 214, .45);
 
@@ -158,7 +157,6 @@
   --band-rare: #7fb0ff;
   --on-band-rare: #14131a;
   --band-epic: #b48cf0;
-  --band-epic-2: #f08ad0;
   --on-band-epic: #1d1020;
   --selected-glow: rgba(127, 176, 255, .6);
 }
@@ -197,7 +195,6 @@
     --band-rare: #7fb0ff;
     --on-band-rare: #14131a;
     --band-epic: #b48cf0;
-    --band-epic-2: #f08ad0;
     --on-band-epic: #1d1020;
     --selected-glow: rgba(127, 176, 255, .6);
   }

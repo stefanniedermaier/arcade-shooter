@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shop tiles: the rarity band matches the frame for every rarity; the epic band lost its pink gradient and a tile
+  you cannot afford fades as a whole instead of greying only its band.
 - Shop tiles: the level dots and the price line up with the text again; the start screen's footer rule (`.foot`)
   had leaked into the tiles and pinned them to the left edge (now `.home-foot`).
 - Shop tiles: the wide left edge now takes the rarity colour (like the band and the frame) instead of the category
