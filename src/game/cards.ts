@@ -169,15 +169,21 @@ export interface Stats {
 /** Wolkenbruch (the rain cloud's special, plan 01 §5): a full charge takes this long on its own. */
 export const SPECIAL_CHARGE_TIME = 25;
 /**
- * Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. 2.2 since 2026-12-09
- * (was 2): its bolts never miss, and in the playtest it killed four to six times faster than the rain cloud.
+ * Clouds whose special charges slower than the others: a full charge takes this many times as long, also by kills.
+ * Gust cloud 1.125 since 2026-12-10: testers found its Hurricane ready too often.
  */
-export const BOLT_INTERVAL_FACTOR = 2.2;
+export const SLOW_CHARGE: Partial<Record<AvatarId, number>> = { gustCloud: 1.125 };
+export const chargeSlowdown = (avatar: AvatarId) => SLOW_CHARGE[avatar] ?? 1;
+/**
+ * Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. 2.5 since 2026-12-10
+ * (2.2 since 2026-12-09, before 2): its bolts never miss and need no aim; testers on several devices found it too strong.
+ */
+export const BOLT_INTERVAL_FACTOR = 2.5;
 /** Bolt damage as a multiple of the drop damage. */
 export const BOLT_DAMAGE = 1.33;
 export const BASE_CHAIN_JUMPS = 2;
-/** Chain Reaction: extra jumps per level. */
-export const CHAIN_REACTION_JUMPS = 2;
+/** Chain Reaction: extra jumps per level; 1 since 2026-12-10 (was 2: at level 3 a bolt hit nine targets). */
+export const CHAIN_REACTION_JUMPS = 1;
 export const SPECIAL_BASE_DURATION = 4;
 /** During Wolkenbruch the cloud fires this much faster and with this many extra drops. */
 export const SPECIAL_FIRE_FACTOR = 2.5;

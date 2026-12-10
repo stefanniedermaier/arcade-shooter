@@ -198,7 +198,7 @@ export default {
     humidAir: { name: 'Humid Air', desc: 'Cloudburst charges 25 % faster' },
     staticBuildup: { name: 'Static Build-up', desc: 'Each kill adds 3 % special charge' },
     downpour: { name: 'Downpour', desc: 'Cloudburst lasts 50 % longer' },
-    chainReaction: { name: 'Chain Reaction', desc: 'The chain lightning jumps 2 more times' },
+    chainReaction: { name: 'Chain Reaction', desc: 'The chain lightning jumps once more' },
     flashover: { name: 'Flashover', desc: 'Jumps keep full damage' },
     thunderclap: { name: 'Thunderclap', desc: 'Thunderstorm stuns all enemies on screen for 1 s' },
     wetness: { name: 'Wetness', desc: 'Hits make enemies wet for 3 s' },

@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
@@ -1220,7 +1220,7 @@ function addKill(w: World, e: Enemy): void {
   if (def.sprouts) sprout(w, e, def.sprouts, def.sproutKind);
   // a big soot snowball splits into two small ones (plan 05 §5); a piece that would land in the cloud is left out
   if (def.splits) for (let i = 0; i < def.splits.n; i++) addEnemy(w, makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
-  if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge);
+  if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge / chargeSlowdown(w.avatar));
   dropCoins(w, e);
   if (w.stats.explode) {
     const was = w.src;
@@ -1334,7 +1334,7 @@ export function step(w: World, dt: number, input: Input): void {
   if (sp.active > 0) {
     sp.active = Math.max(0, sp.active - dt);
     if (sp.active === 0) sp.afterglow = w.stats.afterglow; // Afterglow: faster fire after the special
-  } else sp.charge = Math.min(w.stats.specialCharges, sp.charge + (dt / SPECIAL_CHARGE_TIME) * w.stats.chargeRate);
+  } else sp.charge = Math.min(w.stats.specialCharges, sp.charge + (dt / (SPECIAL_CHARGE_TIME * chargeSlowdown(w.avatar))) * w.stats.chargeRate);
 
   // The cloud fires continuously, no button or finger needed.
   w.fireCooldown -= dt;

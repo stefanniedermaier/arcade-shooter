@@ -167,11 +167,11 @@ describe('cards in the simulation', () => {
     expect(offerCards({}, () => 0.999, 60, undefined, 'rainCloud').map((c) => c.id)).toContain('sunBehind');
   });
 
-  it('the rain cloud fires two base drops, every other cloud one; the bolt comes 2.2 drop rhythms apart', () => {
+  it('the rain cloud fires two base drops, every other cloud one; the bolt comes 2.5 drop rhythms apart', () => {
     expect(computeStats({}, baseDrops('rainCloud')).drops).toBe(2);
     expect(computeStats({}, baseDrops('hailCloud')).drops).toBe(1);
     expect(computeStats({ broadFront: 1 }, baseDrops('rainCloud')).drops).toBe(3);
-    expect(BOLT_INTERVAL_FACTOR).toBe(2.2);
+    expect(BOLT_INTERVAL_FACTOR).toBe(2.5);
   });
 
   it('bigger damage kills a smog puff in one hit', () => {

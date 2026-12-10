@@ -200,7 +200,7 @@ const de: typeof en = {
     humidAir: { name: 'Feuchte Luft', desc: 'Wolkenbruch lädt 25 % schneller' },
     staticBuildup: { name: 'Aufladung', desc: 'Jeder Abschuss lädt 3 % Spezial' },
     downpour: { name: 'Platzregen', desc: 'Wolkenbruch dauert 50 % länger' },
-    chainReaction: { name: 'Kettenreaktion', desc: 'Der Kettenblitz springt 2× weiter' },
+    chainReaction: { name: 'Kettenreaktion', desc: 'Der Kettenblitz springt 1× weiter' },
     flashover: { name: 'Überschlag', desc: 'Sprünge behalten vollen Schaden' },
     thunderclap: { name: 'Donnerschlag', desc: 'Unwetter betäubt alle Gegner im Bild für 1 s' },
     wetness: { name: 'Nässe', desc: 'Treffer machen Gegner 3 s lang nass' },
