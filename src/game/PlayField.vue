@@ -19,7 +19,7 @@ import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, ty
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
-import { HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -1433,12 +1433,12 @@ async function startField(): Promise<void> {
         const len = Math.hypot(bx - ax, by - ay) || 1;
         const nx = -(by - ay) / len;
         const ny = (bx - ax) / len;
-        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9, color: 0xffffff, alpha: 0.14, cap: 'round' });
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14, cap: 'round' });
         RAINBOW.forEach((c, k) => {
-          const o = (k - 2.5) * 1.7;
-          beamLayer.moveTo(ax + nx * o, ay + ny * o).lineTo(bx + nx * o, by + ny * o).stroke({ width: 1.9, color: c, alpha: 0.85, cap: 'butt' });
+          const o = (k - 2.5) * 1.7 * BEAM_WIDTH;
+          beamLayer.moveTo(ax + nx * o, ay + ny * o).lineTo(bx + nx * o, by + ny * o).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
         });
-        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 1, color: 0xffffff, alpha: 0.45 });
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
       }
       const [ex, ey] = pts[pts.length - 1];
       beamLayer.circle(ex, ey, 4).fill({ color: 0xffffff, alpha: 0.5 });

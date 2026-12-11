@@ -138,7 +138,7 @@ No face.
 
 | | **Polarlichtwolke** |
 | - | ------------------- |
-| Base weapon | ***Lichtvorhang* / Light Curtain**: a waving curtain of light hangs below the cloud, about **1.5 cloud widths wide** and **40 % of the field long**; every enemy inside takes 1 damage every 0.25 s. It moves with the cloud and trails behind a little when the cloud moves fast |
+| Base weapon | ***Lichtvorhang* / Light Curtain**: a waving curtain of light hangs below the cloud, about **1.5 cloud widths wide** (1.8 since 2026-12-11) and **40 % of the field long** (44 % since 2026-12-11); every enemy inside takes 1 damage every 0.25 s. It moves with the cloud and trails behind a little when the cloud moves fast |
 | Special | ***Sonnensturm* / Solar Storm**: 4 s; the curtain reaches the bottom of the field and widens to 2.5 cloud widths; enemies in it are *dazzled*: their aim is thrown off (as *Verweht*, without the push) |
 | Cannot take as extra | #3 *Sonne im Rücken* (a second beam of light) |
 | Role | **close-range area denial**: constant damage to everything near the cloud, no reach – the opposite of the rainbow cloud's long single beam |

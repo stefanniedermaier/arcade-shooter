@@ -301,13 +301,13 @@ describe('thundercell', () => {
     return w;
   };
 
-  it('fires no drops; one bolt hits the target and jumps on twice', () => {
+  it('fires no drops; one bolt hits the target and jumps on once', () => {
     const w = world();
     w.fireCooldown = 0;
     step(w, 0.001, idle);
     expect(w.shots.length).toBe(0);
-    // 4 targets, 3 are struck (the first and two jumps): all three smog puffs (20 hp) die from 20, 16 and 12.8 damage or are hurt
-    expect(w.enemies.filter((e) => e.hp === 20).length).toBe(1);
+    // 4 targets, 2 are struck (the first and one jump, since 2026-12-11): two smog puffs (20 hp) stay untouched
+    expect(w.enemies.filter((e) => e.hp === 20).length).toBe(2);
     expect(w.arcs.length).toBe(1);
   });
 
@@ -315,9 +315,9 @@ describe('thundercell', () => {
     const w = world({ chainReaction: 1, flashover: 1 }, 6);
     w.fireCooldown = 0;
     step(w, 0.001, idle);
-    // 2 + 1 jumps + the first target = 4 struck, all at the full damage of the first hit; 2 untouched
+    // 1 + 1 jumps + the first target = 3 struck, all at the full damage of the first hit; 3 untouched
     const hurtHp = w.enemies.filter((e) => e.hp < 20).map((e) => e.hp);
-    expect(hurtHp).toHaveLength(4);
+    expect(hurtHp).toHaveLength(3);
     // whole hits: 13.3 damage rolls 13 or 14 on every target
     expect(hurtHp.every((hp) => hp === 6 || hp === 7)).toBe(true);
   });

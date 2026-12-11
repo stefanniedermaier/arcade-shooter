@@ -206,7 +206,7 @@ spin with it and make every enemy inside *Nass*.
   2.6 s (only upward ones). Phase 2 (one knot down): oil slicks rise every 5.5 s, a fish or gull drifts in every 6 s. Phase 3
   (two knots down): the eye opens (before that a cover stops shots), aimed burst of 3 every 2.4 s and a ring of 8 slow embers
   (the upward ones, alternating) every 4.5 s. When it falls every animal on screen is freed, as in the forest.
-- **Wirbelwolke:** a ring every 0.6 s (`RING_INTERVAL_FACTOR` 4 × the drop rhythm), radius 10 → 30 over 1.4 s, sinking at 0.5× drop
+- **Wirbelwolke:** a ring every 0.6 s (`RING_INTERVAL_FACTOR` 4 × the drop rhythm; 0.54 s since 2026-12-09, 0.27 s since 2026-12-11), radius 10 → 30 over 1.4 s, sinking at 0.5× drop
   speed; one hit per 0.25 s for everything inside any ring (rings do not stack), small enemies (radius ≤ 14) are pulled to the
   ring's centre (60 units/s, shots are never touched). *Wasserhose*: 4 s, a funnel of ±30 units from the cloud to the bottom,
   3 hits per second, small enemies are thrown out sideways and gusted, rings at double rate. Cards #41 *Strudel* (C, 2: rings

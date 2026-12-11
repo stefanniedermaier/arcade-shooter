@@ -261,12 +261,12 @@ describe('Wirbelwolke (plan 06 §8)', () => {
     return w;
   };
 
-  it('fires no drops but a ring every 0.54 s (0.6 before 2026-12-09) that grows from 10 to 30 and sinks', () => {
+  it('fires no drops but a ring every 0.27 s (0.54 before 2026-12-11, 0.6 before 2026-12-09) that grows from 10 to 30 and sinks', () => {
     const w = swirl();
     run(w, 1.3);
     expect(w.shots).toHaveLength(0);
     expect(w.rings.length).toBeGreaterThanOrEqual(2);
-    expect(RING_INTERVAL_FACTOR * 0.15).toBeCloseTo(0.54, 2);
+    expect(RING_INTERVAL_FACTOR * 0.15).toBeCloseTo(0.27, 2);
     const r = w.rings[0];
     expect(ringRadius(w, 0)).toBe(10);
     expect(ringRadius(w, RING_LIFE)).toBe(30);

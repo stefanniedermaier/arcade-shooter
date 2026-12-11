@@ -21,9 +21,9 @@ function enemy(x: number, y: number, hp = 20, kind: Enemy['kind'] = 'smogPuff'):
 }
 
 describe('special cards', () => {
-  it('Endless Rain triples the fire rate and takes the special away', () => {
+  it('Endless Rain doubles the fire rate (×3 before 2026-12-11) and takes the special away', () => {
     const s = computeStats({ endlessRain: 1 });
-    expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 3);
+    expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 2);
     expect(s.specialCharges).toBe(0);
     const w = quiet({ endlessRain: 1 });
     w.special.charge = 1;

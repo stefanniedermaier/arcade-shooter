@@ -187,10 +187,13 @@ export const chargeSlowdown = (avatar: AvatarId) => SLOW_CHARGE[avatar] ?? 1;
 export const BOLT_INTERVAL_FACTOR = 2.5;
 /** Bolt damage as a multiple of the drop damage. */
 export const BOLT_DAMAGE = 1.33;
-export const BASE_CHAIN_JUMPS = 2;
+/** 1 since 2026-12-11 (was 2): a bolt hit three targets from the start; testers found the thundercell too strong. */
+export const BASE_CHAIN_JUMPS = 1;
 /** Chain Reaction: extra jumps per level; 1 since 2026-12-10 (was 2: at level 3 a bolt hit nine targets). */
 export const CHAIN_REACTION_JUMPS = 1;
 export const SPECIAL_BASE_DURATION = 4;
+/** Endless Low: fire rate factor; ×2 since 2026-12-11 (was ×3: three times the damage for 60 coins outdid three levels of High Pressure). */
+export const ENDLESS_LOW_RATE = 2;
 /** During Wolkenbruch the cloud fires this much faster and with this many extra drops. */
 export const SPECIAL_FIRE_FACTOR = 2.5;
 export const SPECIAL_EXTRA_DROPS = 2;
@@ -217,7 +220,7 @@ export function computeStats(levels: Levels, base = 1): Stats {
   const dropSpacing = drops > 1 ? DROP_SPACING : 0;
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
-    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? 3 : 1),
+    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? ENDLESS_LOW_RATE : 1),
     damage: BASE_DAMAGE * (1 + 0.2 * L('fatDrops')) * (1 + 0.2 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * dropShare(drops),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),

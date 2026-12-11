@@ -124,7 +124,7 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 25 | Sturmfront / Storm Front    | E | +50 % damage, but the hitbox is 25 % larger               | 1   |
-| 26 | Dauerregen / Endless Rain   | E | fire rate ×3, but no special any more                     | 1   |
+| 26 | Dauerregen / Endless Rain   | E | fire rate ×2 (×3 before 2026-12-11), no special any more  | 1   |
 | 27 | Hitzegewitter / Heat Storm  | R | enemies explode on death (area damage), but enemy projectiles are 15 % faster | 1 |
 | 28 | Großwetterlage / Weather Front | R | a third slot for an extra projectile type (no damage malus since 2026-12-06) | 1 |
 
@@ -327,3 +327,16 @@ Implemented (2026-12-04, the rest of the pool and all synergies):
 - Card look: level pips (●●○), rare cards with an inner line, epic cards with a glow, projectile cards show their projectile (Heat Lightning has no sprite, it is drawn in code). Still open: the hatched card background and a small symbol per category (needs art).
 
 Rebalanced (2026-12-04, rarity follows strength): measured as damage per second against one target, Spray (×2.55 / ×3.61) and Broad Front (×2 / ×3) were far above every other card, while Afterglow (about +6 %), Charged (+7.5 % per level) and Wetness (only with bolts) were weak; Second Cell, Heat Storm and Weather Front add little raw power. Epic is now Broad Front, Spray, Storm Front and Endless Rain (fire rate ×3, because ×2 only cancelled the lost special); Afterglow, Charged and Wetness are common; Second Cell, Heat Storm and Weather Front are rare. The rarity is rolled first (70 / 25 / 5, shifting by section), then a card of that rarity, so the shares no longer depend on how many cards a rarity has (before: about 55 / 43 / 3 for the rain cloud).
+
+### Balance pass of 2026-12-11 (owner's playtest)
+
+- *Dauertief* / Endless Low: fire rate ×2 (was ×3). Three times the damage for 60 coins outdid three levels of
+  *Hochdruck* (+60 % for 75 coins) by far.
+- Thundercell: the chain lightning jumps once from the start (was twice); *Kettenblitz* adds 1 jump per level as before
+  (2 / 3 / 4 jumps).
+- Swirl cloud: a ring every 0.27 s (`RING_INTERVAL_FACTOR` 1.8, was 3.6): twice as many rings.
+- Rainbow cloud: the beam is 50 % wider (`BEAM_WIDTH` 1.5), in the hit test and in the drawing.
+- Aurora cloud: the curtain is 20 % wider (1.8 cloud widths, 3 in the special) and 10 % longer (44 % of the field).
+- The bots (`balance.report.test.ts`) now put the thundercell at 0.75 and the swirl cloud at 1.40 of the rain cloud;
+  `balance.test.ts` keeps them there. Player feel outranks the bots: the thundercell's bolts never miss, and fast soot
+  flakes slip between the swirl cloud's rings in play.

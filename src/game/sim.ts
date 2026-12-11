@@ -523,8 +523,9 @@ export const rateFactor = (w: World) => w.stats.fireInterval / BASE_FIRE_INTERVA
 export const isAurora = (w: World) => w.avatar === 'auroraCloud';
 export const CURTAIN_TICK = 0.25;
 /** The curtain's width in cloud widths (1.5; 2.5 in the special), its length in shares of the field, and the lag with which it follows. */
-export const CURTAIN_WIDTH = [1.5, 2.5];
-export const CURTAIN_LEN = 0.4;
+export const CURTAIN_WIDTH = [1.8, 3];
+/** Since 2026-12-11 the curtain is 20 % wider (1.8, was 1.5; in the special 3, was 2.5) and 10 % longer (0.44, was 0.4). */
+export const CURTAIN_LEN = 0.44;
 export const CURTAIN_LAG = 5;
 export const MAGNET_SLOW = 0.85;
 /** Damage of a curtain tick, in drops (balanced against the rain cloud, plan 02 §8). */
@@ -683,8 +684,9 @@ function stepGale(w: World): void {
 /**
  * Seconds between rings relative to the drop rhythm, and the faster rhythm during Wasserhose. 3.6 since 2026-12-09 (was 4,
  * 10 % shorter): in the playtest fast soot flakes slipped between the rings (7 to 14 of about 100 per run).
+ * 1.8 since 2026-12-11: twice as many rings; testers found the swirl cloud far too weak.
  */
-export const RING_INTERVAL_FACTOR = 3.6;
+export const RING_INTERVAL_FACTOR = 1.8;
 export const RING_STORM_FIRE = 2;
 /**
  * A ring grows from RING_R0 to RING_R1 over RING_LIFE seconds, sinks at this share of a drop's speed, and hurts every RING_TICK s.
@@ -944,6 +946,8 @@ const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
 /** The beam hits twice as often as the rain cloud's drops fall, each time for half a drop, so a single target takes the same damage per second. */
 export const BEAM_INTERVAL_FACTOR = 0.5;
 export const BEAM_DAMAGE = 0.5;
+/** The beam's width (hit and drawing) relative to its first version; 1.5 since 2026-12-11: it missed too easily. */
+export const BEAM_WIDTH = 1.5;
 /** Prisma: the beam fans out into this many beams (Spectrum: 9), each with this share of the damage. */
 export const PRISM_BEAMS = 7;
 export const PRISM_BEAMS_SPECTRUM = 9;
@@ -983,7 +987,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
   const spread = fan ? SPRAY_BOW_SPREAD : PRISM_SPREAD;
   const sx = w.player.x;
   const sy = w.player.y + SHELF_OFFSET * cloudScale(w.player.r) - 4;
-  const half = Math.max(2.5, w.stats.dropRadius * 0.6);
+  const half = Math.max(2.5, w.stats.dropRadius * 0.6) * BEAM_WIDTH;
   const zones = w.boss ? bossZones(w.boss) : [];
   const shield = w.boss ? bossLid(w.boss) : null;
   const out: Beam[] = [];
