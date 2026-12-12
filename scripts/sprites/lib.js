@@ -434,7 +434,59 @@ const swan=()=>{let t='';
  // feather lines on the wings, light pencil
  t+=`<path d="M252 146L280 118M258 150L292 116M224 170L196 196M230 172L204 206" stroke="#e6ecff" stroke-width=".9" opacity=".55" fill="none"/>`;
  return t};
-return {E,aurora,wing,screen,hill,swan,SKY_NIGHT,SKY_DOME};
+/* Little Bear: the bowl of the Little Dipper is its body (Kochab 129 233, Pherkad 94 235, eta 104 175, zeta 134 181),
+   the long tail runs through epsilon (160 132) and Yildun (204 107) to Polaris (246 95); head down left, legs down right */
+const bear=()=>{let t='';
+ t+=pencil(`<path d="M132 176C148 158 156 140 166 128C180 112 204 100 246 92C224 104 206 112 190 120C176 128 164 144 150 170C146 178 142 186 138 192Z"/>`,FIG);
+ t+=pencil(`<path d="M140 206L154 216L150 222L134 212ZM124 226L134 244L128 248L116 232ZM100 238L104 258L97 260L92 242ZM146 194L162 200L160 207L142 202Z"/>`,FIG);
+ t+=pencil(`<ellipse cx="116" cy="206" rx="40" ry="25" transform="rotate(126 116 206)"/>`,FIG);
+ t+=pencil(`<path d="M94 240C86 240 76 244 72 252C68 258 64 262 58 266C66 268 74 268 80 266C88 264 96 258 100 250Z"/><path d="M86 240L84 232L92 236Z"/>`,FIG);
+ t+=`<path d="M100 196L126 222M110 188L134 212M124 182L140 200M88 214L104 232" stroke="#e6ecff" stroke-width=".9" opacity=".5" fill="none"/><circle cx="76" cy="252" r="1.4" fill="#e6ecff"/>`;
+ return t};
+/* Cassiopeia: the queen on her throne; the W: Segin (114 100) and Ruchbah (143 142) along her raised arm with a palm
+   frond, gamma (181 139) at her head, Schedar (205 182) at her lap, Caph (246 150) on the throne's back */
+const queen=()=>{let t='';
+ // the throne: a tall back on the right, the seat and its legs
+ t+=pencil(`<path d="M240 112L256 108L258 226L248 228L246 204L212 206L212 226L204 226L204 194L242 192Z"/>`,FIG);
+ // the dress: from the shoulders down over the lap to the feet, forward to the left
+ t+=pencil(`<path d="M176 150C190 146 200 150 206 160C214 176 220 186 226 196C214 202 200 206 186 212C176 220 168 226 158 232C156 222 160 212 168 204C174 196 176 186 176 176C172 166 172 158 176 150Z"/>`,FIG);
+ // the raised arm through Ruchbah to the hand at Segin, holding a palm frond
+ t+=pencil(`<path d="M182 156C170 150 156 146 142 140C132 132 122 118 114 104L120 102C128 114 138 126 148 134C160 138 172 144 186 150Z"/>`,FIG);
+ t+=`<path d="M114 102L104 80M108 90L98 86M110 94L102 96M106 84L100 76M110 86L114 76" stroke="#c8d0f0" stroke-width="1.4" stroke-linecap="round" opacity=".8" fill="none"/>`;
+ // the head with its crown
+ t+=pencil(`<ellipse cx="184" cy="136" rx="8" ry="9"/>`,FIG)+`<path d="M176 128L178 120L182 126L185 118L188 126L192 120L192 129" stroke="#e6ecff" stroke-width="1.2" fill="none" stroke-linejoin="round"/>`;
+ t+=`<path d="M186 166C194 178 200 188 206 196M176 186C182 196 186 204 190 210" stroke="#e6ecff" stroke-width=".9" opacity=".5" fill="none"/>`;
+ return t};
+/* Orion the hunter: Betelgeuse (114 186) and Bellatrix (182 195) his shoulders, Meissa (159 163) his head, the belt
+   (146 271 – 166 256), Saiph (131 340) and Rigel (206 327) knee and foot; the raised club through mu, nu, chi1 (98 165,
+   89 119, 119 70), the shield (pelt) on the right through the pi stars (259 172 – 252 231) */
+const hunter=()=>{let t='';
+ // the club arm and club
+ t+=pencil(`<path d="M112 192C104 180 98 168 94 156C90 144 88 132 90 120L98 120C98 134 100 146 104 156C108 166 114 176 120 186Z"/>`,FIG);
+ t+=pencil(`<path d="M86 126C94 108 104 90 114 68C120 64 126 68 124 76C116 96 104 114 96 132Z"/>`,FIG);
+ // the shield arm and the pelt
+ t+=pencil(`<path d="M182 192C202 188 222 186 246 186L246 194C224 196 204 198 184 202Z"/>`,FIG);
+ t+=pencil(`<path d="M252 160C262 166 268 180 268 196C268 212 262 228 252 240C248 232 248 222 250 214C246 204 246 192 248 182C246 174 248 166 252 160Z"/>`,FIG);
+ // legs: the left one bent to Saiph, the right one long to Rigel
+ t+=pencil(`<path d="M140 296L146 300C142 314 138 328 136 344L124 344C128 328 134 312 140 296Z"/><path d="M176 294L184 292C192 306 200 318 212 328L206 336C192 326 182 312 176 294Z"/>`,FIG);
+ // tunic: shoulders to belt, skirt below
+ t+=pencil(`<path d="M108 186C130 180 160 182 188 196C182 220 174 244 170 262L144 274C134 250 120 216 108 186Z"/><path d="M144 274L170 262C178 274 188 288 194 300C176 306 152 306 124 304C132 292 138 284 144 274Z"/>`,FIG);
+ // the head
+ t+=pencil(`<ellipse cx="158" cy="164" rx="10" ry="12"/>`,FIG);
+ // belt, sword and a few folds
+ t+=`<path d="M140 272L170 256" stroke="#e6ecff" stroke-width="2.2" opacity=".75"/><path d="M152 270L150 300" stroke="#e6ecff" stroke-width="1.4" opacity=".7"/><path d="M128 216L152 250M160 206L166 240M138 286L130 300M162 284L170 300" stroke="#e6ecff" stroke-width=".9" opacity=".5" fill="none"/>`;
+ return t};
+/* Lyra: a lyre around the parallelogram zeta (274 156), delta (235 170), gamma (215 255), beta (253 242); the sound box
+   at the bottom, two curved arms with a crossbar, four strings; a ribbon from the right horn to Vega (305 131) */
+const lyre=()=>{let t='';
+ t+=pencil(`<path d="M212 256C206 236 200 214 206 196C212 182 222 172 226 160C222 154 216 152 210 154C214 144 226 144 232 152C236 160 232 172 226 182C218 196 218 220 224 252Z"/>`,FIG);
+ t+=pencil(`<path d="M262 246C268 226 278 206 276 188C274 174 268 164 270 152C272 142 280 136 288 140C282 142 278 148 280 156C284 168 288 184 286 200C284 220 276 236 270 250Z"/>`,FIG);
+ t+=pencil(`<path d="M204 248C220 240 246 236 272 240L274 262C250 260 226 264 206 270Z"/>`,FIG);
+ t+=pencil(`<path d="M222 166L276 152L278 160L224 174Z"/>`,FIG);
+ t+=`<path d="M232 172L226 250M244 169L242 247M256 166L256 244M268 163L268 242" stroke="#e6ecff" stroke-width="1" opacity=".75"/>`;
+ t+=`<path d="M286 142C294 136 300 134 306 130M286 142C290 132 296 124 302 118" stroke="#c8d0f0" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"/>`;
+ return t};
+return {E,aurora,wing,screen,hill,swan,bear,queen,hunter,lyre,SKY_NIGHT,SKY_DOME};
 })();
 return { FOREST, ICE, SEA, MINE, NIGHT, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };

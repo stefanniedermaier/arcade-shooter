@@ -9,6 +9,10 @@
 - Mine follow-up: the belt boxes stand on a terrace step (belts start at the step heights now); the windsock no longer
   overlaps a birch; the excavator's cab sits low at the foot of the tower under a steel lid that swings open once both
   arms are down; the arms hinge on the superstructure and the cables run from the tower head to the arms.
+- Starry night: the background stars are spread evenly over the sky, and each section's constellation is a real one
+  (Little Bear, Cassiopeia, Swan, Orion, Lyre) at its true star positions, its figure drawn faintly in pencil hatching
+  behind the stars; the figure grows clearer with each lit star, and a finished constellation draws its lines in gold,
+  shows its fainter stars and its name.
 - The conveyor belts' boxes have a signal lamp: red while the gate is shut, green from 1 s before it opens until it
   shuts.
 - New card **Wolkendecke** (replaces *Aufwind*): a shell of cloud takes one hit and builds up again after 30 s; it

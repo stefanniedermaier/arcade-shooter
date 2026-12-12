@@ -333,6 +333,10 @@ window.SPECS = [
   { name: 'bgNight', seed: 134, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_NIGHT(360, 640)).replace('#1c1b21', '#0c1030') },
   { name: 'bgDome', seed: 135, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_DOME(360, 640)).replace(/^<rect[^>]*\/>/, '') },
   // constellation figures in field units (draft 2026-12-12)
+  { name: 'conUrsaMinor', seed: 161, variants: 1, box: [50, 80, 205, 195], build: (A) => A.NIGHT.bear() },
+  { name: 'conCassiopeia', seed: 162, variants: 1, box: [94, 68, 170, 165], build: (A) => A.NIGHT.queen() },
+  { name: 'conOrion', seed: 163, variants: 1, box: [80, 58, 195, 292], build: (A) => A.NIGHT.hunter() },
+  { name: 'conLyra', seed: 164, variants: 1, box: [196, 110, 116, 166], build: (A) => A.NIGHT.lyre() },
   { name: 'conCygnus', seed: 160, variants: 1, box: [160, 50, 160, 190], build: (A) => A.NIGHT.swan() },
   { name: 'bgHill', seed: 136, variants: 1, box: [0, 440, 360, 200], build: (A) => A.NIGHT.hill(false) },
   // whirlwind with dark lines for the light paper of forest and mountains (the light one vanishes there)

@@ -1797,7 +1797,7 @@ async function startField(): Promise<void> {
       const done = cs.length > 0 && cs.every((c) => c.lit);
       const art = CONSTELLATION_ART[world.section - 1];
       const litShare = cs.length ? cs.filter((c) => c.lit).length / cs.length : 0;
-      figureSprite.visible = !!art?.figure && !!textures[art.figure] && !world.boss;
+      figureSprite.visible = !!art && !!textures[art.figure] && !world.boss;
       if (figureSprite.visible) {
         figureSprite.texture = textures[art!.figure!][0];
         // the figure's sprite box starts at its top left corner in field units

@@ -100,7 +100,7 @@ Moths (§3) appear from S1 around ad drones and lanterns, from S3 also around th
 
 | Section | Length | Theme | New in this section | Pick after |
 | ------- | ------ | ----- | ------------------- | ---------- |
-| 1 | ~45 s | Village square | show drone, sky lantern, ad drone; moths; constellation *Kleiner Wagen* | cards |
+| 1 | ~45 s | Village square | show drone, sky lantern, ad drone; moths; constellation *Kleiner Bär* | cards |
 | 2 | ~50 s | Main road with billboards | flash camera, searchlight; mirror ball (elite, once) | cards, plus one after the elite |
 | 3 | ~55 s | Football ground | floodlight masts at the sides (scenery that dims as the section goes on) | cards |
 | 4 | ~60 s | Hill below the observatory | everything mixed, mirror ball twice, two searchlights at once | cards, plus one per elite |
@@ -183,7 +183,10 @@ Decided (owner, 2026-12-04):
   fills over 0.8 s, *seen* holds for 0.5 s after leaving; `aimPoint` gives seen → cloud, else last seen place, else straight up.
   The cloud is tinted `#ff6a6a` by the meter and blinks about 3 Hz when seen (steady with `prefers-reduced-motion`).
 - **Constellations** (`night.ts`): five stars per section at fixed places; marked lamps (`Spawn.star`, 5 per section) light one, the
-  mirror ball three; a finished constellation gives +15 % special charge and 500 points. Moths orbit every second ad drone / sky
+  mirror ball three; a finished constellation gives +15 % special charge and 500 points.
+  The five are real constellations (sections 1–5: Kleiner Bär, Kassiopeia, Schwan, Orion, Leier) at their projected star
+  positions; `CONSTELLATION_ART` adds the fainter stars, the lines, star sizes, a pencil-hatched figure sprite (`con*` in
+  `scripts/sprites`) and the name, which shows with the gold lines once the constellation is finished. Moths orbit every second ad drone / sky
   lantern (searchlight from section 3), are never hit, and fly off free (points, 3 % charge) when their lamp goes out.
 - **Light Eater** (`lighteater.ts`): zones of 4000 HP each (×10 scale), the screen's glass is locked until both wings are dark,
   its previews (fan / ring / curtain) are drawn on the screen 1 s (0.8 s, 0.7 s in later phases) before the attack.
