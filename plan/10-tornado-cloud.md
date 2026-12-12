@@ -38,8 +38,9 @@ run (plan 01 §5), so standing still is the risk, and the cards of this cloud (�
 ## 3. Look
 
 A **dark, low, round cloud** (slate blue-grey, darker than the thundercell), seen from the side, with a **slowly
-turning underside** (a ring of streaks). From its middle hangs the **funnel**: a narrow cone of curved pencil streaks
-that spins, sways a little and widens downwards. At the bottom of the funnel, dust and debris turn in a small cloud.
+turning underside** (a ring of streaks). From its middle hangs the **funnel**: wide under the cloud and tapering
+towards its foot, made of curved pencil streaks that turn, swaying a little and translucent. At the bottom of the funnel,
+dust and debris turn in a small cloud. Sketch: [sketches-tornado-cloud.html](../design/sketches/sketches-tornado-cloud.html).
 
 - At stage 0 the funnel is a stub. Each stage it reaches further down and gets a little wider; at stage 3 it touches
   the ground line with a debris ring.
@@ -128,4 +129,5 @@ Still open:
 1. The new campaign: setting (proposal *Prärie*: farmland, monoculture, crop dusters, combine-harvester boss), its
    campaign mechanic, enemies and boss – a plan of its own (plan 11), with design sketches like the other campaigns.
 2. The four synergies (§6) and the stage numbers (§4) – settled in playtests.
-3. A design sketch of the cloud and its four funnel stages.
+3. ~~A design sketch of the cloud and its four funnel stages~~ – done 2026-12-12
+   ([sketches-tornado-cloud.html](../design/sketches/sketches-tornado-cloud.html)), waiting for the owner's review.
