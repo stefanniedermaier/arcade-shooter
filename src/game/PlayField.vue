@@ -16,7 +16,7 @@ import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutte
 import { EXCAVATOR_MARKS, EXC_Y, cabLocked, excPart } from './excavator';
 import { HANG, LIGHT_EATER_MARKS, SPARK_WARN, WING_DX, WING_Y, armBroken, cableEnd, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, OIL_PIECES, OIL_W, SURFACE_WARN, eyeOpen, pullState } from './maelstrom';
-import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
+import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, dragonPart, dragonPhase, headLocked, mawAt, sweepAnnounced, SWEEP_ARC as DRAGON_SWEEP, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
@@ -51,7 +51,7 @@ const flat = light || ocean || mine || night;
 /** Only the rain cloud plays the forest (plan 04 §1). */
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
-const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
+const marks = night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
 const { t, locale } = useI18n();
 
@@ -1612,7 +1612,8 @@ async function startField(): Promise<void> {
       const crouch = announced('wings') ? 6 * prep : 0;
       // head: raised before the maw fires, then swung forward; in between it turns slowly from side to side
       const sw = Math.min(1, d.swing / 0.5);
-      const headAngle = announced('maw') ? 0.26 * prep : d.swing < 0.5 ? 0.26 * (1 - sw) - 0.2 * Math.sin(Math.PI * sw) : Math.sin(world.time * 0.8) * 0.06;
+      // breathing in, the head rises high and holds
+      const headAngle = d.inhale > 0 ? 0.32 : announced('maw') ? 0.26 * prep : d.swing < 0.5 ? 0.26 * (1 - sw) - 0.2 * Math.sin(Math.PI * sw) : Math.sin(world.time * 0.8) * 0.06;
       const tailAngle = announced('tail') ? 0.15 * prep : Math.sin(world.time * 1.1) * 0.07;
       const angles = [wingAngle, tailAngle, 0, wingAngle, headAngle];
       const down = (id: ZoneId) => dragonPart(boss, id).hp <= 0;
@@ -1643,6 +1644,64 @@ async function startField(): Promise<void> {
           hearthLayer.stroke({ width: 3, color: 0x4a423a, alpha: 0.9 });
         }
       });
+      const ph = dragonPhase(boss);
+      // phase 1: the smoke coat over the wing hearths (and the tail still wrapped in smoke)
+      const puff = (x: number, y: number, r: number, a: number) => {
+        for (let k = 0; k < 4; k++) {
+          const t = world.time * 0.7 + k * 1.6;
+          hearthLayer.circle(x + Math.cos(t) * r * 0.35, y + Math.sin(t * 1.3) * r * 0.25, r * (0.75 + 0.15 * k)).fill({ color: k % 2 ? 0x7c848c : 0x5f666e, alpha: a });
+        }
+      };
+      if (ph === 0 && boss.core.hp > 0) {
+        for (const id of ['wingN', 'wingF'] as const) {
+          const p = dragonPart(boss, id);
+          if (p.hp > 0 && coated(boss)) puff(p.x, p.y, p.r * 1.25, 0.32);
+        }
+        const tail = dragonPart(boss, 'tail');
+        puff(tail.x, tail.y, tail.r * 1.3, 0.38);
+      }
+      // the gust of a wing beat: white wind lines across the cloud's height, shown while it is announced and while it blows
+      const windDir = d.wind ? d.wind.dir : announced('wings') ? d.windDir : 0;
+      if (windDir) {
+        const strong = !!d.wind;
+        const py = world.player.y;
+        for (let k = 0; k < 5; k++) {
+          const y = py - 70 + k * 35;
+          const len = 90 + (k % 2) * 40;
+          const x0 = ((world.time * (strong ? 260 : 90) * -windDir + k * 97) % (FIELD_W + len) + FIELD_W + len) % (FIELD_W + len) - len / 2;
+          const x1 = x0 + windDir * len;
+          hearthLayer.moveTo(x0, y).quadraticCurveTo((x0 + x1) / 2, y - 8, x1, y).stroke({ width: 3.4, color: 0xffffff, alpha: strong ? 0.9 : 0.55 });
+          hearthLayer.moveTo(x0, y).quadraticCurveTo((x0 + x1) / 2, y - 8, x1, y).stroke({ width: 1.2, color: 0x5c7a92, alpha: strong ? 0.9 : 0.55 });
+          hearthLayer.moveTo(x1, y).lineTo(x1 - windDir * 8, y - 5).moveTo(x1, y).lineTo(x1 - windDir * 8, y + 4).stroke({ width: 1.4, color: 0x5c7a92, alpha: strong ? 0.9 : 0.55 });
+        }
+      }
+      // phase 2: the dashed arc of a sweep that is coming, and the washed snowballs rolling back into the tail
+      if (sweepAnnounced(boss)) {
+        const tail = dragonPart(boss, 'tail');
+        const a0 = -Math.PI / 2 - DRAGON_SWEEP * 0.8;
+        for (let k = 0; k < 12; k++) {
+          const a = a0 + (k / 12) * DRAGON_SWEEP;
+          hearthLayer.moveTo(tail.x + Math.cos(a) * 90, tail.y - 24 + Math.sin(a) * 90).arc(tail.x, tail.y - 24, 90, a, a + DRAGON_SWEEP / 24);
+        }
+        hearthLayer.stroke({ width: 2.4, color: 0xc4561e, alpha: 0.5 + 0.4 * Math.sin(world.time * 20) });
+      }
+      for (const r of d.rollers) {
+        hearthLayer.circle(r.x, r.y, 13).fill({ color: 0xffffff }).stroke({ width: 1.6, color: 0x7c93a8 });
+        const a = world.time * 9;
+        hearthLayer.moveTo(r.x + Math.cos(a) * 8, r.y + Math.sin(a) * 8).lineTo(r.x - Math.cos(a) * 8, r.y - Math.sin(a) * 8).stroke({ width: 1.2, color: 0xb8c7d4 });
+      }
+      // phase 3: breathing in, the throat glows white and streaks of air run into the maw
+      if (d.inhale > 0) {
+        const head = dragonPart(boss, 'head');
+        const m = mawAt(boss);
+        hearthLayer.circle(head.x, head.y, head.r * 1.9).fill({ color: 0xfff1c4, alpha: 0.35 + 0.15 * Math.sin(world.time * 14) });
+        for (let k = 0; k < 7; k++) {
+          const a = -Math.PI / 2 + (k - 3) * 0.42;
+          const f = (world.time * 1.6 + k * 0.37) % 1;
+          const r0 = 120 * (1 - f) + 24;
+          hearthLayer.moveTo(m.x + Math.cos(a) * r0, m.y + Math.sin(a) * r0).lineTo(m.x + Math.cos(a) * (r0 - 22), m.y + Math.sin(a) * (r0 - 22)).stroke({ width: 2, color: 0x6d747c, alpha: 0.7 * (1 - f) + 0.2 });
+        }
+      }
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(0, k * k * 30);
       bossLayer.alpha = 1 - 0.8 * k;

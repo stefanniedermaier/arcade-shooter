@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Smoke Dragon** with three phases of its own (owner's draft), in a fixed order: the wings first – a smoke coat halves
+  the damage until a wing beat blows it off, and the beat's gust pushes the cloud and its drops sideways; then the tail –
+  every third slam sweeps a fan of spikes, and soot snowballs washed white roll back into it; last the throat – every 7 s
+  the dragon breathes in, taking double damage while it draws in smoke and soot flakes that heal it, then breathes out a
+  fan with a gap where the cloud was. The health bar has phase marks now.
 - **Garbage Maelstrom** with three phases of its own (owner's draft): all three trash knots must fall, and trapped
   animals ride on the arms in front of them – freed, they ram their knot. Then the spiral reverses and two new knots
   surface where bubbles rise, diving in turn, while half rings of oil rise that drops can wash open. Last the ember eye
