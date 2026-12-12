@@ -1,0 +1,289 @@
+<title>Cumulo – Müll-Mahlstrom, Entwurf</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: game art sheet, ocean campaign – no lightning, unlocks the Wirbelwolke
+   IDEA the same coloured-pencil sketchbook, the sea seen from above on deep sea-green paper
+   PICTURE play field mock-up, animals before/after freeing, evil cast, boss, Wirbelwolke skills, avatars
+   COLOUR sea green, petrol, turquoise, foam white, oil black; ember orange only on evil things
+   TYPE Barlow Condensed + Barlow
+   LAYOUT phone + notes first; cards in rows; stack on phone */
+:root{color-scheme:dark;--bg:#10241f;--card:#173230;--ink:#e4efe9;--mute:#9fb8b0;--line:#25463f;--acc:#7fd8c8;--evil:#ff9a4a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;margin:0;overflow-x:clip}
+a{color:var(--acc)}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:.005em}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:6px}
+h3{font-size:22px;font-weight:600}
+p{margin:6px 0 10px;max-width:72ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:26px;align-items:start;margin-top:18px}
+.phone{background:#0a1614;border-radius:34px;padding:10px;max-width:380px}
+.phone svg{display:block;width:100%;aspect-ratio:300/620;border-radius:26px}
+.cap{text-align:center;font-weight:600;margin-top:8px;max-width:380px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.notes ul{padding-left:18px;margin:6px 0 0}
+.notes li{margin-bottom:7px}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pal span{display:flex;align-items:center;gap:6px;font-size:14px}
+.pal i{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid #fff3}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px;margin-top:16px}
+.grid.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px}
+.card svg{display:block;width:100%;aspect-ratio:1;border-radius:8px}
+.card.wide svg{aspect-ratio:2}
+.card h3{margin-top:10px}
+.card p{font-size:15px;margin:4px 0 0}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:var(--acc)}
+.tag.evil{color:var(--evil)}
+.boss{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-top:16px;align-items:center}
+.boss svg{display:block;width:100%;aspect-ratio:4/3;border-radius:12px}
+.phases{list-style:none;padding:0;margin:0}
+.phases li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.phases b{font-family:'Barlow Condensed',sans-serif;font-size:19px}
+/* the Wirbelwolke's funnel sways */
+.sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 2.4s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.sway{animation:none}}
+@media(max-width:900px){.top{grid-template-columns:1fr}.phone,.cap{margin-inline:auto}.boss{grid-template-columns:1fr}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -0.45" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>
+<filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="halo" x="-60%" y="-60%" width="220%" height="220%" primitiveUnits="objectBoundingBox"><feGaussianBlur stdDeviation=".08"/></filter>
+<filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .75  0 0 0 0 .9  0 0 0 0 .88  0 0 0 .35 -.1"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<linearGradient id="fadeIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".4" stop-color="#fff"/></linearGradient>
+<linearGradient id="fadeOut" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fadeBoth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+</defs></svg>
+
+<section class="band"><div class="wrap">
+<h1>Müll-Mahlstrom: Entwurf mit drei eigenen Phasen</h1>
+<p class="mute">Entwurf zu <a href="../../plan/06-ocean-campaign.md">Plan 06 §6</a>, noch nicht umgesetzt. Jede Phase bringt einen eigenen Angriff und eine eigene Interaktion mit: Tiere helfen gegen die Knoten, Tropfen waschen Lücken in den Ölring, und am Ende zieht der Sog die Wolke zu sich, lenkt dabei aber auch die Tropfen ins Auge.</p>
+<div class="grid two" id="phases"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Ablauf und Zahlen</h2>
+<div class="boss" style="align-items:start">
+ <ol class="phases">
+  <li><b>Phase 1: Die Spirale.</b> Der Strudel dreht sich langsam, die drei Müllknoten kreisen auf den Armen mit. Angriff wie jetzt: Jeder Knoten wirft Glut nach außen, schräg den Arm entlang (alle 2,6 s). <b>Neu: gefangene Tiere auf den Armen.</b> Alle 6 s treibt ein Fisch oder eine Schildkröte im Plastik auf einem Arm mit und verdeckt den Knoten dahinter. Wer das Tier befreit, bekommt die übliche Spezialladung, und das Tier <b>rammt den nächsten Knoten</b>: Der verliert 10 % und wirft 2 s lang nicht.</li>
+  <li><b>Phase 2: Gegenstrom.</b> Nach dem ersten Knoten dreht der Strudel um und wird schneller. <b>Abtauchen:</b> Die beiden übrigen Knoten tauchen abwechselnd 2,5 s ab und sind dann nicht zu treffen. Ein Blasenring zeigt 1 s vorher, wo der Knoten wieder auftaucht. Dort platzt beim Auftauchen ein Ring aus 6 Glutstücken. Ein Knoten bleibt immer oben. <b>Ölring:</b> Alle 6 s schiebt die Mitte einen Ölring nach außen, der langsam übers Feld steigt. Er hat zwei Lücken, und jeder Treffer mit Tropfen <b>wäscht ein Stück frei</b> (2 Tropfen je Stück). So kann man sich die eigene Lücke freischießen.</li>
+  <li><b>Phase 3: Das Auge.</b> Nach dem zweiten Knoten öffnet sich das Glutauge. Der letzte Knoten wirft weiter. <b>Spiralfeuer:</b> Das Auge schießt eine langsam drehende Doppelspirale aus Glut mit breiten Gassen. <b>Sog:</b> Alle 8 s zieht sich der Strudel 1,2 s lang zusammen, Pfeile zeigen zur Mitte. Dann zieht er die Wolke 2,5 s lang zum Auge, seitlich und etwas nach unten. Man muss dagegen anfliegen. Im Sog <b>biegen sich auch die eigenen Tropfen zum Auge</b>: Wer standhält, trifft fast von selbst. Danach atmet das Auge aus, ein Ring aus 10 Glutstücken mit einer Lücke.</li>
+  <li class="mute">Ende wie bisher: Der Strudel fällt in sich zusammen, der Müll sinkt, das Wasser wird türkis, und eine Wasserhose steigt auf. Die Wirbelwolke ist freigeschaltet.</li>
+ </ol>
+ <div class="notes">
+  <h3>Zahlen (Vorschlag)</h3>
+  <ul>
+   <li><b>Lebenspunkte</b> bleiben: drei Knoten zu je 4000, das Auge 3000. Die Phasen wechseln wie bisher mit dem ersten und dem zweiten Knoten.</li>
+   <li><b>Rammstoß</b> eines befreiten Tiers: 10 % des Knotens (400), dazu 2 s Wurfpause. Ein Delfin rammt doppelt so stark. Tiere auf den Armen gibt es nur in Phase 1, in Phase 2 kommen sie wie bisher vom Rand.</li>
+   <li><b>Abtauchen:</b> 2,5 s unten, 1 s Blasenring vorher, abwechselnd. Der Ring beim Auftauchen hat 6 langsame Glutstücke (50 schnell) und ist zur Wolke hin offen.</li>
+   <li><b>Ölring:</b> steigt mit 30 Einheiten/s und ist 14 Einheiten dick. Er besteht aus 16 Stücken, zwei Lücken zu je 2 Stücken sind von Anfang an offen. Ein Stück hält 2 Tropfen aus. Berührung zählt als Treffer. Der Ring zerfällt am oberen Rand.</li>
+   <li><b>Sog:</b> höchstens 35 Einheiten/s seitlich und 15 nach unten. Er zieht die Wolke nie ins untere Drittel. Die normale Flugbewegung ist stärker, man kann also immer entkommen. Die Tropfen biegen sich mit 120 Einheiten/s² zum Auge. Ausatmen: 10 Glutstücke, Lücke zur Wolke hin.</li>
+   <li><b>Spiralfeuer:</b> 2 Arme, alle 0,35 s ein Glutstück je Arm, die Drehung wechselt alle 4 s die Richtung. Nach unten gehende Schüsse entfallen wie bisher.</li>
+   <li><b>Neu zu bauen:</b> Tiere auf den Armen und ihr Rammstoß, das Abtauchen, der Ölring mit Stücken, der Sog auf Wolke und Tropfen, das Spiralfeuer. Die Knoten und das Auge bleiben als Sprites.</li>
+  </ul>
+ </div>
+</div>
+</div></section>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const probe=document.createElementNS(NS,'svg');probe.setAttribute('width','1');probe.setAttribute('height','1');probe.style.cssText='position:absolute;left:-9999px';document.body.appendChild(probe);
+function bbox(shape){probe.innerHTML='<g>'+shape+'</g>';const b=probe.firstChild.getBBox();return {x:b.x,y:b.y,w:b.width,h:b.height}}
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+let uid=0;const f=v=>v.toFixed(1);
+function lines(b,ang,gap,col,w,op){const a=ang*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;const cx=b.x+b.w/2,cy=b.y+b.h/2,R=Math.hypot(b.w,b.h)/2+6;let s='';
+ for(let t=-R;t<=R;t+=gap*(.7+rnd()*.6)){const px=cx+nx*t,py=cy+ny*t,j1=(rnd()-.5)*2.4,j2=(rnd()-.5)*2.4;
+  s+=`<path d="M${f(px-dx*R+nx*j1)} ${f(py-dy*R+ny*j1)}L${f(px+dx*R+nx*j2)} ${f(py+dy*R+ny*j2)}" stroke-opacity="${(op[0]+rnd()*(op[1]-op[0])).toFixed(2)}" stroke-width="${f(w*(.7+rnd()*.6))}"/>`}
+ return `<g stroke="${col}" stroke-linecap="round" fill="none">${s}</g>`}
+const dash=()=>Array.from({length:6},()=>f(3+rnd()*16)).join(' ');
+const BIG='x="-3000" y="-3000" width="7000" height="7000"';
+/* one coloured-pencil object; in the forest the outline (ol) is a DARKER tone of the object */
+function pencil(shape,o){const {c,d,ol,ang=-32,gap=1.9,w=1.5,sh=[6,6],base=[.6,1],over=3.4,bg}=o;const id='p'+(uid++);const b=bbox(shape);
+ let defs=`<mask id="${id}c" maskUnits="userSpaceOnUse" ${BIG}><g fill="#fff">${shape}</g>${over?`<g fill="none" stroke="#fff" stroke-width="${over}" stroke-dasharray="${dash()}" filter="url(#rough)">${shape}</g>`:''}</mask><mask id="${id}m" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000" transform="translate(${-sh[0]} ${-sh[1]})">${shape}</g></mask>`;
+ if(ol) defs+=`<mask id="${id}o" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000">${shape}</g></mask>`;
+ const body=lines(b,ang,gap,c,w,base)+lines(b,ang+9,gap*2,c,w*.8,[.25,.55])+(d?`<g mask="url(#${id}m)">${lines(b,ang+62,gap*.95,d,w,[.45,.9])}</g>`:'');
+ const out=ol?`<g mask="url(#${id}o)" fill="none" stroke="${ol}" stroke-width="2" stroke-opacity=".9" filter="url(#rough)">${shape}</g>`:'';
+ return `<defs>${defs}</defs>${bg?`<g fill="${bg}">${shape}</g>`:''}<g mask="url(#${id}c)" filter="url(#grain)">${body}</g>${out}`}
+const circ=(cs)=>cs.map(([x,y,r])=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`).join('');
+const glow=(x,y,r,c,op=.4)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}" opacity="${op}" filter="url(#blur)"/>`;
+/* evil eyes: the same ember slits as in the City, so the rule carries over */
+const eyes=(x,y,s)=>`${glow(x,y,10*s,'#ff6a1a',.45)}<path d="M${f(x-12*s)} ${f(y-3*s)}l${f(9*s)} ${f(3.2*s)}l${f(-8*s)} ${f(2*s)}zM${f(x+12*s)} ${f(y-3*s)}l${f(-9*s)} ${f(3.2*s)}l${f(8*s)} ${f(2*s)}z" fill="#ff8a2a" stroke="#7a2a08" stroke-width="${f(.8*s)}" stroke-linejoin="round"/>`;
+/* paper and sea: deep sea-green paper with pencil bands that fade into each other */
+function sky(w,h,bands){return `<rect width="${w}" height="${h}" fill="#1d3b3c"/><rect width="${w}" height="${h}" filter="url(#paper)" fill="#fff"/>`+bands.map(([y,hh,c,d],i)=>{const m='sk'+(uid++);const band=pencil(`<rect x="0" y="${y}" width="${w}" height="${hh}"/>`,{c,d,ang:-26,gap:3,base:[.25,.6],sh:[0,hh*.35],over:0,w:1.3});return `<defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect x="0" y="${y}" width="${w}" height="${hh}" fill="url(#${i?(i===bands.length-1?'fadeIn':'fadeBoth'):'fadeOut'})"/></mask></defs><g mask="url(#${m})">${band}</g>`}).join('')}
+const SKY_MORNING=(w,h)=>[[0,h*.55,'#9fcbe6','#7fb0d4'],[h*.3,h*.45,'#e9d49a','#d6b874'],[h*.6,h*.4,'#a9cf8a','#7fae66']];
+const SKY_CLEAR=(w,h)=>[[0,h*.7,'#a8d4ee','#86bbdf'],[h*.55,h*.45,'#b9da98','#8fbb72']];
+const SKY_HAZE=(w,h)=>[[0,h*.6,'#e6d29c','#cdb072'],[h*.4,h*.6,'#c4d79a','#99b674']];
+/* projectiles: halo + dark outline for light paper */
+const halo=(shape,x,y,c,op,k)=>`<g opacity="${op}" filter="url(#halo)"><g fill="${c}" transform="translate(${f(x)} ${f(y)}) scale(${k}) translate(${f(-x)} ${f(-y)})">${shape}</g></g>`;
+const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-10*s)}q${f(6*s)} ${f(9*s)} ${f(5.5*s)} ${f(14*s)}a${f(5.5*s)} ${f(5.5*s)} 0 0 1 ${f(-11*s)} 0q${f(-.5*s)} ${f(-5*s)} ${f(5.5*s)} ${f(-14*s)}z"/>`;
+const drop=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#5fb0f0',.6,1.5)+pencil(dropS(x,y,s),{c:'#6fb8ee',d:'#2f6fa8',ol:'#1f4f80',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],bg:'#d8eeff'});
+const sparkS=(x,y,s)=>`<path d="M${f(x)} ${f(y-8*s)}l${f(3*s)} ${f(5*s)}l${f(5*s)} ${f(1*s)}l${f(-4*s)} ${f(4*s)}l${f(1*s)} ${f(6*s)}l${f(-5*s)} ${f(-3*s)}l${f(-5*s)} ${f(3*s)}l${f(1*s)} ${f(-6*s)}l${f(-4*s)} ${f(-4*s)}l${f(5*s)} ${f(-1*s)}z" stroke-linejoin="round"/>`;
+const spark=(x,y,s=1)=>halo(sparkS(x,y,s),x,y,'#ff7a1a',.7,1.7)+pencil(sparkS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#6a2406',gap:1.3*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffd08a'});
+/* clouds: opaque light base so nothing shows through */
+const CLOUD=[[-26,6,18],[-8,-8,22],[14,-4,20],[30,8,15],[0,10,22]];
+const cloudS=(x,y,s)=>circ(CLOUD.map(([a,b,r])=>[x+a*s,y+b*s,r*s]));
+const cloud=(x,y,s,c='#c6d6ea',d='#7d93b4',ol='#4f6688',bg='#f4f8fd')=>glow(x,y+6*s,40*s,'#8fa9c8',.22)+pencil(cloudS(x,y,s),{c,d,ol,gap:1.7,sh:[7*s,7*s],base:[.45,.9],bg});
+const rainLayer=(x,y,s)=>`<g opacity=".55">${pencil(`<ellipse cx="${f(x)}" cy="${f(y+22*s)}" rx="${f(48*s)}" ry="${f(7*s)}"/>`,{c:'#b9cde4',d:'#8aa3c4',gap:2.4,base:[.3,.6],sh:[0,3],over:0,bg:'#eef4fb'})}</g>`;
+/* rainbow arc: concentric pencil bands */
+const RB=['#e0524a','#e8963a','#e8cf48','#5fb46a','#4a8fd8','#7a62d0'];
+function rainbow(cx,cy,r,bw,clipY){const id='rb'+(uid++);return `<defs><clipPath id="${id}"><rect x="${cx-r-10}" y="${cy-r-10}" width="${2*r+20}" height="${clipY-(cy-r-10)}"/></clipPath></defs><g clip-path="url(#${id})" opacity=".9">`+RB.map((c,i)=>{const ro=r-i*bw,ri=ro-bw;return pencil(`<path d="M${f(cx-ro)} ${f(cy)}A${f(ro)} ${f(ro)} 0 0 1 ${f(cx+ro)} ${f(cy)}H${f(cx+ri)}A${f(ri)} ${f(ri)} 0 0 0 ${f(cx-ri)} ${f(cy)}Z"/>`,{c,gap:1.6,base:[.55,.95],ang:-60,over:0,w:1.3})}).join('')+`</g>`}
+function hailS(x,y,s){let p='';for(let i=0;i<9;i++){const a=i/9*Math.PI*2,r=(8+((i*37)%5)*.5)*s;p+=(i?'L':'M')+f(x+Math.cos(a)*r)+' '+f(y+Math.sin(a)*r)}return `<path d="${p}z" stroke-linejoin="round"/>`}
+const hail=(x,y,s=1)=>`<path d="M${f(x-3*s)} ${f(y-10*s)}v${f(-12*s)}M${f(x+3*s)} ${f(y-9*s)}v${f(-8*s)}" stroke="#cfe2f0" stroke-width="${f(1.4*s)}" stroke-linecap="round" opacity=".5"/>`+halo(hailS(x,y,s),x,y,'#9ec3dc',.55,1.4)+pencil(hailS(x,y,s),{c:'#a9c3d6',d:'#46637a',ol:'#e8f2fa',gap:1.5*Math.max(1,s/2),w:1.2*Math.max(1,s/2.5),base:[.75,1],sh:[3*s,3*s],bg:'#3a4a5a'})+`<path d="M${f(x-4*s)} ${f(y-3*s)}q${f(3*s)} ${f(-3*s)} ${f(6*s)} ${f(-1*s)}" stroke="#fff" stroke-width="${f(1.5*s)}" fill="none" opacity=".9"/><path d="M${f(x+4*s)} ${f(y+1*s)}a${f(4.5*s)} ${f(4.5*s)} 0 0 1 ${f(-6*s)} ${f(4*s)}" stroke="#e8f2fa" stroke-width="${f(.9*s)}" fill="none" opacity=".55"/>`;
+const sun=(x,y,r)=>{let rays='';for(let i=0;i<12;i++){const a=i*Math.PI/6,b=.13;rays+=`<path d="M${f(x+Math.cos(a-b)*r*1.1)} ${f(y+Math.sin(a-b)*r*1.1)}L${f(x+Math.cos(a)*r*1.6)} ${f(y+Math.sin(a)*r*1.6)}L${f(x+Math.cos(a+b)*r*1.1)} ${f(y+Math.sin(a+b)*r*1.1)}z"/>`}return glow(x,y,r*2.2,'#ffb347',.35)+pencil(rays,{c:'#f0a540',d:'#b8641e',ol:'#ffd58a',gap:1.6,sh:[2,2]})+pencil(circ([[x,y,r]]),{c:'#f6c04e',d:'#c77a24',ol:'#ffe3a0',sh:[r*.3,r*.3]})};
+const yt=q=>104.5+Math.sqrt(756.25-(q-100)**2);
+
+/* ---------- ocean: dark paper, light outlines ---------- */
+const SEA_MURKY=(w,h)=>[[0,h*.6,'#6a7a50','#3e4a30'],[h*.45,h*.55,'#56664a','#2e3a2a']];
+const SEA_MIX=(w,h)=>[[0,h*.55,'#4e8a76','#2a5a4e'],[h*.4,h*.6,'#5e7650','#34442e']];
+const SEA_CLEAR=(w,h)=>[[0,h*.6,'#48aaa0','#24706a'],[h*.45,h*.55,'#3a9a96','#1a5a5e']];
+const FOAM='#eef6f4';
+const specks=(x,y,w,h,n,c='#2a2420')=>{let p='';for(let i=0;i<n;i++)p+=`<circle cx="${f(x+rnd()*w)}" cy="${f(y+rnd()*h)}" r="${f(.6+rnd()*1.3)}"/>`;return `<g fill="${c}" opacity=".6">${p}</g>`};
+const label=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Barlow" font-weight="600" font-size="11" fill="#e4efe9">${t}</text>`;
+/* wave hatching on top of the sea */
+const waves=(w,h,n,op=.5,c='#d8ece6')=>{let p='';for(let i=0;i<n;i++){const x=rnd()*w,y=rnd()*h,l=10+rnd()*16;p+=`M${f(x)} ${f(y)}q${f(l/4)} ${f(-3)} ${f(l/2)} 0t${f(l/2)} 0`}return `<path d="${p}" stroke="${c}" stroke-width="1.1" fill="none" opacity="${op}" stroke-linecap="round"/>`};
+const sheen=(x,y,rx,ry)=>['#b48ad8','#6ad0c8','#d8d070'].map((c,i)=>`<ellipse cx="${f(x+i*2)}" cy="${f(y-i*1.5)}" rx="${f(rx*(.8-i*.18))}" ry="${f(ry*(.7-i*.15))}" fill="none" stroke="${c}" stroke-width="1.2" opacity=".55"/>`).join('');
+/* player shots on the sea: white core, light outline */
+const dropW=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#7fc8ff',.6,1.6)+pencil(dropS(x,y,s),{c:'#9fd6ff',d:'#3f7fb8',ol:'#f4faff',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],bg:'#e8f6ff'})+`<ellipse cx="${f(x-1.2*s)}" cy="${f(y+1*s)}" rx="${f(1.6*s)}" ry="${f(3*s)}" fill="#fff" opacity=".9"/>`;
+const ember=(x,y,s=1)=>halo(sparkS(x,y,s),x,y,'#ff7a1a',.75,1.7)+pencil(sparkS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#ffe0b0',gap:1.3*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffd08a'});
+const shadow=(x,y,rx,ry)=>`<ellipse cx="${f(x+8)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="#06120f" opacity=".38" filter="url(#blur)"/>`;
+const dot=(x,y,s)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.7*s)}" fill="#14201c"/><circle cx="${f(x-.5*s)}" cy="${f(y-.5*s)}" r="${f(.5*s)}" fill="#fff"/>`;
+function net(x,y,w,h,ang=45){const id='nt'+(uid++);let p='';for(let t=-w-h;t<w+h;t+=7){p+=`M${f(x-w/2+t)} ${f(y-h/2)}l${f(h)} ${f(h)}M${f(x+w/2-t)} ${f(y-h/2)}l${f(-h)} ${f(h)}`}
+ return `<defs><clipPath id="${id}"><ellipse cx="${x}" cy="${y}" rx="${w/2}" ry="${h/2}"/></clipPath></defs><g clip-path="url(#${id})"><path d="${p}" stroke="#d8d4c8" stroke-width="1.1" opacity=".9" filter="url(#rough)"/></g>`}
+
+/* ---------- animals (dot eyes, no glow; plastic pale grey) ---------- */
+const A={
+ fish:(x,y,s,free)=>{const body=`<path d="M${f(x-14*s)} ${f(y)}q${f(12*s)} ${f(-10*s)} ${f(26*s)} 0q${f(-14*s)} ${f(10*s)} ${f(-26*s)} 0z"/><path d="M${f(x+11*s)} ${f(y)}l${f(9*s)} ${f(-7*s)}v${f(14*s)}z"/>`;
+  let o=(free?`<path d="M${f(x+24*s)} ${f(y-4*s)}h${f(14*s)}M${f(x+26*s)} ${f(y+3*s)}h${f(10*s)}" stroke="#d8ece6" stroke-width="${f(1.2*s)}" opacity=".7"/>`:'')+pencil(body,{c:'#b8d0dc',d:'#5a7a8c',ol:'#f0f8fa',gap:1.4,sh:[3*s,3*s],bg:'#dfeaf0'})+dot(x-8*s,y-1.5*s,s);
+  if(!free){let r='';for(let i=0;i<3;i++)for(let j=0;j<2;j++)r+=`<ellipse cx="${f(x-10*s+i*9*s)}" cy="${f(y-4*s+j*8*s)}" rx="${f(5*s)}" ry="${f(4.2*s)}"/>`;o+=`<g fill="none" stroke="#e6e2d8" stroke-width="${f(1.6*s)}" opacity=".95" filter="url(#rough)">${r}</g>`}
+  else o+=`<path d="M${f(x-18*s)} ${f(y-8*s)}l${f(-3*s)} ${f(-3*s)}M${f(x-18*s)} ${f(y+8*s)}l${f(-3*s)} ${f(3*s)}" stroke="#fff" stroke-width="${f(1.2*s)}"/>`;return o},
+ gull:(x,y,s,free)=>{const wy=free?-14:-4;const wings=`<path d="M${f(x-3*s)} ${f(y)}q${f(-14*s)} ${f(wy*s)} ${f(-26*s)} ${f((wy+4)*s)}q${f(12*s)} ${f(4*s)} ${f(24*s)} ${f(8*s)}z"/><path d="M${f(x+3*s)} ${f(y)}q${f(14*s)} ${f(wy*s)} ${f(26*s)} ${f((wy+4)*s)}q${f(-12*s)} ${f(4*s)} ${f(-24*s)} ${f(8*s)}z"/>`;
+  let o=pencil(wings,{c:'#c8ccd0',d:'#6c7278',ol:'#f4f6f8',gap:1.4,sh:[4*s,4*s],bg:'#e8eaec'})+pencil(`<ellipse cx="${f(x)}" cy="${f(y+2*s)}" rx="${f(6*s)}" ry="${f(11*s)}"/>`,{c:'#eef0f2',d:'#9aa0a6',ol:'#ffffff',gap:1.3,sh:[2*s,2*s],bg:'#fafbfc'})
+   +`<path d="M${f(x-2*s)} ${f(y-9*s)}l${f(2*s)} ${f(-6*s)}l${f(2*s)} ${f(6*s)}z" fill="#e8d870"/>`+dot(x-2.5*s,y-6*s,s*.8)+dot(x+2.5*s,y-6*s,s*.8);
+  if(!free)o+=`<g opacity=".8">`+pencil(`<path d="M${f(x+2*s)} ${f(y-4*s)}q${f(18*s)} ${f(-8*s)} ${f(26*s)} ${f(6*s)}q${f(-2*s)} ${f(12*s)} ${f(-16*s)} ${f(12*s)}q${f(-10*s)} ${f(-2*s)} ${f(-10*s)} ${f(-18*s)}z"/>`,{c:'#d8d6d0',d:'#8e8a80',ol:'#f4f2ec',gap:1.8,sh:[4*s,4*s],base:[.3,.6],bg:'#c8c6c0'})+`</g>`;
+  return o},
+ turtle:(x,y,s,free)=>{const fl=`<ellipse cx="${f(x-16*s)}" cy="${f(y-10*s)}" rx="${f(9*s)}" ry="${f(4*s)}" transform="rotate(-35 ${f(x-16*s)} ${f(y-10*s)})"/><ellipse cx="${f(x+16*s)}" cy="${f(y-10*s)}" rx="${f(9*s)}" ry="${f(4*s)}" transform="rotate(35 ${f(x+16*s)} ${f(y-10*s)})"/><ellipse cx="${f(x-13*s)}" cy="${f(y+13*s)}" rx="${f(6*s)}" ry="${f(3*s)}" transform="rotate(30 ${f(x-13*s)} ${f(y+13*s)})"/><ellipse cx="${f(x+13*s)}" cy="${f(y+13*s)}" rx="${f(6*s)}" ry="${f(3*s)}" transform="rotate(-30 ${f(x+13*s)} ${f(y+13*s)})"/><ellipse cx="${f(x)}" cy="${f(y-19*s)}" rx="${f(5*s)}" ry="${f(6*s)}"/>`;
+  let o=pencil(fl,{c:'#9ab87a',d:'#4e6a3a',ol:'#eef6e4',gap:1.4,sh:[2*s,2*s],bg:'#cfe0b8'})+pencil(`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(14*s)}" ry="${f(17*s)}"/>`,{c:'#8a7a4a',d:'#4a3e1e',ol:'#f0e8c8',gap:1.5,sh:[5*s,5*s],bg:'#c8b888'})
+   +`<path d="M${f(x)} ${f(y-14*s)}v${f(28*s)}M${f(x-11*s)} ${f(y-5*s)}h${f(22*s)}M${f(x-11*s)} ${f(y+6*s)}h${f(22*s)}" stroke="#f0e8c8" stroke-width="${f(.9*s)}" opacity=".6"/>`+dot(x-2.5*s,y-21*s,s*.7)+dot(x+2.5*s,y-21*s,s*.7);
+  return o+(free?`<path d="M${f(x-24*s)} ${f(y+24*s)}q${f(24*s)} ${f(10*s)} ${f(48*s)} 0" stroke="#d8ece6" stroke-width="${f(1.2*s)}" fill="none" opacity=".6"/>`:net(x,y-2*s,52*s,50*s))},
+ dolphin:(x,y,s,free)=>{const body=`<path d="M${f(x-36*s)} ${f(y+2*s)}q${f(4*s)} ${f(-3*s)} ${f(10*s)} ${f(-3*s)}q${f(4*s)} ${f(-9*s)} ${f(15*s)} ${f(-9*s)}q${f(24*s)} ${f(-1*s)} ${f(40*s)} ${f(7*s)}l${f(9*s)} ${f(-7*s)}q${f(-1*s)} ${f(7*s)} ${f(1*s)} ${f(9*s)}l${f(7*s)} ${f(6*s)}q${f(-12*s)} ${f(-2*s)} ${f(-17*s)} ${f(-1*s)}q${f(-20*s)} ${f(6*s)} ${f(-40*s)} ${f(2*s)}q${f(-10*s)} ${f(-1*s)} ${f(-25*s)} ${f(-8*s)}z"/><path d="M${f(x+2*s)} ${f(y-10*s)}q${f(2*s)} ${f(-9*s)} ${f(11*s)} ${f(-12*s)}q${f(-4*s)} ${f(6*s)} ${f(-1*s)} ${f(13*s)}z"/><path d="M${f(x-12*s)} ${f(y+3*s)}q${f(3*s)} ${f(7*s)} ${f(9*s)} ${f(8*s)}q${f(-2*s)} ${f(-5*s)} ${f(-3*s)} ${f(-9*s)}z"/>`;
+  const g=(free?`<g transform="rotate(-25 ${f(x)} ${f(y)})">`:'<g>')+pencil(body,{c:'#9aaab6',d:'#4e5e6a',ol:'#eef4f8',gap:1.5,sh:[4*s,4*s],bg:'#d4dde4'})+dot(x-18*s,y-4*s,s*.8)+'</g>';
+  return free?g+`<path d="M${f(x-34*s)} ${f(y+22*s)}q${f(6*s)} ${f(-10*s)} ${f(12*s)} 0M${f(x-30*s)} ${f(y+24*s)}l${f(-4*s)} ${f(-8*s)}M${f(x-24*s)} ${f(y+22*s)}l${f(2*s)} ${f(-9*s)}" stroke="${FOAM}" stroke-width="${f(1.4*s)}" fill="none"/>`
+   :g+net(x,y,96*s,40*s)+`<path d="M${f(x-48*s)} ${f(y)}h${f(-8*s)}M${f(x+48*s)} ${f(y)}h${f(8*s)}" stroke="#d8d4c8" stroke-width="${f(1.4*s)}"/>`}
+};
+
+/* ---------- evil cast: oil and plastic, ember eyes ---------- */
+const E={
+ micro:(x,y,s,v=0)=>{const C=[['#e98bb4','#a8507e'],['#c8d86a','#7a8a2a'],['#b49ae0','#6a4ea8']][v%3];return pencil(`<path d="M${f(x-7*s)} ${f(y-4*s)}l${f(9*s)} ${f(-5*s)}l${f(6*s)} ${f(7*s)}l${f(-4*s)} ${f(7*s)}l${f(-10*s)} ${f(-1*s)}z"/>`,{c:C[0],d:C[1],ol:'#fff2f8',gap:1.2,sh:[2*s,2*s],bg:C[0]})+eyes(x,y,s*.35)},
+ slick:(x,y,s)=>pencil(`<path d="M${f(x-24*s)} ${f(y)}q${f(-4*s)} ${f(-14*s)} ${f(12*s)} ${f(-16*s)}q${f(14*s)} ${f(-6*s)} ${f(24*s)} ${f(4*s)}q${f(14*s)} ${f(8*s)} ${f(4*s)} ${f(18*s)}q${f(-16*s)} ${f(10*s)} ${f(-30*s)} ${f(2*s)}q${f(-10*s)} ${f(-2*s)} ${f(-10*s)} ${f(-8*s)}z"/>`,{c:'#3a3838',d:'#0c0c0c',ol:'#9aa0a0',sh:[6*s,6*s],bg:'#181818'})+sheen(x+2*s,y-2*s,18*s,9*s)+eyes(x,y,s*.6),
+ jelly:(x,y,s)=>{let t='';for(let i=-2;i<=2;i++)t+=`<path d="M${f(x+i*6*s)} ${f(y+8*s)}q${f(4*s)} ${f(10*s)} ${f(-1*s)} ${f(20*s)}q${f(-4*s)} ${f(8*s)} ${f(2*s)} ${f(14*s)}"/>`;
+  return `<g stroke="#d8d6d0" stroke-width="${f(1.6*s)}" fill="none" opacity=".8" filter="url(#rough)">${t}</g>`+glow(x,y,20*s,'#ff8a2a',.22)+pencil(`<path d="M${f(x-18*s)} ${f(y+8*s)}q${f(-2*s)} ${f(-26*s)} ${f(18*s)} ${f(-26*s)}q${f(20*s)} 0 ${f(18*s)} ${f(26*s)}q${f(-9*s)} ${f(-4*s)} ${f(-18*s)} 0q${f(-9*s)} ${f(-4*s)} ${f(-18*s)} 0z"/>`,{c:'#d8d6d0',d:'#8e8a80',ol:'#fbfaf6',gap:1.7,sh:[5*s,5*s],base:[.35,.7],bg:'#9e9a92'})+eyes(x,y-4*s,s*.6)},
+ drum:(x,y,s,open)=>pencil(`<rect x="${f(x-14*s)}" y="${f(y-18*s)}" width="${f(28*s)}" height="${f(36*s)}" rx="${f(3*s)}"/>`,{c:'#9a4a2e',d:'#4a1e10',ol:'#f4d8c8',sh:[6*s,6*s],bg:'#6a3020'})
+  +pencil(`<rect x="${f(x-14*s)}" y="${f(y-4*s)}" width="${f(28*s)}" height="${f(8*s)}"/>`,{c:'#e8cc4a',d:'#9a7e1a',ol:'#fff6c8',gap:1.2,sh:[1,1],bg:'#e8cc4a'})+`<path d="M${f(x-3*s)} ${f(y+2*s)}l${f(3*s)} ${f(-5*s)}l${f(3*s)} ${f(5*s)}z" fill="#2a2a1a"/>`
+  +pencil(`<ellipse cx="${f(x+(open?6:0)*s)}" cy="${f(y-(open?26:18)*s)}" rx="${f(14*s)}" ry="${f(4*s)}" transform="rotate(${open?-25:0} ${f(x)} ${f(y-18*s)})"/>`,{c:'#7a3a22',d:'#3a1a0c',ol:'#f4d8c8',gap:1.2,sh:[2,2],bg:'#5a2a18'})
+  +`<path d="M${f(x+10*s)} ${f(y+16*s)}q${f(4*s)} ${f(8*s)} ${f(-2*s)} ${f(12*s)}" stroke="#9ad04a" stroke-width="${f(3*s)}" fill="none" opacity=".75" stroke-linecap="round"/>`+eyes(x,y-11*s,s*.55)+(open?glow(x+4*s,y-24*s,16*s,'#ff7a1a',.6):''),
+ rig:(x,y,s)=>{const legs=`<path d="M${f(x-24*s)} ${f(y)}v${f(26*s)}M${f(x+24*s)} ${f(y)}v${f(26*s)}M${f(x-24*s)} ${f(y+12*s)}l${f(48*s)} ${f(8*s)}M${f(x+24*s)} ${f(y+12*s)}l${f(-48*s)} ${f(8*s)}" stroke="#c8ccd0" stroke-width="${f(2.4*s)}"/>`;
+  return legs+pencil(`<rect x="${f(x-30*s)}" y="${f(y-10*s)}" width="${f(60*s)}" height="${f(12*s)}"/>`,{c:'#8a9096',d:'#3e4448',ol:'#eef2f4',sh:[4,4],bg:'#5a6064'})
+   +`<path d="M${f(x-12*s)} ${f(y-10*s)}l${f(8*s)} ${f(-34*s)}l${f(8*s)} ${f(34*s)}M${f(x-9*s)} ${f(y-22*s)}h${f(10*s)}M${f(x-6*s)} ${f(y-32*s)}h${f(5*s)}" stroke="#e8e0c8" stroke-width="${f(1.6*s)}" fill="none"/>`
+   +`<path d="M${f(x+20*s)} ${f(y-10*s)}l${f(8*s)} ${f(-22*s)}" stroke="#c8ccd0" stroke-width="${f(2*s)}"/>`+glow(x+29*s,y-36*s,18*s,'#ff7a1a',.6)+pencil(`<path d="M${f(x+29*s)} ${f(y-48*s)}q${f(8*s)} ${f(8*s)} ${f(4*s)} ${f(16*s)}h${f(-8*s)}q${f(-4*s)} ${f(-8*s)} ${f(4*s)} ${f(-16*s)}z"/>`,{c:'#ffa83a',d:'#d4501a',ol:'#ffe8b0',gap:1.2,sh:[2,2],bg:'#ffe08a'})
+   +eyes(x+8*s,y-4*s,s*.5)},
+ islet:(x,y,s)=>{let p='';[[-16,-8,16,10,-15],[10,-12,18,9,20],[-4,8,22,10,5],[18,8,12,12,-30],[-22,10,10,8,40]].forEach(([dx,dy,w,h,r])=>{p+=`<rect x="${f(x+dx*s-w*s/2)}" y="${f(y+dy*s-h*s/2)}" width="${f(w*s)}" height="${f(h*s)}" rx="${f(2*s)}" transform="rotate(${r} ${f(x+dx*s)} ${f(y+dy*s)})"/>`});
+  return glow(x,y,40*s,'#ff7a1a',.2)+pencil(`<path d="M${f(x-34*s)} ${f(y)}q${f(4*s)} ${f(-26*s)} ${f(34*s)} ${f(-26*s)}q${f(32*s)} ${f(2*s)} ${f(34*s)} ${f(24*s)}q${f(-4*s)} ${f(24*s)} ${f(-34*s)} ${f(26*s)}q${f(-30*s)} ${f(-2*s)} ${f(-34*s)} ${f(-24*s)}z"/>`,{c:'#7a7462',d:'#3a3628',ol:'#e8e2cc',sh:[10*s,10*s],bg:'#4a4638'})
+   +pencil(p,{c:'#c8d4d8',d:'#7a8a90',ol:'#f4f8fa',gap:1.4,sh:[3,3],bg:'#9aa8ac'})+net(x,y,60*s,44*s)+E.micro(x+22*s,y-14*s,s*.8,0)+E.micro(x-26*s,y+14*s,s*.8,1)+eyes(x,y-2*s,s*.85)}
+};
+
+/* ---------- Wirbelwolke ---------- */
+const swirlCloud=(x,y,s)=>shadow(x,y+60*s,46*s,14*s)+`<g class="sway">`+pencil(`<path d="M${f(x-14*s)} ${f(y+10*s)}q${f(2*s)} ${f(20*s)} ${f(12*s)} ${f(34*s)}q${f(2*s)} ${f(4*s)} ${f(4*s)} 0q${f(8*s)} ${f(-14*s)} ${f(12*s)} ${f(-34*s)}z"/>`,{c:'#a8c0b4',d:'#4e6a5e',ol:'#eef6f2',gap:1.4,sh:[4*s,4*s],bg:'#cfe0d8'})
+ +`<path d="M${f(x-10*s)} ${f(y+18*s)}q${f(10*s)} ${f(4*s)} ${f(20*s)} 0M${f(x-6*s)} ${f(y+28*s)}q${f(6*s)} ${f(3*s)} ${f(12*s)} 0M${f(x-3*s)} ${f(y+36*s)}q${f(3*s)} ${f(2*s)} ${f(6*s)} 0" stroke="#eef6f2" stroke-width="${f(1.1*s)}" fill="none" opacity=".8"/></g>`
+ +pencil(circ([[x-34*s,y+4*s,14*s],[x-16*s,y-6*s,18*s],[x+6*s,y-8*s,19*s],[x+28*s,y-2*s,16*s],[x+40*s,y+6*s,11*s],[x,y+6*s,20*s],[x-40*s,y+8*s,10*s]]),{c:'#b8c8bc',d:'#5a7064',ol:'#eef4f0',gap:1.6,sh:[7*s,7*s],base:[.45,.9],bg:'#dfe8e2'})
+ +`<path d="M${f(x-30*s)} ${f(y+12*s)}q${f(30*s)} ${f(10*s)} ${f(60*s)} 0" stroke="#5a7064" stroke-width="${f(1.4*s)}" fill="none" stroke-dasharray="6 5" opacity=".7"/>`;
+const ring=(x,y,r)=>`<g opacity=".6" filter="url(#halo)"><ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(r)}" ry="${f(r*.42)}" fill="none" stroke="#7fc8ff" stroke-width="7"/></g><ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(r)}" ry="${f(r*.42)}" fill="none" stroke="#3f7fb8" stroke-width="3.4" filter="url(#rough)"/><ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(r)}" ry="${f(r*.42)}" fill="none" stroke="#f4faff" stroke-width="1.4" stroke-dasharray="${f(r*.5)} ${f(r*.22)}"/>`;
+const pull=(x,y,tx,ty)=>`<path d="M${f(x)} ${f(y)}L${f(x+(tx-x)*.6)} ${f(y+(ty-y)*.6)}" stroke="#d8ece6" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#ah)"/>`;
+const AH=`<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6z" fill="#d8ece6"/></marker></defs>`;
+const rainCloud=(x,y,s)=>shadow(x,y+60*s,40*s,12*s)+rainLayer(x,y,s)+cloud(x,y,s,'#c6d6ea','#7d93b4','#eef4fb','#e6eef8');
+function zone(icon){return `<rect y="540" width="300" height="80" fill="#0e2a2a" opacity=".65"/><path d="M0 540h300" stroke="#ffffffaa" stroke-width="1.5" stroke-dasharray="6 6"/>`
+ +`<rect x="18" y="552" width="186" height="56" rx="14" fill="#ffffff22" stroke="#ffffffcc" stroke-width="1.5"/><circle cx="104" cy="580" r="12" fill="#ffffff55" stroke="#fff" stroke-width="1.5"/><path d="M72 580h-18m86 0h18" stroke="#fff" stroke-width="1.5" opacity=".7" stroke-linecap="round"/>`
+ +`<circle cx="250" cy="580" r="28" fill="#0a1614" stroke="#ffffff66" stroke-width="1.5"/><path d="M250 552a28 28 0 1 1 -26.6 36.6" stroke="#9fd4ff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="250" cy="580" r="20" fill="#2a5068" stroke="#ffffff77" stroke-width="1.5"/>`+icon}
+
+/* ---------- Garbage Maelstrom, draft: three phases ---------- */
+const C0={x:200,y:206};
+/* the whirlpool: dark disc, three spiral arms; knots sit on the arms at index 18 */
+function whirl(opts){const {cx=C0.x,cy=C0.y,rot=0,dir=1,scale=1}=opts;let arms='';const knots=[];
+ for(let k=0;k<3;k++){const a0=rot+k*Math.PI*2/3;const L=[],R=[];for(let i=0;i<=30;i++){const r=(18+i*4.6)*scale,a=a0+dir*r*.026/scale,w=(3+i*.45)*scale;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.62,nx=Math.cos(a),ny=Math.sin(a)*.62;L.push([x+nx*w,y+ny*w]);R.push([x-nx*w,y-ny*w]);if(i===18)knots.push([x,y,a])}
+  arms+=`<path d="M${L.map(q=>f(q[0])+' '+f(q[1])).join('L')}L${R.reverse().map(q=>f(q[0])+' '+f(q[1])).join('L')}Z"/>`}
+ let g=pencil(`<ellipse cx="${cx}" cy="${cy}" rx="${165*scale}" ry="${104*scale}"/>`,{c:'#3e4a36',d:'#1a2018',ol:'#7a8a70',gap:2.4,sh:[30,30],base:[.3,.6],over:0,bg:'#26301e'});
+ g+=pencil(arms,{c:'#8a8470',d:'#3a3628',ol:'#e8e2cc',gap:1.8,sh:[8,8],base:[.4,.85],bg:'#5a5646'});
+ g+=specks(cx-150*scale,cy-90*scale,300*scale,180*scale,70,'#d8d4c8');
+ return {g,knots}}
+const turnArrows=(cx,cy,dir)=>{const r=176,p=[];for(const a0 of [-.5,2.6]){const a1=a0+dir*.55;p.push(`<path d="M${f(cx+Math.cos(a0)*r)} ${f(cy+Math.sin(a0)*r*.62)}A${r} ${r*.62} 0 0 ${dir>0?1:0} ${f(cx+Math.cos(a1)*r)} ${f(cy+Math.sin(a1)*r*.62)}" stroke="#d8ece6" stroke-width="2" fill="none" marker-end="url(#ah)" opacity=".8"/>`)}return AH+p.join('')};
+const knot=(x,y,s=.62)=>glow(x,y,26,'#ff7a1a',.35)+E.islet(x,y,s);
+const eyeClosed=(cx,cy)=>pencil(`<ellipse cx="${cx}" cy="${cy}" rx="22" ry="14"/>`,{c:'#2a2a24',d:'#0a0a08',ol:'#9aa090',gap:1.4,sh:[6,6],bg:'#141410'})+`<path d="M${cx-16} ${cy}q16 6 32 0" stroke="#5a5a4a" stroke-width="2" fill="none"/>`;
+const eyeOpen=(cx,cy,k=1)=>pencil(`<ellipse cx="${cx}" cy="${cy}" rx="${26*k}" ry="${17*k}"/>`,{c:'#2a2a24',d:'#0a0a08',ol:'#9aa090',gap:1.4,sh:[6,6],bg:'#141410'})+glow(cx,cy,26*k,'#ff6a1a',.8)+`<path d="M${cx-18*k} ${cy}q${18*k} ${-12*k} ${36*k} 0q${-18*k} ${12*k} ${-36*k} 0z" fill="#ff8a2a" stroke="#ffe0b0" stroke-width="1"/><ellipse cx="${cx}" cy="${cy}" rx="${3.5*k}" ry="${7*k}" fill="#3a0e02"/>`;
+const bubbles=(x,y,r)=>{let b='';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;b+=`<circle cx="${f(x+Math.cos(a)*r)}" cy="${f(y+Math.sin(a)*r*.62)}" r="${f(2+(i%3))}" fill="none" stroke="${FOAM}" stroke-width="1.2" opacity=".85"/>`}
+ return `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.62}" fill="none" stroke="${FOAM}" stroke-width="1.4" stroke-dasharray="3 4" opacity=".7"/>`+b};
+/* the oil ring: an arc band of oil pieces; gaps (open from the start) and washed pieces (foam) */
+function oilRing(cx,cy,r,gaps,washed){let s='';const n=16;for(let i=0;i<n;i++){const a0=Math.PI+i/n*Math.PI,a1=a0+Math.PI/n*.92;if(gaps.includes(i))continue;
+  const P=(a,rr)=>[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.62];const o0=P(a0,r+7),o1=P(a1,r+7),i1=P(a1,r-7),i0=P(a0,r-7);
+  const d=`M${f(o0[0])} ${f(o0[1])}A${r+7} ${(r+7)*.62} 0 0 1 ${f(o1[0])} ${f(o1[1])}L${f(i1[0])} ${f(i1[1])}A${r-7} ${(r-7)*.62} 0 0 0 ${f(i0[0])} ${f(i0[1])}Z`;
+  if(washed.includes(i)){const m=P((a0+a1)/2,r);s+=`<path d="${d}" fill="none" stroke="${FOAM}" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>`+[[-5,-3],[4,-5],[0,4],[6,3]].map(([dx,dy])=>`<circle cx="${f(m[0]+dx)}" cy="${f(m[1]+dy)}" r="2" fill="${FOAM}" opacity=".8"/>`).join('');continue}
+  s+=pencil(`<path d="${d}"/>`,{c:'#2a2624',d:'#0c0a0a',ol:'#8a7a9a',gap:1.5,sh:[3,3],bg:'#1a1618',over:1.5})}
+ return s+`<path d="M${cx-r*.7} ${cy-r*.62*.72}q${r*.2} -6 ${r*.45} -2" stroke="#b48ad8" stroke-width="1.6" fill="none" opacity=".7"/><path d="M${cx+r*.2} ${cy-r*.62+2}q${r*.25} -2 ${r*.4} 4" stroke="#6ad0c8" stroke-width="1.6" fill="none" opacity=".7"/>`}
+const arrowTo=(x,y,tx,ty,c='#d8ece6',w=1.6)=>`<path d="M${f(x)} ${f(y)}L${f(tx)} ${f(ty)}" stroke="${c}" stroke-width="${w}" fill="none" marker-end="url(#ah)" opacity=".85"/>`;
+function panel(ph){seed=40+ph;let s=sky(400,300,ph===1?SEA_MURKY(400,300):ph===2?SEA_MIX(400,300):SEA_CLEAR(400,300))+waves(400,300,30,.25)+AH;
+ if(ph===1){const W=whirl({rot:.2});s+=W.g;const [k0,k1,k2]=W.knots;s+=knot(k0[0],k0[1])+knot(k1[0],k1[1])+knot(k2[0],k2[1])+eyeClosed(C0.x,C0.y);
+  // spiral embers along the arms
+  for(let k=0;k<3;k++)for(let j=0;j<2;j++){const r=150+j*18,a=.2+k*Math.PI*2/3+r*.026+.25;const x=C0.x+Math.cos(a)*r,y=C0.y+Math.sin(a)*r*.62;if(y>60&&y<292&&x>8&&x<392)s+=ember(x,y,.85)}
+  // a trapped fish on an arm in front of a knot, and a freed one ramming the next knot
+  s+=A.fish(k1[0]+44,k1[1]-24,.8,false);
+  const fx=k2[0]+70,fy=k2[1]-46;s+=A.fish(fx,fy,.6,true)+`<path d="M${f(fx-14)} ${f(fy+6)}Q${f(k2[0]+40)} ${f(k2[1]-4)} ${f(k2[0]+18)} ${f(k2[1]-6)}" stroke="${FOAM}" stroke-width="1.6" fill="none" stroke-dasharray="4 3" marker-end="url(#ah)"/>`;
+  s+=`<g fill="#ffe8a0">${[[-8,-26],[6,-30],[16,-22]].map(([dx,dy])=>`<path d="M${f(k2[0]+dx)} ${f(k2[1]+dy-4)}l1.5 3.5l3.5 .5l-2.6 2.4l.6 3.6l-3 -1.8l-3 1.8l.6 -3.6l-2.6 -2.4l3.5 -.5z"/>`).join('')}</g>`;
+  s+=rainCloud(170,40,.55)+dropW(fx-6,fy-40,.6)+dropW(fx+4,fy-60,.6);
+  s+=label(fx+8,fy-16,'befreit: rammt!')+label(k2[0]-2,k2[1]+26,'−10 %, 2 s Pause')+label(k1[0]+50,k1[1]-44,'gefangen auf dem Arm');
+ } else if(ph===2){const W=whirl({rot:1.1,dir:-1});s+=W.g+turnArrows(C0.x,C0.y,-1);const [k0,k1,k2]=W.knots;
+  // knot 0 is broken (debris), knot 1 above water, knot 2 diving: bubbles where it comes up
+  s+=specks(k0[0]-16,k0[1]-10,32,20,14,'#d8d4c8')+knot(k1[0],k1[1])+`<g opacity=".35">${knot(k2[0],k2[1])}</g>`+bubbles(k2[0],k2[1],30)+eyeClosed(C0.x,C0.y);
+  s+=label(k2[0],k2[1]+38,'taucht in 1 s auf')+label(k0[0],k0[1]+24,'Knoten 1 kaputt');
+  // the oil ring rising, two gaps from the start and one washed free by drops
+  s+=oilRing(C0.x,C0.y+10,150,[3,4,11,12],[7]);
+  s+=rainCloud(214,34,.55);const m=[C0.x+Math.cos(Math.PI+7.5/16*Math.PI)*150,C0.y+10+Math.sin(Math.PI+7.5/16*Math.PI)*150*.62];
+  s+=dropW(m[0]-2,m[1]-26,.6)+dropW(m[0]+4,m[1]-48,.6)+label(m[0]+44,m[1]-6,'freigewaschen');
+  s+=label(70,70,'Ölring mit 2 Lücken','start');
+ } else {const W=whirl({rot:2.3,scale:.78});s+=W.g;const k=W.knots[1];
+  s+=knot(k[0],k[1],.55)+eyeOpen(C0.x,C0.y,1.1);
+  // inhale: arrows from the rim to the eye
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2,x=C0.x+Math.cos(a)*112,y=C0.y+Math.sin(a)*66;if(y<290)s+=arrowTo(x,y,C0.x+Math.cos(a)*58,C0.y+Math.sin(a)*34,'#ffe0b0',1.6)}
+  // the double spiral of embers
+  for(let arm=0;arm<2;arm++)for(let j=0;j<5;j++){const r=34+j*22,a=arm*Math.PI+.9+j*.42;const x=C0.x+Math.cos(a)*r,y=C0.y+Math.sin(a)*r*.8;if(y<C0.y+10)s+=ember(x,y,.75)}
+  // the cloud pulled towards the eye, its drops bending in
+  s+=rainCloud(110,44,.55)+arrowTo(130,62,160,92,'#ffd27a',2.2)+label(176,84,'Sog: zieht die Wolke','start');
+  s+=`<path d="M112 78Q120 150 ${C0.x-14} ${C0.y-14}" stroke="#9fd6ff" stroke-width="1.4" stroke-dasharray="3 4" fill="none"/>`+dropW(114,100,.6)+dropW(126,140,.6)+dropW(150,174,.6)+label(70,150,'Tropfen biegen','middle')+label(70,163,'sich zum Auge','middle');
+  s+=label(C0.x,C0.y+40,'Glutauge offen');
+ }
+ return `<svg viewBox="0 0 400 300" role="img" aria-label="Müll-Mahlstrom Phase ${ph}" style="aspect-ratio:4/3">${s}</svg>`}
+function detail(){seed=60;let s=sky(400,300,SEA_CLEAR(400,300))+waves(400,300,24,.2)+AH;
+ // 1: ram
+ s+=knot(70,170,.5)+A.fish(120,110,.55,true)+`<path d="M108 116Q92 136 80 152" stroke="${FOAM}" stroke-width="1.6" fill="none" stroke-dasharray="4 3" marker-end="url(#ah)"/>`+label(70,220,'Tier rammt Knoten')+label(70,234,'−10 %, 2 s Pause');
+ // 2: wash a piece of the oil ring
+ s+=pencil(`<path d="M150 150h30v14h-30z"/>`,{c:'#2a2624',d:'#0c0a0a',ol:'#8a7a9a',gap:1.5,sh:[3,3],bg:'#1a1618',over:1.5})+`<rect x="184" y="150" width="30" height="14" fill="none" stroke="${FOAM}" stroke-dasharray="2 3"/>`+[[190,152],[200,160],[208,154]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="${FOAM}"/>`).join('')
+  +pencil(`<path d="M218 150h30v14h-30z"/>`,{c:'#2a2624',d:'#0c0a0a',ol:'#8a7a9a',gap:1.5,sh:[3,3],bg:'#1a1618',over:1.5})+dropW(199,118,.6)+dropW(199,92,.6)+label(200,220,'2 Tropfen waschen')+label(200,234,'ein Stück Öl frei');
+ // 3: the pull, with the telegraph
+ s+=eyeOpen(330,190,.8)+[0,1,2,3,4,5].map(i=>{const a=i/6*Math.PI*2;return arrowTo(330+Math.cos(a)*56,190+Math.sin(a)*34,330+Math.cos(a)*30,190+Math.sin(a)*18,FOAM,1.2)}).join('')+rainCloud(300,70,.45)+arrowTo(312,92,322,120,'#ffd27a',2)+label(330,240,'1,2 s Warnung, dann')+label(330,254,'2,5 s Sog, dann Ring');
+ return `<svg viewBox="0 0 400 300" role="img" aria-label="Interaktionen im Detail" style="aspect-ratio:4/3">${s}</svg>`}
+const PH=[
+ {n:'Phase 1: Die Spirale',t:'Ziel: drei kreisende Knoten · Tiere helfen',d:'Die Knoten werfen Glut den Arm entlang. Gefangene Tiere treiben auf den Armen mit und verdecken die Knoten. Wer ein Tier befreit, bekommt Spezialladung, und das Tier rammt den nächsten Knoten.'},
+ {n:'Phase 2: Gegenstrom',t:'Abtauchen · Ölring zum Freiwaschen',d:'Der Strudel dreht um. Die Knoten tauchen abwechselnd ab, ein Blasenring zeigt, wo einer mit einem Glutring wieder auftaucht. Ein Ölring steigt auf, und Tropfen waschen eigene Lücken hinein.'},
+ {n:'Phase 3: Das Auge',t:'Spiralfeuer · Sog, der auch hilft',d:'Das Glutauge ist offen und schießt eine drehende Doppelspirale. Alle 8 s zieht der Sog die Wolke zum Auge. Wer dagegenhält, dessen Tropfen biegen sich ins Auge. Danach atmet es einen Ring aus.'},
+ {n:'Interaktionen im Detail',t:'Rammstoß · Freiwaschen · Sog',d:'Drei Dinge, die nur dieser Boss hat: Befreite Tiere kämpfen mit, das Öl lässt sich freischießen, und der Sog ist Gefahr und Hilfe zugleich.'}
+];
+document.getElementById('phases').innerHTML=PH.map((p,i)=>`<div class="card wide">${i<3?panel(i+1):detail()}<h3>${p.n}</h3><span class="tag evil">${p.t}</span><p>${p.d}</p></div>`).join('');
+probe.remove();
+}
+</script>
