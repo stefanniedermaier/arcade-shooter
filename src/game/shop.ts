@@ -1,4 +1,4 @@
-import { CARDS, offerCards, type CardDef, type CardId, type Levels, type Rarity } from './cards';
+import { CARDS, canTake, offerCards, type CardDef, type CardId, type Levels, type Rarity } from './cards';
 import type { CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 
@@ -37,9 +37,13 @@ export interface ShopContext {
   random?: () => number;
 }
 
-/** Fill the free (not locked) places with new cards, never one that is already on offer or at its maximum. */
+/**
+ * Fill the free (not locked) places with new cards, never one that is already on offer or can no longer be taken. A
+ * locked card that can no longer be taken (at its maximum, or a new projectile type once the slots are full) loses its
+ * place and its lock.
+ */
 function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
-  const keep = shop.offers.map((c, i) => (shop.locked[i] && c && (levels[c.id] ?? 0) < c.max ? c : null));
+  const keep = shop.offers.map((c, i) => (shop.locked[i] && c && canTake(c, levels) ? c : null));
   const free = keep.filter((c) => !c).length;
   const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, ctx.campaign, keep.filter((c): c is CardDef => !!c).map((c) => c.id));
   const offers = keep.map((c) => c ?? fresh.shift() ?? null);
@@ -64,13 +68,14 @@ export function reroll(shop: Shop, levels: Levels, coins: number, ctx: ShopConte
 export const soldOut = (shop: Shop) => shop.offers.every((c) => !c);
 
 /**
- * Buy offer `i`: the card goes up a level, its place is sold out. Null when it is gone or too dear. With `ctx`, a shop
+ * Buy offer `i`: the card goes up a level, its place is sold out. Null when it is gone, too dear or can no longer be
+ * taken (a new projectile type once the slots are full). With `ctx`, a shop
  * that is bought empty refills all its places with new cards at once, without a fee and without counting as a reroll
  * (`refilled`).
  */
 export function buy(shop: Shop, i: number, levels: Levels, coins: number, ctx?: ShopContext): { shop: Shop; levels: Levels; coins: number; refilled: boolean } | null {
   const card = shop.offers[i];
-  if (!card || coins < priceOf(card) || (levels[card.id] ?? 0) >= card.max) return null;
+  if (!card || coins < priceOf(card) || !canTake(card, levels)) return null;
   const offers = shop.offers.slice();
   offers[i] = null;
   const locked = shop.locked.slice();

@@ -6,7 +6,7 @@ import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import IconDefs from './IconDefs.vue';
@@ -2527,12 +2527,16 @@ screen.orientation?.addEventListener('change', onBlur);
           <button
             v-if="card"
             class="tile"
-            :class="[card.category, card.rarity, { dear: priceOf(card) > coins }]"
+            :class="[card.category, card.rarity, { dear: priceOf(card) > coins || !canTake(card, world.levels) }]"
             type="button"
-            :disabled="priceOf(card) > coins"
+            :disabled="priceOf(card) > coins || !canTake(card, world.levels)"
             @click="buyOffer(i)"
           >
             <span class="band">{{ t(`rarity.${card.rarity}`) }}</span>
+            <span
+              v-if="!canTake(card, world.levels)"
+              class="no-slot"
+            >{{ t('shop.noSlot') }}</span>
             <span class="picture"><CardIcon :markup="iconOf(card)" /></span>
             <span class="cat">{{ t(`glossary.cat.${card.category}.name`) }}</span>
             <strong>{{ t(`cards.${card.id}.name`) }}</strong>
@@ -2850,6 +2854,8 @@ screen.orientation?.addEventListener('change', onBlur);
 .card.rare { background: var(--rare); }
 .card.epic { background: var(--epic); box-shadow: 0 0 12px var(--epic-glow); }
 .tile:disabled { opacity: .6; }
+/* a new projectile type once the slots are full: it cannot be bought, a pill says why (2026-12-12) */
+.tile .no-slot { align-self: flex-start; padding: 1px 8px; border: 2px solid var(--ink); border-radius: 999px; font-size: .75rem; font-weight: 700; color: var(--ink); }
 .offer .info, .offer .lock { position: absolute; top: 5px; z-index: 1; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; font-size: .85rem; color: var(--ink); background: var(--surface); border: 2px solid var(--ink); }
 .offer .info { right: 6px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }

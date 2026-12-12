@@ -302,6 +302,19 @@ export function projectileSlots(levels: Levels): { used: number; max: number } {
 }
 
 /**
+ * Whether the card can still be taken: below its maximum, and a new projectile type only while a slot is free. The shop
+ * checks this on every buy, since several cards can be bought from one shop and a locked offer outlasts the shop it
+ * was rolled in (2026-12-12).
+ */
+export function canTake(card: CardDef, levels: Levels): boolean {
+  const level = levels[card.id] ?? 0;
+  if (level >= card.max) return false;
+  if (!card.projectile || level > 0) return true;
+  const slots = projectileSlots(levels);
+  return slots.used < slots.max;
+}
+
+/**
  * Synergies (concept of 2026-12-10): each pairs a cloud's base weapon with one upgrade card, four per cloud.
  * Thundershower and Hailstorm stand twice: the rain cloud with Heat Lightning and the thundercell with Drizzle Veil
  * meet in the same synergy, as do the hail cloud with Heat Lightning and the thundercell with Hail Shower.

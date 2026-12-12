@@ -181,6 +181,7 @@ export default {
     coins: '{n} coins',
     price: '{n}',
     sold: 'Bought',
+    noSlot: 'Projectile slots full',
     lock: 'Lock {name}',
     lockHint: 'Locked offers stay through rerolls and into the next shop',
     reroll: 'Reroll',

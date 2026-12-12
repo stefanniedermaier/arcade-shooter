@@ -183,6 +183,7 @@ const de: typeof en = {
     coins: '{n} Münzen',
     price: '{n}',
     sold: 'Gekauft',
+    noSlot: 'Geschoss-Plätze voll',
     lock: '{name} sperren',
     lockHint: 'Gesperrte Angebote bleiben beim Neu-Würfeln und im nächsten Shop',
     reroll: 'Neu würfeln',
