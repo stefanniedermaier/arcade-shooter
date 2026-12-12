@@ -296,6 +296,9 @@ window.SPECS = [
   { name: 'trashKnot', seed: 102, variants: 2, build: (A) => A.SEA.knot(0, 0, 1) },
   { name: 'bgSea', seed: 103, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.SEA.SKY_SEA(360, 640)) },
   { name: 'bgOil', seed: 104, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.SEA.SKY_OIL(360, 640)) },
+  // the sea's moving surface (2026-12-12): tiles, repeated and moved by the game
+  { name: 'seaSwell', seed: 169, variants: 1, box: [0, 0, 360, 320], build: (A) => A.SEA.swell(360, 320) },
+  { name: 'seaRipple', seed: 170, variants: 1, box: [0, 0, 360, 200], build: (A) => A.SEA.ripples(360, 200, 70) },
   { name: 'bgWaves', seed: 105, variants: 1, box: [0, 440, 360, 200], build: (A) => A.SEA.wave(360, 440, 200, 40) },
   // ---- Open-pit mine (plan 07): appended again. Evil things have ember eyes, coal has a grey glint.
   { name: 'coalLump', seed: 106, variants: 2, build: (A) => A.MINE.E.lump(0, 0, 1) },

@@ -23,7 +23,7 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
     'dragonBody', 'dragonHead', 'dragonTail', 'dragonWingF', 'dragonWingN',
   ],
   ocean: [
-    'bgSea', 'bgOil', 'bgWaves',
+    'bgSea', 'bgOil', 'bgWaves', 'seaSwell', 'seaRipple',
     'fish', 'fishFree', 'gull', 'gullFree', 'turtle', 'turtleFree', 'dolphin', 'dolphinFree',
     'microplastic', 'oilSlick', 'jellyBag', 'toxicDrum', 'oilRig', 'plasticIslet', 'maelstromSpiral', 'trashKnot',
   ],

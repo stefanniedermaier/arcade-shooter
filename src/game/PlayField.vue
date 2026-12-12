@@ -217,7 +217,8 @@ const DECOR_STARS: [number, number, number][] = (() => {
 })();
 /** Reduced motion: the red blinking becomes a steady red. */
 const a11y = loadA11y();
-const calm = a11y.reduceMotion || a11y.reduceFlashing || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const still = a11y.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const calm = still || a11y.reduceFlashing;
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
@@ -723,6 +724,11 @@ async function startField(): Promise<void> {
   const city = new Sprite(textures[themed.ground][0]);
   // the mine's terraces reach from the rim to the seam: that sprite is the whole field high
   city.position.set(0, mine ? 0 : GROUND_TOP);
+  // ocean (2026-12-12): the sea's surface over the whole field, a swell of long crests and finer ripples that drift
+  // steadily at two speeds; they take the place of the wave strip at the bottom (still used in the side margins)
+  const seaSwell = ocean ? new TilingSprite({ texture: textures.seaSwell[0], width: FIELD_W, height: FIELD_H }) : null;
+  const seaRipple = ocean ? new TilingSprite({ texture: textures.seaRipple[0], width: FIELD_W, height: FIELD_H }) : null;
+  if (ocean) city.visible = false;
   // mountains: the same ridge with white snow fades in over the dirty one as the run goes on
   const cleanRidge = new Sprite(textures[mine ? 'bgTerracesGreen' : 'bgRidgeClean']?.[0]);
   cleanRidge.position.set(0, mine ? 0 : GROUND_TOP);
@@ -1029,7 +1035,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, ...(seaSwell && seaRipple ? [seaSwell, seaRipple] : []), city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1254,6 +1260,15 @@ async function startField(): Promise<void> {
     const clearing = forest || ocean || mine ? Math.min(1, 0.65 * progress + 0.35 * Math.min(1, world.blooms / 80)) : progress;
     const collapse = world.boss ? Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME) : 0;
     smog.alpha = world.boss ? (light ? 0.2 : 0.35) * (1 - collapse) : 1 - (light ? 0.8 : 0.65) * clearing;
+    // ocean: the swell rolls on steadily towards the bottom and sways a little, the ripples drift faster and sideways
+    // (standing still with reduced motion)
+    // the oil lies over the sea: there the waves are dulled; they come out as it clears
+    if (seaSwell && seaRipple) seaSwell.alpha = seaRipple.alpha = 1 - 0.5 * smog.alpha;
+    if (seaSwell && seaRipple && !still) {
+      const t = performance.now() / 1000;
+      seaSwell.tilePosition.set(Math.sin(t * 0.35) * 10, t * 9);
+      seaRipple.tilePosition.set(-t * 5 + Math.sin(t * 0.6) * 6, t * 15);
+    }
     // night: the dome of light is a thin veil (it thins with every light that goes out)
     if (night) smog.alpha = world.boss ? 0.12 * (1 - collapse) : 0.5 * (1 - 0.8 * clearing);
     // mountains: the snow on the slopes turns from grey to white as the run goes on, and all white once the dragon falls

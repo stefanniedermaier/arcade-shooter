@@ -308,7 +308,29 @@ const spiral=()=>{let s='';for(let a=0;a<3;a++){let d='';for(let t=0;t<=1;t+=.04
 const knot=(x,y,s)=>glow(x,y,30*s,'#ff7a1a',.3)+pencil(circ([[x,y,20*s],[x-14*s,y+6*s,13*s],[x+13*s,y+5*s,14*s],[x+2*s,y-14*s,12*s]]),{c:'#8a8a80',d:'#3a3a34',ol:OL,gap:1.7,sh:[6*s,6*s],bg:'#242422'})
  +[['#d24a3a',-8,-4],['#4a8fd8',7,0],['#e8cf48',0,9],['#d8d6cc',-12,8]].map(([c,a,b])=>pencil(`<rect x="${f(x+a*s-5*s)}" y="${f(y+b*s-4*s)}" width="${f(10*s)}" height="${f(8*s)}" rx="1"/>`,{c,gap:1.1,sh:[1,1],ol:OL,bg:'#222',over:1})).join('')+eyes(x,y-1*s,s*.7);
 const wave=(w,y0,h,n)=>{let p='';for(let i=0;i<n;i++){const x=(i*97)%w,y=y0+((i*53)%h),l=20+(i*29)%34;p+=`M${f(x)} ${f(y)}q${f(l/4)} ${f(-5)} ${f(l/2)} 0t${f(l/2)} 0`}return `<path d="${p}" stroke="#d8f0ec" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round"/>`};
-return {E,A,cloud,spiral,knot,wave,SKY_SEA,SKY_OIL};
+/* The sea's surface seen from above (2026-12-12): tiles that the game repeats and moves slowly. The swell: rows of long
+   wave crests (a light line, darker strokes on the shadow side below it, foam at the tops); the ripples: short light
+   arcs in between. Everything that runs over the left or right edge is drawn again one tile width over, so the tile
+   repeats without a seam; nothing crosses the top or bottom edge. */
+const wrapX=(w,draw)=>draw(0)+draw(-w)+draw(w);
+const crest=(x0,y0,len,amp,lam)=>{let d=`M${f(x0)} ${f(y0)}`;const n=Math.max(2,Math.round(len/(lam/2)));const step=len/n;
+ for(let i=0;i<n;i++)d+=`q${f(step/2)} ${f(i%2?amp:-amp)} ${f(step)} 0`;return d};
+const swell=(w,h)=>{let glowL='',light='',shade='',foam='';const rows=7,gap=h/rows;
+ for(let r=0;r<rows;r++){const y=gap*(r+.45)+(rnd()-.5)*8;let x=rnd()*w;const end=x+w;
+  while(x<end){const len=80+rnd()*130,amp=8+rnd()*6,lam=90+rnd()*60,yy=y+(rnd()-.5)*10;
+   // the lit face: a soft wide band just above the crest
+   glowL+=wrapX(w,dx=>`<path d="${crest(x+dx+len*.05,yy-4,len*.9,amp,lam)}"/>`);
+   light+=wrapX(w,dx=>`<path d="${crest(x+dx,yy,len,amp,lam)}"/>`);
+   // the shadow side: shorter darker strokes under the crest
+   shade+=wrapX(w,dx=>`<path d="${crest(x+dx+len*.08,yy+5,len*.84,amp*.85,lam)}"/><path d="${crest(x+dx+len*.2,yy+10,len*.6,amp*.7,lam)}"/><path d="${crest(x+dx+len*.32,yy+14.5,len*.36,amp*.55,lam)}"/>`);
+   for(let k=0;k<2;k++)if(rnd()<.65){const fx=x+len*(.15+rnd()*.7),fy=yy-amp-2;foam+=wrapX(w,dx=>`<path d="M${f(fx+dx-6)} ${f(fy+1.5)}q3.5 -3.5 7 -1t6 0"/><circle cx="${f(fx+dx+9)}" cy="${f(fy-1.5)}" r="1.2"/><circle cx="${f(fx+dx-9)}" cy="${f(fy+2)}" r=".9"/>`)}
+   x+=len+14+rnd()*36}}
+ return `<g fill="none" stroke-linecap="round"><g stroke="#8fd8cc" stroke-width="8" opacity=".16">${glowL}</g><g stroke="#061c1a" stroke-width="2.2" opacity=".7">${shade}</g>`
+  +`<g stroke="#e2f6f2" stroke-width="2.2" opacity=".75">${light}</g><g stroke="#f6fcfa" stroke-width="1.2" fill="#f6fcfa" opacity=".8">${foam}</g></g>`};
+const ripples=(w,h,n)=>{let p='';for(let i=0;i<n;i++){const x=rnd()*w,y=8+rnd()*(h-16),l=10+rnd()*18;
+  p+=wrapX(w,dx=>`M${f(x+dx)} ${f(y)}q${f(l/4)} ${f(-3)} ${f(l/2)} 0t${f(l/2)} 0`)}
+ return `<path d="${p}" stroke="#cfeae6" stroke-width="1.1" fill="none" opacity=".35" stroke-linecap="round"/>`};
+return {E,A,cloud,spiral,knot,wave,swell,ripples,SKY_SEA,SKY_OIL};
 })();
 /* ---------- Open-pit mine (plan 07): coal, dust and machines; ember eye slits on every evil thing ---------- */
 const MINE=(function(){

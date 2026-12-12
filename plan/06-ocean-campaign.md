@@ -214,5 +214,10 @@ spin with it and make every enemy inside *Nass*.
   during *Wasserhose*). *Windhose* is not offered to it. **Wirbelsturm** (rings + *Schneegestöber*): everything inside a ring is wet.
 - **Look:** dark sea paper (not the light theme), the oil haze (`bgOil`) clears to `bgSea` with the run and the freed animals,
   a soft shadow of the cloud on the water, rings in white with a light outline. Sprites: `SEA` block in `lib.js`, seeds 86–105.
+  The sea's surface (2026-12-12, owner's wish): over the whole field a swell of long wave crests (a light crest, a soft lit
+  band above it, dark strokes on the shadow side, foam at the tops) and finer ripples, two repeating tiles (`seaSwell`,
+  `seaRipple`) that drift steadily towards the bottom at two speeds, the swell swaying a little; under the oil they are
+  dulled to half, and they stand still with reduced motion. They replace the wave strip at the bottom (`bgWaves` is left
+  for the side margins).
   Not done: fish shadows under the surface and glints in the wave crests, white-core player drops, the orbiting current's curve
   being visible in the background.
