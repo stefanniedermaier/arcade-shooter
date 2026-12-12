@@ -19,7 +19,7 @@ import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, ty
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -555,7 +555,7 @@ const announce = computed(() => {
 let boil = 0;
 /** The windsock's mast on the left rim, below the HUD. */
 const VANE_X = 16;
-const VANE_Y = 128;
+const VANE_Y = 105;
 /** How fast the cleats of a running belt move (field units per second). */
 const BELT_SPEED = 90;
 
@@ -690,10 +690,11 @@ async function startField(): Promise<void> {
   // it is the ochre haze that clears to blue as the flowers bloom
   const smog = new Sprite(textures[themed.haze][0]);
   const city = new Sprite(textures[themed.ground][0]);
-  city.position.set(0, GROUND_TOP);
+  // the mine's terraces reach from the rim to the seam: that sprite is the whole field high
+  city.position.set(0, mine ? 0 : GROUND_TOP);
   // mountains: the same ridge with white snow fades in over the dirty one as the run goes on
   const cleanRidge = new Sprite(textures[mine ? 'bgTerracesGreen' : 'bgRidgeClean']?.[0]);
-  cleanRidge.position.set(0, GROUND_TOP);
+  cleanRidge.position.set(0, mine ? 0 : GROUND_TOP);
   cleanRidge.visible = mountains || mine;
   cleanRidge.alpha = 0;
   // snowfall in the background and the hail after the dragon, the blizzard of the hail cloud, the cable lines of the gondolas
@@ -740,6 +741,8 @@ async function startField(): Promise<void> {
   /** Mine scenery over the belts: the boxes the belts' lumps come out of and the windsock on the left rim. */
   const mineLayer = new Container();
   const beltBoxes = new Pool<{ lane: BeltLane; open: boolean }>(mineLayer, (b) => textures[b.open ? 'beltBoxOpen' : 'beltBox'] ?? []);
+  /** The boxes' signal lamps (red: gate shut, green: opening within 1 s or open). */
+  const lampLayer = new Graphics();
   const vaneMast = mine && textures.vaneMast ? new Sprite(textures.vaneMast[0]) : null;
   const vaneSock = mine && textures.vaneSock ? new Sprite(textures.vaneSock[0]) : null;
   if (vaneMast && vaneSock) {
@@ -989,7 +992,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1703,6 +1706,19 @@ async function startField(): Promise<void> {
       sp.position.set(b.lane.x0 + dir * (BELT_BOX - 14), b.lane.y0 - 6);
       sp.scale.set(dir, 1);
     });
+    // each box's signal lamp on the roof: red while the gate is shut, green from 1 s before it opens until it shuts
+    lampLayer.clear();
+    for (const lane of lanes) {
+      const dir = lane.x1 > lane.x0 ? 1 : -1;
+      const x = lane.x0 + dir * (BELT_BOX - 14 - 12);
+      const y = lane.y0 - 6 - 27;
+      const green = beltLampGreen(world, lane);
+      const color = green ? 0x5ee05a : 0xff4a3a;
+      lampLayer.rect(x - 1, y + 2, 2, 4).fill({ color: 0x2c241c });
+      lampLayer.circle(x, y, 7).fill({ color, alpha: 0.28 });
+      lampLayer.circle(x, y, 3.6).fill({ color }).stroke({ width: 1.2, color: 0x2c241c });
+      lampLayer.circle(x - 1, y - 1.2, 1.1).fill({ color: 0xffffff, alpha: 0.8 });
+    }
     // night: stars, searchlight cones, the flash camera's glow and the aurora curtain
     lightLayer.clear();
     if (night) {

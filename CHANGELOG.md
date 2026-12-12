@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Open-pit mine after the design sketches: dark brown-grey paper, earth terraces stepping down on both sides from the
+  rim to the coal seam with its haul road, grass and young birches growing on the steps as the run goes on, the
+  windsock on the rim; the Bucket-Wheel Excavator in yellow steel with a grey superstructure, cables and dark crawlers
+  (new boss portrait).
+- The conveyor belts' boxes have a signal lamp: red while the gate is shut, green from 1 s before it opens until it
+  shuts.
 - New card **Wolkendecke** (replaces *Aufwind*): a shell of cloud takes one hit and builds up again after 30 s; it
   shimmers around the cloud, bursts when hit and grows back as a dotted arc. New pictogram modifier: shield.
 - *Löschwasser* works from a tank now: rare instead of epic, up to 3 levels (1 / 2 / 2 charges, one back every

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_SPEED, WIND_TELE, activateSpecial, beltLanes, BELT_BOX, BELT_LOWER, createBossWorld, createWorld, step, windNow, type World } from './sim';
+import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_SPEED, WIND_TELE, activateSpecial, beltLanes, beltLampGreen, BELT_BOX, BELT_LAMP_LEAD, BELT_LOWER, createBossWorld, createWorld, step, windNow, type World } from './sim';
 import { BOSS_HP, PHASE_AT, bossLid, bossZones, damageBoss } from './boss';
 import { ZONE_HP, EXCAVATOR_HP, cabLocked, excPart, excavatorScreen, armsDown } from './excavator';
 import { ENEMY_DEFS } from './enemies';
@@ -200,6 +200,24 @@ describe('coal, dust and machines (plan 07 §5)', () => {
     expect(w.enemies.some((e) => e.kind === 'beltLump' && e.g === ENEMY_DEFS.beltLump.ballistic!.g)).toBe(true);
     run(w, 10);
     expect(w.belts).toHaveLength(0);
+  });
+
+  it('the lamp on a belt box is red while the gate is shut, green from 1 s before it opens until it shuts', () => {
+    const w = createWorld([{ t: 3, kind: 'conveyor', x: 0, y: 200 }], {}, 0, 3, 0, 'rainCloud', 'mine');
+    w.gustCd = 9999;
+    const lane = beltLanes(w.script)[0];
+    expect(BELT_LAMP_LEAD).toBe(1);
+    run(w, 1.8);
+    expect(beltLampGreen(w, lane)).toBe(false);
+    run(w, 0.4);
+    expect(w.belts).toHaveLength(0);
+    expect(beltLampGreen(w, lane)).toBe(true);
+    run(w, 1);
+    expect(w.belts).toHaveLength(1);
+    expect(beltLampGreen(w, lane)).toBe(true);
+    run(w, ENEMY_DEFS.conveyor.belt!.time + 0.5);
+    expect(w.belts).toHaveLength(0);
+    expect(beltLampGreen(w, lane)).toBe(false);
   });
 
   it('belt lanes start at the rim, a little lower, and close belts on one side share a lane', () => {

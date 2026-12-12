@@ -329,18 +329,50 @@ const E={
 const gustCloud=(x,y,s)=>{let streaks='';for(let i=0;i<6;i++)streaks+=`M${f(x+30*s)} ${f(y-9*s+i*4.4*s)}l${f((14+(i%3)*5)*s)} ${f((i-2.5)*.8*s)}`;
  return `<path d="${streaks}" stroke="#d8d2c0" stroke-width="${f(2*s)}" stroke-linecap="round" opacity=".8"/>`+pencil(circ([[x-26*s,y+2*s,11*s],[x-8*s,y-5*s,15*s],[x+10*s,y-2*s,14*s],[x+24*s,y+3*s,9*s],[x-2*s,y+6*s,15*s]]),{c:'#c9c4b4',d:'#6e6858',ol:'#ece6d4',gap:1.5,sh:[6*s,6*s],base:[.5,.95],bg:'#2e2a22'})};
 const fan=(x,y,s)=>`<path d="M${f(x-6*s)} ${f(y+8*s)}q${f(-3*s)} ${f(-9*s)} ${f(6*s)} ${f(-16*s)}q${f(-1*s)} ${f(8*s)} ${f(2*s)} ${f(16*s)}z" fill="#f4f0e0" stroke="#bcb6a2" stroke-width="${f(.8*s)}"/>`;
-const hull=(x,y,s)=>pencil(`<path d="M${f(x-80*s)} ${f(y+40*s)}l${f(10*s)} ${f(-46*s)}h${f(120*s)}l${f(24*s)} ${f(-26*s)}l${f(46*s)} ${f(72*s)}z"/>`,{c:'#8a6a2a',d:'#3a2a0c',ol:OL,gap:1.9,sh:[8*s,8*s],bg:'#2a1e08'})+[-60,-20,20,60].map((dx)=>pencil(circ([[x+dx*s,y+36*s,13*s]]),{c:'#3a3430',d:'#0c0a0a',ol:OL,gap:1.4,sh:[2,2],bg:'#14100e'})).join('');
-const wheel=(x,y,s)=>{let b='';for(let i=0;i<10;i++){const a=i*Math.PI/5;b+=pencil(`<rect x="${f(x+Math.cos(a)*30*s-6*s)}" y="${f(y+Math.sin(a)*30*s-5*s)}" width="${f(12*s)}" height="${f(10*s)}" transform="rotate(${f(a*57.3)} ${f(x+Math.cos(a)*30*s)} ${f(y+Math.sin(a)*30*s)})"/>`,{c:'#a08040',d:'#3a2a0c',ol:OL,gap:1.2,sh:[1,1],bg:'#2a1e08',over:0})}
- return glow(x,y,38*s,'#ff7a1a',.18)+`<circle cx="${f(x)}" cy="${f(y)}" r="${f(30*s)}" fill="none" stroke="#7a6a50" stroke-width="${f(3*s)}"/><path d="M${f(x-30*s)} ${f(y)}h${f(60*s)}M${f(x)} ${f(y-30*s)}v${f(60*s)}" stroke="#7a6a50" stroke-width="${f(2.4*s)}"/>`+b+pencil(circ([[x,y,9*s]]),{c:'#5a4a30',d:'#1a1208',ol:OL,gap:1.2,sh:[2,2],bg:'#140e06'})+eyes(x,y,s*.9)};
-const boom=(x,y,s)=>pencil(`<path d="M${f(x-50*s)} ${f(y+8*s)}l${f(100*s)} ${f(-24*s)}l${f(4*s)} ${f(10*s)}l${f(-100*s)} ${f(26*s)}z"/>`,{c:'#8a6a2a',d:'#3a2a0c',ol:OL,gap:1.6,sh:[5*s,5*s],bg:'#2a1e08'})+`<path d="M${f(x-46*s)} ${f(y+2*s)}l${f(96*s)} ${f(-23*s)}" stroke="#1a1614" stroke-width="${f(4*s)}"/><path d="M${f(x-40*s)} ${f(y)}l${f(8*s)} ${f(-2*s)}M${f(x-10*s)} ${f(y-8*s)}l${f(8*s)} ${f(-2*s)}M${f(x+20*s)} ${f(y-15*s)}l${f(8*s)} ${f(-2*s)}" stroke="#cfc8bc" stroke-width="${f(1.6*s)}"/>`+eyes(x,y-4*s,s*.8);
-const cab=(x,y,s)=>pencil(`<rect x="${f(x-17*s)}" y="${f(y-14*s)}" width="${f(34*s)}" height="${f(28*s)}" rx="${f(3*s)}"/>`,{c:'#b49a52',d:'#4a3a14',ol:OL,gap:1.3,sh:[3*s,3*s],bg:'#2e260e'})+`<rect x="${f(x-11*s)}" y="${f(y-9*s)}" width="${f(22*s)}" height="${f(10*s)}" rx="2" fill="#1a1614" stroke="#e0d6c4" stroke-width="1"/>`+glow(x,y-20*s,9*s,'#ffe9a0',.5)+eyes(x,y-4*s,s*.7);
-const terraces=(green)=>{const L=[[0,470,70,470,70,500,0,500],[0,520,46,520,46,560,0,560],[0,580,24,580,24,640,0,640]];let t='';
- for(const side of [0,1])for(const [a,b,c,d,e,g,h,i] of L){const m=side?[360-a,b,360-c,d,360-e,g,360-h,i]:[a,b,c,d,e,g,h,i];t+=pencil(`<path d="M${m[0]} ${m[1]}L${m[2]} ${m[3]}L${m[4]} ${m[5]}L${m[6]} ${m[7]}z"/>`,{c:green?'#6a9a4a':'#9a7a4a',d:green?'#2e5a28':'#4a3820',ol:green?'#cfe8b8':OL,gap:2,sh:[5,5],bg:green?'#1e3a1a':'#2e2416',over:0})}
- t+=`<path d="M0 640L0 600L${green?'60 620':'70 610'}L180 640z" fill="${green?'#4a82a8':'#1a1614'}" opacity="${green?.7:.2}"/>`;
- if(green)for(const x of [14,40,324,346])t+=`<path d="M${x} 470v-12m-3 6l3-8 3 8" stroke="#e8f0e0" stroke-width="1.6" fill="none"/>`;
+/* the excavator after the approved sketch (2026-12-12): yellow steel, grey superstructure, dark crawlers */
+const STEEL={c:'#8a8e92',d:'#3e4246',ol:'#eef0f2',gap:1.6,sh:[4,4],bg:'#4e5256'};
+const YEL={c:'#e8c048',d:'#9a7a18',ol:'#fff4c8',gap:1.5,sh:[4,4],bg:'#c8a030'};
+const COALB={c:'#3a3634',d:'#0e0c0c',ol:'#d8d4cc',gap:1.4,sh:[3,3],bg:'#1a1816'};
+const lumpS=(x,y,s)=>pencil(`<path d="M${f(x-8*s)} ${f(y-2*s)}l${f(5*s)} ${f(-6*s)}l${f(8*s)} ${f(1*s)}l${f(4*s)} ${f(7*s)}l${f(-6*s)} ${f(6*s)}l${f(-9*s)} ${f(-2*s)}z"/>`,COALB)+`<path d="M${f(x-3*s)} ${f(y-5*s)}l${f(5*s)} ${f(1*s)}" stroke="#c8c4bc" stroke-width="${f(1.2*s)}" opacity=".8"/>`;
+/* hull in its own units (drawn at 1.5×): crawlers, the grey superstructure with its tower, the yellow arm to the wheel
+   and the cables from the tower top to the wheel and the discharge boom; the wheel, boom and cab are sprites of their own */
+const hull=(x,y,s)=>{let t='';
+ t+=`<path d="M${f(x)} ${f(y-66*s)}L${f(x-72*s)} ${f(y-22*s)}M${f(x)} ${f(y-66*s)}L${f(x-60*s)} ${f(y+2*s)}M${f(x)} ${f(y-66*s)}L${f(x+94*s)} ${f(y-46*s)}M${f(x)} ${f(y-66*s)}L${f(x+70*s)} ${f(y-24*s)}" stroke="#d8dce0" stroke-width="${f(1.1*s)}" opacity=".85"/>`;
+ t+=pencil(`<path d="M${f(x-34*s)} ${f(y+14*s)}L${f(x-26*s)} ${f(y+2*s)}L${f(x-68*s)} ${f(y-28*s)}L${f(x-77*s)} ${f(y-15*s)}z"/>`,YEL);
+ t+=pencil(`<rect x="${f(x-66*s)}" y="${f(y+22*s)}" width="${f(132*s)}" height="${f(18*s)}" rx="${f(9*s)}"/>`,{...COALB,ol:'#c8c4bc'});
+ t+=[-52,-26,0,26,52].map((dx)=>`<circle cx="${f(x+dx*s)}" cy="${f(y+31*s)}" r="${f(5*s)}" fill="#5a5650" stroke="#c8c4bc" stroke-width="${f(.6*s)}"/>`).join('');
+ t+=pencil(`<path d="M${f(x-44*s)} ${f(y+22*s)}V${f(y-12*s)}h${f(88*s)}v${f(34*s)}z"/><path d="M${f(x-22*s)} ${f(y-12*s)}l${f(14*s)} ${f(-54*s)}h${f(16*s)}l${f(14*s)} ${f(54*s)}z"/>`,STEEL);
+ t+=`<path d="M${f(x-40*s)} ${f(y+6*s)}h${f(80*s)}" stroke="#e8c048" stroke-width="${f(2.4*s)}" stroke-dasharray="${f(6*s)} ${f(5*s)}" opacity=".9"/>`;
+ t+=pencil(circ([[x+40*s,y-14*s,5*s]]),YEL);
  return t};
-const seamFloor=()=>`<rect x="70" y="600" width="220" height="40" fill="#1a1614" opacity=".55"/>`;
-return {E,gustCloud,fan,hull,wheel,boom,cab,terraces,seamFloor,SKY_MINE,SKY_GREEN};
+/* the bucket wheel: eight yellow buckets with dark mouths round a yellow rim and a steel hub (it turns as a whole) */
+const wheel=(x,y,s)=>{let buckets='',mouths='';for(let i=0;i<8;i++){const a=i*45;buckets+=`<g transform="rotate(${a} ${f(x)} ${f(y)})"><path d="M${f(x-6.5*s)} ${f(y-28*s)}h${f(13*s)}l${f(-2*s)} ${f(-10*s)}h${f(-9*s)}z"/></g>`;mouths+=`<g transform="rotate(${a} ${f(x)} ${f(y)})"><path d="M${f(x-4.5*s)} ${f(y-34.5*s)}h${f(9*s)}" stroke="#1a1816" stroke-width="${f(2.8*s)}" stroke-linecap="round"/></g>`}
+ return glow(x,y,40*s,'#ffd060',.14)+pencil(buckets,YEL)+mouths+pencil(circ([[x,y,26*s]]),YEL)+pencil(circ([[x,y,17*s]]),STEEL)+`<path d="M${f(x-17*s)} ${f(y)}h${f(34*s)}M${f(x)} ${f(y-17*s)}v${f(34*s)}" stroke="#2a2e32" stroke-width="${f(1.6*s)}" opacity=".7"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(4.5*s)}" fill="#2a2e32"/>`};
+/* the discharge boom: a yellow arm with its dashed dark belt and two lumps riding on it */
+const boom=(x,y,s)=>pencil(`<path d="M${f(x-52*s)} ${f(y+20*s)}L${f(x+48*s)} ${f(y-28*s)}l${f(5*s)} ${f(10*s)}L${f(x-46*s)} ${f(y+31*s)}z"/>`,YEL)+`<path d="M${f(x-46*s)} ${f(y+22*s)}L${f(x+48*s)} ${f(y-23*s)}" stroke="#2a2e32" stroke-width="${f(3*s)}" stroke-dasharray="${f(6*s)} ${f(5*s)}"/>`+lumpS(x-6*s,y-6*s,.7*s)+lumpS(x+24*s,y-20*s,.7*s);
+/* the cab: a yellow box with a dark blue window and ember eyes, a headlight on top */
+const cab=(x,y,s)=>glow(x,y-18*s,8*s,'#ffe9a0',.55)+pencil(`<rect x="${f(x-18*s)}" y="${f(y-12*s)}" width="${f(36*s)}" height="${f(24*s)}" rx="${f(3*s)}"/>`,YEL)+`<rect x="${f(x-13*s)}" y="${f(y-8*s)}" width="${f(26*s)}" height="${f(11*s)}" rx="${f(1.5*s)}" fill="#2a3440" stroke="#fff4c8" stroke-width="${f(.8*s)}"/>`+`<rect x="${f(x-4*s)}" y="${f(y-17*s)}" width="${f(8*s)}" height="${f(5*s)}" rx="${f(1*s)}" fill="#fff4c8"/>`+eyes(x,y-2.5*s,s*.5);
+/* the pit (2026-12-12, after the sketch): earth terraces stepping down on both sides from the rim to the coal seam,
+   light edges (green with grass in the green version), the dark seam with the haul road at the bottom */
+const EARTH={c:'#a88a62',d:'#5e4a32',ol:'#f0e2c8',gap:2.2,sh:[0,-10],base:[.4,.75],bg:'#6e5a42'};
+const PIT={top:170,seam:505,steps:5,sw:27};
+const terraces=(green)=>{const {top,seam,steps,sw}=PIT;const sh=(seam-top)/steps;let t='';
+ if(!green){let L='';for(let i=0;i<steps;i++){const y=top+i*sh;L+=`<rect x="0" y="${f(y)}" width="${f(sw*(i+1))}" height="${f(sh+2)}"/><rect x="${f(360-sw*(i+1))}" y="${f(y)}" width="${f(sw*(i+1))}" height="${f(sh+2)}"/>`}
+  t+=pencil(L,EARTH);
+  for(let i=0;i<steps;i++){const y=top+i*sh;t+=`<path d="M0 ${f(y)}h${f(sw*(i+1))}M360 ${f(y)}h${f(-sw*(i+1))}" stroke="#e8d4a8" stroke-width="1.4" opacity=".9"/>`;
+   if(i>0)t+=`<path d="M${f(sw*i)} ${f(y)}v${f(sh)}M${f(360-sw*i)} ${f(y)}v${f(sh)}" stroke="#f0e2c8" stroke-width="1" opacity=".55"/>`}
+  return t}
+ /* the green version only adds what grows: a hatched strip of grass on every step and young birches (it fades in) */
+ let G='';for(let i=0;i<steps;i++){const y=top+i*sh;G+=`<rect x="0" y="${f(y-1)}" width="${f(sw*(i+1))}" height="7"/><rect x="${f(360-sw*(i+1))}" y="${f(y-1)}" width="${f(sw*(i+1))}" height="7"/>`}
+ t+=pencil(G,{c:'#8cc06a',d:'#3e6a2a',gap:1.6,sh:[0,2],base:[.6,1],over:0,bg:'#4e7a3a'});
+ for(let i=0;i<steps;i++){const y=top+i*sh;t+=`<path d="M0 ${f(y-1)}h${f(sw*(i+1))}M360 ${f(y-1)}h${f(-sw*(i+1))}" stroke="#a8d888" stroke-width="2" opacity=".9"/>`;
+  for(const x of [sw*(i+1)-9,360-sw*(i+1)+9])t+=`<path d="M${f(x)} ${f(y-1)}v-13" stroke="#f0ece0" stroke-width="1.6"/><path d="M${f(x-.8)} ${f(y-6)}h1.6M${f(x-.8)} ${f(y-10)}h1.6" stroke="#2c241c" stroke-width="1"/>`+pencil(circ([[x,y-15,4.5],[x-3,y-12,3.5],[x+3,y-12,3.5]]),{c:'#9ad070',d:'#3e6a2a',ol:'#d8f0c0',gap:1.2,sh:[1,1],over:0,bg:'#5a8a3a'})}
+ return t};
+const seamFloor=()=>{const {seam}=PIT;return pencil(`<rect x="0" y="${seam}" width="360" height="${640-seam}"/>`,{...COALB,sh:[0,-6],gap:1.8,base:[.5,.9],over:0})+`<path d="M0 ${seam}h360" stroke="#d8d4cc" stroke-width="1.4" opacity=".7"/><path d="M6 ${seam+30}h348" stroke="#e8e0c8" stroke-width="1.6" stroke-dasharray="10 8" opacity=".7"/>`};
+/* brown-grey paper: light dust at the rim, darker towards the seam */
+const SKY_PIT=(w,h)=>[[0,h*.5,'#b8a888','#8a7a60'],[h*.35,h*.65,'#6a5a48','#3e342a']];
+const SKY_DUST=(w,h)=>[[0,h*.55,'#c8b48a','#9a8460'],[h*.4,h*.6,'#8a7458','#5a4a38']];
+return {E,gustCloud,fan,hull,wheel,boom,cab,terraces,seamFloor,SKY_MINE,SKY_GREEN,SKY_PIT,SKY_DUST,PIT};
 })();
 /* ---------- Starry night (plan 08): enemy lights are cold white, magenta or cyan, never warm; ember eye slits on every evil thing ---------- */
 const NIGHT=(function(){

@@ -174,6 +174,7 @@ describe('cards in the simulation', () => {
   it('bigger damage kills a smog puff in one hit', () => {
     // one drop of a single-drop volley (the rain cloud fires two, each worth less)
     const w = botReference(createWorld([], { fatDrops: 3 }));
+    w.rand = () => 0; // 1.75 units roll up to 2 (20 hit points): Rückenwind no longer adds a flat bonus
     w.fireCooldown = 99;
     w.enemies.push({ kind: 'smogPuff', x: 180, y: 150, baseX: 180, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
     w.shots.push({ x: 180, y: 150, vx: 0, vy: 0, r: 3, dmg: w.stats.damage, pierce: 0, hit: new Set() });

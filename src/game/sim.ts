@@ -381,6 +381,19 @@ function laneOf(w: World, s: Spawn): BeltLane {
   const l = beltLane(s);
   return beltLanes(w.script).find((o) => o.x0 === l.x0 && Math.abs(o.y0 - l.y0) < BELT_MERGE) ?? l;
 }
+/** The lamp on a belt's box turns green this many seconds before its gate opens (2026-12-12). */
+export const BELT_LAMP_LEAD = 1;
+/** Whether the lamp on the box of `lane` is green: a belt runs there, or one starts within BELT_LAMP_LEAD s; else red. */
+export function beltLampGreen(w: World, lane: BeltLane): boolean {
+  const same = (l: BeltLane) => l.x0 === lane.x0 && l.y0 === lane.y0;
+  if (w.belts.some(same)) return true;
+  for (let i = w.nextSpawn; i < w.script.length; i++) {
+    const s = w.script[i];
+    if (s.t - w.time > BELT_LAMP_LEAD) break;
+    if (ENEMY_DEFS[s.kind].belt && same(laneOf(w, s))) return true;
+  }
+  return false;
+}
 
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
   const stats = computeStats(levels, baseDrops(avatar));

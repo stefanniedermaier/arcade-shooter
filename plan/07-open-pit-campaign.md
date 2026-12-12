@@ -181,4 +181,13 @@ Decided (owner, 2026-12-04):
   right below the cloud at 75 % speed), #46 *Sturmwarnung* (R, a pushed enemy that hits another one deals 3 hits to both). *Böen*
   is not offered to it.
 - **Look:** brown-grey paper, ochre sky, terraces at both sides that turn green with the run (`bgTerracesGreen` fades in), dust haze.
-  Sprites: `MINE` block in `lib.js`, seeds 106–122. Not done: the lake, young birches and the clear blue sky at the end.
+  Sprites: `MINE` block in `lib.js`, seeds 106–122. Not done: the lake and the clear blue sky at the end.
+- **Look pass of 2026-12-12 (after `design/sketches/sketches-mine.html`):** dark brown-grey paper, lighter dust at the rim
+  (`SKY_PIT`, `SKY_DUST`); five earth terraces step down on both sides from the rim (y 170) to the coal seam (y 505),
+  each 27 units wider than the one above, with light edges; the seam is a dark band with the dashed haul road the dump
+  truck drives on (`PIT` in `lib.js`; `bgTerraces` and `bgTerracesGreen` are the whole field high). The green version only
+  adds what grows: a strip of grass on every step and a young birch at each edge. The windsock stands on the rim. The
+  excavator is yellow steel like the sketch: a yellow bucket wheel with eight buckets and a steel hub, the yellow arm to
+  it, a grey superstructure with a tower and cables, dark crawlers, the yellow discharge boom with its dashed belt and
+  two lumps, and a yellow cab with a dark window on top. Each belt box has a signal lamp on its roof: red while the gate
+  is shut, green from 1 s before it opens (`BELT_LAMP_LEAD`) until it shuts (`beltLampGreen`).
