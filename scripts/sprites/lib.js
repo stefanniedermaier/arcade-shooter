@@ -434,14 +434,21 @@ const swan=()=>{let t='';
  // feather lines on the wings, light pencil
  t+=`<path d="M252 146L280 118M258 150L292 116M224 170L196 196M230 172L204 206" stroke="#e6ecff" stroke-width=".9" opacity=".55" fill="none"/>`;
  return t};
-/* Little Bear: the bowl of the Little Dipper is its body (Kochab 129 233, Pherkad 94 235, eta 104 175, zeta 134 181),
-   the long tail runs through epsilon (160 132) and Yildun (204 107) to Polaris (246 95); head down left, legs down right */
-const bear=()=>{let t='';
- t+=pencil(`<path d="M132 176C148 158 156 140 166 128C180 112 204 100 246 92C224 104 206 112 190 120C176 128 164 144 150 170C146 178 142 186 138 192Z"/>`,FIG);
- t+=pencil(`<path d="M140 206L154 216L150 222L134 212ZM124 226L134 244L128 248L116 232ZM100 238L104 258L97 260L92 242ZM146 194L162 200L160 207L142 202Z"/>`,FIG);
- t+=pencil(`<ellipse cx="116" cy="206" rx="40" ry="25" transform="rotate(126 116 206)"/>`,FIG);
- t+=pencil(`<path d="M94 240C86 240 76 244 72 252C68 258 64 262 58 266C66 268 74 268 80 266C88 264 96 258 100 250Z"/><path d="M86 240L84 232L92 236Z"/>`,FIG);
- t+=`<path d="M100 196L126 222M110 188L134 212M124 182L140 200M88 214L104 232" stroke="#e6ecff" stroke-width=".9" opacity=".5" fill="none"/><circle cx="76" cy="252" r="1.4" fill="#e6ecff"/>`;
+/* Little Dipper (Kleiner Wagen): the bowl is the wagon's box (zeta 134 181, eta 104 175, Pherkad 94 235, Kochab 129 233),
+   two spoked wheels under it, the shaft runs from the front through epsilon (160 132) and Yildun (204 107) to the yoke at
+   Polaris (246 95) */
+const wagon=()=>{let t='';
+ // the shaft: a slightly bent pole from the box's front edge up to Polaris, a short yoke across its end
+ t+=pencil(`<path d="M136 196C146 170 154 146 164 130C178 116 196 108 212 102C224 98 236 96 246 92L248 99C236 102 224 104 214 108C198 114 182 122 170 136C160 150 152 172 144 200Z"/>`,FIG);
+ t+=pencil(`<path d="M240 82L246 80L254 110L248 112Z"/>`,FIG);
+ // the box: planked sides, a little wider at the top
+ t+=pencil(`<path d="M98 166L142 174L136 240L88 240Z"/>`,FIG);
+ t+=`<path d="M96 188L140 194M93 206L139 212M91 224L137 228M114 170L111 240" stroke="#e6ecff" stroke-width=".9" opacity=".55" fill="none"/>`;
+ // the axle and two spoked wheels
+ const wheel=(x,y,r)=>pencil(`<path d="M${x-r} ${y}A${r} ${r} 0 1 0 ${x+r} ${y}A${r} ${r} 0 1 0 ${x-r} ${y}ZM${x-r+3.5} ${y}A${r-3.5} ${r-3.5} 0 1 1 ${x+r-3.5} ${y}A${r-3.5} ${r-3.5} 0 1 1 ${x-r+3.5} ${y}Z" fill-rule="evenodd"/>`,FIG)
+  +`<path d="M${x-r+3} ${y}L${x+r-3} ${y}M${x} ${y-r+3}L${x} ${y+r-3}M${x-(r-3)*.7} ${y-(r-3)*.7}L${x+(r-3)*.7} ${y+(r-3)*.7}M${x-(r-3)*.7} ${y+(r-3)*.7}L${x+(r-3)*.7} ${y-(r-3)*.7}" stroke="#c8d0f0" stroke-width="1.3" opacity=".8" fill="none"/><circle cx="${x}" cy="${y}" r="2.4" fill="#e6ecff"/>`;
+ t+=`<path d="M86 250L140 250" stroke="#c8d0f0" stroke-width="2" opacity=".7"/>`;
+ t+=wheel(96,250,15)+wheel(130,250,15);
  return t};
 /* Cassiopeia: the queen on her throne; the W: Segin (114 100) and Ruchbah (143 142) along her raised arm with a palm
    frond, gamma (181 139) at her head, Schedar (205 182) at her lap, Caph (246 150) on the throne's back */
@@ -486,7 +493,7 @@ const lyre=()=>{let t='';
  t+=`<path d="M232 172L226 250M244 169L242 247M256 166L256 244M268 163L268 242" stroke="#e6ecff" stroke-width="1" opacity=".75"/>`;
  t+=`<path d="M286 142C294 136 300 134 306 130M286 142C290 132 296 124 302 118" stroke="#c8d0f0" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"/>`;
  return t};
-return {E,aurora,wing,screen,hill,swan,bear,queen,hunter,lyre,SKY_NIGHT,SKY_DOME};
+return {E,aurora,wing,screen,hill,swan,wagon,queen,hunter,lyre,SKY_NIGHT,SKY_DOME};
 })();
 return { FOREST, ICE, SEA, MINE, NIGHT, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };

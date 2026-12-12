@@ -3,7 +3,7 @@
  * The stars light up when marked enemies (those with a small star glint) go out.
  */
 export const CONSTELLATIONS: [number, number][][] = [
-  // 1 Kleiner Bär / Little Bear: Polaris, Yildun, epsilon, zeta, Kochab (the Little Dipper's handle and bowl)
+  // 1 Kleiner Wagen / Little Dipper (Ursa Minor): Polaris, Yildun, epsilon, zeta, Kochab (the Little Dipper's handle and bowl)
   [[246, 95], [204, 107], [160, 132], [134, 181], [129, 233]],
   // 2 Kassiopeia / Cassiopeia: the W – Segin, Ruchbah, gamma, Schedar, Caph
   [[114, 100], [143, 142], [181, 139], [205, 182], [246, 150]],

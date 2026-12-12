@@ -167,7 +167,7 @@ const de: typeof en = {
   campaignTitle: 'Wähle eine Kampagne',
   campaigns: { city: 'Stadt', forest: 'Wald', mountains: 'Berge', ocean: 'Meer', mine: 'Tagebau', night: 'Sternennacht' },
   bossLabel: 'Boss',
-  constellations: { littleDipper: 'Kleiner Bär', cassiopeia: 'Kassiopeia', cygnus: 'Schwan', orion: 'Orion', lyra: 'Leier' },
+  constellations: { littleDipper: 'Kleiner Wagen', cassiopeia: 'Kassiopeia', cygnus: 'Schwan', orion: 'Orion', lyra: 'Leier' },
   campaignBosses: { city: 'Der Fabrikschlot', forest: 'Der Kahlschläger', mountains: 'Der Rauchdrache', ocean: 'Der Müll-Mahlstrom', mine: 'Der Schaufelradbagger', night: 'Der Lichtfresser' },
   settings: 'Einstellungen',
   inputMode: 'Steuerung',
