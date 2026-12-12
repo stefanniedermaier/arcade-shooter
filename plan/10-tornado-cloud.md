@@ -130,7 +130,7 @@ Wizard of 2026-12-12 (owner):
 Still open:
 
 1. The new campaign: setting (proposal *Prärie*: farmland, monoculture, crop dusters, combine-harvester boss), its
-   campaign mechanic, enemies and boss – a plan of its own (plan 11), with design sketches like the other campaigns.
+   campaign mechanic, enemies and boss – drafted in [plan 11](11-prairie-campaign.md) with sketches (2026-12-12).
 2. The four synergies (§6) and the stage numbers (§4) – settled in playtests.
 3. ~~A design sketch of the cloud and its four funnel stages~~ – done 2026-12-12
    ([sketches-tornado-cloud.html](../design/sketches/sketches-tornado-cloud.html)), waiting for the owner's review.

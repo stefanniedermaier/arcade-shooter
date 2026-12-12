@@ -18,7 +18,8 @@ link to each other, nothing more.
 | 07 | [Open-pit mine campaign](07-open-pit-campaign.md) | implemented | Side-view pit cross-section on brown-grey paper, gusts that drift enemy shots, coal / dust / machine enemies, Bucket-Wheel Excavator boss, Böenwolke unlock with its skills and cards |
 | 08 | [Starry night campaign](08-starry-night-campaign.md) | implemented | Light pollution over a hill village, constellations, searchlights (seen / unseen), harmless moths, Light Eater boss, Polarlichtwolke unlock with its skills and cards |
 | 09 | [App shell and compliance](09-app-shell-and-compliance.md) | implemented (open: CI tests, flash audit) | Menus, points and high scores, versioned save data with export / import, PWA hardening, imprint and privacy notice like Riddles, SEO, accessibility (WCAG for menus, game-accessibility options for play), subtitle (Clear Skies), wireframes of the main screens |
-| 10 | [Tornado cloud](10-tornado-cloud.md) | draft | Tornadowolke: a funnel that grows while the cloud stands still, Superzelle special, four avatar cards, synergies; unlocked by a new campaign (open) |
+| 10 | [Tornado cloud](10-tornado-cloud.md) | draft | Tornadowolke: a funnel that grows while the cloud stands still, Superzelle special, four avatar cards, synergies; unlocked by the prairie campaign (plan 11) |
+| 11 | [Prairie campaign](11-prairie-campaign.md) | draft | Monoculture plains on straw paper, dust fronts that swallow the cloud's shots, chemicals and machine enemies, Giant Combine boss with three phases, Tornadowolke unlock |
 
 ## Backlog
 
