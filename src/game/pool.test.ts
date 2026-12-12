@@ -1,6 +1,6 @@
 import type { AvatarId } from './save';
 import { describe, expect, it } from 'vitest';
-import { BASE_DAMAGE, BASE_FIRE_INTERVAL, COVER_GRACE, COVER_TIME, QUENCH_REFILL, QUENCH_TANK, RAIN_BASE_DROPS, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
+import { BASE_DAMAGE, BASE_FIRE_INTERVAL, COVER_GRACE, COVER_TIME, MOMENTUM_CAP, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, QUENCH_REFILL, QUENCH_TANK, RAIN_BASE_DROPS, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
 import { BOTTLE_GAPS } from './enemies';
 import { HAZE_RANGE, activateSpecial, createWorld, step, type Enemy, type World } from './sim';
 
@@ -80,6 +80,36 @@ describe('weapon and control cards', () => {
     w.enemies.push(enemy(split[0].x, split[0].y, 100));
     step(w, 0.001, idle);
     expect(w.shots.filter((s) => s.kind === 'mist')).toHaveLength(3);
+  });
+
+  it('Rückenwind (Schwung): hits on the same target do more and more damage, at most one step per 0.1 s, up to the cap; a target left alone starts again', () => {
+    expect(computeStats({ downdraft: 1 }).damage).toBeCloseTo(computeStats({}).damage);
+    expect(MOMENTUM_STEP * MOMENTUM_CAP[1]).toBeCloseTo(0.5);
+    expect(MOMENTUM_STEP * MOMENTUM_CAP[2]).toBeCloseTo(0.8);
+    const w = quiet({ downdraft: 1 });
+    const a = enemy(100, 300, 1e6);
+    const b = enemy(260, 300, 1e6);
+    w.enemies.push(a, b);
+    const hit = (e: Enemy) => {
+      const before = e.hp;
+      // drops deal whole units of BASE_DAMAGE: 100 units grow by whole units per step
+      w.shots.push({ x: e.x, y: e.y, vx: 0, vy: 0, r: 3, dmg: 100 * BASE_DAMAGE, pierce: 0, hit: new Set() });
+      step(w, MOMENTUM_EVERY, idle);
+      return Math.round((before - e.hp) / BASE_DAMAGE);
+    };
+    expect(hit(a)).toBe(100);
+    expect(hit(a)).toBe(105);
+    expect(hit(a)).toBe(110);
+    // the other target has its own momentum
+    expect(hit(b)).toBe(100);
+    for (let i = 0; i < 20; i++) hit(a);
+    expect(hit(a)).toBe(150);
+    // b was left alone too long and starts again; two hits in the same moment build only one step
+    w.shots.push({ x: b.x, y: b.y, vx: 0, vy: 0, r: 3, dmg: 100 * BASE_DAMAGE, pierce: 0, hit: new Set() }, { x: b.x, y: b.y, vx: 0, vy: 0, r: 3, dmg: 100 * BASE_DAMAGE, pierce: 0, hit: new Set() });
+    step(w, 0.001, idle);
+    expect(b.mom).toBe(1);
+    step(w, MOMENTUM_DECAY + 0.1, idle);
+    expect(hit(a)).toBe(100);
   });
 
   it('Quench: drops put out soot balls but not bottle caps', () => {

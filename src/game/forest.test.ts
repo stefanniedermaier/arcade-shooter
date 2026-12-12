@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ELITE_COINS } from './coins';
-import { ATTACK_GAP, BLADE_BACK, BLADE_OUT, CAB, CUTTER_HP, CUTTER_PARTS, PART_HP, SAW_FLOOR, SWEEP_ARC, SWEEP_EVERY, SWEEP_TELEGRAPH, SWEEP_TIME, TELEGRAPH, cutPart, cutterZones, type CutterPart } from './cutter';
+import { ATTACK_GAP, BLADE_BACK, BLADE_OUT, CAB, CUTTER_HP, CUTTER_PARTS, PART_HP, SAW_FLOOR, SWEEP_ARC, SWEEP_REACH, SWEEP_TELEGRAPH, SWEEP_TIME, TELEGRAPH, cutPart, cutterZones, flameAt, inFlame, type CutterPart } from './cutter';
 import { CARDS, computeStats, offerCards, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { ENEMY_DEFS, ENEMY_SHOT_SCALE, MATCH_GAPS, SPARK_RADIUS, type EnemyKind } from './enemies';
@@ -566,7 +566,7 @@ describe('Clear-Cutter', () => {
     expect(w.status).toBe('dead');
   });
 
-  it('phase 3 (Brandrodung, both saws down): only the burner can be hit; after a long warning a steady stream of flames into a narrow cone, and the undergrowth catches fire', () => {
+  it('phase 3 (Brandrodung, both saws down): only the burner can be hit; after a long warning the flame fills the whole cone for 2 s, and the undergrowth catches fire', () => {
     const w = boss();
     const b = w.boss!;
     cutPart(b, 'sawL').hp = 0;
@@ -575,18 +575,39 @@ describe('Clear-Cutter', () => {
     expect(b.phase).toBe(2);
     expect(bossZones(b).map((z) => (z.part as CutterPart).id)).toEqual(['burner']);
     expect(SWEEP_TELEGRAPH).toBeGreaterThan(TELEGRAPH);
+    expect(SWEEP_TIME).toBe(2);
+    w.invulnerable = 99;
     run(w, 1.4 + SWEEP_TELEGRAPH - 0.1);
     expect(b.cut!.tele?.attack).toBe('sweep');
+    const a = b.cut!.tele!.a!;
     run(w, 0.2);
+    const s = b.cut!.sweep!;
+    expect(s).not.toBeNull();
+    // the whole cone burns at once: its middle, both edges, far out; not beside it and not past its reach; no shots
+    const o = flameAt(b);
+    const at = (ang: number, d: number) => [o.x + Math.cos(ang) * d, o.y + Math.sin(ang) * d] as const;
+    for (const ang of [a, a - SWEEP_ARC * 0.48, a + SWEEP_ARC * 0.48]) for (const d of [60, 250, SWEEP_REACH - 10]) expect(inFlame(b, ...at(ang, d), 0)).toBe(true);
+    expect(inFlame(b, ...at(a + SWEEP_ARC, 250), 0)).toBe(false);
+    expect(inFlame(b, ...at(a, SWEEP_REACH + 20), 0)).toBe(false);
+    expect(w.enemyShots).toHaveLength(0);
+    run(w, SWEEP_TIME - 0.4);
     expect(b.cut!.sweep).not.toBeNull();
-    run(w, SWEEP_TIME);
-    // a steady stream whose directions stay inside the narrow cone
-    const angles = w.enemyShots.map((s) => Math.atan2(s.vy, s.vx));
-    expect(w.enemyShots.length).toBeGreaterThanOrEqual(Math.floor(SWEEP_TIME / SWEEP_EVERY) - 2);
-    expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(SWEEP_ARC * 0.8);
-    expect(Math.max(...angles) - Math.min(...angles)).toBeLessThan(SWEEP_ARC * 1.1);
-    run(w, ATTACK_GAP[2] + SWEEP_TIME + TELEGRAPH + 0.2);
+    run(w, 0.4);
+    expect(b.cut!.sweep).toBeNull();
+    run(w, ATTACK_GAP[2] + TELEGRAPH + 0.2);
     expect(w.enemies.filter((e) => e.kind === 'emberSprite')).toHaveLength(3);
+  });
+
+  it('phase 3: the cloud inside the flame cone is struck', () => {
+    const w = boss();
+    const b = w.boss!;
+    cutPart(b, 'sawL').hp = 0;
+    cutPart(b, 'sawR').hp = 0;
+    step(w, 0.05, idle);
+    w.invulnerable = 0;
+    b.cut!.sweep = { a: Math.atan2(w.player.y - flameAt(b).y, w.player.x - flameAt(b).x), t: 0 };
+    step(w, 0.001, idle);
+    expect(w.status).toBe('dead');
   });
 
   it('a share of health starts in the later phases (?bossHp=)', () => {

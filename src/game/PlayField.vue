@@ -11,7 +11,7 @@ import CardIcon from './CardIcon.vue';
 import IconDefs from './IconDefs.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
-import { CAB, SWEEP_ARC, armAt } from './cutter';
+import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
 import { EXC_Y, cabLocked, excPart } from './excavator';
 import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
@@ -1501,15 +1501,20 @@ async function startField(): Promise<void> {
       const half = e.r * 1.1;
       const k = g.burning ? 1 : 1 - g.left / def.telegraph;
       const flicker = g.burning ? 0.85 + 0.15 * Math.sin(world.time * 40) : 1;
-      teleLayer.poly([e.x + nx * half, e.y + ny * half, g.x, g.y, e.x - nx * half, e.y - ny * half]).fill({ color: 0xfff2b0, alpha: (g.burning ? 0.55 : 0.1 + 0.25 * k) * flicker });
+      // strong colours with a dark amber outline, so the cone stands out on light paper too
+      teleLayer.poly([e.x + nx * half, e.y + ny * half, g.x, g.y, e.x - nx * half, e.y - ny * half]).fill({ color: 0xffc23a, alpha: (g.burning ? 0.62 : 0.2 + 0.32 * k) * flicker });
       teleLayer.moveTo(e.x + nx * half, e.y + ny * half).lineTo(g.x, g.y).lineTo(e.x - nx * half, e.y - ny * half);
-      teleLayer.stroke({ width: 1, color: 0xffb02a, alpha: g.burning ? 0.8 : 0.25 + 0.4 * k });
-      // the focus: a small point of light that grows hot, then a burning spot of the focus radius
+      teleLayer.stroke({ width: 2, color: 0x8a3c00, alpha: g.burning ? 0.95 : 0.45 + 0.45 * k, join: 'round' });
+      // the focus: a dark ring marks where it will burn while a point of light grows hot, then a burning spot of the focus radius
       if (g.burning) {
-        teleLayer.circle(g.x, g.y, def.focusR * 1.6 * flicker).fill({ color: 0xff7a1a, alpha: 0.35 });
-        teleLayer.circle(g.x, g.y, def.focusR).fill({ color: 0xffb02a, alpha: 0.85 });
+        teleLayer.circle(g.x, g.y, def.focusR * 1.6 * flicker).fill({ color: 0xff5a10, alpha: 0.45 });
+        teleLayer.circle(g.x, g.y, def.focusR).fill({ color: 0xff9a1a, alpha: 0.95 });
+        teleLayer.circle(g.x, g.y, def.focusR).stroke({ width: 2, color: 0x8a3c00, alpha: 0.9 });
         teleLayer.circle(g.x, g.y, def.focusR * 0.45).fill({ color: 0xfff6d0, alpha: 1 });
-      } else teleLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffd060, alpha: 0.4 + 0.5 * k });
+      } else {
+        teleLayer.circle(g.x, g.y, def.focusR).stroke({ width: 2, color: 0x8a3c00, alpha: 0.3 + 0.5 * k });
+        teleLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffa020, alpha: 0.55 + 0.45 * k });
+      }
     }
     // the Clear-Cutter's announcements: the blade's dashed line and landing ring, the arc the flames will sweep,
     // and glowing ground where the undergrowth catches fire
@@ -1541,6 +1546,34 @@ async function startField(): Promise<void> {
         teleLayer.stroke({ width: 2.5, color: 0xff7a1a, alpha: edge });
       } else if (t?.attack === 'seed') {
         for (let i = -1; i <= 1; i++) teleLayer.ellipse(t.x! + i * 50, FIELD_H - 18, 16, 6).fill({ color: 0xff7a1a, alpha: (0.3 + 0.4 * k) * (0.7 + 0.3 * pulse) });
+      }
+      // the burning flame fills the whole cone: a flickering orange body with a ragged far edge, a hot yellow core
+      // and bright tongues licking along it; it flares up quickly and dies down at the end
+      const fl = b.cut!.sweep;
+      if (fl) {
+        const o = flameAt(b);
+        const grow = Math.min(1, fl.t / 0.12);
+        const fade = Math.min(1, (SWEEP_TIME - fl.t) / 0.25);
+        const cone = (half: number, reach: number, rag: number, seed: number) => {
+          const pts = [o.x, o.y];
+          for (let i = 0; i <= 16; i++) {
+            const a = fl.a - half + (i / 16) * 2 * half;
+            const d = reach * grow * (1 - rag * (0.5 + 0.5 * Math.sin(world.time * 23 + i * 1.9 + seed)));
+            pts.push(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d);
+          }
+          return pts;
+        };
+        teleLayer.poly(cone(SWEEP_ARC / 2, SWEEP_REACH, 0.08, 0)).fill({ color: 0xe8480c, alpha: 0.62 * fade });
+        teleLayer.poly(cone(SWEEP_ARC * 0.36, SWEEP_REACH * 0.9, 0.12, 2)).fill({ color: 0xff8a1e, alpha: 0.7 * fade });
+        teleLayer.poly(cone(SWEEP_ARC * 0.16, SWEEP_REACH * 0.62, 0.15, 4)).fill({ color: 0xffe07a, alpha: 0.8 * fade });
+        for (let i = 0; i < 7; i++) {
+          const a = fl.a + (i / 6 - 0.5) * SWEEP_ARC * 0.85 + Math.sin(world.time * 9 + i * 2.3) * 0.03;
+          const d0 = ((world.time * 380 + i * 97) % SWEEP_REACH) * grow;
+          const d1 = Math.min(SWEEP_REACH * grow, d0 + 40);
+          teleLayer.moveTo(o.x + Math.cos(a) * d0, o.y + Math.sin(a) * d0).lineTo(o.x + Math.cos(a) * d1, o.y + Math.sin(a) * d1);
+        }
+        teleLayer.stroke({ width: 4, color: 0xfff2c0, alpha: 0.75 * fade, cap: 'round' });
+        teleLayer.circle(o.x, o.y, 10 + 3 * pulse).fill({ color: 0xfff6d0, alpha: 0.9 * fade });
       }
     }
     // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge

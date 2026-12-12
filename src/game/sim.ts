@@ -1,8 +1,8 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
-import type { CutterState } from './cutter';
+import { SWEEP_PAD, inFlame, type CutterState } from './cutter';
 import type { DragonState } from './dragon';
 import type { MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
@@ -73,6 +73,10 @@ export interface Enemy {
   stun?: number;
   /** World time of the last hit that was marked (it flashes for HIT_FLASH s). */
   hitAt?: number;
+  /** Rückenwind: momentum steps this target carries, and the world time of its last hit and its last step. */
+  mom?: number;
+  momHit?: number;
+  momStep?: number;
   /** Seconds left of the statuses Nass, Unterkühlt (chilled) and Verweht (gusted), plan 02 §3. */
   nass?: number;
   chill?: number;
@@ -132,6 +136,10 @@ export interface BossPart {
   maxHp: number;
   /** World time of the last hit that was marked (see Enemy.hitAt). */
   hitAt?: number;
+  /** Rückenwind: momentum steps this target carries, and the world time of its last hit and its last step. */
+  mom?: number;
+  momHit?: number;
+  momStep?: number;
 }
 
 /** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
@@ -193,6 +201,7 @@ export const MAX_HIT_FX = 60;
 /** Damage to a boss zone, with its hit mark. */
 function hitZone(w: World, zone: BossZone, dmg: number): void {
   if (!w.boss) return;
+  dmg = momentum(w, zone.part ?? w.boss.core, dmg);
   if (w.log) logBoss(w, dmg);
   damageBoss(w.boss, zone, dmg);
   if (dmg > 0) markHit(w, zone.part ?? w.boss.core, 'zone', zone.x, zone.y, zone.r);
@@ -251,6 +260,8 @@ export interface World {
   coverFx: number;
   /** Quench: soot balls left in the tank (fractions refill); undefined = full. */
   tank?: number;
+  /** Catch Ring: enemy shots its tank can still catch (fractions refill); undefined = full. */
+  catchTank?: number;
   /** Rainbow beam of Sun Behind: sweep angle (radians, pi/2 = straight down) and length; null without the card. */
   beam: { angle: number; len: number } | null;
   beamTick: number;
@@ -771,12 +782,16 @@ function stepRings(w: World, dt: number): void {
       break;
     }
   }
-  // Catch Ring: small enemy shots (no boss shapes) that touch a ring are caught
-  if (lv(w, 'catchRing') > 0) {
+  // Catch Ring: small enemy shots (no boss shapes) that touch a ring are caught, one per charge of the tank
+  // (like Quench); the tank refills over time
+  if (st.catchTank > 0) {
+    w.catchTank = Math.min(st.catchTank, (w.catchTank ?? st.catchTank) + dt / st.catchRefill);
     for (const es of w.enemyShots) {
+      if (w.catchTank < 1) break;
       if (es.r <= 0 || es.shape || es.r > CATCH_SHOT_R) continue;
       if (!w.rings.some((r) => (r.x - es.x) ** 2 + (r.y - es.y) ** 2 <= (ringRadius(w, r.age) + es.r) ** 2)) continue;
       es.r = -1;
+      w.catchTank -= 1;
       markBlock(w, es.x, es.y);
     }
   }
@@ -1339,8 +1354,26 @@ function stepExtras(w: World, dt: number): void {
 }
 
 /** One hit on an enemy: damage (bolts do more to wet enemies), statuses from Element cards, a Charged spark, the kill. */
+/**
+ * Rückenwind: the damage of a hit on `t` grows with the target's momentum, and the hit builds momentum (one step per
+ * MOMENTUM_EVERY s, up to the card's cap); a target left alone for MOMENTUM_DECAY s loses it all.
+ */
+function momentum(w: World, t: { mom?: number; momHit?: number; momStep?: number }, dmg: number): number {
+  const cap = w.stats.momentum;
+  if (cap <= 0 || dmg <= 0) return dmg;
+  if (w.time - (t.momHit ?? -Infinity) > MOMENTUM_DECAY) t.mom = 0;
+  const out = dmg * (1 + MOMENTUM_STEP * (t.mom ?? 0));
+  t.momHit = w.time;
+  if (w.time - (t.momStep ?? -Infinity) >= MOMENTUM_EVERY) {
+    t.mom = Math.min(cap, (t.mom ?? 0) + 1);
+    t.momStep = w.time;
+  }
+  return out;
+}
+
 function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit = 1, full = bolt): void {
   const st = w.stats;
+  dmg = momentum(w, e, dmg);
   // an ice shell takes the hit first: half damage from drops, flakes and beams, full from piercing shots and lightning (plan 05 §3)
   if ((e.ice ?? 0) > 0) {
     const chip = rollDamage(full ? dmg : dmg * ICE_HALF, w.rand, unit);
@@ -1956,6 +1989,10 @@ export function step(w: World, dt: number, input: Input): void {
       if (hitsPlayer(w, h.x, h.y, h.r)) {
         struck(w, `boss:${w.boss!.kind}`);
       }
+    }
+    // the Clear-Cutter's flame cone
+    if (w.boss?.cut && inFlame(w.boss, w.player.x, w.player.y, Math.max(0, w.player.r - SWEEP_PAD))) {
+      struck(w, 'boss:cutter:flame');
     }
     // a glass shard's burning focus
     for (const e of w.enemies) {

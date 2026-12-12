@@ -88,7 +88,7 @@ export const CARDS: CardDef[] = [
   // One control or special card more for the clouds with three own cards (2026-12-10)
   { id: 'lightningRod', category: 'control', rarity: 'rare', max: 1, avatar: 'thundercell' },
   { id: 'glare', category: 'control', rarity: 'rare', max: 1, avatar: 'rainbowCloud' },
-  { id: 'catchRing', category: 'control', rarity: 'rare', max: 1, avatar: 'swirlCloud' },
+  { id: 'catchRing', category: 'control', rarity: 'rare', max: 3, avatar: 'swirlCloud' },
   { id: 'stormLow', category: 'special', rarity: 'rare', max: 1, avatar: 'gustCloud', requires: hasSpecial },
   { id: 'lightVeil', category: 'weapon', rarity: 'rare', max: 1, avatar: 'auroraCloud' },
 ];
@@ -167,6 +167,11 @@ export interface Stats {
   /** Quench: soot balls the tank holds (0 = no Quench) and seconds to refill one. */
   quench: number;
   quenchRefill: number;
+  /** Catch Ring (swirl cloud): charges of its tank and seconds per charge (0 = no Catch Ring); same levels as Quench. */
+  catchTank: number;
+  catchRefill: number;
+  /** Rückenwind: the most momentum steps a target can carry (0 = no momentum). */
+  momentum: number;
   /** Weather Front: extra projectiles fire this much more often. */
   extraRate: number;
   /** Enemy shots near the cloud are this much slower (Haze: 0.75), and the range in field units. */
@@ -207,6 +212,16 @@ export const COVER_GRACE = 1;
 /** Wucht: damage per level; a pure damage card since 2026-12-11 (was +20 % damage and 10 % larger shots). */
 export const FAT_DROPS_DAMAGE = 0.25;
 /** Quench's tank per level: soot balls it holds and seconds to refill one (2026-12-11). */
+/**
+ * Rückenwind (Schwung, 2026-12-12): every hit on the same target adds `MOMENTUM_STEP` damage to the next hits on it,
+ * up to `MOMENTUM_CAP[level]` steps (+50 % / +80 %). At most one step every `MOMENTUM_EVERY` s, so beams, rings and
+ * curtains that hit every frame build up no faster than a quick volley; a target not hit for `MOMENTUM_DECAY` s
+ * starts again from nothing.
+ */
+export const MOMENTUM_STEP = 0.05;
+export const MOMENTUM_CAP = [0, 10, 16];
+export const MOMENTUM_EVERY = 0.1;
+export const MOMENTUM_DECAY = 1;
 export const QUENCH_TANK = [0, 1, 2, 2];
 export const QUENCH_REFILL = [0, 4, 3, 2];
 /** Weather Front: extra projectiles fire 20 % more often besides the third slot (2026-12-11). */
@@ -240,9 +255,9 @@ export function computeStats(levels: Levels, base = 1): Stats {
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
     fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? ENDLESS_LOW_RATE : 1),
-    damage: BASE_DAMAGE * (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + 0.2 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * dropShare(drops),
+    damage: BASE_DAMAGE * (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + 0.5 * L('stormFront')) * dropShare(drops),
     dropRadius,
-    dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
+    dropSpeed: BASE_DROP_SPEED,
     pierce: L('soakedThrough'),
     hitbox,
     move: 1,
@@ -266,6 +281,9 @@ export function computeStats(levels: Levels, base = 1): Stats {
     aftershower: L('aftershower') > 0,
     quench: QUENCH_TANK[L('quench')],
     quenchRefill: QUENCH_REFILL[L('quench')],
+    momentum: MOMENTUM_CAP[L('downdraft')],
+    catchTank: QUENCH_TANK[L('catchRing')],
+    catchRefill: QUENCH_REFILL[L('catchRing')],
     extraRate: L('weatherFront') > 0 ? WEATHER_FRONT_RATE : 1,
     haze: L('haze') > 0 ? 0.75 : 1,
     explode: L('heatStorm') > 0,

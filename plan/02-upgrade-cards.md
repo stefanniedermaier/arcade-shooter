@@ -354,3 +354,12 @@ Rebalanced (2026-12-04, rarity follows strength): measured as damage per second 
 - *Großwetterlage* / Weather Front is offered only once both extra projectile slots are taken, and besides the third
   slot every extra projectile fires 20 % more often.
 - *Rückenwind* stays as it is until a new idea that fits every cloud is chosen.
+
+### Card pass of 2026-12-12
+
+- *Rückenwind* / Tailwind is **Schwung** (momentum): each hit on the same target makes the next hits on it 5 % stronger,
+  up to +50 % (level 2: +80 %); at most one step every 0.1 s, so beams, rings and curtains that hit every frame build no
+  faster than a quick volley. Every enemy and boss part keeps its own momentum, so switching targets starts from
+  nothing; a target not hit for 1 s loses it. The old +20 % damage and +30 % shot speed are gone.
+- *Fangring* / Catch Ring works like Quench's tank: rare, stackable (max 3), 1 / 2 / 2 shots, one back every 4 / 3 / 2 s.
+  Each small enemy shot a ring catches takes a charge.

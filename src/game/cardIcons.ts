@@ -145,7 +145,7 @@ export const BASE_GLYPH: Record<AvatarId, Glyph> = { rainCloud: 'drop', thunderc
 
 /** Base sign and modifiers per card, from the concept page. */
 const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
-  heavyRain: ['W', 'rate'], fatDrops: ['W', 'up', 'big'], downdraft: ['W', 'fast'], compact: ['cloud', 'small'], updraft: ['cloud', 'fast'], cloudCover: ['cloud', 'shield'],
+  heavyRain: ['W', 'rate'], fatDrops: ['W', 'up', 'big'], downdraft: ['W', 'up', 'jump'], compact: ['cloud', 'small'], updraft: ['cloud', 'fast'], cloudCover: ['cloud', 'shield'],
   haze: ['eshot', 'down'], quench: ['eshot', 'wet'], humidAir: ['star', 'rate'], staticBuildup: ['star', 'zap'], afterglow: ['star', 'time'],
   secondCell: ['star', 'plus'], wetness: ['foe', 'wet'], charged: ['foe', 'jump'], chilled: ['foe', 'cold'], gusts: ['foe', 'wind'],
   heatLightning: ['sbolt'], snowFlurry: ['flake'], sunBehind: ['sun'], hailShower: ['hail3'], whirlwind: ['whirl'], drizzleVeil: ['mist'],

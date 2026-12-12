@@ -167,6 +167,20 @@ describe('the new cards (2026-12-10)', () => {
     expect(w.enemyShots).toHaveLength(0);
   });
 
+  it('Catch Ring: the tank holds one shot at level 1, two at level 2, and refills', () => {
+    const w = quiet({ catchRing: 1 }, 'swirlCloud');
+    w.rings.push({ x: 180, y: 300, age: 1 });
+    for (let i = 0; i < 3; i++) w.enemyShots.push({ x: 182 + i, y: 300, vx: 0, vy: 0, r: 5 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(2);
+    const w2 = quiet({ catchRing: 2 }, 'swirlCloud');
+    w2.rings.push({ x: 180, y: 300, age: 1 });
+    for (let i = 0; i < 3; i++) w2.enemyShots.push({ x: 182 + i, y: 300, vx: 0, vy: 0, r: 5 });
+    step(w2, 0.001, idle);
+    expect(w2.enemyShots).toHaveLength(1);
+    expect(w2.catchTank).toBeLessThan(1);
+  });
+
   it('Light Veil: an enemy that left the curtain keeps taking damage for a moment', () => {
     const w = quiet({ lightVeil: 1 }, 'auroraCloud');
     const e = enemy(20, 600);
