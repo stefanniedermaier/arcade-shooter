@@ -1,6 +1,24 @@
 # Changelog
 
-## 0.6.0 – bosses with three phases of their own, open-pit mine and starry night after the sketches, real constellations, moving sea
+## 0.6.0 – bosses with three phases of their own, open-pit mine and starry night after the sketches, real constellations, moving sea, prairie campaign and tornado cloud
+
+- New seventh campaign, **Prärie** / *Prairie* (plan 11): monoculture plains on straw-coloured paper, fields that green
+  up section by section. **Dust fronts** (from section 2) rise through the field after a warning at the bottom edge:
+  they swallow the cloud's shots, each shot washes a hole that stays open, and only through the holes can anything in
+  or behind the band be hit; enemy shots fly through. New enemies: chaff swirls, fertiliser sacks that split into three
+  pellets, spray cans, field sprayers with a wide fan, crop dusters that cross at a shown height and leave poison mist,
+  stubble fires that flare into a ring and two flames straight up unless put out first, and the irrigation pivot as the
+  elite with a turning spiral and rings.
+- **Der Riesenmähdrescher** / *The Giant Combine*, the prairie's boss, in a fixed order: the reel throws rows of straw
+  bales with one gap (marked just before), then the unloading auger swings out and sweeps a stream of grain across the
+  field while crop dusters cross, last the threshing drum behind its flap blows dust fronts in front of itself and
+  rings of chaff. New boss portrait.
+- **Tornadowolke** / *Tornado cloud* (plan 10), unlocked by beating the Giant Combine: its funnel is the weapon and hurts
+  everything it touches; standing still it grows in four stages down to the ground (a dotted line shows the next one),
+  every half second of moving costs a stage. Special *Superzelle* / *Supercell*: the full, wider funnel for its
+  duration. Four cards of its own (Touchdown, Momentum, Wall Cloud, Updraft) and four synergies (Fire Whirl, Ice Funnel,
+  Water Funnel, Snow Devil); the Whirlwind card is not offered to it.
+- Background edges cleaned up.
 
 - A section ends as soon as its last enemy is down: every coin still out flies to the cloud, and the shop opens at
   once – no more waiting for the section's time to run out.

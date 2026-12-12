@@ -7,7 +7,9 @@ import type { DragonState } from './dragon';
 import { inOil, type MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
 import type { LightEaterState } from './lighteater';
+import type { CombineState } from './combine';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
+import { DUST_FIRST, catchShots, dustTakes, stepDust, washRect, type DustFront } from './dust';
 import { sectionTuning, type SectionTuning } from './difficulty';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
@@ -46,6 +48,9 @@ export interface Shot {
   /** Light Eater sparks: pulled back down by this much (units/s²); they burn out when `life` runs out. */
   grav?: number;
   wave?: { t: number; amp: number; freq: number };
+  /** Enemy shots: a drop of a crop duster's poison mist (it rises slowly and fades), a grain of the combine's stream. */
+  mist?: boolean;
+  grain?: boolean;
   /** Hail cloud (Graupel): this hailstone shatters into splinters on its last hit. */
   shatter?: boolean;
   /** Playtest statistics: the card a derived player shot comes from (droplets, splinters, spray), and the enemy kind an enemy shot comes from. */
@@ -111,6 +116,8 @@ export interface Enemy {
   inCurtain?: boolean;
   /** Pushed and not yet crashed into another enemy (Gale Warning, Hail Gale, Thunder Gust). */
   gale?: boolean;
+  /** Tornado cloud: seconds it has been inside the funnel without a break (0 = outside). */
+  inFunnel?: number;
   /** Light Veil: seconds the curtain keeps glowing on this enemy after it left the curtain. */
   veil?: number;
   /** Which of its three looks (lookOf), fixed when it appears: rings and the waterspout move `baseX`, and the bag must not change its skin. */
@@ -149,7 +156,7 @@ export interface BossPart {
 /** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
 export interface Boss {
   /** The Factory Stack (City) or the Clear-Cutter (Forest); the stack's fields below are unused by the cutter. */
-  kind: 'stack' | 'cutter' | 'dragon' | 'maelstrom' | 'excavator' | 'lighteater';
+  kind: 'stack' | 'cutter' | 'dragon' | 'maelstrom' | 'excavator' | 'lighteater' | 'combine';
   /** Clear-Cutter: its parts and timers (see cutter.ts). */
   cut?: CutterState;
   /** Smoke Dragon: its zones and timers (see dragon.ts). */
@@ -160,6 +167,8 @@ export interface Boss {
   exc?: ExcavatorState;
   /** Light Eater: its zones, previews and timers (see lighteater.ts). */
   lite?: LightEaterState;
+  /** Giant Combine: its parts and timers (see combine.ts). */
+  comb?: CombineState;
   /** Centre of the stack (it sways a little). */
   x: number;
   t: number;
@@ -202,9 +211,17 @@ export const HIT_FLASH = 0.1;
 export const HIT_FX_LIFE = 0.22;
 export const MAX_HIT_FX = 60;
 
+/** True while the cloud's shots are being checked: they met the dust fronts on their way already. */
+let viaShot = false;
+
 /** Damage to a boss zone, with its hit mark. */
 function hitZone(w: World, zone: BossZone, dmg: number): void {
   if (!w.boss) return;
+  // behind a dust front only what comes through a hole hits (shots were caught at the band already)
+  if (!viaShot && dustTakes(w, zone.x, zone.y)) {
+    markBlock(w, zone.x, zone.y - zone.r * 0.5);
+    return;
+  }
   dmg = momentum(w, zone.part ?? w.boss.core, dmg);
   if (w.log) logBoss(w, dmg);
   damageBoss(w.boss, zone, dmg);
@@ -321,6 +338,14 @@ export interface World {
   /** Aurora cloud (plan 08 §8): where the curtain hangs (it trails the cloud) and the time to its next damage tick. */
   curtain: { x: number; y: number };
   curtainTick: number;
+  /** Tornado cloud (plan 10): the funnel's stage, seconds stood still and moved, the next damage tick, Fire Whirl's
+   * seconds left and Wall Cloud's time to its next swallowed shot. */
+  twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number };
+  /** The coin magnet's reach relative to its normal one (Updraft). */
+  magnet: number;
+  /** Prairie (plan 11 §3): the dust fronts on the field and the seconds to the next one. */
+  dust: DustFront[];
+  dustCd: number;
   /** Coins of the run (plan 02 §9), the ones still flying on the field, and the share of a coin not dropped yet. */
   coins: number;
   coinDrops: Coin[];
@@ -481,6 +506,10 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     mothCount: 0,
     curtain: { x: FIELD_W / 2, y: 80 },
     curtainTick: 0,
+    dust: [],
+    dustCd: DUST_FIRST,
+    twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0 },
+    magnet: 1,
   };
 }
 
@@ -622,12 +651,135 @@ function stepCurtain(w: World, dt: number): void {
   w.curtainTick -= dt;
   if (w.curtainTick > 0) return;
   w.curtainTick = Math.max(-dt, w.curtainTick) + CURTAIN_TICK * rateFactor(w);
+  // the curtain washes holes into a dust front it touches
+  washRect(w, rect.x0, rect.x1, rect.y0, rect.y1, w.rand);
   // Solar Wind: with the sun beam the curtain shines brighter
   const dmg = CURTAIN_DAMAGE * (1 + CORONA_DAMAGE * lv(w, 'corona')) * (synergy(w, 'solarWind') ? SOLAR_WIND_BONUS : 1) * w.stats.damage;
   for (const e of w.enemies) {
     if (!e.inCurtain && !(veil && (e.veil ?? 0) > 0 && e.hp > 0)) continue;
     // Solar Storm: dazzled, the aim is thrown off (Verweht without the push)
     if (storm && e.inCurtain) e.gust = GUST_TIME;
+    hurt(w, e, dmg, false);
+  }
+  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) hitZone(w, z, rollDamage(dmg, w.rand));
+}
+
+// ---- Tornado cloud (plan 10): a funnel below the cloud that grows in stages while the cloud stands still.
+export const isTornado = (w: World) => w.avatar === 'tornadoCloud';
+/** Seconds of standing still until stages 1, 2 and 3 (stage 0 is there at once). */
+export const TWISTER_STAGE_AT = [0, 0.8, 2, 3.5];
+/** Per stage: reach below the cloud as a share of the field (stage 3 goes to the ground), width in cloud widths, damage per second in drops. */
+export const TWISTER_LEN = [0.15, 0.35, 0.6, 1];
+export const TWISTER_WIDTH = [0.5, 0.6, 0.8, 1];
+export const TWISTER_DPS = [2, 4, 6, 9];
+export const TWISTER_TICK = 0.25;
+/** The cloud stands still below this speed (20 % of the top speed of keys and joystick). */
+export const TWISTER_TOP_SPEED = 260;
+export const TWISTER_STILL = 0.2;
+/** Moving costs one stage per this many seconds (Momentum: 0.9 s and never below stage 1). */
+export const TWISTER_LOSE = 0.5;
+export const INERTIA_LOSE = 0.9;
+/** Supercell: the funnel's width during the special, in cloud widths. */
+export const SUPERCELL_WIDTH = 1.5;
+/** Touchdown: the stages come this much sooner per level. */
+export const TOUCHDOWN_SOONER = [0, 0.25, 0.4];
+/** Wall Cloud: enemy shots inside the funnel fly this much slower; at stage 3 it swallows one every this many seconds. */
+export const WALL_CLOUD_SLOW = 0.7;
+export const WALL_CLOUD_EVERY = 2;
+/** Updraft: the coin magnet reaches this much further per stage of the funnel. */
+export const THERMAL_REACH = [0, 0.3, 0.5];
+/** Small enemies (radius up to this) are lifted at stage 3; they are pushed this far down per tick. */
+export const TWISTER_LIFT = 12;
+/** Fire Whirl: the funnel burns this much harder for this long after a bolt struck inside it. */
+export const FIRE_WHIRL_BONUS = 1.3;
+export const FIRE_WHIRL_TIME = 2;
+/** Ice Funnel: seconds in the funnel at stage 3 until an enemy freezes, and how long it stays frozen. */
+export const ICE_FUNNEL_AFTER = 1;
+export const ICE_FUNNEL_FREEZE = 1;
+/** Snow Devil: a flake that crosses the funnel is spun out sideways as 3 flakes at this speed. */
+export const SNOW_DEVIL_SPEED = 170;
+
+/** The stage the funnel shows now (Supercell: always 3). */
+export const twisterStage = (w: World) => (w.special.active > 0 && isTornado(w) ? 3 : w.twister.stage);
+
+/** The funnel's hit area: a column below the cloud. */
+export function twisterRect(w: World): { x0: number; x1: number; y0: number; y1: number } {
+  const st = twisterStage(w);
+  const cw = CLOUD_WIDTH * cloudScale(w.player.r);
+  const half = (cw * (w.special.active > 0 ? SUPERCELL_WIDTH : TWISTER_WIDTH[st])) / 2;
+  const y0 = w.player.y + 6;
+  const y1 = st >= 3 ? FIELD_H : Math.min(FIELD_H, y0 + FIELD_H * TWISTER_LEN[st]);
+  return { x0: w.player.x - half, x1: w.player.x + half, y0, y1 };
+}
+
+/** Seconds of standing still that stage `n` needs, with Touchdown and the fire-rate cards. */
+export function twisterStageTime(w: World, n: number): number {
+  return TWISTER_STAGE_AT[n] * (1 - TOUCHDOWN_SOONER[lv(w, 'touchdown')]) * rateFactor(w);
+}
+
+function stepTwister(w: World, dt: number, speed: number): void {
+  w.src = 'funnel';
+  const t = w.twister;
+  const still = speed < TWISTER_TOP_SPEED * TWISTER_STILL;
+  const inertia = lv(w, 'inertia') > 0;
+  if (w.special.active > 0) {
+    // Supercell: stage 3 whatever the cloud does; afterwards the stage it had before
+  } else if (still) {
+    t.move = 0;
+    t.still += dt;
+    while (t.stage < 3 && t.still >= twisterStageTime(w, t.stage + 1)) t.stage++;
+  } else {
+    t.move += dt;
+    const lose = inertia ? INERTIA_LOSE : TWISTER_LOSE;
+    if (t.move >= lose) {
+      t.move -= lose;
+      t.stage = Math.max(inertia ? 1 : 0, t.stage - 1);
+    }
+    // standing still again starts from the time this stage needs
+    t.still = twisterStageTime(w, t.stage);
+  }
+  t.fire = Math.max(0, t.fire - dt);
+  const stage = twisterStage(w);
+  const rect = twisterRect(w);
+  // Updraft: a stronger coin magnet per stage, and coins that touch the funnel fly to the cloud
+  const thermal = lv(w, 'thermal');
+  w.magnet = 1 + THERMAL_REACH[thermal] * stage;
+  if (thermal > 0) for (const c of w.coinDrops) if (!c.caught && inRect(rect, c.x, c.y, 4)) c.caught = true;
+  // Wall Cloud: shots inside the funnel are slowed (in the enemy-shot loop); at stage 3 one is swallowed every 2 s
+  if (lv(w, 'wallCloud') > 0 && stage >= 3) {
+    t.swallow -= dt;
+    if (t.swallow <= 0) {
+      const es = w.enemyShots.find((o) => o.r > 0 && !o.shape && inRect(rect, o.x, o.y, o.r));
+      if (es) {
+        es.r = -1;
+        markBlock(w, es.x, es.y);
+        t.swallow = WALL_CLOUD_EVERY;
+      }
+    }
+  }
+  const ice = synergy(w, 'iceFunnel');
+  for (const e of w.enemies) {
+    const inside = e.hp > 0 && !ENEMY_DEFS[e.kind].moth && e.y - e.r < FIELD_H && inRect(rect, e.x, e.y, e.r);
+    e.inFunnel = inside ? (e.inFunnel ?? 0) + dt : 0;
+    // Ice Funnel: an enemy that stays a second in the funnel at stage 3 freezes for a second
+    if (ice && inside && stage >= 3 && (e.chill ?? 0) > 0 && e.inFunnel >= ICE_FUNNEL_AFTER && !(e.stun && e.stun > 0)) {
+      e.stun = ICE_FUNNEL_FREEZE;
+      e.inFunnel = 0;
+    }
+  }
+  t.tick -= dt;
+  if (t.tick > 0) return;
+  t.tick = Math.max(-dt, t.tick) + TWISTER_TICK;
+  washRect(w, rect.x0, rect.x1, rect.y0, rect.y1, w.rand);
+  const dmg = TWISTER_DPS[stage] * TWISTER_TICK * (t.fire > 0 ? FIRE_WHIRL_BONUS : 1) * w.stats.damage;
+  const water = synergy(w, 'waterFunnel');
+  for (const e of w.enemies) {
+    if (!(e.inFunnel ?? 0) || e.hp <= 0) continue;
+    // stage 3 lifts small enemies (Verweht); Water Funnel: wet ones of any size
+    if (stage >= 3 && (e.r <= RING_SMALL || (water && (e.nass ?? 0) > 0)) && !ENEMY_DEFS[e.kind].ground && !ENEMY_DEFS[e.kind].fuse) {
+      e.gust = GUST_TIME;
+      e.y += TWISTER_LIFT;
+    }
     hurt(w, e, dmg, false);
   }
   if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) hitZone(w, z, rollDamage(dmg, w.rand));
@@ -832,6 +984,11 @@ function stepRings(w: World, dt: number): void {
   w.ringTick -= dt;
   if (w.ringTick > 0) return;
   w.ringTick = Math.max(-dt, w.ringTick) + RING_TICK * rateFactor(w) ** 0.4;
+  // the rings wash holes into a dust front they touch
+  for (const r of w.rings) {
+    const rad = ringRadius(w, r.age);
+    washRect(w, r.x - rad, r.x + rad, r.y - rad * 0.4, r.y + rad * 0.4, w.rand);
+  }
   const inRing = (x: number, y: number, rad: number) => w.rings.some((r) => (r.x - x) ** 2 + (r.y - y) ** 2 <= (ringRadius(w, r.age) + rad) ** 2);
   const inFunnel = (x: number, y: number, rad: number) => funnel && y >= w.player.y && Math.abs(x - w.player.x) <= FUNNEL_HALF + rad;
   for (const e of w.enemies) {
@@ -1005,6 +1162,11 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
       near.r = -1;
       markBlock(w, near.x, near.y);
     }
+  }
+  // Fire Whirl: a bolt that strikes inside the tornado's funnel sets it alight
+  if (synergy(w, 'fireWhirl')) {
+    const rect = twisterRect(w);
+    if (hits.some(([t]) => inRect(rect, t.x, t.y, t.r))) w.twister.fire = FIRE_WHIRL_TIME;
   }
   for (const [t, d] of hits) {
     if (t.e) {
@@ -1417,6 +1579,11 @@ function momentum(w: World, t: { mom?: number; momHit?: number; momStep?: number
 
 function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit = 1, full = bolt): void {
   const st = w.stats;
+  // an enemy inside a dust front: a bolt, a beam or the curtain only washes a hole there (plan 11 §3)
+  if (!viaShot && dustTakes(w, e.x, e.y)) {
+    markBlock(w, e.x, e.y - e.r * 0.5);
+    return;
+  }
   dmg = momentum(w, e, dmg);
   // an ice shell takes the hit first: half damage from drops, flakes and beams, full from piercing shots and lightning (plan 05 §3)
   if ((e.ice ?? 0) > 0) {
@@ -1506,6 +1673,13 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
     const ball = makeEnemy(def.throws.kind, e.x, e.y - e.r);
     if (!nearCloud(w, ball)) w.enemies.push(ball);
   }
+  // the pivot arm: every third turn a ring of slow drops
+  if (def.ring && e.volleys % def.ring.every === 0) {
+    for (let i = 0; i < def.ring.count; i++) {
+      const a = e.age + (i * Math.PI * 2) / def.ring.count;
+      w.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * def.ring.speed * slow, vy: Math.sin(a) * def.ring.speed * slow, r: shotRadius(w.campaign), from: e.kind });
+    }
+  }
   // a sweep starts to one side of the cloud and turns across it
   const target = aimPoint(w, e);
   const base = (p.aimed ? Math.atan2(target.y - e.y, target.x - e.x) - (p.sweep ? (p.sweep * (p.count - 1)) / 2 : 0) : e.age) + wild;
@@ -1561,6 +1735,9 @@ function stepGlint(w: World, e: Enemy, g: NonNullable<(typeof ENEMY_DEFS)[EnemyK
   e.glint = { left: g.telegraph, x: e.x + dx * k, y: e.y + dy * k, burning: false };
 }
 
+/** Speed of a stubble fire's tongues of flame. */
+export const TONGUE_SPEED = 150;
+
 /** Seconds the cable of a gondola is shown before the gondola appears. */
 export const CABLE_TELEGRAPH = 1;
 
@@ -1589,8 +1766,11 @@ export function step(w: World, dt: number, input: Input): void {
   w.coverCd = Math.max(0, w.coverCd - dt);
   w.coverFx = Math.max(0, w.coverFx - dt);
 
+  const px = w.player.x;
+  const py = w.player.y;
   w.player.x = clamp(w.player.x + input.dx * w.stats.move, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
   w.player.y = clamp(w.player.y + input.dy * w.stats.move, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
+  const moved = dt > 0 ? Math.hypot(w.player.x - px, w.player.y - py) / dt : 0;
 
   // Wolkenbruch runs down; otherwise the special charges on its own (and by kills, see addKill).
   const sp = w.special;
@@ -1615,8 +1795,8 @@ export function step(w: World, dt: number, input: Input): void {
     else if (hail) fireHail(w);
     else if (swirl) fireRing(w);
     else if (gustAv) fireFan(w, storm);
-    else if (isAurora(w)) {
-      // the curtain is no volley: it hurts on its own rhythm (stepCurtain)
+    else if (isAurora(w) || isTornado(w)) {
+      // the curtain and the funnel are no volleys: they hurt on their own rhythm (stepCurtain, stepTwister)
     }
     else {
     const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
@@ -1640,8 +1820,10 @@ export function step(w: World, dt: number, input: Input): void {
   if (isGust(w)) stepGusts(w, dt);
   stepGale(w);
   if (isAurora(w)) stepCurtain(w, dt);
+  if (isTornado(w)) stepTwister(w, dt, moved);
   stepSpot(w, dt);
   stepWind(w, dt);
+  stepDust(w, dt);
   for (const a of w.arcs) a.life -= dt;
   w.arcs = w.arcs.filter((a) => a.life > 0);
 
@@ -1701,6 +1883,7 @@ export function step(w: World, dt: number, input: Input): void {
   const rainSwirl = synergy(w, 'rainSwirl');
   const snowSwirl = synergy(w, 'snowSwirl');
   const hailSwirl = synergy(w, 'hailSwirl') && lv(w, 'whirlwind') > 0;
+  const snowDevil = synergy(w, 'snowDevil') ? twisterRect(w) : null;
   const gusts = synergy(w, 'snowstorm') ? w.shots.filter((g) => g.kind === 'gust' && g.r > 0) : [];
   // Gust Roller: gusts blow enemy shots away like the whirlwind
   if (synergy(w, 'gustRoller')) {
@@ -1747,6 +1930,12 @@ export function step(w: World, dt: number, input: Input): void {
         sh.flung = true;
         sh.pierce += 1;
       }
+    }
+    // Snow Devil: a flake that crosses the tornado's funnel is spun out sideways as three
+    if (snowDevil && sh.kind === 'flake' && inRect(snowDevil, sh.x, sh.y, 0)) {
+      sh.flung = true;
+      for (const dir of [-1, 1]) w.shots.push({ ...sh, hit: new Set(), vx: dir * SNOW_DEVIL_SPEED, vy: sh.vy * 0.5, src: 'snowDevil' });
+      continue;
     }
     if (gusts.length > 0 && sh.kind === 'flake') {
       const g = gusts.find((o) => (o.x - sh.x) ** 2 + (o.y - sh.y) ** 2 <= 18 * 18);
@@ -1846,11 +2035,14 @@ export function step(w: World, dt: number, input: Input): void {
       e.tele = (e.tele ?? def.fuse) - dt * slowF;
       if (e.tele <= 0) {
         fireVolley(w, e, def.pattern!);
-        for (let i = 0; i < 4; i++) {
+        const n = def.fuseLumps ?? 0;
+        for (let i = 0; i < n; i++) {
           const lump = makeEnemy('coalLump', e.x, e.y);
-          lump.bvx = (i - 1.5) * 50;
+          lump.bvx = (i - (n - 1) / 2) * 50;
           born.push(lump);
         }
+        // a stubble fire flares: two tongues of flame shoot straight up
+        for (let i = 0; i < (def.tongues ?? 0); i++) w.enemyShots.push({ x: e.x + (i - ((def.tongues ?? 1) - 1) / 2) * 14, y: e.y - e.r, vx: 0, vy: -TONGUE_SPEED * w.stats.enemyShotSpeed, r: shotRadius(w.campaign), from: e.kind });
         e.hp = 0;
       }
     }
@@ -1864,6 +2056,14 @@ export function step(w: World, dt: number, input: Input): void {
           lump.bvx = (i - (def.lobs.n - 1) / 2) * 60;
           born.push(lump);
         }
+      }
+    }
+    // a crop duster leaves a trail of poison mist that rises slowly and fades
+    if (def.mist && e.hp > 0 && e.x > 8 && e.x < FIELD_W - 8) {
+      e.fireCd -= dt * slowF;
+      if (e.fireCd <= 0) {
+        e.fireCd = def.mist.every * w.tune.fire;
+        w.enemyShots.push({ x: e.x - (e.dir ?? 1) * e.r, y: e.y + 4, vx: 0, vy: -def.mist.speed * w.stats.enemyShotSpeed, r: shotRadius(w.campaign), life: def.mist.life, mist: true, from: e.kind });
       }
     }
     if (def.pattern?.burst && e.hp > 0) stepBurst(w, e, def.pattern, dt * slowF);
@@ -1906,10 +2106,13 @@ export function step(w: World, dt: number, input: Input): void {
   // what enemies spit, fling or leave behind never appears in or right next to the cloud
   w.enemies.push(...born.filter((b) => !nearCloud(w, b)));
   const st = w.stats;
+  const wallRect = isTornado(w) && lv(w, 'wallCloud') > 0 ? twisterRect(w) : null;
   for (const es of w.enemyShots) {
     // Haze: enemy shots close to the cloud slow down
     const slip = lv(w, 'slipstream') > 0 && es.y > w.player.y && Math.abs(es.x - w.player.x) <= st.shelfWidth / 2 ? SLIPSTREAM : 1;
-    const f = slip * (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1);
+    // Wall Cloud: shots inside the tornado's funnel are slowed
+    const wall = wallRect && inRect(wallRect, es.x, es.y, es.r) ? WALL_CLOUD_SLOW : 1;
+    const f = wall * slip * (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1);
     es.x += es.vx * dt * f;
     es.x += windNow(w) * dt;
     es.y += es.vy * dt * f;
@@ -1918,10 +2121,10 @@ export function step(w: World, dt: number, input: Input): void {
       es.wave.t += dt * f;
       es.x += Math.cos(es.wave.t * es.wave.freq) * es.wave.amp * dt * f;
     }
-    // a spark of the Light Eater rises, slows, falls back and burns out
-    if (es.grav) {
-      es.vy += es.grav * dt * f;
-      es.life = (es.life ?? 0) - dt;
+    // a spark of the Light Eater rises, slows, falls back and burns out; poison mist fades
+    if (es.grav) es.vy += es.grav * dt * f;
+    if (es.life !== undefined) {
+      es.life -= dt;
       if (es.life <= 0) es.r = 0;
     }
   }
@@ -1955,6 +2158,10 @@ export function step(w: World, dt: number, input: Input): void {
     }
   }
 
+  // Prairie: shots that fly into a dust front are caught there and wash a hole (plan 11 §3)
+  const caught = catchShots(w, w.shots);
+  if (w.log && caught.length) logMisses(w, caught);
+  viaShot = true;
   // Shots against enemies; enemies can only be hit once they are (partly) inside the field.
   for (const sh of w.shots) {
     if (sh.r <= 0) continue;
@@ -2020,8 +2227,10 @@ export function step(w: World, dt: number, input: Input): void {
         sh.hit?.add(core);
       } else sh.r = -1;
     }
+    viaShot = false;
     stepBoss(w, dt);
   }
+  viaShot = false;
 
   // One hit ends the run (not during the grace after a card pick), unless Cloud Cover takes it.
   if (w.invulnerable <= 0) {

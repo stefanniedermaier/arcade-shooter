@@ -37,6 +37,11 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
     'showDrone', 'skyLantern', 'adDrone', 'flashCamera', 'skyBeamer', 'mirrorBall', 'moth', 'mothFree',
     'lightScreen', 'lightArm', 'lightArmBroken', 'lightStump', 'lightWreck', 'sparkShot',
   ],
+  prairie: [
+    'bgPrairie', 'bgHazePrairie', 'bgFields', 'bgFieldsHealed', 'dustBand',
+    'chaffSwirl', 'fertiliserSack', 'pellet', 'sprayCan', 'fieldSprayer', 'cropDuster', 'stubbleFire', 'pivotArm', 'bale',
+    'poisonShot', 'grainShot', 'combBody', 'combReelHalf', 'combAuger', 'combFlap', 'combDrum',
+  ],
 };
 
 /** The sprite's base name without a look number: `plasticBag2` → `plasticBag`, `bud0` → `bud`. */

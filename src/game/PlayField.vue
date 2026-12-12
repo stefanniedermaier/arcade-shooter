@@ -15,13 +15,15 @@ import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, 
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
 import { EXCAVATOR_MARKS, EXC_Y, cabLocked, excPart } from './excavator';
+import { COMBINE_MARKS, COMB_Y, augerTip, combPart, combPhase, AUGER_FOOT, BALE_SLOTS } from './combine';
 import { HANG, LIGHT_EATER_MARKS, SPARK_WARN, WING_DX, WING_Y, armBroken, cableEnd, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, OIL_PIECES, OIL_W, SURFACE_WARN, eyeOpen, pullState } from './maelstrom';
 import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, dragonPart, dragonPhase, headLocked, mawAt, sweepAnnounced, SWEEP_ARC as DRAGON_SWEEP, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { DUST_H } from './dust';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -35,12 +37,14 @@ import { bossPortrait, share } from '../share';
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
 const campaign = props.campaign;
+/** The prairie: straw-coloured paper, wheat fields, dust fronts, the Giant Combine (plan 11). */
+const prairie = campaign === 'prairie';
 /** The forest: cream paper, flowers, sparks, the Clear-Cutter (plan 04). */
 const forest = campaign === 'forest';
 /** The mountains: cool pale paper, snow and ice, the Smoke Dragon (plan 05). */
 const mountains = campaign === 'mountains';
 /** Light paper (forest and mountains): dark outlines, a pale veil over the margins. */
-const light = forest || mountains;
+const light = forest || mountains || prairie;
 /** The ocean: seen from above, dark sea-green paper, light outlines, the Garbage Maelstrom (plan 06). */
 const ocean = campaign === 'ocean';
 /** Campaigns with a flat ground strip at the bottom and the forest's three picks of elites (forest, mountains, ocean). */
@@ -48,11 +52,11 @@ const ocean = campaign === 'ocean';
 const mine = campaign === 'mine';
 /** The starry night: night-blue paper, light pollution, searchlights, the Light Eater (plan 08). */
 const night = campaign === 'night';
-const flat = light || ocean || mine || night;
+const flat = light || ocean || mine || night || prairie;
 /** Only the rain cloud plays the forest (plan 04 §1). */
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
-const marks = night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
+const marks = prairie ? COMBINE_MARKS : night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
 const { t, locale } = useI18n();
 
@@ -694,7 +698,7 @@ async function startField(): Promise<void> {
     resolution: Math.min(MAX_RESOLUTION, window.devicePixelRatio || 1),
     autoDensity: true,
     antialias: false,
-    background: forest ? '#efe6cf' : mountains ? '#dfe6ec' : ocean ? '#1f5a56' : mine ? '#5a4f45' : night ? '#070a1c' : '#0b0a14',
+    background: prairie ? '#efe6c8' : forest ? '#efe6cf' : mountains ? '#dfe6ec' : ocean ? '#1f5a56' : mine ? '#5a4f45' : night ? '#070a1c' : '#0b0a14',
     preference: 'webgl',
   });
   if (destroyed) {
@@ -729,7 +733,7 @@ async function startField(): Promise<void> {
   // upload every texture to the GPU now: once there, nothing the browser does to the canvases later can blank a sprite
   for (const source of new Set(Object.values(textures).flat().map((tx) => tx.source))) created.renderer.texture.initSource(source);
   const world3 = new Container();
-  const themed = night ? { sky: 'bgNight', haze: 'bgDome', ground: 'bgHill' } : mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
+  const themed = prairie ? { sky: 'bgPrairie', haze: 'bgHazePrairie', ground: 'bgFields' } : night ? { sky: 'bgNight', haze: 'bgDome', ground: 'bgHill' } : mine ? { sky: 'bgMine', haze: 'bgDust', ground: 'bgTerraces' } : ocean ? { sky: 'bgSea', haze: 'bgOil', ground: 'bgWaves' } : forest ? { sky: 'bgMeadow', haze: 'bgHaze', ground: 'bgTrees' } : mountains ? { sky: 'bgFrost', haze: 'bgFoehn', ground: 'bgRidge' } : { sky: 'bgClean', haze: 'bgSmog', ground: 'bgCity' };
   const sky = new Sprite(textures[themed.sky][0]);
   // the smog on top thins out during a section, so the indigo underneath takes over (visual only); in the forest
   // it is the ochre haze that clears to blue as the flowers bloom
@@ -765,9 +769,9 @@ async function startField(): Promise<void> {
     city.visible = false;
   }
   // mountains: the same ridge with white snow fades in over the dirty one as the run goes on
-  const cleanRidge = new Sprite(textures[mine ? 'bgTerracesGreen' : 'bgRidgeClean']?.[0]);
+  const cleanRidge = new Sprite(textures[mine ? 'bgTerracesGreen' : prairie ? 'bgFieldsHealed' : 'bgRidgeClean']?.[0]);
   cleanRidge.position.set(0, mine ? 0 : GROUND_TOP);
-  cleanRidge.visible = mountains || mine;
+  cleanRidge.visible = mountains || mine || prairie;
   cleanRidge.alpha = 0;
   // snowfall in the background and the hail after the dragon, the blizzard of the hail cloud, the cable lines of the gondolas
   // (2026-12-10) drawn as sprites of textures rendered once, not as shapes built anew every frame: on weak phones
@@ -1023,7 +1027,7 @@ async function startField(): Promise<void> {
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : mountains ? 'cloudI' : forest ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
   // contrast for the player cloud on every paper: a soft halo behind it (light on dark paper, a shadow on light paper)
@@ -1044,6 +1048,93 @@ async function startField(): Promise<void> {
   if (cloudLift) {
     cloudLift.anchor.set(0.5);
     cloudLift.blendMode = 'add';
+  }
+  // prairie: the dust fronts (a band sprite each, masked so the washed holes are open) over the enemies, the warning
+  // strip at the bottom while one is announced, and the rims of the holes
+  const dustLayer = new Container();
+  const dustBands: { sp: Sprite; mask: Graphics }[] = [];
+  const dustFx = new Graphics();
+  dustLayer.addChild(dustFx);
+  // the tornado cloud's funnel below it, and its foot on the ground at full length
+  const funnelSprite = new Sprite(textures.funnel?.[0]);
+  funnelSprite.anchor.set(34 / 68, 2 / 206);
+  funnelSprite.visible = false;
+  const funnelFoot = new Sprite(textures.funnelFoot?.[0]);
+  funnelFoot.anchor.set(0.5, 18 / 30);
+  funnelFoot.visible = false;
+  let funnelLean = 0;
+  let funnelX = 0;
+  function drawDust(w: World): void {
+    dustFx.clear();
+    while (dustBands.length < w.dust.length) {
+      const sp = new Sprite(textures.dustBand?.[0]);
+      const mask = new Graphics();
+      sp.mask = mask;
+      dustLayer.addChildAt(sp, 0);
+      dustLayer.addChildAt(mask, 0);
+      dustBands.push({ sp, mask });
+    }
+    dustBands.forEach((band, i) => {
+      const d = w.dust[i];
+      band.sp.visible = !!d && d.tele <= 0;
+      band.mask.clear();
+      if (!d) return;
+      if (d.tele > 0) {
+        // announced: a brown strip pulses along the bottom edge, stronger as the front comes closer
+        const k = 1 - d.tele / 1.5;
+        const pulse = 0.5 + 0.5 * Math.sin(w.time * 14);
+        dustFx.rect(0, FIELD_H - 16, FIELD_W, 16).fill({ color: 0x9a7a44, alpha: (0.25 + 0.35 * k) * (0.6 + 0.4 * pulse) });
+        for (let x = 10; x < FIELD_W; x += 40) dustFx.moveTo(x, FIELD_H - 4).lineTo(x + 8, FIELD_H - 14).lineTo(x + 16, FIELD_H - 4);
+        dustFx.stroke({ width: 2, color: 0x6a4e20, alpha: 0.4 + 0.5 * k, cap: 'round', join: 'round' });
+        return;
+      }
+      band.sp.texture = textures.dustBand[0];
+      band.sp.position.set(0, d.y - 22);
+      band.sp.alpha = 0.92;
+      band.mask.rect(0, d.y - 22, FIELD_W, DUST_H + 44).fill('#fff');
+      for (const h of d.holes) band.mask.circle(h.x, d.y + h.dy, h.r).cut();
+      // the washed holes keep a damp, darker rim
+      for (const h of d.holes) if (h.dy > -h.r && h.dy < DUST_H + h.r) dustFx.circle(h.x, d.y + h.dy, h.r).stroke({ width: 1.2, color: 0x6a5228, alpha: 0.3 });
+    });
+  }
+  /** Tornado cloud: the funnel hangs below the cloud, as long as its stage, bent back against the movement; standing
+   * still, a dotted line creeps on to the next stage's length. */
+  function drawFunnel(w: World, dt: number): void {
+    const on = isTornado(w) && w.status !== 'dead';
+    funnelSprite.visible = on;
+    funnelFoot.visible = false;
+    if (!on) return;
+    const r = twisterRect(w);
+    const vx = dt > 0 ? (w.player.x - funnelX) / dt : 0;
+    funnelX = w.player.x;
+    funnelLean += (Math.max(-1, Math.min(1, -vx / 260)) - funnelLean) * Math.min(1, dt * 6);
+    const len = r.y1 - r.y0;
+    funnelSprite.texture = textures.funnel[boil];
+    funnelSprite.position.set(w.player.x, r.y0 - 4);
+    funnelSprite.scale.set((r.x1 - r.x0) / 60, len / 200);
+    funnelSprite.skew.x = funnelLean * 0.35 + Math.sin(w.time * 5) * 0.04;
+    const stage = twisterStage(w);
+    const storm = w.special.active > 0;
+    funnelSprite.alpha = storm ? 0.9 : 0.55 + 0.1 * stage;
+    if (stage >= 3) {
+      funnelFoot.visible = true;
+      funnelFoot.texture = textures.funnelFoot[boil];
+      funnelFoot.position.set(w.player.x - Math.tan(funnelSprite.skew.x) * len, FIELD_H - 10);
+      funnelFoot.scale.set(((r.x1 - r.x0) / 60) * (1 + 0.06 * Math.sin(w.time * 9)));
+      funnelFoot.alpha = funnelSprite.alpha;
+      return;
+    }
+    if (storm) return;
+    // the next stage: a dashed mark at its length, and a dotted trail from the tip that grows towards it
+    const next = stage + 1;
+    const at = twisterStageTime(w, next);
+    const from = twisterStageTime(w, stage);
+    const k = at > from ? Math.max(0, Math.min(1, (w.twister.still - from) / (at - from))) : 0;
+    const nextY = next >= 3 ? FIELD_H - 6 : Math.min(FIELD_H - 6, r.y0 + FIELD_H * TWISTER_LEN[next]);
+    const ink = 0x4a5268;
+    teleLayer.moveTo(w.player.x - 10, nextY).lineTo(w.player.x - 3, nextY).moveTo(w.player.x + 3, nextY).lineTo(w.player.x + 10, nextY).stroke({ width: 2, color: ink, alpha: 0.5, cap: 'round' });
+    const tipY = r.y1 + (nextY - r.y1) * k;
+    for (let y = r.y1 + 6; y < tipY; y += 9) teleLayer.circle(w.player.x, y, 1.6).fill({ color: ink, alpha: 0.55 });
   }
   const clip = new Graphics().rect(0, 0, FIELD_W, FIELD_H).fill('#fff');
   world3.mask = clip;
@@ -1070,7 +1161,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, dustLayer, teleLayer, hitLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1158,8 +1249,22 @@ async function startField(): Promise<void> {
   lightAd.anchor.set(0.5);
   lightAd.resolution = 3;
   const lightLayer2 = new Graphics();
+  // the Giant Combine: the body (origin on the header line), the two halves of the reel, the auger turning on its
+  // foot, the flap over the drum (then the open drum) and the warnings drawn over it
+  const combBody = new Sprite(textures.combBody?.[0]);
+  combBody.anchor.set(176 / 352, 160 / 200);
+  const combReels = [new Sprite(textures.combReelHalf?.[0]), new Sprite(textures.combReelHalf?.[0])];
+  for (const sp of combReels) sp.anchor.set(0.5);
+  const combAuger = new Sprite(textures.combAuger?.[0]);
+  combAuger.anchor.set(8 / 138, 0.5);
+  const combDrum = new Sprite(textures.combDrum?.[0]);
+  combDrum.anchor.set(0.5);
+  const combFlap = new Sprite(textures.combFlap?.[0]);
+  combFlap.anchor.set(0.5);
+  const combFx = new Graphics();
   const hearthLayer = new Graphics();
-  if (night) bossLayer.addChild(...lightWrecks, ...lightArms, lightScreen, lightAd, lightLayer2);
+  if (prairie) bossLayer.addChild(combAuger, combBody, combDrum, combFlap, ...combReels, combFx);
+  else if (night) bossLayer.addChild(...lightWrecks, ...lightArms, lightScreen, lightAd, lightLayer2);
   else if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
   else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer, maelFx);
   else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
@@ -1172,7 +1277,9 @@ async function startField(): Promise<void> {
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
   const shatters = new Pool<World['shatters'][number]>(shellLayer, () => textures.iceShards ?? []);
-  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
+  // prairie: the sprayers' shots and the crop duster's mist are poison green, the stubble fire spits flames
+  const POISON_FROM = new Set<EnemyKind | undefined>(['sprayCan', 'fieldSprayer', 'cropDuster', 'pivotArm']);
+  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : sh.grain ? textures.grainShot : sh.mist || POISON_FROM.has(sh.from!) ? textures.poisonShot : forest || sh.from === 'stubbleFire' ? textures.flameShot : textures.soot));
   const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
@@ -1201,12 +1308,12 @@ async function startField(): Promise<void> {
     marginCity.height = GROUND_H * fit.scale;
     marginCity.position.set(0, fit.y + GROUND_TOP * fit.scale);
     // the margins are dimmed: dark over the City's dusk, a cream veil over the forest
-    marginShade.clear().rect(0, 0, sw, sh).fill(night ? { color: 0x060818, alpha: 0.6 } : mine ? { color: 0x1a1410, alpha: 0.6 } : ocean ? { color: 0x08201f, alpha: 0.6 } : forest ? { color: 0xf6efdc, alpha: 0.5 } : mountains ? { color: 0xeef3f7, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
-    marginShade.rect(0, fit.y + (flat ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(night ? { color: 0x10142c, alpha: 1 } : mine ? { color: 0x2a2218, alpha: 1 } : ocean ? { color: 0x0f3a38, alpha: 1 } : forest ? { color: 0xc9deb0, alpha: 1 } : mountains ? { color: 0xd8dfe6, alpha: 1 } : { color: 0x17151c, alpha: 1 });
+    marginShade.clear().rect(0, 0, sw, sh).fill(prairie ? { color: 0xf3ead0, alpha: 0.5 } : night ? { color: 0x060818, alpha: 0.6 } : mine ? { color: 0x1a1410, alpha: 0.6 } : ocean ? { color: 0x08201f, alpha: 0.6 } : forest ? { color: 0xf6efdc, alpha: 0.5 } : mountains ? { color: 0xeef3f7, alpha: 0.5 } : { color: 0x0b0a14, alpha: 0.6 });
+    marginShade.rect(0, fit.y + (flat ? 505 : GROUND_Y) * fit.scale, sw, sh).fill(prairie ? { color: 0xd9c98e, alpha: 1 } : night ? { color: 0x10142c, alpha: 1 } : mine ? { color: 0x2a2218, alpha: 1 } : ocean ? { color: 0x0f3a38, alpha: 1 } : forest ? { color: 0xc9deb0, alpha: 1 } : mountains ? { color: 0xd8dfe6, alpha: 1 } : { color: 0x17151c, alpha: 1 });
     for (const x of [fit.x, fit.x + FIELD_W * fit.scale]) {
       edges.moveTo(x, fit.y).lineTo(x, fit.y + FIELD_H * fit.scale);
     }
-    edges.stroke(light ? { width: 2, color: forest ? 0x3c6230 : 0x3a5068, alpha: 0.35 } : { width: 2, color: 0xe6ebff, alpha: 0.25 });
+    edges.stroke(light ? { width: 2, color: forest ? 0x3c6230 : prairie ? 0x6a5428 : 0x3a5068, alpha: 0.35 } : { width: 2, color: 0xe6ebff, alpha: 0.25 });
   };
   app.renderer.on('resize', layout);
   layout();
@@ -1313,6 +1420,8 @@ async function startField(): Promise<void> {
     if (mountains) cleanRidge.alpha = world.boss ? Math.max(0.55, collapse) : 0.55 * progress;
     // mine: grass spreads over the terraces section by section, the pit turns green when the excavator stops
     if (mine) cleanRidge.alpha = world.boss ? Math.max(0.7, collapse) : 0.7 * progress;
+    // prairie: the fields green up section by section, fully once the combine stops
+    if (prairie) cleanRidge.alpha = world.boss ? Math.max(0.6, collapse) : 0.6 * progress;
     // the Clear-Cutter's burner heats the field: a shimmer over the haze in phase 3 (visual only)
     if (forest && world.boss && world.boss.phase === 2 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
     rainbowSprite.visible = forest && !!world.boss && collapse > 0;
@@ -1477,6 +1586,57 @@ async function startField(): Promise<void> {
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 30);
       bossLayer.alpha = 1 - 0.85 * k;
+    } else if (boss && boss.kind === 'combine') {
+      const c = boss.comb!;
+      const phase = combPhase(boss);
+      combBody.texture = textures.combBody[boil];
+      combBody.position.set(boss.x, COMB_Y);
+      // the reel halves turn (a slight bob of the drawing); a broken half is gone
+      combReels.forEach((sp, i) => {
+        const part = combPart(boss, i === 0 ? 'reelL' : 'reelR');
+        sp.texture = textures.combReelHalf[boil];
+        sp.position.set(part.x, part.y + Math.sin(c.spin * 3 + i) * 1.5);
+        sp.scale.x = i === 0 ? 1 : -1;
+        sp.visible = part.hp > 0;
+      });
+      const auger = combPart(boss, 'auger');
+      combAuger.texture = textures.combAuger[boil];
+      combAuger.position.set(boss.x + AUGER_FOOT.dx, COMB_Y + AUGER_FOOT.dy);
+      combAuger.rotation = c.angle;
+      combAuger.visible = auger.hp > 0;
+      const drum = combPart(boss, 'drum');
+      combDrum.texture = textures.combDrum[boil];
+      combDrum.position.set(drum.x, drum.y);
+      combDrum.visible = drum.hp > 0;
+      combFlap.texture = textures.combFlap[boil];
+      combFlap.position.set(drum.x, drum.y);
+      combFlap.visible = phase < 2 && drum.hp > 0;
+      combFx.clear();
+      const k = 0.5 + 0.5 * Math.sin(world.time * 20);
+      // phase 1: the gap of the next row of bales, marked on the ground ahead of the throw
+      if (phase === 0 && c.gap !== null) {
+        const slot = (FIELD_W - 40) / (BALE_SLOTS - 1);
+        const gx = 20 + c.gap * slot;
+        combFx.moveTo(gx - 14, COMB_Y - 52).lineTo(gx, COMB_Y - 40).lineTo(gx + 14, COMB_Y - 52).stroke({ width: 3, color: 0x2f7a3a, alpha: 0.6 + 0.4 * k, cap: 'round', join: 'round' });
+        combFx.circle(gx, COMB_Y - 30, 16).stroke({ width: 2, color: 0x2f7a3a, alpha: 0.5 + 0.3 * k });
+      }
+      // phase 2: the spout flashes while it pours
+      if (phase === 1 && auger.hp > 0 && c.pause <= 0) {
+        const tip = augerTip(boss);
+        combFx.circle(tip.x, tip.y, 5 + 2 * k).fill({ color: 0xe8b830, alpha: 0.5 + 0.3 * k });
+      }
+      // phase 3: the chute puffs before a dust front
+      if (phase === 2 && drum.hp > 0 && c.puff > 0) {
+        for (let j = 0; j < 5; j++) {
+          const a = -Math.PI / 2 + (j - 2) * 0.45;
+          const rr = 18 + 10 * k + j * 2;
+          combFx.circle(drum.x + Math.cos(a) * rr, drum.y - drum.r + Math.sin(a) * rr * 0.6, 7 + 3 * k).fill({ color: 0xa08a5a, alpha: 0.45 });
+        }
+      }
+      for (const part of c.parts) if (part.hp <= 0 && part.id !== 'auger') combFx.circle(part.x, part.y, part.r * 0.45).fill({ color: 0x4a3a20, alpha: 0.6 });
+      const kd = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
+      bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - kd), kd * kd * 30);
+      bossLayer.alpha = 1 - 0.8 * kd;
     } else if (boss && boss.kind === 'excavator') {
       const e = boss.exc!;
       excHull.texture = textures.excHull[boil];
@@ -1754,12 +1914,14 @@ async function startField(): Promise<void> {
       sp.tint = (e.chill ?? 0) > 0 ? 0xdff2ff : (e.nass ?? 0) > 0 ? 0x86b8ff : (e.gust ?? 0) > 0 ? 0xb4b4bc : e.kind === 'matchstick' && e.fireCd < 0.35 && e.y < FIELD_H - 40 ? 0xffb070 : 0xffffff;
       // a hit that did damage: the enemy flashes red for a moment (an ice shell shows chips instead)
       if (!a11y.reduceFlashing && (e.ice ?? 0) <= 0 && e.hitAt !== undefined && world.time - e.hitAt < HIT_FLASH) sp.tint = 0xff7070;
-      sp.rotation = e.kind === 'glassShard' ? e.age * 1.2 : e.kind === 'toxicDrum' ? e.age * 1.4 : e.kind === 'plasticIslet' ? e.age * 0.5 : 0;
+      sp.rotation = e.kind === 'glassShard' || e.kind === 'pivotArm' ? e.age * 1.2 : e.kind === 'toxicDrum' ? e.age * 1.4 : e.kind === 'plasticIslet' ? e.age * 0.5 : e.kind === 'chaffSwirl' ? e.age * 4 : 0;
       // the toxic drum's lid pops: it flares and swells for the 0.8 s before the ring flies
       if (e.tele !== undefined) {
         sp.tint = e.kind === 'flashCamera' ? 0xffffff : 0xffb070;
         sp.scale.set(1.15 + 0.1 * Math.sin(world.time * 30));
       } else sp.scale.set(1);
+      // the crop duster flies nose first (drawn facing right)
+      if (e.kind === 'cropDuster') sp.scale.x = (e.dir ?? 1) * Math.abs(sp.scale.x);
       sp.alpha = (e.ice ?? 0) > 0 ? 0.85 : 1;
     });
     // ice blocks over the frozen enemies; the enemy shows through, its eyes glowing
@@ -1782,7 +1944,9 @@ async function startField(): Promise<void> {
       // forest flames trail their tip behind them
       s.rotation = sh.shape === 'spike' || sh.shape === 'gust' || sh.shape === 'spark' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : forest && !sh.shape ? Math.atan2(-sh.vx, sh.vy) : 0;
       // a spark burns out over its last half second
-      s.alpha = sh.shape === 'spark' ? Math.min(1, (sh.life ?? 1) / 0.5) : 1;
+      // a spark burns out over its last half second, the poison mist over its last second
+      s.alpha = sh.shape === 'spark' ? Math.min(1, (sh.life ?? 1) / 0.5) : sh.mist ? Math.min(0.85, (sh.life ?? 1)) : 1;
+      if (sh.mist) s.scale.set(ENEMY_SHOT_SCALE * (1.25 - 0.1 * (sh.life ?? 0)));
     });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
@@ -1811,6 +1975,8 @@ async function startField(): Promise<void> {
     beamLayer.clear();
     teleLayer.clear();
     a11yLayer.clear();
+    drawDust(world);
+    drawFunnel(world, dt);
     // accessibility options (plan 09 §8.3): outlines for contrast, symbols for statuses (not colour alone)
     if (a11y.contrast) {
       a11yLayer.circle(world.player.x, world.player.y, world.player.r).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
@@ -2132,13 +2298,20 @@ async function startField(): Promise<void> {
       }
     }
     // gondola cables: the line is shown a second before the gondola comes, and stays faintly while it runs
+    // (a crop duster's flight line is the same dashed line at its own height, with arrows where it comes from)
     for (const c of world.cables) {
       const k = 1 - c.left / 1;
-      for (let x = 0; x < FIELD_W; x += 14) beamLayer.moveTo(x, c.y - 28).lineTo(x + 8, c.y - 28);
-      beamLayer.stroke({ width: 1.6, color: 0x2e3640, alpha: 0.25 + 0.6 * k, cap: 'round' });
+      const duster = c.kind === 'cropDuster';
+      const y = duster ? c.y : c.y - 28;
+      for (let x = 0; x < FIELD_W; x += 14) beamLayer.moveTo(x, y).lineTo(x + 8, y);
+      beamLayer.stroke({ width: 1.6, color: duster ? 0x5a4a1a : 0x2e3640, alpha: 0.25 + 0.6 * k, cap: 'round' });
+      if (duster) {
+        const x0 = c.dir > 0 ? 8 : FIELD_W - 8;
+        beamLayer.moveTo(x0, y - 7).lineTo(x0 + c.dir * 9, y).lineTo(x0, y + 7).stroke({ width: 2.4, color: 0x5a4a1a, alpha: 0.4 + 0.6 * k, cap: 'round', join: 'round' });
+      }
     }
     for (const e of world.enemies) {
-      if (!ENEMY_DEFS[e.kind].cable) continue;
+      if (!ENEMY_DEFS[e.kind].cable || e.kind === 'cropDuster') continue;
       const hang = e.kind === 'cabin' ? 34 : 27;
       beamLayer.moveTo(0, e.y - hang).lineTo(FIELD_W, e.y - hang).stroke({ width: 1, color: 0x2e3640, alpha: 0.4 });
     }

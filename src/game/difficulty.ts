@@ -77,6 +77,15 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
     { hp: 1.25, fire: 1.25 },
     { hp: 1.45, fire: 1.15 },
   ],
+  // prairie (2026-12-12): calibrated like the others; its shooters fire seldom (spray cans 1.8 s, sprayers 4 s), so the
+  // fire knob is below 1 – and the dust fronts shield the enemies on top of these numbers
+  prairie: [
+    { hp: 1.05, fire: 0.6 },
+    { hp: 1.2, fire: 1 },
+    { hp: 1.55, fire: 0.9 },
+    { hp: 1.52, fire: 0.65 },
+    { hp: 1.6, fire: 0.55 },
+  ],
 };
 
 /** The knobs of section `n` of a campaign, global ones included; the boss fight and anything past section 5 get the global ones. */

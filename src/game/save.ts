@@ -1,8 +1,8 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
 
 /** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
-export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud';
-const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud'];
+export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud';
+const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud'];
 export const ALL_AVATARS: AvatarId[] = ['rainCloud', ...UNLOCKABLE];
 export type InputMode = 'touchpad' | 'joystick';
 export type SaveLocale = 'de' | 'en';

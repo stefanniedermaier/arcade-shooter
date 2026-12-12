@@ -7,7 +7,7 @@
 import type { CardId, Category, RetiredCard } from './cards';
 import type { AvatarId } from './save';
 
-export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot';
+export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'funnel' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot';
 export type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom' | 'shield';
 type Colour = Category | 'ink';
 
@@ -102,6 +102,8 @@ const G: Record<Glyph, (c: Colour) => string> = {
   hail: (c) => pen(stone(50, 54, 30), c) + strokes('M38 42q6-6 14-5', 'ink', 3),
   ring: (c) => pen(circ(50, 54, 34, 18) + circ(50, 54, 16, 8), c) + strokes('M22 30q28-16 58 0', c, 3.5),
   gust: (c) => strokes('M14 38H60A12 12 0 1 0 48 26M14 56H74A12 12 0 1 1 62 68M14 74H42', c, 6),
+  // the tornado's funnel: wide under the cloud, tapering to a foot, with turning streaks
+  funnel: (c) => pen('M14 14Q50 6 86 14Q78 30 64 44Q58 60 54 74Q52 84 46 88Q44 78 42 70Q38 52 30 38Q20 26 14 14Z', c) + strokes('M24 22Q50 30 76 22M34 38Q50 44 64 38M42 56Q50 60 56 56', c, 2.5),
   curtain: (c) => pen('M16 18Q33 10 50 18T84 18L82 80Q74 90 66 80Q58 90 50 80Q42 90 34 80Q26 90 18 80Z', c) + strokes('M34 22V76M50 22V76M66 22V76', c, 2.5),
   aim: (c) => pen(circ(50, 50, 30) + circ(50, 50, 12), c) + strokes('M50 8V30M50 70V92M8 50H30M70 50H92', 'ink', 4),
   cloud: (c) => pen('M24 72A16 16 0 0 1 25 40A20 20 0 0 1 62 31A17 17 0 0 1 81 53A14 14 0 0 1 77 72Z', c),
@@ -141,7 +143,7 @@ const mod = (m: Mod | undefined, x: number, y: number) => {
 };
 
 /** Each cloud's base weapon; 'W' in the card table stands for it. */
-export const BASE_GLYPH: Record<AvatarId, Glyph> = { rainCloud: 'drop', thundercell: 'bolt', rainbowCloud: 'beam', hailCloud: 'hail', swirlCloud: 'ring', gustCloud: 'gust', auroraCloud: 'curtain' };
+export const BASE_GLYPH: Record<AvatarId, Glyph> = { rainCloud: 'drop', thundercell: 'bolt', rainbowCloud: 'beam', hailCloud: 'hail', swirlCloud: 'ring', gustCloud: 'gust', auroraCloud: 'curtain', tornadoCloud: 'funnel' };
 
 /** Base sign and modifiers per card, from the concept page. */
 const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
@@ -156,6 +158,7 @@ const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
   broadFront: ['hail', 'plus'], graupel: ['hail', 'split'], iceCore: ['hail', 'pierce'], whiteout: ['star', 'cold'],
   whirlpool: ['ring', 'big'], seaSpray: ['ring', 'split'], catchRing: ['eshot', 'down'], stormEye: ['star', 'small'],
   downburst: ['gust', 'big'], galeWarning: ['gust', 'jump'], slipstream: ['eshot', 'down'], stormLow: ['star', 'time'],
+  touchdown: ['funnel', 'down'], inertia: ['funnel', 'time'], wallCloud: ['eshot', 'down'], thermal: ['star', 'up'],
   corona: ['curtain', 'big'], magnetStorm: ['curtain', 'down'], lightVeil: ['curtain', 'time'], stardust: ['star', 'zap'],
   puddles: ['star', 'wet'],
 };

@@ -76,7 +76,7 @@ const cleared = Object.fromEntries(CAMPAIGNS.map((c) => [c, clearedWith(c)])) as
 .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .text { flex: 1; }
 /* one small cloud per avatar: the ones that have beaten the boss in full colour, the rest faint */
-.cleared { flex-basis: 100%; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; gap: 4px; }
+.cleared { flex-basis: 100%; min-width: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); align-items: center; gap: 4px; }
 /* the clouds share the row evenly, the same distance from both edges, and shrink before anything overflows */
 .cleared img { justify-self: center; width: 100%; max-width: 40px; height: auto; aspect-ratio: 5 / 3; object-fit: cover; filter: grayscale(1) opacity(.25); }
 .count { font-weight: 600; }

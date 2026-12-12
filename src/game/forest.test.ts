@@ -435,7 +435,7 @@ describe('cards in the forest', () => {
   });
 
   it('every avatar may play every campaign (owner, 2026-12-09), the thundercell in the forest too', () => {
-    for (const c of CAMPAIGNS) expect(CAMPAIGN_DEFS[c].avatars).toEqual(['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud']);
+    for (const c of CAMPAIGNS) expect(CAMPAIGN_DEFS[c].avatars).toEqual(['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud']);
     expect(playableAvatar('forest', 'thundercell')).toBe('thundercell');
     expect(playableAvatar('night', 'rainbowCloud')).toBe('rainbowCloud');
     expect(playableAvatar('forest', 'rainbowCloud')).toBe('rainbowCloud');

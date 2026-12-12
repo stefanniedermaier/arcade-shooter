@@ -10,5 +10,5 @@ export function spriteUrl(name: string): string | undefined {
 /** The sprite of a cloud as it looks in a campaign: the rain cloud has its own look on light paper, the others one look. */
 export function cloudSprite(avatar: string, campaign: string): string {
   if (avatar !== 'rainCloud') return avatar;
-  return campaign === 'forest' ? 'cloudF' : campaign === 'mountains' ? 'cloudI' : 'cloud';
+  return campaign === 'forest' || campaign === 'prairie' ? 'cloudF' : campaign === 'mountains' ? 'cloudI' : 'cloud';
 }

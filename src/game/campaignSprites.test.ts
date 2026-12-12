@@ -16,6 +16,7 @@ const BOSS_ADDS: Record<string, EnemyKind[]> = {
   ocean: ['fish', 'gull', 'turtle'],
   mine: ['coalLump', 'beltLump'],
   night: ['moth'],
+  prairie: ['bale', 'cropDuster', 'chaffSwirl'],
 };
 
 /** Every kind a campaign can show: its sections' scripts, what bosses add, and what enemies spawn, sprout, throw or split into. */
