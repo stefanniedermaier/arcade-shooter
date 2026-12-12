@@ -808,6 +808,100 @@ async function startField(): Promise<void> {
   }
   /** Enemy announcements (the magnifying glass's cone, the Clear-Cutter's warnings, the flash camera's glow): drawn with the enemies. */
   const teleLayer = new Graphics();
+  /** A repeatable pseudo-random number in [0, 1) for hand-drawn jitter. */
+  const jit = (n: number) => {
+    const v = Math.sin(n * 12.9898 + boil * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  /** Whether the local point (u, v) lies inside the polygon (even-odd rule; the polygon may be concave). */
+  const inside = (poly: [number, number][], u: number, v: number) => {
+    let inn = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [ui, vi] = poly[i];
+      const [uj, vj] = poly[j];
+      if (vi > v !== vj > v && u < ((uj - ui) * (v - vi)) / (vj - vi) + ui) inn = !inn;
+    }
+    return inn;
+  };
+  /**
+   * Coloured-pencil hatching inside a polygon given in a local frame (u along `dir`, v across it, origin `o`):
+   * parallel lines at `ang` to the axis, `gap` apart, broken into short strokes of uneven length, each slightly off
+   * its line; a stroke is drawn only where it lies inside the polygon, so the hatching follows the flame's tongues.
+   */
+  function hatch(o: { x: number; y: number }, dir: number, poly: [number, number][], ang: number, gap: number, seed: number, style: { width: number; color: number; alpha: number }): void {
+    const du = Math.cos(ang);
+    const dv = Math.sin(ang);
+    const proj = poly.map(([u, v]) => -dv * u + du * v);
+    const along = poly.map(([u, v]) => du * u + dv * v);
+    const t0 = Math.min(...along);
+    const t1 = Math.max(...along);
+    const cx = Math.cos(dir);
+    const cy = Math.sin(dir);
+    const at = (u: number, v: number) => [o.x + u * cx - v * cy, o.y + u * cy + v * cx] as const;
+    let i = 0;
+    for (let sOff = Math.min(...proj) + gap * jit(seed); sOff < Math.max(...proj); sOff += gap, i++) {
+      const bu = -dv * sOff;
+      const bv = du * sOff;
+      let k = 0;
+      for (let t = t0 + 8 * jit(seed + i); t < t1; k++) {
+        const r = seed * 131 + i * 17 + k;
+        const len = 9 + 14 * jit(r);
+        const wob = (jit(r + 3) - 0.5) * gap * 0.5;
+        const ua = bu + t * du - dv * wob;
+        const va = bv + t * dv + du * wob;
+        const ub = bu + (t + len) * du;
+        const vb = bv + (t + len) * dv;
+        if (inside(poly, ua, va) && inside(poly, ub, vb)) teleLayer.moveTo(...at(ua, va)).lineTo(...at(ub, vb));
+        t += len + 1.5 + 3 * jit(r + 5);
+      }
+    }
+    teleLayer.stroke({ ...style, cap: 'round' });
+  }
+  /** The Clear-Cutter's flame: a cone from `o` in direction `dir`, `reach` long, `fade` its opacity. */
+  function drawFlame(o: { x: number; y: number }, dir: number, reach: number, fade: number): void {
+    if (reach < 4 || fade <= 0) return;
+    const half = SWEEP_ARC / 2;
+    const w = Math.tan(half);
+    const cx = Math.cos(dir);
+    const cy = Math.sin(dir);
+    const at = (u: number, v: number) => [o.x + u * cx - v * cy, o.y + u * cy + v * cx] as const;
+    const ink = light ? 0xb8320f : 0xff8a5a;
+    // the far edge flares into rounded tongues of uneven height that change with the hatching variant
+    const N = 7;
+    const tips: [number, number][] = [];
+    for (let i = 0; i <= N; i++) {
+      const v = -reach * w + (i / N) * 2 * reach * w;
+      tips.push([reach * (0.97 + 0.05 * jit(i + 70)) - Math.abs(v) * 0.12, v]);
+    }
+    // the outline as a polygon: tips and the dips between them (curved by a midpoint each side)
+    const edge: [number, number][] = [[0, 0]];
+    for (let i = 0; i < tips.length; i++) {
+      edge.push(tips[i]);
+      if (i === tips.length - 1) break;
+      const [u0, v0] = tips[i];
+      const [u1, v1] = tips[i + 1];
+      const dip = reach * (0.08 + 0.06 * jit(i + 50));
+      const um = (u0 + u1) / 2 - dip;
+      const vm = (v0 + v1) / 2;
+      edge.push([(u0 + um) / 2 - dip * 0.35, (v0 + vm) / 2], [um, vm], [(um + u1) / 2 - dip * 0.35, (vm + v1) / 2]);
+    }
+    teleLayer.poly(edge.flatMap(([u, v]) => at(u, v))).fill({ color: 0xffb04a, alpha: 0.2 * fade });
+    hatch(o, dir, edge, 0.75, 4.2, 1, { width: 1.8, color: 0xf07a22, alpha: 0.85 * fade });
+    hatch(o, dir, edge, 1.15, 9, 2, { width: 1.4, color: 0xd8431a, alpha: 0.5 * fade });
+    const core: [number, number][] = [[0, 0], [reach * 0.7, -reach * 0.7 * w * 0.45], [reach * 0.78, 0], [reach * 0.7, reach * 0.7 * w * 0.45]];
+    hatch(o, dir, core, 0.55, 3.4, 3, { width: 1.9, color: 0xffd23a, alpha: 0.95 * fade });
+    hatch(o, dir, core, 0.35, 7, 4, { width: 1.2, color: 0xfff1a8, alpha: 0.8 * fade });
+    // the doubled pencil outline, the second line slightly off
+    for (const [off, width, alpha] of [[0, 2, 0.85], [1.4, 1.1, 0.45]] as const) {
+      const pts = edge.map(([u, v], i) => at(u + off * (jit(i + 90) - 0.5) * 2, v + off));
+      teleLayer.moveTo(...pts[0]);
+      for (let i = 1; i < pts.length; i++) teleLayer.lineTo(...pts[i]);
+      teleLayer.lineTo(...pts[0]).stroke({ width, color: ink, alpha: alpha * fade, join: 'round', cap: 'round' });
+    }
+    // the nozzle's glow, hatched round
+    teleLayer.circle(o.x, o.y, 9).fill({ color: 0xffe07a, alpha: 0.8 * fade });
+    teleLayer.circle(o.x, o.y, 9).stroke({ width: 1.6, color: ink, alpha: 0.8 * fade });
+  }
   /** Accessibility outlines and status symbols: over everything. */
   const a11yLayer = new Graphics();
   /** Hit feedback: a bright burst where damage was done, ice chips off a shell, a grey ping where a shot was stopped. */
@@ -1547,34 +1641,11 @@ async function startField(): Promise<void> {
       } else if (t?.attack === 'seed') {
         for (let i = -1; i <= 1; i++) teleLayer.ellipse(t.x! + i * 50, FIELD_H - 18, 16, 6).fill({ color: 0xff7a1a, alpha: (0.3 + 0.4 * k) * (0.7 + 0.3 * pulse) });
       }
-      // the burning flame fills the whole cone: a flickering orange body with a ragged far edge, a hot yellow core
-      // and bright tongues licking along it; it flares up quickly and dies down at the end
+      // the burning flame fills the whole cone, drawn in coloured pencil like the sprites: a light wash, orange hatching
+      // crossed with red, a yellow hatched core, a doubled red outline whose far edge flares into tongues; the strokes
+      // swap with the sprites' hatching variant (boil); it flares up quickly and dies down at the end
       const fl = b.cut!.sweep;
-      if (fl) {
-        const o = flameAt(b);
-        const grow = Math.min(1, fl.t / 0.12);
-        const fade = Math.min(1, (SWEEP_TIME - fl.t) / 0.25);
-        const cone = (half: number, reach: number, rag: number, seed: number) => {
-          const pts = [o.x, o.y];
-          for (let i = 0; i <= 16; i++) {
-            const a = fl.a - half + (i / 16) * 2 * half;
-            const d = reach * grow * (1 - rag * (0.5 + 0.5 * Math.sin(world.time * 23 + i * 1.9 + seed)));
-            pts.push(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d);
-          }
-          return pts;
-        };
-        teleLayer.poly(cone(SWEEP_ARC / 2, SWEEP_REACH, 0.08, 0)).fill({ color: 0xe8480c, alpha: 0.62 * fade });
-        teleLayer.poly(cone(SWEEP_ARC * 0.36, SWEEP_REACH * 0.9, 0.12, 2)).fill({ color: 0xff8a1e, alpha: 0.7 * fade });
-        teleLayer.poly(cone(SWEEP_ARC * 0.16, SWEEP_REACH * 0.62, 0.15, 4)).fill({ color: 0xffe07a, alpha: 0.8 * fade });
-        for (let i = 0; i < 7; i++) {
-          const a = fl.a + (i / 6 - 0.5) * SWEEP_ARC * 0.85 + Math.sin(world.time * 9 + i * 2.3) * 0.03;
-          const d0 = ((world.time * 380 + i * 97) % SWEEP_REACH) * grow;
-          const d1 = Math.min(SWEEP_REACH * grow, d0 + 40);
-          teleLayer.moveTo(o.x + Math.cos(a) * d0, o.y + Math.sin(a) * d0).lineTo(o.x + Math.cos(a) * d1, o.y + Math.sin(a) * d1);
-        }
-        teleLayer.stroke({ width: 4, color: 0xfff2c0, alpha: 0.75 * fade, cap: 'round' });
-        teleLayer.circle(o.x, o.y, 10 + 3 * pulse).fill({ color: 0xfff6d0, alpha: 0.9 * fade });
-      }
+      if (fl) drawFlame(flameAt(b), fl.a, SWEEP_REACH * Math.min(1, fl.t / 0.12), Math.min(1, (SWEEP_TIME - fl.t) / 0.25));
     }
     // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
     blooms.sync(world.bloomFx, (sp, b) => {

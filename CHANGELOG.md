@@ -10,7 +10,8 @@
 - *Rückenwind* is **Schwung** now: each hit in a row on the same target does 5 % more damage, up to +50 % (level 2:
   +80 %), at most one step every 0.1 s; a target left alone for 1 s starts again. No more damage or speed bonus.
 - *Fangring* catches from a tank like *Löschwasser*: rare, up to 3 levels (1 / 2 / 2 shots, one back every 4 / 3 / 2 s).
-- Clear-Cutter, phase 3: the burner's fire fills the whole announced cone for 2 s instead of a stream of flame shots.
+- Clear-Cutter, phase 3: the burner's fire fills the whole announced cone for 2 s instead of a stream of flame shots,
+  drawn in coloured pencil: orange and red hatching, a yellow core, a doubled red outline with tongues at its far end.
 - Forest: the glass shard's cone of light and its focus have a dark outline and stronger colours, easy to see on light
   paper.
 - *Großwetterlage* is offered only once both extra projectile slots are taken, and also makes every extra projectile
