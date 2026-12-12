@@ -71,8 +71,8 @@ health bar in front of the enemy:
 
 ## 4. Avatars and cards in this campaign
 
-- **All unlocked avatars may play** (unlike the forest): rain cloud, thundercell, rainbow cloud,
-  and after the unlock the hail cloud itself.
+- **All unlocked avatars may play**, after the unlock the hail cloud itself (since 2026-12-09 every
+  cloud may play every campaign).
 - **Default card weights** (decided): no "frost weather", the cold cards are offered as often as
   everywhere else, and no card is removed.
 - *Eisregen* (wet + chilled → frozen 1 s, `sim.ts`): an ice shell of 2 HP instead of the freeze was
@@ -282,7 +282,7 @@ Implemented in the game (campaign `mountains`, chosen on the start screen next t
   units/s and ends in a fan of 9 smoke balls with a 34° gap. Shapes: smoke ball (speed 60, radius 8), gust (130, in a sideways
   wave), spike (150, narrow). When the head falls the field is cleared and the dragon collapses (2 s). The fresh white flakes in
   the safe lanes of phase 3 are not implemented.
-- **Hail cloud** (unlocked by the boss, stored like the others; may play the City and the Mountains, not the Forest): one
+- **Hail cloud** (unlocked by the boss, stored like the others; may play every campaign since 2026-12-09): one
   hailstone every 0.45 s (`HAIL_INTERVAL_FACTOR` 3 × the drop rhythm, so Heavy Rain speeds it up), damage 3 drops, pierces 2
   (+ *Durchnässt*), speed 420, ±3° scatter. *Breite Front* adds a hailstone, *Sprühregen* and *Hagelschauer* are not offered.
   The special *Blizzard* lasts 4 s: all non-boss enemies and every enemy shot (the dragon's too) are 40 % slower, fire rate ×2 (rain

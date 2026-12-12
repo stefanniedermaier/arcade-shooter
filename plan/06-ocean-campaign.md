@@ -188,8 +188,8 @@ spin with it and make every enemy inside *Nass*.
 ## 11. Implementation notes
 
 - **Campaign data:** `CampaignId` gains `'ocean'`; its def lists rain, rainbow, hail and swirl cloud, excludes `NO_LIGHTNING`
-  (the thundercell is greyed out with *noLightningSea*) and unlocks `swirlCloud`. The swirl cloud may also play the City and the
-  Mountains, not the Forest.
+  (the thundercell is greyed out with *noLightningSea*) and unlocks `swirlCloud`. Since 2026-12-09 every cloud may play every
+  campaign, the swirl cloud and the thundercell included (only the lightning cards stay out).
 - **Animals** reuse the flower mechanism (`def.flower`): `fish` (plastic 2 hits, 4 %), `gull` (1, 4 %), `turtle` (5, 4 %), `dolphin`
   (8, 10 %). Freed animals are drawn with `<kind>Free` sprites, swim off (gulls fly up). No meadow in the ocean. The plastic islet
   uses the new `sproutKind: 'fish'` to release 3 fish.

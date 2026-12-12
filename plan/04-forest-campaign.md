@@ -21,8 +21,8 @@ rainbow becomes the new avatar, the **Regenbogenwolke**.
 
 The story explains both fixed rules:
 
-- **No thundercell:** lightning would start a forest fire. Every other cloud may play (owner, 2026-12-07; until then
-  the forest allowed the rain cloud only). The avatar choice shows the thundercell greyed out with the line
+- **No lightning cards:** lightning would start a forest fire. Every other cloud may play (owner, 2026-12-07; until then
+  the forest allowed the rain cloud only), and since 2026-12-09 the thundercell too – only the lightning cards stay out. The avatar choice shows the thundercell greyed out with the line
   *"Kein Blitz im trockenen Wald"* / *"No lightning in a dry forest"*.
 - **Rainbow unlock:** rain + sun after the boss = rainbow.
 

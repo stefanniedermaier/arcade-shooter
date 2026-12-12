@@ -590,7 +590,7 @@ control is at least 44 px high.
   glow (today's `.avatar.selected`), `aria-pressed="true"`.
 - Locked clouds are greyed with the boss that unlocks them. Only clouds whose campaign is in the
   build are shown (at release: all seven clouds of plan 01 §5).
-- In a campaign that limits the clouds (Forest and Ocean: no thundercell; night: no rainbow cloud), the others show
+- *Superseded 2026-12-09: every cloud may play every campaign.* In a campaign that limits the clouds (until then Forest and Ocean: no thundercell; night: no rainbow cloud), the others show
   "Not in this campaign" and cannot be selected; the allowed cloud is preselected.
 - The detail panel shows base weapon, special and the best score with this cloud in this
   campaign; **START RUN** starts the run. Campaign and cloud are remembered
