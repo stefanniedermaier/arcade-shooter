@@ -165,6 +165,7 @@ export default {
   campaignTitle: 'Choose a campaign',
   campaigns: { city: 'City', forest: 'Forest', mountains: 'Mountains', ocean: 'Ocean', mine: 'Open-pit mine', night: 'Starry night' },
   bossLabel: 'Boss',
+  constellations: { littleDipper: 'Little Bear', cassiopeia: 'Cassiopeia', cygnus: 'Swan', orion: 'Orion', lyra: 'Lyre' },
   campaignBosses: { city: 'The Factory Stack', forest: 'The Clear-Cutter', mountains: 'The Smoke Dragon', ocean: 'The Garbage Maelstrom', mine: 'The Bucket-Wheel Excavator', night: 'The Light Eater' },
   settings: 'Settings',
   inputMode: 'Control',

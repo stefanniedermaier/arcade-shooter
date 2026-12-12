@@ -332,6 +332,8 @@ window.SPECS = [
   { name: 'lightScreen', seed: 133, variants: 2, box: [-60, -46, 120, 92], build: (A) => A.NIGHT.screen(0, 0, 1) },
   { name: 'bgNight', seed: 134, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_NIGHT(360, 640)).replace('#1c1b21', '#0c1030') },
   { name: 'bgDome', seed: 135, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_DOME(360, 640)).replace(/^<rect[^>]*\/>/, '') },
+  // constellation figures in field units (draft 2026-12-12)
+  { name: 'conCygnus', seed: 160, variants: 1, box: [160, 50, 160, 190], build: (A) => A.NIGHT.swan() },
   { name: 'bgHill', seed: 136, variants: 1, box: [0, 440, 360, 200], build: (A) => A.NIGHT.hill(false) },
   // whirlwind with dark lines for the light paper of forest and mountains (the light one vanishes there)
   { name: 'whirlDark', seed: 137, variants: 2, build: (A) => A.whirl(0, 0, 0.9, true) },

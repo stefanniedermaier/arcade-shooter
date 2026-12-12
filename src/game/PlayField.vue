@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Application, Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
+import { CONSTELLATION_ART, CONSTELLATION_NAMES } from './night';
+import { Application, Container, Graphics, Sprite, Text, TilingSprite, type Texture } from 'pixi.js';
 import { BOIL_MS, boltPath, loadSprites, maxSpriteRes, spriteUrl } from './sprites';
 import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
@@ -191,8 +192,29 @@ const SHOT_FADE = 0.15;
 const GUST_FADE = 0.18;
 /** How visible a shot with a limited range still is: 1, falling to 0 at the end of its range. */
 const shotFade = (sh: Shot) => (sh.life === undefined ? 1 : Math.min(1, Math.max(0, sh.life) / (sh.kind === 'gust' ? GUST_FADE : SHOT_FADE)));
-/** Night: fixed places of the decorative stars (x, y, radius); they appear one by one as the lights go out. */
-const DECOR_STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % FIELD_W, 20 + ((i * 89.3) % 380), 0.8 + (i % 4) * 0.35]);
+/** A repeatable pseudo-random number in [0, 1) for fixed scenery. */
+const hash01 = (n: number) => {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+/**
+ * Night: fixed places of the decorative stars (x, y, radius), they appear one by one as the lights go out. One star in
+ * each cell of a 36-unit grid over the sky, somewhere in the cell (2026-12-12; before, a formula that lined them up in
+ * diagonals); a few cells stay empty, few stars are bright; the order they appear in is shuffled, so the sky fills evenly.
+ */
+const DECOR_STARS: [number, number, number][] = (() => {
+  const out: { s: [number, number, number]; k: number }[] = [];
+  const cell = 36;
+  let i = 0;
+  for (let y = 12; y < 430; y += cell) {
+    for (let x = 0; x < FIELD_W; x += cell, i++) {
+      if (hash01(i * 7 + 1) < 0.18) continue;
+      const u = hash01(i * 7 + 4);
+      out.push({ s: [x + 3 + hash01(i * 7 + 2) * (cell - 6), y + 3 + hash01(i * 7 + 3) * (cell - 6), 0.6 + 1.7 * u * u * u], k: hash01(i * 7 + 5) });
+    }
+  }
+  return out.sort((a, b) => a.k - b.k).map((o) => o.s);
+})();
 /** Reduced motion: the red blinking becomes a steady red. */
 const a11y = loadA11y();
 const calm = a11y.reduceMotion || a11y.reduceFlashing || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -985,6 +1007,12 @@ async function startField(): Promise<void> {
   const bloomLayer = new Container();
   const coinLayer = new Graphics();
   const starLayer = new Graphics();
+  /** Night: the section's constellation figure (a hatched picture in field units) and its name once complete. */
+  const figureSprite = new Sprite();
+  figureSprite.visible = false;
+  const starLabel = new Text({ text: '', style: { fontFamily: 'Georgia, serif', fontSize: 13, fill: 0xe0c48a, letterSpacing: 1 } });
+  starLabel.resolution = 3;
+  starLabel.visible = false;
   const lightLayer = new Graphics();
   // the aurora cloud's light curtain: a soft band that grows out of the cloud (see auroraCurtain.ts); additive on dark
   // paper, plain on light paper, where adding light would wash it out
@@ -995,7 +1023,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1748,7 +1776,9 @@ async function startField(): Promise<void> {
       const count = Math.min(DECOR_STARS.length, Math.round(DECOR_STARS.length * Math.min(1, 0.12 + 0.7 * total + world.lit / 70)));
       for (let i = 0; i < count; i++) {
         const [x, y, r] = DECOR_STARS[i];
-        starLayer.circle(x, y, r * (0.8 + 0.2 * Math.sin(world.time * 2 + i))).fill({ color: 0xf4f6ff, alpha: 0.85 });
+        // the bright ones with a soft halo, like a star chart
+        if (r > 1.5) starLayer.circle(x, y, r * 3.2).fill({ color: 0xdfe6ff, alpha: 0.12 });
+        starLayer.circle(x, y, r * (0.85 + 0.15 * Math.sin(world.time * 2 + i))).fill({ color: 0xf4f6ff, alpha: 0.9 });
       }
       // section 5 and the boss: the Milky Way as a band of fine dots
       if (world.section >= SECTION_COUNT) {
@@ -1760,21 +1790,48 @@ async function startField(): Promise<void> {
           starLayer.circle(x + Math.cos(i * 3.1) * 12, y, 0.9 + (i % 3) * 0.4).fill({ color: 0xdfe6ff, alpha: 0.5 * band });
         }
       }
-      // the section's constellation: a dotted outline, lit stars, joined by lines when all five are lit
+      // the section's constellation: a dotted outline, lit stars, joined by lines when all five are lit; a constellation
+      // with its art (real stars, lines, a hatched figure) shows the figure faintly from the start, clearer with every
+      // star, and once complete its further stars, golden lines and its name
       const cs = world.stars;
       const done = cs.length > 0 && cs.every((c) => c.lit);
-      for (let i = 0; i + 1 < cs.length; i++) {
-        const a = cs[i];
-        const b = cs[i + 1];
-        if (done) starLayer.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1.2, color: 0xcfd8ff, alpha: 0.8 });
-        else for (let t = 0.1; t < 1; t += 0.16) starLayer.circle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 0.8).fill({ color: 0xcfd8ff, alpha: 0.28 });
+      const art = CONSTELLATION_ART[world.section - 1];
+      const litShare = cs.length ? cs.filter((c) => c.lit).length / cs.length : 0;
+      figureSprite.visible = !!art?.figure && !!textures[art.figure] && !world.boss;
+      if (figureSprite.visible) {
+        figureSprite.texture = textures[art!.figure!][0];
+        // the figure's sprite box starts at its top left corner in field units
+        figureSprite.position.set(art!.box[0], art!.box[1]);
+        figureSprite.alpha = done ? 0.55 : 0.14 + 0.16 * litShare;
       }
-      for (const c of cs) {
+      starLabel.visible = !!art && done && !world.boss;
+      if (art && starLabel.visible) {
+        starLabel.text = t(`constellations.${CONSTELLATION_NAMES[world.section - 1]}`);
+        starLabel.position.set(art.label[0], art.label[1]);
+      }
+      const pts = art ? [...cs.map((c) => [c.x, c.y] as [number, number]), ...art.extra] : cs.map((c) => [c.x, c.y] as [number, number]);
+      const lines = art ? art.lines : cs.slice(1).map((_, i) => [i, i + 1] as [number, number]);
+      for (const [i, j] of lines) {
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[j];
+        if (done) starLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: art ? 1.5 : 1.2, color: art ? 0xe0c48a : 0xcfd8ff, alpha: 0.85 });
+        else for (let k = 0.1; k < 1; k += 0.16) starLayer.circle(ax + (bx - ax) * k, ay + (by - ay) * k, 0.8).fill({ color: 0xcfd8ff, alpha: 0.28 });
+      }
+      if (art && done) {
+        art.extra.forEach(([x, y], k) => {
+          const r = art.size[cs.length + k] ?? 1.2;
+          starLayer.circle(x, y, r * 2.6).fill({ color: 0xdfe6ff, alpha: 0.14 });
+          starLayer.circle(x, y, r).fill({ color: 0xf6f8ff });
+        });
+      }
+      cs.forEach((c, k) => {
         if (!c.lit) starLayer.circle(c.x, c.y, 2.2).stroke({ width: 1, color: 0xcfd8ff, alpha: 0.4 });
         else {
-          starLayer.poly([c.x, c.y - 6, c.x + 1.8, c.y - 1.8, c.x + 6, c.y, c.x + 1.8, c.y + 1.8, c.x, c.y + 6, c.x - 1.8, c.y + 1.8, c.x - 6, c.y, c.x - 1.8, c.y - 1.8]).fill({ color: 0xffffff });
+          const g = art ? (art.size[k] ?? 2) / 2 : 1;
+          starLayer.circle(c.x, c.y, 7 * g).fill({ color: 0xdfe6ff, alpha: 0.16 });
+          starLayer.poly([c.x, c.y - 6 * g, c.x + 1.8 * g, c.y - 1.8 * g, c.x + 6 * g, c.y, c.x + 1.8 * g, c.y + 1.8 * g, c.x, c.y + 6 * g, c.x - 1.8 * g, c.y + 1.8 * g, c.x - 6 * g, c.y, c.x - 1.8 * g, c.y - 1.8 * g]).fill({ color: 0xffffff });
         }
-      }
+      });
       // after the Light Eater: the aurora waves over the hill
       if (world.boss && (world.boss.down ?? 0) > 0) {
         const k = Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME);

@@ -417,7 +417,24 @@ const hill=(green)=>{let t=pencil(`<path d="M0 640V560Q90 500 180 520Q270 540 36
  for(const [x,y,w] of [[40,540,22],[90,525,26],[260,520,24],[310,508,20]])t+=`<path d="M${x} ${y}h${w}v${-w*.6}l${-w/2} ${-8}l${-w/2} ${8}z" fill="#0c0e22" stroke="${OL}" stroke-width=".8"/><rect x="${x+w*.3}" y="${y-w*.4}" width="3" height="4" fill="#d6e8ff" opacity=".8"/>`;
  t+=`<path d="M168 524v-40h28v40z" fill="#0c0e22" stroke="${OL}" stroke-width=".9"/><path d="M164 484a18 14 0 0 1 36 0z" fill="#161a34" stroke="${OL}" stroke-width="1"/><path d="M178 478l8 -10" stroke="#9fb4ff" stroke-width="1.4" opacity="${green?.9:.3}"/>`;
  return t};
-return {E,aurora,wing,screen,hill,SKY_NIGHT,SKY_DOME};
+/* constellation figures (draft 2026-12-12): a pale hatched picture in field units around the real stars, shown faintly
+   behind them like a star chart. Cygnus: a swan in flight, tail at Deneb (209 118), head at Albireo (291 222), wings
+   through Delta, iota and kappa (upper right) and Gienah and zeta (lower left) */
+const FIG={c:'#aeb8e0',d:'#5a6496',ol:'#e6ecff',gap:1.9,sh:[5,5],base:[.35,.8],w:1.2,bg:'#323a6a'};
+const swan=()=>{let t='';
+ // the wings first, behind the body: long feathered sweeps with notched trailing edges
+ t+=pencil(`<path d="M238 146C250 128 262 118 274 112C286 100 296 84 308 62C312 72 304 88 300 96C306 92 310 90 314 88C306 104 296 114 288 120C294 120 298 120 302 122C288 132 270 140 250 156Z"/>`,FIG);
+ t+=pencil(`<path d="M230 162C222 176 212 182 202 186C190 192 178 202 166 218C176 216 184 210 188 206C186 214 184 220 182 226C194 214 204 204 212 198C214 204 214 210 214 214C224 200 236 186 244 170Z"/>`,FIG);
+ // the tail fan at Deneb
+ t+=pencil(`<path d="M228 140L212 112L204 106L206 118L196 114L204 126L194 128L216 140Z"/>`,FIG);
+ // the body along the axis from Deneb to Albireo, the long neck and the head with its beak
+ t+=pencil(`<ellipse cx="236" cy="153" rx="30" ry="14" transform="rotate(51.7 236 153)"/>`,FIG);
+ t+=pencil(`<path d="M248 168C258 182 270 196 282 210C286 214 290 216 294 218L296 224C290 224 284 222 278 216C266 202 254 188 242 174Z"/>`,FIG);
+ t+=pencil(`<ellipse cx="292" cy="220" rx="6" ry="4.6" transform="rotate(30 292 220)"/><path d="M296 222L306 232L294 226Z"/>`,FIG);
+ // feather lines on the wings, light pencil
+ t+=`<path d="M252 146L280 118M258 150L292 116M224 170L196 196M230 172L204 206" stroke="#e6ecff" stroke-width=".9" opacity=".55" fill="none"/>`;
+ return t};
+return {E,aurora,wing,screen,hill,swan,SKY_NIGHT,SKY_DOME};
 })();
 return { FOREST, ICE, SEA, MINE, NIGHT, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };
