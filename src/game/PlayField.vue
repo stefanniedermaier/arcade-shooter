@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CONSTELLATION_ART, CONSTELLATION_NAMES } from './night';
-import { Application, Container, Graphics, Sprite, Text, TilingSprite, type Texture } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 import { BOIL_MS, boltPath, loadSprites, maxSpriteRes, spriteUrl } from './sprites';
 import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
@@ -584,6 +584,9 @@ let armFellAt: (number | undefined)[] = [undefined, undefined];
 /** The Light Eater's arm sprites: boxes as in scripts/sprites/specs.js (not centred), anchored at the lit box's centre. */
 const ARM_BOX = { lightArm: [-40, -46, 134, 80], lightArmBroken: [-28, -16, 122, 76], lightStump: [52, 0, 42, 48] } as const;
 /** Where the fallen boxes come to rest on the hill. */
+/** Ocean: the waves fill the bottom third of the field and fade out over their top SEA_FADE units. */
+const SEA_TOP = Math.round((FIELD_H * 2) / 3) - 30;
+const SEA_FADE = 70;
 const WRECK_AT = [{ x: 34, y: 540 }, { x: 326, y: 514 }];
 /** The windsock's mast on the left rim, below the HUD. */
 const VANE_X = 16;
@@ -724,11 +727,33 @@ async function startField(): Promise<void> {
   const city = new Sprite(textures[themed.ground][0]);
   // the mine's terraces reach from the rim to the seam: that sprite is the whole field high
   city.position.set(0, mine ? 0 : GROUND_TOP);
-  // ocean (2026-12-12): the sea's surface over the whole field, a swell of long crests and finer ripples that drift
-  // steadily at two speeds; they take the place of the wave strip at the bottom (still used in the side margins)
-  const seaSwell = ocean ? new TilingSprite({ texture: textures.seaSwell[0], width: FIELD_W, height: FIELD_H }) : null;
-  const seaRipple = ocean ? new TilingSprite({ texture: textures.seaRipple[0], width: FIELD_W, height: FIELD_H }) : null;
-  if (ocean) city.visible = false;
+  // ocean (2026-12-12): the sea's surface in the bottom third of the field (owner's wish), a swell of long crests and finer
+  // ripples that drift steadily at two speeds and fade out upwards; they take the place of the wave strip at the bottom
+  // (still used in the side margins)
+  const seaLayer = new Container();
+  const seaSwell = ocean ? new TilingSprite({ texture: textures.seaSwell[0], width: FIELD_W, height: FIELD_H - SEA_TOP }) : null;
+  const seaRipple = ocean ? new TilingSprite({ texture: textures.seaRipple[0], width: FIELD_W, height: FIELD_H - SEA_TOP }) : null;
+  if (seaSwell && seaRipple) {
+    const fade = document.createElement('canvas');
+    fade.width = 4;
+    fade.height = FIELD_H - SEA_TOP;
+    const g = fade.getContext('2d')!;
+    const grad = g.createLinearGradient(0, 0, 0, SEA_FADE);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(1, 'rgba(255,255,255,1)');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, 4, fade.height);
+    g.clearRect(0, 0, 4, SEA_FADE);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 4, SEA_FADE);
+    const mask = new Sprite(Texture.from(fade));
+    mask.width = FIELD_W;
+    mask.height = FIELD_H - SEA_TOP;
+    seaLayer.addChild(seaSwell, seaRipple, mask);
+    seaLayer.mask = mask;
+    seaLayer.position.set(0, SEA_TOP);
+    city.visible = false;
+  }
   // mountains: the same ridge with white snow fades in over the dirty one as the run goes on
   const cleanRidge = new Sprite(textures[mine ? 'bgTerracesGreen' : 'bgRidgeClean']?.[0]);
   cleanRidge.position.set(0, mine ? 0 : GROUND_TOP);
@@ -1035,7 +1060,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, ...(seaSwell && seaRipple ? [seaSwell, seaRipple] : []), city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1263,7 +1288,7 @@ async function startField(): Promise<void> {
     // ocean: the swell rolls on steadily towards the bottom and sways a little, the ripples drift faster and sideways
     // (standing still with reduced motion)
     // the oil lies over the sea: there the waves are dulled; they come out as it clears
-    if (seaSwell && seaRipple) seaSwell.alpha = seaRipple.alpha = 1 - 0.5 * smog.alpha;
+    if (seaSwell && seaRipple) seaLayer.alpha = 1 - 0.5 * smog.alpha;
     if (seaSwell && seaRipple && !still) {
       const t = performance.now() / 1000;
       seaSwell.tilePosition.set(Math.sin(t * 0.35) * 10, t * 9);

@@ -9,7 +9,7 @@
 - Mine follow-up: the belt boxes stand on a terrace step (belts start at the step heights now); the windsock no longer
   overlaps a birch; the excavator's cab sits low at the foot of the tower under a steel lid that swings open once both
   arms are down; the arms hinge on the superstructure and the cables run from the tower head to the arms.
-- Ocean: the sea's surface covers the whole field – long wave crests with foam and a shadow side, finer ripples in
+- Ocean: the sea's surface in the bottom third of the field, fading out upwards – long wave crests with foam and a shadow side, finer ripples in
   between, drifting steadily at two speeds (still with reduced motion); dulled under the oil, clearer as it thins.
 - **Light Eater** with three phases of its own (owner's draft): lattice arms carry the floodlight boxes. At half its
   hit points an arm breaks – the lamps shatter, the beam goes out, the box hangs from its cable – and stays a target
