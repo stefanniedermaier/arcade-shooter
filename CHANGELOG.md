@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Garbage Maelstrom** with three phases of its own (owner's draft): all three trash knots must fall, and trapped
+  animals ride on the arms in front of them – freed, they ram their knot. Then the spiral reverses and two new knots
+  surface where bubbles rise, diving in turn, while half rings of oil rise that drops can wash open. Last the ember eye
+  fires a turning double spiral and pulls the cloud and its drops towards it; animals come in from the sides and are
+  sucked in – each one heals the eye and sets off an extra volley unless freed in time.
 - Open-pit mine after the design sketches: dark brown-grey paper, earth terraces stepping down on both sides from the
   rim to the coal seam with its haul road, grass and young birches growing on the steps as the run goes on, the
   windsock on the rim; the Bucket-Wheel Excavator in yellow steel with a grey superstructure, cables and dark crawlers

@@ -13,9 +13,9 @@ import IconDefs from './IconDefs.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
-import { EXC_Y, cabLocked, excPart } from './excavator';
+import { EXCAVATOR_MARKS, EXC_Y, cabLocked, excPart } from './excavator';
 import { HANG, LIGHT_EATER_MARKS, SPARK_WARN, WING_DX, WING_Y, armBroken, cableEnd, lightPart, screenLocked } from './lighteater';
-import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
+import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, OIL_PIECES, OIL_W, SURFACE_WARN, eyeOpen, pullState } from './maelstrom';
 import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
@@ -51,7 +51,7 @@ const flat = light || ocean || mine || night;
 /** Only the rain cloud plays the forest (plan 04 §1). */
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
-const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
+const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
 const { t, locale } = useI18n();
 
@@ -1116,8 +1116,11 @@ async function startField(): Promise<void> {
   const spiralSprite = new Sprite(textures.maelstromSpiral?.[0]);
   spiralSprite.anchor.set(0.5);
   spiralSprite.position.set(CENTRE.x, CENTRE.y);
-  const knotSprites = ocean ? [0, 1, 2].map(() => { const sp = new Sprite(textures.trashKnot[0]); sp.anchor.set(0.5); return sp; }) : [];
+  // three knots of phase 1, then the two deep knots of phase 2
+  const knotSprites = ocean ? [0, 1, 2, 3, 4].map(() => { const sp = new Sprite(textures.trashKnot[0]); sp.anchor.set(0.5); return sp; }) : [];
   const eyeLayer = new Graphics();
+  // bubbles, stun stars, oil rings and the pull's swirl
+  const maelFx = new Graphics();
   // the Bucket-Wheel Excavator: hull on crawlers, wheel and boom as separate sprites, the cab on top, lamps and the dust screen drawn over
   lidOpen = 0;
   lidAt = 0;
@@ -1148,7 +1151,7 @@ async function startField(): Promise<void> {
   const hearthLayer = new Graphics();
   if (night) bossLayer.addChild(...lightWrecks, ...lightArms, lightScreen, lightAd, lightLayer2);
   else if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
-  else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer);
+  else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer, maelFx);
   else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
   else if (forest) bossLayer.addChild(cutBody, cutRoof, ...cutSaws, cutBurner, ...cutBlades);
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
@@ -1524,14 +1527,63 @@ async function startField(): Promise<void> {
       const m = boss.mael!;
       spiralSprite.texture = textures.maelstromSpiral[boil];
       spiralSprite.rotation = m.angle;
-      const ks = m.parts.filter((p) => p.id === 'knot');
+      const ks = m.parts.filter((p) => p.id !== 'eye');
+      maelFx.clear();
       knotSprites.forEach((sp, i) => {
-        sp.visible = ks[i].hp > 0;
+        const p = ks[i];
+        sp.visible = p.hp > 0 && (p.id === 'knot' || !!p.up);
         sp.texture = textures.trashKnot[boil];
-        sp.position.set(ks[i].x, ks[i].y);
+        sp.position.set(p.x, p.y);
         sp.scale.set((KNOT_R * 2) / 44);
+        // a rammed knot wobbles under spinning stars
+        sp.rotation = p.stun ? Math.sin(world.time * 18) * 0.2 : 0;
+        if (p.hp > 0 && p.stun) {
+          for (let j = 0; j < 3; j++) {
+            const a = world.time * 5 + (j * Math.PI * 2) / 3;
+            const sx = p.x + Math.cos(a) * 16;
+            const sy = p.y - KNOT_R - 4 + Math.sin(a) * 5;
+            maelFx.star(sx, sy, 5, 4, 1.8).fill({ color: 0xffe27a }).stroke({ width: 1, color: 0x5a4210 });
+          }
+        }
+        // bubbles where a deep knot will come up
+        if (p.id === 'deep' && p.hp > 0 && !p.up && p.under !== undefined && p.under <= SURFACE_WARN) {
+          const k = 1 - p.under / SURFACE_WARN;
+          for (let j = 0; j < 3; j++) {
+            const r = ((k + j / 3) % 1) * KNOT_R * 1.3;
+            maelFx.circle(p.x, p.y, r).stroke({ width: 1.6, color: 0xe2f6f2, alpha: 1 - r / (KNOT_R * 1.3) });
+          }
+          for (let j = 0; j < 5; j++) {
+            const a = j * 1.3 + world.time * 2;
+            maelFx.circle(p.x + Math.cos(a) * 10 * k, p.y + Math.sin(a) * 8 * k - k * 6, 2 + (j % 2)).stroke({ width: 1.2, color: 0xe2f6f2 });
+          }
+        }
       });
-      // the eye: a dark lid while two knots are still up, then an ember eye that pulses
+      // oil rings: a thick dark band per closed piece, with a thin sheen on top
+      for (const o of m.oil) {
+        for (let j = 0; j < OIL_PIECES; j++) {
+          if (o.pieces[j] <= 0) continue;
+          const a0 = Math.PI + (j * Math.PI) / OIL_PIECES;
+          const a1 = a0 + Math.PI / OIL_PIECES;
+          maelFx.arc(CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
+          maelFx.arc(CENTRE.x, CENTRE.y, o.r - OIL_W * 0.2, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
+        }
+      }
+      // the pull: arrows towards the eye while it warns, then swirl lines while it pulls
+      const pull = pullState(boss);
+      if (pull.warn > 0 || pull.pull) {
+        const alpha = pull.pull ? 0.7 : 0.35 + 0.35 * Math.abs(Math.sin(world.time * 10));
+        for (let j = 0; j < 6; j++) {
+          const a = (j * Math.PI * 2) / 6 + (pull.pull ? world.time * 2 : 0);
+          const r0 = pull.pull ? 150 - ((world.time * 60 + j * 20) % 110) : 120;
+          const x0 = CENTRE.x + Math.cos(a) * r0;
+          const y0 = CENTRE.y + Math.sin(a) * r0 * 0.8;
+          const x1 = CENTRE.x + Math.cos(a + 0.35) * (r0 - 26);
+          const y1 = CENTRE.y + Math.sin(a + 0.35) * (r0 - 26) * 0.8;
+          maelFx.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: 2.2, color: 0xe2f6f2, alpha });
+          if (!pull.pull) maelFx.circle(x1, y1, 2.6).fill({ color: 0xe2f6f2, alpha });
+        }
+      }
+      // the eye: a dark lid while a knot is still up, then an ember eye that pulses
       const eye = m.parts.find((p) => p.id === 'eye')!;
       eyeLayer.clear();
       if (eye.hp > 0) {

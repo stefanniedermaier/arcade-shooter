@@ -4,7 +4,7 @@ import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, ste
 import type { CampaignId } from './campaigns';
 import { SWEEP_PAD, inFlame, type CutterState } from './cutter';
 import type { DragonState } from './dragon';
-import type { MaelstromState } from './maelstrom';
+import { inOil, type MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
 import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
@@ -119,6 +119,8 @@ export interface Enemy {
   logged?: boolean;
   seenAt?: number;
   end?: 'kill' | 'saved';
+  /** Moved by its boss (an animal on the Garbage Maelstrom's arms or being sucked into its eye): it skips its own movement. */
+  held?: boolean;
 }
 
 /** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
@@ -1764,6 +1766,7 @@ export function step(w: World, dt: number, input: Input): void {
       }
       continue;
     }
+    if (e.held) continue;
     if (e.stun && e.stun > 0) {
       e.stun -= dt;
       continue;
@@ -2031,6 +2034,10 @@ export function step(w: World, dt: number, input: Input): void {
     // the Clear-Cutter's flame cone
     if (w.boss?.cut && inFlame(w.boss, w.player.x, w.player.y, Math.max(0, w.player.r - SWEEP_PAD))) {
       struck(w, 'boss:cutter:flame');
+    }
+    // the Garbage Maelstrom's rising oil rings
+    if (w.boss?.mael && w.boss.core.hp > 0 && inOil(w.boss, w.player.x, w.player.y, Math.max(0, w.player.r - SWEEP_PAD))) {
+      struck(w, 'boss:maelstrom:oil');
     }
     // a glass shard's burning focus
     for (const e of w.enemies) {

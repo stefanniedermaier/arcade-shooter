@@ -548,7 +548,7 @@ const de: typeof en = {
     city: 'Der Fabrikschlot: Triff zuerst die Öffnung und die Seitenrohre. Später fliegen die Rohre als Drohnen, und am Ende glüht der ganze Schlot.',
     forest: 'Der Kahlschläger: Erst die Sägen, dann den Brenner – die gepanzerte Kabine hält jeden Treffer aus. Achte auf die gestrichelte Linie: Das Sägeblatt kommt wie ein Bumerang zurück.',
     mountains: 'Der Rauchdrache: Sein Rauch ist kein Ziel, seine Glutherde schon – erst Flügel und Schwanz, dann die Kehle hinter dem Rauchschleier.',
-    ocean: 'Der Müllstrudel: Schieß auf die drei Müllknoten, die im Strudel kreisen; das Glutauge in der Mitte öffnet sich, wenn zwei gefallen sind.',
+    ocean: 'Der Müllstrudel: Erst alle drei Müllknoten – befreite Tiere rammen ihren Knoten. Dann tauchen neue Knoten dort auf, wo Blasen steigen. Zuletzt das Glutauge: Befreie die Tiere, bevor es sie einsaugt.',
     mine: 'Der Schaufelradbagger: Erst Schaufelrad und Ausleger, in beliebiger Reihenfolge – eine Warnlampe zeigt den nächsten Angriff. Dann die Kabine hinter dem Staub.',
     night: 'Der Lichtfresser: Zuerst die beiden Scheinwerferarme. Kaputt sprühen sie Funken, bis sie abbrechen. Die Reklametafel zeigt jeden ihrer Angriffe kurz vorher als Bild.',
   },

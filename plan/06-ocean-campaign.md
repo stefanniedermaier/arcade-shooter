@@ -110,17 +110,15 @@ Animals make up about **a third of all spawns in section 1** and about a quarter
 ## 6. Boss – Der Müll-Mahlstrom / The Garbage Maelstrom
 
 A giant whirlpool of trash fills the lower half of the field, seen from above: spiral arms of
-plastic, nets and oil rotate around a dark centre. Riding on the spiral are **three trash knots**
-(*Müllknoten*) – the three separate targets, about 40 / 40 / 40 HP (*proposal*). They **orbit**
-the centre with the spiral, so the player has to follow them: the boss's own twist. The centre is
-an **ember eye** that opens in phase 3 and is the last target.
+plastic, nets and oil rotate around a dark centre. Each phase has its own targets, attack and
+interaction (owner's revision of the draft, 2026-12-12, `design/sketches/sketches-ocean-boss.html`).
 
-| Phase | Trigger | Behaviour |
-| ----- | ------- | --------- |
-| 1 | start | the spiral turns slowly clockwise; every knot throws embers outward **along the spiral arm** (a rotating spiral pattern with wide gaps) every 2.6 s |
-| 2 | first knot down | the spiral **reverses** and speeds up; trapped animals drift around its rim (freeing them gives special charge – a reward for risk); oil slicks rise from the centre |
-| 3 | second knot down | the **ember eye** in the centre opens (HP 30, *proposal*): aimed bursts of 3 plus a slow ring of 8; the last knot keeps throwing spiral embers |
-| End | last knot and eye down | the maelstrom collapses, the trash sinks, the water clears to turquoise; the clean water spins one last time and rises as a **waterspout** – the **Wirbelwolke** is unlocked |
+| Phase | Trigger | Targets | Behaviour |
+| ----- | ------- | ------- | --------- |
+| 1 – the spiral | start | three trash knots (2000 each) | the spiral turns slowly clockwise; the knots ride on it and throw embers outward along their arm every 2.6 s. Every 6 s a trapped animal rides on an arm **in front of** a knot (at most two); freed, it rams its knot: −10 % of the knot's hit points (dolphin double) and 2 s without throwing. All three knots must fall. |
+| 2 – counter-current | third knot down | two deep knots (2500 each) | the spiral **reverses** and speeds up. The deep knots **surface where bubbles rise** (1 s warning) with a ring of 6 embers, and dive in turn (2.5 s under, never both). **Oil rings** rise from the centre every 6 s: half rings of 16 pieces with two gaps of two; two drops wash a piece away. Animals drift in around the rim. |
+| 3 – the eye | both deep knots down | the ember eye (4000) | the eye opens: a turning **double spiral** of embers (direction flips every 4 s). Every 8 s a **pull** (1.2 s warning arrows, 2.5 s): the cloud is drawn towards the eye (never into the bottom third), drops bend into it, then it breathes out a ring of 10 with a gap. Every 5 s an animal comes in from the **left or right** and is **sucked in**: reaching the eye it heals 10 % and sets off an extra ring of 12 embers; freed in time it swims off. |
+| End | eye down | – | the maelstrom collapses, the trash sinks, the water clears to turquoise; the clean water spins one last time and rises as a **waterspout** – the **Wirbelwolke** is unlocked |
 
 As everywhere, every pattern leaves safe lanes and can be passed without special cards; the
 spiral gaps are at least 2 cloud widths wide.
@@ -200,12 +198,11 @@ spin with it and make every enemy inside *Nass*.
   Ember shots use the forest's smaller radius. The flare of the rig's destruction (clear water) is not implemented.
 - **Current:** from section 4 on enemies drift sideways by up to 9 units/s (`OCEAN_DRIFT`, sine over time).
 - **Sections:** `ocean1`–`ocean5` in `waves.ts`; animals are about 30 % of section 1 and a good deal less in section 5.
-- **Garbage Maelstrom** (`maelstrom.ts`): three knots of 4000 and the eye of 3000 (×10, the plan's 40 / 40 / 40 / 30 were
-  placeholders), one health bar of the sum. Knots orbit the centre (radius 92, squashed to 0.8) with the spiral; spin 0.35 rad/s,
-  reversed and faster (−0.55) in phase 2, 0.45 in phase 3. Phase 1: every knot throws two embers outward along its arm every
-  2.6 s (only upward ones). Phase 2 (one knot down): oil slicks rise every 5.5 s, a fish or gull drifts in every 6 s. Phase 3
-  (two knots down): the eye opens (before that a cover stops shots), aimed burst of 3 every 2.4 s and a ring of 8 slow embers
-  (the upward ones, alternating) every 4.5 s. When it falls every animal on screen is freed, as in the forest.
+- **Garbage Maelstrom** (`maelstrom.ts`): 3 knots of 2000, 2 deep knots of 2500 and the eye of 4000 (15 000, placeholders),
+  one health bar of the sum with marks at 9000 and 4000. Knots orbit the centre (radius 92, squashed to 0.8); spin 0.35 rad/s,
+  −0.55 in phase 2, 0.45 in phase 3. Riders and suckers are animals with `held` set: the sim skips their movement and the boss
+  places them. Oil rings are checked in the boss step (drops) and in `sim.ts` (`inOil`, cause `boss:maelstrom:oil`). The eye is
+  covered (stops shots) until every knot is down. When it falls every animal on screen is freed, as in the forest.
 - **Wirbelwolke:** a ring every 0.6 s (`RING_INTERVAL_FACTOR` 4 × the drop rhythm; 0.54 s since 2026-12-09, 0.27 s since 2026-12-11), radius 10 → 30 over 1.4 s, sinking at 0.5× drop
   speed; one hit per 0.25 s for everything inside any ring (rings do not stack), small enemies (radius ≤ 14) are pulled to the
   ring's centre (60 units/s, shots are never touched). *Wasserhose*: 4 s, a funnel of ±30 units from the cloud to the bottom,
