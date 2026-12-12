@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- New card **Wolkendecke** (replaces *Aufwind*): a shell of cloud takes one hit and builds up again after 30 s; it
+  shimmers around the cloud, bursts when hit and grows back as a dotted arc. New pictogram modifier: shield.
+- *Löschwasser* works from a tank now: rare instead of epic, up to 3 levels (1 / 2 / 2 charges, one back every
+  4 / 3 / 2 s).
+- *Wucht* is pure damage: +25 % per level, no larger shots.
+- *Großwetterlage* is offered only once both extra projectile slots are taken, and also makes every extra projectile
+  fire 20 % more often.
 - **Balance** (owner's playtest): *Dauertief* doubles the fire rate (was ×3); the thundercell's chain lightning jumps
   once (was twice; *Kettenblitz* 2 / 3 / 4 jumps); the swirl cloud sends twice as many rings; the rainbow beam is 50 %
   wider; the aurora curtain is 20 % wider and 10 % longer.

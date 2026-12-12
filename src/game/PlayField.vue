@@ -5,7 +5,7 @@ import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import IconDefs from './IconDefs.vue';
@@ -19,7 +19,7 @@ import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, ty
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
-import { BEAM_WIDTH, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -760,6 +760,52 @@ async function startField(): Promise<void> {
     return laneCache;
   };
   const arcLayer = new Graphics();
+  /**
+   * Cloud Cover (2026-12-11): a pencil shell around the cloud while it stands, shimmering softly; after a hit it bursts
+   * and a faint dotted arc grows back around the cloud until the shell stands again.
+   */
+  const coverLayer = new Graphics();
+  const COVER_INK = light ? 0x4f7fc0 : 0xd8e6ff;
+  function drawCover(w: World): void {
+    coverLayer.clear();
+    if (!w.stats.cover || w.status === 'dead') return;
+    const k = cloudScale(w.player.r);
+    const rx = CLOUD_WIDTH * k * 0.68;
+    const ry = rx * 0.74;
+    const { x, y } = w.player;
+    if (w.coverFx > 0) {
+      const t = 1 - w.coverFx / COVER_FX;
+      const grow = 1 + 0.7 * t;
+      coverLayer.ellipse(x, y, rx * grow, ry * grow).stroke({ width: 3 * (1 - t) + 0.5, color: COVER_INK, alpha: 0.9 * (1 - t) });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.3;
+        const r0 = 1 + 0.5 * t;
+        const r1 = r0 + 0.25;
+        coverLayer.moveTo(x + Math.cos(a) * rx * r0, y + Math.sin(a) * ry * r0).lineTo(x + Math.cos(a) * rx * r1, y + Math.sin(a) * ry * r1).stroke({ width: 1.6, color: COVER_INK, alpha: 0.8 * (1 - t), cap: 'round' });
+      }
+    }
+    if (w.coverCd <= 0) {
+      const shimmer = calm ? 0.55 : 0.45 + 0.15 * Math.sin(w.time * 3);
+      coverLayer.ellipse(x, y, rx, ry).fill({ color: COVER_INK, alpha: 0.07 });
+      // two slightly offset pencil lines, like the sprites' doubled outline
+      coverLayer.ellipse(x, y, rx, ry).stroke({ width: 1.8, color: COVER_INK, alpha: shimmer });
+      coverLayer.ellipse(x + 0.8, y - 0.6, rx * 0.97, ry * 1.02).stroke({ width: 1, color: COVER_INK, alpha: shimmer * 0.6 });
+      // short hatching strokes on the upper left, where the light falls
+      for (let i = 0; i < 5; i++) {
+        const a = Math.PI * (1.08 + i * 0.09);
+        coverLayer.moveTo(x + Math.cos(a) * rx * 0.86, y + Math.sin(a) * ry * 0.86).lineTo(x + Math.cos(a + 0.06) * rx * 0.97, y + Math.sin(a + 0.06) * ry * 0.97).stroke({ width: 1.2, color: COVER_INK, alpha: shimmer * 0.8, cap: 'round' });
+      }
+    } else {
+      // building up again: a dotted arc from the top, clockwise, as far as the shell is rebuilt
+      const done = 1 - w.coverCd / COVER_TIME;
+      const steps = Math.floor(36 * done);
+      for (let i = 0; i < steps; i += 2) {
+        const a0 = -Math.PI / 2 + (i / 36) * Math.PI * 2;
+        const a1 = a0 + Math.PI / 36;
+        coverLayer.moveTo(x + Math.cos(a0) * rx, y + Math.sin(a0) * ry).lineTo(x + Math.cos(a1) * rx, y + Math.sin(a1) * ry).stroke({ width: 1.4, color: COVER_INK, alpha: 0.35, cap: 'round' });
+      }
+    }
+  }
   /** Enemy announcements (the magnifying glass's cone, the Clear-Cutter's warnings, the flash camera's glow): drawn with the enemies. */
   const teleLayer = new Graphics();
   /** Accessibility outlines and status symbols: over everything. */
@@ -849,7 +895,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1074,6 +1120,7 @@ async function startField(): Promise<void> {
     rainbowSprite.visible = forest && !!world.boss && collapse > 0;
     rainbowSprite.alpha = collapse;
     cloudSprite.position.set(world.player.x, world.player.y);
+    drawCover(world);
     // pulses softly while it cannot be hit
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : world.invulnerable > 0 ? 0.6 + 0.25 * Math.cos(world.time * 9) : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));

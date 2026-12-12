@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import type { CutterState } from './cutter';
@@ -246,6 +246,11 @@ export interface World {
   avatar: AvatarId;
   /** Seconds until the next volley of each extra projectile type, by card id. */
   extraCd: Record<string, number>;
+  /** Cloud Cover: seconds until the shell stands again (0 = it stands), and the burst after it took a hit. */
+  coverCd: number;
+  coverFx: number;
+  /** Quench: soot balls left in the tank (fractions refill); undefined = full. */
+  tank?: number;
   /** Rainbow beam of Sun Behind: sweep angle (radians, pi/2 = straight down) and length; null without the card. */
   beam: { angle: number; len: number } | null;
   beamTick: number;
@@ -389,6 +394,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     blasts: [],
     avatar,
     extraCd: {},
+    coverCd: 0,
+    coverFx: 0,
     beam: null,
     beamTick: 0,
     whirlTick: 0,
@@ -850,6 +857,25 @@ export function createBossWorld(levels: Levels, kills: number, charge = 0, avata
   return w;
 }
 
+/** Cloud Cover's burst after it took a hit, in seconds. */
+export const COVER_FX = 0.5;
+/**
+ * The cloud is hit: Cloud Cover's shell takes the hit if it stands (the shot is used up, a moment of grace follows),
+ * otherwise the run ends. A second hit in the same frame meets the grace and passes.
+ */
+function struck(w: World, cause: string, shot?: { r: number }): void {
+  if (w.invulnerable > 0 || w.status === 'dead') return;
+  if (w.stats.cover && w.coverCd <= 0) {
+    w.coverCd = COVER_TIME;
+    w.coverFx = COVER_FX;
+    w.invulnerable = COVER_GRACE;
+    if (shot) shot.r = -1;
+    return;
+  }
+  w.status = 'dead';
+  logDeath(w, cause);
+}
+
 /** Take a card into a running world: update stats and hitbox, a moment of grace. */
 export function applyCard(w: World, id: CardId): void {
   w.levels = takeCard(w.levels, id);
@@ -1201,7 +1227,7 @@ function stepExtras(w: World, dt: number): void {
   const due = (id: CardId, interval: number): boolean => {
     w.extraCd[id] = (w.extraCd[id] ?? 0.4) - dt;
     if (w.extraCd[id] > 0) return false;
-    w.extraCd[id] = interval * rhythm;
+    w.extraCd[id] = (interval * rhythm) / st.extraRate;
     return true;
   };
   const px = w.player.x;
@@ -1483,6 +1509,8 @@ export function step(w: World, dt: number, input: Input): void {
   if (w.status !== 'playing') return;
   w.time += dt;
   w.invulnerable = Math.max(0, w.invulnerable - dt);
+  w.coverCd = Math.max(0, w.coverCd - dt);
+  w.coverFx = Math.max(0, w.coverFx - dt);
 
   w.player.x = clamp(w.player.x + input.dx * w.stats.move, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
   w.player.y = clamp(w.player.y + input.dy * w.stats.move, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
@@ -1821,15 +1849,17 @@ export function step(w: World, dt: number, input: Input): void {
   for (const b of w.bloomFx) b.life -= dt;
   w.bloomFx = w.bloomFx.filter((b) => b.life > 0);
 
-  // Quench: drops put out soot balls (not bottle caps)
-  if (st.quench) {
+  // Quench: drops put out soot balls (not bottle caps), one per charge of the tank; the tank refills over time
+  if (st.quench > 0) {
+    w.tank = Math.min(st.quench, (w.tank ?? st.quench) + dt / st.quenchRefill);
     for (const sh of w.shots) {
-      if (sh.r <= 0 || !isDrop(sh)) continue;
+      if (sh.r <= 0 || !isDrop(sh) || w.tank < 1) continue;
       for (const es of w.enemyShots) {
-        if (es.r <= 0 || es.cap) continue;
+        if (es.r <= 0 || es.cap || w.tank < 1) continue;
         const rr = sh.r + es.r;
         if ((sh.x - es.x) ** 2 + (sh.y - es.y) ** 2 > rr * rr) continue;
         es.r = -1;
+        w.tank -= 1;
         if ((sh.pierce ?? 0) > 0) sh.pierce!--;
         else {
           sh.r = -1;
@@ -1907,35 +1937,31 @@ export function step(w: World, dt: number, input: Input): void {
     stepBoss(w, dt);
   }
 
-  // One hit ends the run (not during the grace after a card pick).
+  // One hit ends the run (not during the grace after a card pick), unless Cloud Cover takes it.
   if (w.invulnerable <= 0) {
     for (const e of w.enemies) {
       if (e.hp <= 0 || ENEMY_DEFS[e.kind].flower) continue; // flowers are harmless: the cloud floats over them
       if (hitsPlayer(w, e.x, e.y, e.r)) {
-        w.status = 'dead';
-        logDeath(w, `contact:${e.kind}`);
+        struck(w, `contact:${e.kind}`);
         break;
       }
     }
     for (const es of w.enemyShots) {
       if (es.r <= 0) continue;
       if (hitsPlayer(w, es.x, es.y, es.r)) {
-        w.status = 'dead';
-        logDeath(w, `shot:${es.from ?? (w.boss ? 'boss' : '?')}`);
+        struck(w, `shot:${es.from ?? (w.boss ? 'boss' : '?')}`, es);
       }
     }
     for (const h of bossHazards(w.boss)) {
       if (hitsPlayer(w, h.x, h.y, h.r)) {
-        w.status = 'dead';
-        logDeath(w, `boss:${w.boss!.kind}`);
+        struck(w, `boss:${w.boss!.kind}`);
       }
     }
     // a glass shard's burning focus
     for (const e of w.enemies) {
       const g = e.glint;
       if (g?.burning && e.hp > 0 && hitsPlayer(w, g.x, g.y, ENEMY_DEFS[e.kind].glint!.focusR)) {
-        w.status = 'dead';
-        logDeath(w, `glint:${e.kind}`);
+        struck(w, `glint:${e.kind}`);
       }
     }
   }

@@ -4,11 +4,11 @@
  * shadow hatching and a rough graphite outline, with the paper grain. The colours are theme variables, so the icons follow light and dark mode. Synergies have no
  * sign of their own: they are shown as a recipe, base weapon + card.
  */
-import type { CardId, Category } from './cards';
+import type { CardId, Category, RetiredCard } from './cards';
 import type { AvatarId } from './save';
 
 export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot';
-export type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom';
+export type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom' | 'shield';
 type Colour = Category | 'ink';
 
 /** Ids of the shared <defs> (IconDefs.vue): the rough outline filter and the paper grain, as in the sprites. */
@@ -129,6 +129,7 @@ const DRAWN: Partial<Record<Mod, string>> = {
   wet: pen('M20 7c5 8 8.5 12 8.5 16.5a8.5 8.5 0 0 1-17 0C11.5 19 15 15 20 7Z', 'projectile'),
   cold: `<path d="${flake(20, 20, 1.45)}" style="stroke:var(--cat-weapon)" stroke-width="1.7" stroke-linecap="round"/>`,
   zap: pen('M23 5L11 22h8.5l-3 13 12-17h-8.5z', 'special'),
+  shield: pen('M20 6l12 4.5v8.5c0 7.5-5.2 13-12 15.5C13.2 32 8 26.5 8 19v-8.5z', 'control'),
   boom: pen('M20 5l3 8.5 8.5-3-3 8.5 8.5 3-8.5 3 3 8.5-8.5-3-3 8.5-3-8.5-8.5 3 3-8.5-8.5-3 8.5-3-3-8.5 8.5 3z', 'risk'),
 };
 const MOD_COLOUR: Partial<Record<Mod, string>> = { up: 'var(--success)', down: 'var(--danger)' };
@@ -143,8 +144,8 @@ const mod = (m: Mod | undefined, x: number, y: number) => {
 export const BASE_GLYPH: Record<AvatarId, Glyph> = { rainCloud: 'drop', thundercell: 'bolt', rainbowCloud: 'beam', hailCloud: 'hail', swirlCloud: 'ring', gustCloud: 'gust', auroraCloud: 'curtain' };
 
 /** Base sign and modifiers per card, from the concept page. */
-const ICONS: Record<CardId | 'puddles', [Glyph | 'W', Mod?, Mod?]> = {
-  heavyRain: ['W', 'rate'], fatDrops: ['W', 'up', 'big'], downdraft: ['W', 'fast'], compact: ['cloud', 'small'], updraft: ['cloud', 'fast'],
+const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
+  heavyRain: ['W', 'rate'], fatDrops: ['W', 'up', 'big'], downdraft: ['W', 'fast'], compact: ['cloud', 'small'], updraft: ['cloud', 'fast'], cloudCover: ['cloud', 'shield'],
   haze: ['eshot', 'down'], quench: ['eshot', 'wet'], humidAir: ['star', 'rate'], staticBuildup: ['star', 'zap'], afterglow: ['star', 'time'],
   secondCell: ['star', 'plus'], wetness: ['foe', 'wet'], charged: ['foe', 'jump'], chilled: ['foe', 'cold'], gusts: ['foe', 'wind'],
   heatLightning: ['sbolt'], snowFlurry: ['flake'], sunBehind: ['sun'], hailShower: ['hail3'], whirlwind: ['whirl'], drizzleVeil: ['mist'],
@@ -175,7 +176,7 @@ const once = (key: string, make: () => string) => {
 };
 
 /** The inner markup of a card's pictogram (viewBox 0 0 100 100) for this cloud, coloured by the card's category. */
-export function cardIcon(id: CardId | 'puddles', category: Category, avatar: AvatarId): string {
+export function cardIcon(id: CardId | RetiredCard, category: Category, avatar: AvatarId): string {
   const [base, m1, m2] = ICONS[id] ?? ['aim'];
   return once(`${id} ${category} ${avatar}`, () => draw(base === 'W' ? BASE_GLYPH[avatar] : base, category, m1, m2));
 }
@@ -198,7 +199,7 @@ export function modIcon(m: Mod): string {
 }
 
 /** The modifiers in the order the weather guide lists them. */
-export const MODS: Mod[] = ['up', 'down', 'rate', 'fast', 'big', 'small', 'plus', 'pierce', 'jump', 'split', 'time', 'wet', 'cold', 'wind', 'zap', 'boom'];
+export const MODS: Mod[] = ['up', 'down', 'rate', 'fast', 'big', 'small', 'plus', 'pierce', 'jump', 'split', 'time', 'wet', 'cold', 'wind', 'zap', 'boom', 'shield'];
 /** The base signs besides the clouds' weapons. */
 export const SIGNS: Glyph[] = ['cloud', 'star', 'foe', 'eshot', 'slot'];
 /** The extra projectiles, each in its dashed slot frame. */

@@ -1,6 +1,6 @@
 import type { AvatarId } from './save';
 import { describe, expect, it } from 'vitest';
-import { BASE_DAMAGE, BASE_FIRE_INTERVAL, RAIN_BASE_DROPS, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
+import { BASE_DAMAGE, BASE_FIRE_INTERVAL, COVER_GRACE, COVER_TIME, QUENCH_REFILL, QUENCH_TANK, RAIN_BASE_DROPS, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
 import { BOTTLE_GAPS } from './enemies';
 import { HAZE_RANGE, activateSpecial, createWorld, step, type Enemy, type World } from './sim';
 
@@ -234,5 +234,73 @@ describe('City enemies (plan 03)', () => {
     };
     expect(gap(180)).toBeCloseTo(BOTTLE_GAPS[180 % 3], 1);
     expect(gap(181)).toBeCloseTo(BOTTLE_GAPS[181 % 3], 1);
+  });
+});
+
+describe('cards of 2026-12-11', () => {
+  const shotAt = (w: World) => ({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 6 });
+
+  it('Cloud Cover takes one hit, then the next hit ends the run; after 30 s the shell stands again', () => {
+    const w = quiet({ cloudCover: 1 });
+    w.enemyShots.push(shotAt(w));
+    step(w, 0.01, idle);
+    expect(w.status).not.toBe('dead');
+    expect(w.coverCd).toBeCloseTo(COVER_TIME, 1);
+    expect(w.enemyShots).toHaveLength(0); // the shell used the shot up
+    step(w, COVER_GRACE + 0.1, idle);
+    w.enemyShots.push(shotAt(w));
+    step(w, 0.01, idle);
+    expect(w.status).toBe('dead');
+
+    const again = quiet({ cloudCover: 1 });
+    again.coverCd = 0.05;
+    step(again, 0.1, idle);
+    again.enemyShots.push(shotAt(again));
+    step(again, 0.01, idle);
+    expect(again.status).not.toBe('dead');
+  });
+
+  it('two shots in the same frame: the shell takes one, the grace the other', () => {
+    const w = quiet({ cloudCover: 1 });
+    w.enemyShots.push(shotAt(w), shotAt(w));
+    step(w, 0.01, idle);
+    expect(w.status).not.toBe('dead');
+  });
+
+  it('Quench works from a tank: level 1 puts out one soot ball, then refills in 4 s', () => {
+    expect(QUENCH_TANK).toEqual([0, 1, 2, 2]);
+    expect(QUENCH_REFILL).toEqual([0, 4, 3, 2]);
+    const w = quiet({ quench: 1 });
+    for (const x of [100, 200]) {
+      w.shots.push({ x, y: 300, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set() });
+      w.enemyShots.push({ x, y: 300, vx: 0, vy: 0, r: 6 });
+    }
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(1);
+    expect(w.tank).toBeLessThan(1);
+  });
+
+  it('Impact is pure damage: +25 % per level, the shots keep their size', () => {
+    const s = computeStats({ fatDrops: 2 });
+    const base = computeStats({});
+    expect(s.dropRadius).toBe(base.dropRadius);
+    expect(s.damage / base.damage).toBeCloseTo(1.5);
+  });
+
+  it('Weather Front is offered only once both slots are taken, and speeds up the extra projectiles by 20 %', () => {
+    const offered = (levels: Levels) => {
+      for (let i = 0; i < 300; i++) if (offerCards(levels, Math.random, 4).some((c) => c.id === 'weatherFront')) return true;
+      return false;
+    };
+    expect(offered({ heatLightning: 1 })).toBe(false);
+    expect(offered({ heatLightning: 1, snowFlurry: 1 })).toBe(true);
+    expect(computeStats({ weatherFront: 1 }).extraRate).toBe(1.2);
+  });
+
+  it('Updraft is retired: it is never offered, Cloud Cover is', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 4)) seen.add(c.id);
+    expect(seen.has('updraft')).toBe(false);
+    expect(seen.has('cloudCover')).toBe(true);
   });
 });
