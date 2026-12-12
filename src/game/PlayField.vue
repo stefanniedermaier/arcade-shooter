@@ -10,6 +10,7 @@ import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFF
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import IconDefs from './IconDefs.vue';
+import UpgradesPanel from './UpgradesPanel.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
@@ -75,6 +76,8 @@ const shop = ref<Shop | null>(null);
 const refilled = ref(false);
 /** The shop card whose whole text is shown in an overlay over the shop. */
 const detail = ref<CardDef | null>(null);
+/** The list of the run's upgrades and synergies, opened from the shop or the pause menu. */
+const showUpgrades = ref(false);
 const coins = ref(0);
 let kept: CardId[] = [];
 /**
@@ -374,7 +377,10 @@ function triggerSpecial() {
 function onKeyDown(e: KeyboardEvent) {
   if (props.hold) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (k === 'Escape' || k === 'p') {
+  if (showUpgrades.value && k === 'Escape') {
+    showUpgrades.value = false;
+    e.preventDefault();
+  } else if (k === 'Escape' || k === 'p') {
     togglePause();
     e.preventDefault();
   } else if (k === 'Enter' && confirmOverlay(e)) {
@@ -567,10 +573,14 @@ watch([status, paused, offer, () => !!shop.value], async () => {
   await nextTick();
   host2.value?.querySelector<HTMLElement>('.overlay button')?.focus();
 });
+// the upgrades list closes with the pause menu or the shop it was opened from
+watch([paused, status], () => {
+  showUpgrades.value = false;
+});
 const announce = computed(() => {
   if (status.value === 'dead') return t('runEnded');
   if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${newBest.value ? ` – ${t('newBest')}` : ''}`;
-  if (status.value === 'cleared') return t('sectionCleared');
+  if (status.value === 'cleared') return t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
   return paused.value ? t('paused') : '';
 });
 
@@ -2323,6 +2333,12 @@ screen.orientation?.addEventListener('change', onBlur);
         >×2</span>
       </button>
     </template>
+    <UpgradesPanel
+      v-if="showUpgrades && ((paused && status === 'playing') || (status === 'cleared' && shop))"
+      :levels="world.levels"
+      :avatar="world.avatar"
+      @close="showUpgrades = false"
+    />
     <div
       v-if="paused && status === 'playing'"
       class="overlay"
@@ -2337,6 +2353,12 @@ screen.orientation?.addEventListener('change', onBlur);
         @click="paused = false"
       >
         {{ t('resume') }}
+      </button>
+      <button
+        type="button"
+        @click="showUpgrades = true"
+      >
+        {{ t('upgrades.open') }}
       </button>
       <button
         type="button"
@@ -2464,8 +2486,14 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2 id="shop-title">
-        {{ section >= SECTION_COUNT ? t('bossAhead') : t('sectionCleared') }}
+        {{ t('sectionClearedOf', { n: section, total: SECTION_COUNT }) }}
       </h2>
+      <p
+        v-if="section >= SECTION_COUNT"
+        class="boss-ahead"
+      >
+        {{ t('bossAhead') }}
+      </p>
       <p
         v-if="refilled"
         class="refilled"
@@ -2482,6 +2510,13 @@ screen.orientation?.addEventListener('change', onBlur);
           aria-hidden="true"
         />{{ t('shop.coins', { n: coins }) }}
       </p>
+      <button
+        type="button"
+        class="owned-btn"
+        @click="showUpgrades = true"
+      >
+        {{ t('upgrades.open') }}
+      </button>
       <!-- four tiles of one size (2026-12-09): name, a short text, level and price; the whole text and the synergies in an overlay -->
       <div class="offers">
         <div
@@ -2835,6 +2870,8 @@ screen.orientation?.addEventListener('change', onBlur);
 .dice circle { fill: currentColor; }
 .reroll .cost { display: inline-flex; align-items: center; color: var(--accent-ink); }
 .refilled { margin: 0; color: var(--accent-ink); font-weight: 600; }
+.shop .boss-ahead { margin: 0; color: var(--accent-ink); font-weight: 600; }
+.shop .owned-btn { min-height: 0; padding: 6px var(--sp-3); font-size: var(--fs-small); }
 
 /* the card choice (pick a card) and the detail card */
 .card { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--sp-1); width: min(300px, 86vw); padding: var(--sp-3) var(--sp-4); text-align: left; background: var(--surface);

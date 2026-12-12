@@ -143,6 +143,8 @@ export default {
   newBest: 'New best score!',
   runEnded: 'Run over',
   sectionCleared: 'Section cleared',
+  sectionClearedOf: 'Section {n} of {total} cleared',
+  upgrades: { open: 'My upgrades', title: 'Your upgrades', none: 'No upgrades in this run yet.', synergies: 'Active synergies' },
   retry: 'Again',
   paused: 'Paused',
   resume: 'Resume',

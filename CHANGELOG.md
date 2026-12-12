@@ -2,6 +2,11 @@
 
 ## 0.6.0 – bosses with three phases of their own, open-pit mine and starry night after the sketches, real constellations, moving sea
 
+- A section ends as soon as its last enemy is down: every coin still out flies to the cloud, and the shop opens at
+  once – no more waiting for the section's time to run out.
+- The shop's title says which section was cleared: *Abschnitt 3 von 5 geschafft* / *Section 3 of 5 cleared*.
+- **Meine Upgrades** / *My upgrades* in the shop and in the pause menu: every card of the run with its level and what
+  that level does, and the active synergies.
 - **Smoke Dragon** with three phases of its own (owner's draft), in a fixed order: the wings first – a smoke coat halves
   the damage until a wing beat blows it off, and the beat's gust pushes the cloud and its drops sideways; then the tail –
   every third slam sweeps a fan of spikes, and soot snowballs washed white roll back into it; last the throat – every 7 s

@@ -1147,6 +1147,16 @@ function hitBeams(w: World, prism: boolean): void {
   }
 }
 
+/**
+ * A section is done as soon as its script has spawned everything and the last enemy is gone (shot down, freed or off the
+ * field), with no gondola or belt still announced – it does not wait for the section's time to run out (2026-12-12).
+ */
+export function sectionDone(w: World): boolean {
+  // a section without a script (test worlds) still runs its full length
+  const spawned = w.nextSpawn >= w.script.length && (w.script.length > 0 || w.time >= w.length);
+  return !w.boss && spawned && w.enemies.length === 0 && w.cables.length === 0 && w.belts.length === 0;
+}
+
 /** Synergies of plan 02 §5: active as soon as the cloud with that base weapon owns the card. */
 export function synergy(w: World, id: SynergyId): boolean {
   return SYNERGIES[id](w.levels, w.avatar);
@@ -1915,6 +1925,8 @@ export function step(w: World, dt: number, input: Input): void {
       if (es.life <= 0) es.r = 0;
     }
   }
+  // the last enemy of a section is down: every coin still out flies to the cloud, then the section ends at once
+  if (w.status === 'playing' && sectionDone(w)) for (const c of w.coinDrops) c.caught = true;
   stepCoins(w, dt);
   for (const b of w.blasts) b.life -= dt;
   w.blasts = w.blasts.filter((b) => b.life > 0);
@@ -2062,6 +2074,6 @@ export function step(w: World, dt: number, input: Input): void {
 
   // A section ends once its time is up and every enemy is gone (defeated or flown off), so the card
   // pick never cuts off enemies on screen.
-  if (w.status === 'playing' && !w.boss && w.time >= w.length && w.nextSpawn >= w.script.length && w.enemies.length === 0 && w.coinDrops.length === 0 && w.cables.length === 0 && w.belts.length === 0) w.status = 'cleared';
+  if (w.status === 'playing' && sectionDone(w) && w.coinDrops.length === 0) w.status = 'cleared';
   if (w.log && w.status !== 'playing') logSectionEnd(w);
 }

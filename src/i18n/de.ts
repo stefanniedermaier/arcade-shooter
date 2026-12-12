@@ -145,6 +145,8 @@ const de: typeof en = {
   newBest: 'Neue Bestmarke!',
   runEnded: 'Run vorbei',
   sectionCleared: 'Abschnitt geschafft',
+  sectionClearedOf: 'Abschnitt {n} von {total} geschafft',
+  upgrades: { open: 'Meine Upgrades', title: 'Deine Upgrades', none: 'Noch keine Upgrades in diesem Lauf.', synergies: 'Aktive Synergien' },
   retry: 'Nochmal',
   paused: 'Pause',
   resume: 'Weiter',
