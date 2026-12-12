@@ -28,7 +28,6 @@ const cleared = Object.fromEntries(CAMPAIGNS.map((c) => [c, clearedWith(c)])) as
         <button
           type="button"
           class="card"
-          :class="{ selected: c === current }"
           @click="emit('pick', c)"
         >
           <img

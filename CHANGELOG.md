@@ -19,6 +19,8 @@
 - **Balance** (owner's playtest): *Dauertief* doubles the fire rate (was ×3); the thundercell's chain lightning jumps
   once (was twice; *Kettenblitz* 2 / 3 / 4 jumps); the swirl cloud sends twice as many rings; the rainbow beam is 50 %
   wider; the aurora curtain is 20 % wider and 10 % longer.
+- The last played campaign and cloud are no longer highlighted with a blue frame; the campaign keeps its "last
+  played" note. The two cloud cards of a row in the cloud choice are equally tall.
 - Every page's back button is an arrow alone (a 48 px square, still named "Back" for screen readers).
 - Campaign choice: the seven clouds share their row evenly, the same distance from both edges, and shrink instead of
   overflowing on narrow phones or with large system fonts; "Beaten with n of 7 clouds" moved into the text beside
