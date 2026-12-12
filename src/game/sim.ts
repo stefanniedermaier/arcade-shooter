@@ -10,7 +10,7 @@ import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { sectionTuning, type SectionTuning } from './difficulty';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
-import { FIELD_H, FIELD_W, GROUND_Y } from './field';
+import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
@@ -358,10 +358,27 @@ export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 export const BELT_LOWER = 60;
 /** Distance from the rim to the box's gate, where the lumps appear. */
 export const BELT_BOX = 34;
+/** The box stands on a terrace step: its floor is this far below the belt's start (2026-12-12). */
+export const BELT_BOX_FOOT = 12;
+/** The steps a box can stand on (wide enough for it). */
+const BELT_STEPS = [1, 2, 3];
+/** The belt height nearest to `y` whose box stands on a terrace step. */
+export function beltOnStep(y: number): number {
+  let best = y;
+  let d = Infinity;
+  for (const i of BELT_STEPS) {
+    const y0 = pitStep(i).y - BELT_BOX_FOOT;
+    if (Math.abs(y0 - y) < d) {
+      d = Math.abs(y0 - y);
+      best = y0;
+    }
+  }
+  return best;
+}
 export interface BeltLane { x0: number; y0: number; x1: number; y1: number }
 export function beltLane(s: Pick<Spawn, 'x' | 'y'>): BeltLane {
   const dir = s.x < FIELD_W / 2 ? 1 : -1;
-  const y0 = (s.y ?? 200) + BELT_LOWER;
+  const y0 = beltOnStep((s.y ?? 200) + BELT_LOWER);
   return { x0: dir > 0 ? 0 : FIELD_W, y0, x1: dir > 0 ? FIELD_W - 90 : 90, y1: y0 + ENEMY_DEFS.conveyor.belt!.drop };
 }
 /** Belts on one side closer than this share one lane (and one box). */

@@ -307,10 +307,11 @@ window.SPECS = [
   { name: 'smoulderingSeam', seed: 112, variants: 2, build: (A) => A.MINE.E.seam(0, 0, 1) },
   { name: 'gustCloud', seed: 113, variants: 2, build: (A) => A.MINE.gustCloud(0, 0, 0.9) },
   { name: 'gustFan', seed: 114, variants: 1, build: (A) => A.MINE.fan(0, 0, 1.2) },
-  { name: 'excHull', seed: 115, variants: 2, box: [-100, -72, 200, 116], build: (A) => A.MINE.hull(0, 0, 1) },
+  // the excavator's boxes are centred on (0, 0): the game places the sprites by their centre (anchor 0.5)
+  { name: 'excHull', seed: 115, variants: 2, box: [-100, -72, 200, 144], build: (A) => A.MINE.hull(0, 0, 1) },
   { name: 'excWheel', seed: 116, variants: 2, box: [-44, -44, 88, 88], build: (A) => A.MINE.wheel(0, 0, 1) },
-  { name: 'excBoom', seed: 117, variants: 2, box: [-60, -34, 120, 70], build: (A) => A.MINE.boom(0, 0, 1) },
-  { name: 'excCab', seed: 118, variants: 2, box: [-24, -26, 48, 42], build: (A) => A.MINE.cab(0, 0, 1) },
+  { name: 'excBoom', seed: 117, variants: 2, box: [-60, -38, 120, 76], build: (A) => A.MINE.boom(0, 0, 1) },
+  { name: 'excCab', seed: 118, variants: 2, box: [-24, -26, 48, 52], build: (A) => A.MINE.cab(0, 0, 1) },
   // brown-grey paper of the pit (2026-12-12, after the sketch) and the dust that settles as the run goes on
   { name: 'bgMine', seed: 119, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.MINE.SKY_PIT(360, 640)).replace('#1c1b21', '#3a3430') },
   { name: 'bgDust', seed: 120, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.MINE.SKY_DUST(360, 640)).replace(/^<rect[^>]*\/>/, '') },

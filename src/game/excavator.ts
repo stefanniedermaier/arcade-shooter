@@ -39,7 +39,8 @@ export const ATTACK_GAP = [2.6, 3.2, 1.8];
 const PARTS = [
   { id: 'wheel', dx: -108, dy: 40, r: 30 },
   { id: 'boom', dx: 100, dy: 20, r: 26 },
-  { id: 'cab', dx: 0, dy: -50, r: 22 },
+  // the cab sits low at the foot of the tower (2026-12-12, after the sketch; was 50 above the centre)
+  { id: 'cab', dx: 0, dy: 35, r: 22 },
 ] as const;
 export const EXC_Y = 470;
 
@@ -66,7 +67,7 @@ export function excavatorZones(b: Boss): BossZone[] {
   return b.exc!.parts.filter((p) => p.hp > 0 && (p.id !== 'cab' || !locked)).map((p) => ({ x: p.x, y: p.y, r: p.r, part: p }));
 }
 
-/** The dust screen in front of the cab: it stops shots while an arm is still up. */
+/** The steel lid over the cab: it stops shots while an arm is still up (drawn as a lid since 2026-12-12). */
 export function excavatorScreen(b: Boss): { x: number; y: number; r: number } | null {
   const cab = excPart(b, 'cab');
   return cab.hp > 0 && cabLocked(b) ? { x: cab.x, y: cab.y, r: cab.r + 3 } : null;

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_SPEED, WIND_TELE, activateSpecial, beltLanes, beltLampGreen, BELT_BOX, BELT_LAMP_LEAD, BELT_LOWER, createBossWorld, createWorld, step, windNow, type World } from './sim';
+import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_SPEED, WIND_TELE, activateSpecial, beltLanes, beltLampGreen, beltOnStep, BELT_BOX, BELT_BOX_FOOT, BELT_LAMP_LEAD, BELT_LOWER, createBossWorld, createWorld, step, windNow, type World } from './sim';
 import { BOSS_HP, PHASE_AT, bossLid, bossZones, damageBoss } from './boss';
 import { ZONE_HP, EXCAVATOR_HP, cabLocked, excPart, excavatorScreen, armsDown } from './excavator';
 import { ENEMY_DEFS } from './enemies';
-import { FIELD_H, FIELD_W } from './field';
+import { FIELD_H, FIELD_W, pitStep } from './field';
 import { loadUnlocked, unlock } from './save';
 import { makeEnemy } from './spawn';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
@@ -227,13 +227,19 @@ describe('coal, dust and machines (plan 07 §5)', () => {
       { t: 9, kind: 'conveyor', x: 0, y: 210 },
     ]);
     expect(lanes).toHaveLength(2);
-    expect(lanes[0]).toMatchObject({ x0: 0, y0: 200 + BELT_LOWER });
-    expect(lanes[1]).toMatchObject({ x0: FIELD_W, y0: 230 + BELT_LOWER });
+    expect(lanes[0]).toMatchObject({ x0: 0, y0: beltOnStep(200 + BELT_LOWER) });
+    expect(lanes[1]).toMatchObject({ x0: FIELD_W, y0: beltOnStep(230 + BELT_LOWER) });
+    // every box stands on a terrace step wide enough for it
+    for (const l of lanes) {
+      const i = [1, 2, 3].find((k) => pitStep(k).y === l.y0 + BELT_BOX_FOOT);
+      expect(i).toBeDefined();
+      expect(pitStep(i!).w).toBeGreaterThanOrEqual(BELT_BOX + 2);
+    }
     // the third belt runs on the first lane
     const w = createWorld([{ t: 0, kind: 'conveyor', x: 0, y: 200 }, { t: 0.1, kind: 'conveyor', x: 0, y: 210 }], {}, 0, 3, 0, 'rainCloud', 'mine');
     w.gustCd = 9999;
     run(w, 0.3);
-    expect(w.belts.map((b) => b.y0)).toEqual([200 + BELT_LOWER, 200 + BELT_LOWER]);
+    expect(w.belts.map((b) => b.y0)).toEqual([beltOnStep(200 + BELT_LOWER), beltOnStep(200 + BELT_LOWER)]);
     // lumps come out of the box's gate
     const lump = w.enemies.find((e) => e.kind === 'beltLump')!;
     expect(lump.baseX).toBeGreaterThanOrEqual(BELT_BOX - 1);

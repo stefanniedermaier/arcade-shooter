@@ -334,22 +334,39 @@ const STEEL={c:'#8a8e92',d:'#3e4246',ol:'#eef0f2',gap:1.6,sh:[4,4],bg:'#4e5256'}
 const YEL={c:'#e8c048',d:'#9a7a18',ol:'#fff4c8',gap:1.5,sh:[4,4],bg:'#c8a030'};
 const COALB={c:'#3a3634',d:'#0e0c0c',ol:'#d8d4cc',gap:1.4,sh:[3,3],bg:'#1a1816'};
 const lumpS=(x,y,s)=>pencil(`<path d="M${f(x-8*s)} ${f(y-2*s)}l${f(5*s)} ${f(-6*s)}l${f(8*s)} ${f(1*s)}l${f(4*s)} ${f(7*s)}l${f(-6*s)} ${f(6*s)}l${f(-9*s)} ${f(-2*s)}z"/>`,COALB)+`<path d="M${f(x-3*s)} ${f(y-5*s)}l${f(5*s)} ${f(1*s)}" stroke="#c8c4bc" stroke-width="${f(1.2*s)}" opacity=".8"/>`;
-/* hull in its own units (drawn at 1.5×): crawlers, the grey superstructure with its tower, the yellow arm to the wheel
-   and the cables from the tower top to the wheel and the discharge boom; the wheel, boom and cab are sprites of their own */
-const hull=(x,y,s)=>{let t='';
- t+=`<path d="M${f(x)} ${f(y-66*s)}L${f(x-72*s)} ${f(y-22*s)}M${f(x)} ${f(y-66*s)}L${f(x-60*s)} ${f(y+2*s)}M${f(x)} ${f(y-66*s)}L${f(x+94*s)} ${f(y-46*s)}M${f(x)} ${f(y-66*s)}L${f(x+70*s)} ${f(y-24*s)}" stroke="#d8dce0" stroke-width="${f(1.1*s)}" opacity=".85"/>`;
- t+=pencil(`<path d="M${f(x-34*s)} ${f(y+14*s)}L${f(x-26*s)} ${f(y+2*s)}L${f(x-68*s)} ${f(y-28*s)}L${f(x-77*s)} ${f(y-15*s)}z"/>`,YEL);
+/* hull in its own units (drawn at 1.5× with its centre at the field's y 540; the wheel hub is at (-72, -20), the
+   boom's foot at (36.7, -14.7), the cab at (0, -23.3) in these units): crawlers, the grey superstructure, the tower with
+   its A-frame head, the yellow arm from a pivot on the superstructure to the wheel hub, a bracket for the boom's foot,
+   and two cables from the tower head to each arm (to the wheel arm near the hub, to the boom's outer half) */
+const hull=(x,y,s)=>{let t='';const P=(u,v)=>`${f(x+u*s)} ${f(y+v*s)}`;
+ const head=[0,-62];
+ const cables=[[-61.3,-16],[-52,-12.5],[86.7,-38.7],[72,-32]];
+ t+=`<path d="${cables.map(([u,v])=>`M${P(head[0],head[1])}L${P(u,v)}`).join('')}" stroke="#d8dce0" stroke-width="${f(1*s)}" opacity=".9"/>`;
+ // the wheel arm: a yellow band from inside the superstructure past the hub
+ const p1=[-33.3,-6.7],w=[-72,-20];const L=Math.hypot(w[0]-p1[0],w[1]-p1[1]),du=(w[0]-p1[0])/L,dv=(w[1]-p1[1])/L,nu=-dv*4.2,nv=du*4.2;
+ const a0=[p1[0]-du*6,p1[1]-dv*6],a1=[w[0]+du*5,w[1]+dv*5];
+ t+=pencil(`<path d="M${P(a0[0]+nu,a0[1]+nv)}L${P(a1[0]+nu,a1[1]+nv)}L${P(a1[0]-nu,a1[1]-nv)}L${P(a0[0]-nu,a0[1]-nv)}z"/>`,YEL);
  t+=pencil(`<rect x="${f(x-66*s)}" y="${f(y+22*s)}" width="${f(132*s)}" height="${f(18*s)}" rx="${f(9*s)}"/>`,{...COALB,ol:'#c8c4bc'});
  t+=[-52,-26,0,26,52].map((dx)=>`<circle cx="${f(x+dx*s)}" cy="${f(y+31*s)}" r="${f(5*s)}" fill="#5a5650" stroke="#c8c4bc" stroke-width="${f(.6*s)}"/>`).join('');
- t+=pencil(`<path d="M${f(x-44*s)} ${f(y+22*s)}V${f(y-12*s)}h${f(88*s)}v${f(34*s)}z"/><path d="M${f(x-22*s)} ${f(y-12*s)}l${f(14*s)} ${f(-54*s)}h${f(16*s)}l${f(14*s)} ${f(54*s)}z"/>`,STEEL);
- t+=`<path d="M${f(x-40*s)} ${f(y+6*s)}h${f(80*s)}" stroke="#e8c048" stroke-width="${f(2.4*s)}" stroke-dasharray="${f(6*s)} ${f(5*s)}" opacity=".9"/>`;
- t+=pencil(circ([[x+40*s,y-14*s,5*s]]),YEL);
+ t+=pencil(`<path d="M${P(-44,22)}V${f(y-12*s)}h${f(88*s)}v${f(34*s)}z"/><path d="M${P(-22,-12)}L${P(-7,-56)}h${f(14*s)}L${P(22,-12)}z"/>`,STEEL);
+ // the tower head: a small A-frame the cables hang from
+ t+=`<path d="M${P(-7,-56)}L${P(0,-63)}L${P(7,-56)}" stroke="#eef0f2" stroke-width="${f(1.4*s)}" fill="none" stroke-linejoin="round"/><circle cx="${f(x)}" cy="${f(y-62*s)}" r="${f(1.6*s)}" fill="#eef0f2"/>`;
+ t+=`<path d="M${P(-40,6)}h${f(80*s)}" stroke="#e8c048" stroke-width="${f(2.4*s)}" stroke-dasharray="${f(6*s)} ${f(5*s)}" opacity=".9"/>`;
+ // the wheel arm's pivot on the superstructure, and the boom's bracket on its top right corner
+ t+=pencil(circ([[x+p1[0]*s,y+p1[1]*s,4.2*s]]),YEL)+`<circle cx="${f(x+p1[0]*s)}" cy="${f(y+p1[1]*s)}" r="${f(1.6*s)}" fill="#2a2e32"/>`;
+ t+=pencil(`<path d="M${P(30,-12)}L${P(33,-20)}h${f(8*s)}L${P(44,-12)}z"/>`,STEEL);
  return t};
 /* the bucket wheel: eight yellow buckets with dark mouths round a yellow rim and a steel hub (it turns as a whole) */
 const wheel=(x,y,s)=>{let buckets='',mouths='';for(let i=0;i<8;i++){const a=i*45;buckets+=`<g transform="rotate(${a} ${f(x)} ${f(y)})"><path d="M${f(x-6.5*s)} ${f(y-28*s)}h${f(13*s)}l${f(-2*s)} ${f(-10*s)}h${f(-9*s)}z"/></g>`;mouths+=`<g transform="rotate(${a} ${f(x)} ${f(y)})"><path d="M${f(x-4.5*s)} ${f(y-34.5*s)}h${f(9*s)}" stroke="#1a1816" stroke-width="${f(2.8*s)}" stroke-linecap="round"/></g>`}
  return glow(x,y,40*s,'#ffd060',.14)+pencil(buckets,YEL)+mouths+pencil(circ([[x,y,26*s]]),YEL)+pencil(circ([[x,y,17*s]]),STEEL)+`<path d="M${f(x-17*s)} ${f(y)}h${f(34*s)}M${f(x)} ${f(y-17*s)}v${f(34*s)}" stroke="#2a2e32" stroke-width="${f(1.6*s)}" opacity=".7"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(4.5*s)}" fill="#2a2e32"/>`};
-/* the discharge boom: a yellow arm with its dashed dark belt and two lumps riding on it */
-const boom=(x,y,s)=>pencil(`<path d="M${f(x-52*s)} ${f(y+20*s)}L${f(x+48*s)} ${f(y-28*s)}l${f(5*s)} ${f(10*s)}L${f(x-46*s)} ${f(y+31*s)}z"/>`,YEL)+`<path d="M${f(x-46*s)} ${f(y+22*s)}L${f(x+48*s)} ${f(y-23*s)}" stroke="#2a2e32" stroke-width="${f(3*s)}" stroke-dasharray="${f(6*s)} ${f(5*s)}"/>`+lumpS(x-6*s,y-6*s,.7*s)+lumpS(x+24*s,y-20*s,.7*s);
+/* the discharge boom (unscaled, centred on its zone): from its foot at (-45, 28), where it hinges on the hull's
+   bracket, up to its tip at (55, -20); the dashed dark belt and two lumps riding on it */
+const boom=(x,y,s)=>{const P=(u,v)=>`${f(x+u*s)} ${f(y+v*s)}`;const A=[-45,28],B=[55,-20];const L=Math.hypot(B[0]-A[0],B[1]-A[1]),du=(B[0]-A[0])/L,dv=(B[1]-A[1])/L,nu=-dv*6,nv=du*6;
+ const at=(k,o=0)=>[A[0]+(B[0]-A[0])*k+nu/6*o,A[1]+(B[1]-A[1])*k+nv/6*o];
+ return pencil(`<path d="M${P(A[0]+nu,A[1]+nv)}L${P(B[0]+nu,B[1]+nv)}L${P(B[0]-nu+du*3,B[1]-nv+dv*3)}L${P(A[0]-nu,A[1]-nv)}z"/>`,YEL)
+  +`<path d="M${P(...at(0.06,-1.5))}L${P(...at(0.97,-1.5))}" stroke="#2a2e32" stroke-width="${f(3*s)}" stroke-dasharray="${f(6*s)} ${f(5*s)}"/>`
+  +lumpS(x+at(.45,-9)[0]*s,y+at(.45,-9)[1]*s,.7*s)+lumpS(x+at(.75,-9)[0]*s,y+at(.75,-9)[1]*s,.7*s)
+  +pencil(circ([[x+A[0]*s,y+A[1]*s,5*s]]),YEL)+`<circle cx="${f(x+A[0]*s)}" cy="${f(y+A[1]*s)}" r="${f(1.8*s)}" fill="#2a2e32"/>`};
 /* the cab: a yellow box with a dark blue window and ember eyes, a headlight on top */
 const cab=(x,y,s)=>glow(x,y-18*s,8*s,'#ffe9a0',.55)+pencil(`<rect x="${f(x-18*s)}" y="${f(y-12*s)}" width="${f(36*s)}" height="${f(24*s)}" rx="${f(3*s)}"/>`,YEL)+`<rect x="${f(x-13*s)}" y="${f(y-8*s)}" width="${f(26*s)}" height="${f(11*s)}" rx="${f(1.5*s)}" fill="#2a3440" stroke="#fff4c8" stroke-width="${f(.8*s)}"/>`+`<rect x="${f(x-4*s)}" y="${f(y-17*s)}" width="${f(8*s)}" height="${f(5*s)}" rx="${f(1*s)}" fill="#fff4c8"/>`+eyes(x,y-2.5*s,s*.5);
 /* the pit (2026-12-12, after the sketch): earth terraces stepping down on both sides from the rim to the coal seam,
@@ -366,7 +383,7 @@ const terraces=(green)=>{const {top,seam,steps,sw}=PIT;const sh=(seam-top)/steps
  let G='';for(let i=0;i<steps;i++){const y=top+i*sh;G+=`<rect x="0" y="${f(y-1)}" width="${f(sw*(i+1))}" height="7"/><rect x="${f(360-sw*(i+1))}" y="${f(y-1)}" width="${f(sw*(i+1))}" height="7"/>`}
  t+=pencil(G,{c:'#8cc06a',d:'#3e6a2a',gap:1.6,sh:[0,2],base:[.6,1],over:0,bg:'#4e7a3a'});
  for(let i=0;i<steps;i++){const y=top+i*sh;t+=`<path d="M0 ${f(y-1)}h${f(sw*(i+1))}M360 ${f(y-1)}h${f(-sw*(i+1))}" stroke="#a8d888" stroke-width="2" opacity=".9"/>`;
-  for(const x of [sw*(i+1)-9,360-sw*(i+1)+9])t+=`<path d="M${f(x)} ${f(y-1)}v-13" stroke="#f0ece0" stroke-width="1.6"/><path d="M${f(x-.8)} ${f(y-6)}h1.6M${f(x-.8)} ${f(y-10)}h1.6" stroke="#2c241c" stroke-width="1"/>`+pencil(circ([[x,y-15,4.5],[x-3,y-12,3.5],[x+3,y-12,3.5]]),{c:'#9ad070',d:'#3e6a2a',ol:'#d8f0c0',gap:1.2,sh:[1,1],over:0,bg:'#5a8a3a'})}
+  for(const x of (i?[sw*(i+1)-9]:[]).concat([360-sw*(i+1)+9]))t+=`<path d="M${f(x)} ${f(y-1)}v-13" stroke="#f0ece0" stroke-width="1.6"/><path d="M${f(x-.8)} ${f(y-6)}h1.6M${f(x-.8)} ${f(y-10)}h1.6" stroke="#2c241c" stroke-width="1"/>`+pencil(circ([[x,y-15,4.5],[x-3,y-12,3.5],[x+3,y-12,3.5]]),{c:'#9ad070',d:'#3e6a2a',ol:'#d8f0c0',gap:1.2,sh:[1,1],over:0,bg:'#5a8a3a'})}
  return t};
 const seamFloor=()=>{const {seam}=PIT;return pencil(`<rect x="0" y="${seam}" width="360" height="${640-seam}"/>`,{...COALB,sh:[0,-6],gap:1.8,base:[.5,.9],over:0})+`<path d="M0 ${seam}h360" stroke="#d8d4cc" stroke-width="1.4" opacity=".7"/><path d="M6 ${seam+30}h348" stroke="#e8e0c8" stroke-width="1.6" stroke-dasharray="10 8" opacity=".7"/>`};
 /* brown-grey paper: light dust at the rim, darker towards the seam */

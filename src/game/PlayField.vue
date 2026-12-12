@@ -553,6 +553,9 @@ const announce = computed(() => {
 
 /** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
 let boil = 0;
+/** How far the excavator's cab lid stands open (0 shut … 1 open), and the world time it was last eased. */
+let lidOpen = 0;
+let lidAt = 0;
 /** The windsock's mast on the left rim, below the HUD. */
 const VANE_X = 16;
 const VANE_Y = 105;
@@ -1051,6 +1054,8 @@ async function startField(): Promise<void> {
   const knotSprites = ocean ? [0, 1, 2].map(() => { const sp = new Sprite(textures.trashKnot[0]); sp.anchor.set(0.5); return sp; }) : [];
   const eyeLayer = new Graphics();
   // the Bucket-Wheel Excavator: hull on crawlers, wheel and boom as separate sprites, the cab on top, lamps and the dust screen drawn over
+  lidOpen = 0;
+  lidAt = 0;
   const excHull = new Sprite(textures.excHull?.[0]);
   excHull.anchor.set(0.5);
   const excWheel = new Sprite(textures.excWheel?.[0]);
@@ -1351,12 +1356,27 @@ async function startField(): Promise<void> {
           excLayer.circle(part.x, part.y, part.r * (1.5 + 0.3 * k)).stroke({ width: 2, color: 0xff7a1a, alpha: 0.5 });
         }
       }
-      if (cabLocked(boss) && cab.hp > 0) {
-        for (let k = 0; k < 10; k++) {
-          const a0 = (k / 10) * Math.PI * 2 + world.time * 0.5;
-          excLayer.moveTo(cab.x + Math.cos(a0) * (cab.r + 3), cab.y + Math.sin(a0) * (cab.r + 3)).arc(cab.x, cab.y, cab.r + 3, a0, a0 + 0.42);
-        }
-        excLayer.stroke({ width: 3, color: 0xcdbf9f, alpha: 0.9 });
+      // the steel lid over the cab while an arm still stands (shots ping off it); once both arms are down it swings
+      // open on its hinge at the left and stands up beside the cab
+      const lidTarget = cabLocked(boss) ? 0 : 1;
+      lidOpen += (lidTarget - lidOpen) * Math.min(1, Math.max(0, world.time - lidAt) * 5);
+      lidAt = world.time;
+      if (cab.hp > 0) {
+        const hx = cab.x - 21;
+        const hy = cab.y - 15;
+        const ang = -1.9 * lidOpen;
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        const at = (u: number, v: number): [number, number] => [hx + u * ca - v * sa, hy + u * sa + v * ca];
+        // a curved hood 42 wide over the cab's 36, down to its foot; hatched like steel, with rivets and a light edge
+        const hood = [at(0, 30), at(0, 4), at(4, -1), at(38, -1), at(42, 4), at(42, 30)].flat();
+        excLayer.poly(hood).fill({ color: 0x6e7276 });
+        for (let u = 4; u < 42; u += 4.5) excLayer.moveTo(...at(u, 2)).lineTo(...at(u - 3, 29));
+        excLayer.stroke({ width: 1.1, color: 0x3e4246, alpha: 0.8 });
+        excLayer.poly(hood).stroke({ width: 1.8, color: 0xeef0f2, alpha: 0.9, join: 'round' });
+        excLayer.moveTo(...at(2, 9)).lineTo(...at(40, 9)).stroke({ width: 1.2, color: 0xe8c048, alpha: 0.9 });
+        for (const u of [6, 21, 36]) excLayer.circle(...at(u, 4.5), 1.4).fill({ color: 0xeef0f2 });
+        excLayer.circle(hx, hy + 4, 2.4).fill({ color: 0x2a2e32 }).stroke({ width: 1, color: 0xeef0f2 });
       }
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 30);

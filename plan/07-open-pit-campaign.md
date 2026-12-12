@@ -100,14 +100,14 @@ on its crawlers (in the control zone, like the City's and the Forest's bosses).
 | **Führerhaus** (cab) | 40 | its floodlights sweep the field; **aimed bursts of 3 embers** from the cab |
 
 - **Rule (as with the Smoke Dragon, decided):** the cab is the **last zone**; wheel and boom can be taken in
-  either order. Before that the cab has a dust screen and takes no damage.
+  either order. Before that a steel lid covers the cab and it takes no damage (a dust screen until 2026-12-12).
 - **Telegraph:** the zone that attacks next lights up (warning lamps, a horn shown as sound lines).
 
 | Phase | Trigger | Behaviour |
 | ----- | ------- | --------- |
 | 1 | start | wheel → boom → cab attack in turn; gusts every 10 s |
 | 2 | wheel **or** boom down | the remaining arm and the cab attack as a pair; gusts every 7 s |
-| 3 | both arms down | the dust screen falls; the cab attacks faster, the excavator rolls faster; the broken arms spark |
+| 3 | both arms down | the lid over the cab swings open; the cab attacks faster, the excavator rolls faster; the broken arms spark |
 | End | cab down | the machine stops, its lights go out, the dust settles; water runs into the pit, grass spreads over the terraces; the freed wind gathers above the rim – the **Böenwolke** is unlocked |
 
 ## 8. Böenwolke – the unlocked avatar
@@ -170,7 +170,7 @@ Decided (owner, 2026-12-04):
 - **Bucket-Wheel Excavator** (`excavator.ts`): wheel, boom and cab with 4000 (×10) each, one health bar. Attacks announced by warning
   lamps for 0.8 s: wheel = fountain of 3–5 lumps, boom = a line of 5 lumps (plus a rising curtain of embers with two gaps, every 2nd
   time, and always from phase 2 on), cab = aimed burst of 3. Phase 1 in turn every 2.6 s, phase 2 (one arm down) the other arm and
-  the cab as a pair every 3.2 s, phase 3 the cab alone every 1.8 s and the machine rolls faster. The cab sits behind a dust screen
+  the cab as a pair every 3.2 s, phase 3 the cab alone every 1.8 s and the machine rolls faster. The cab sits under a steel lid (drawn so since 2026-12-12; `excavatorScreen`)
   until both arms are down. The floodlight sweep is not implemented; the excavator is not wider than the field in the drawing
   (its zones are at ±108 units).
 - **Böenwolke:** a fan of 3 gusts every 0.35 s (`FAN_INTERVAL_FACTOR`), damage 1 each, range half the field (`FAN_RANGE`),
@@ -189,5 +189,11 @@ Decided (owner, 2026-12-04):
   adds what grows: a strip of grass on every step and a young birch at each edge. The windsock stands on the rim. The
   excavator is yellow steel like the sketch: a yellow bucket wheel with eight buckets and a steel hub, the yellow arm to
   it, a grey superstructure with a tower and cables, dark crawlers, the yellow discharge boom with its dashed belt and
-  two lumps, and a yellow cab with a dark window on top. Each belt box has a signal lamp on its roof: red while the gate
+  two lumps, and a yellow cab with a dark window. Each belt box has a signal lamp on its roof: red while the gate
   is shut, green from 1 s before it opens (`BELT_LAMP_LEAD`) until it shuts (`beltLampGreen`).
+- **Follow-up the same day:** the terraces' numbers live in `field.ts` (`PIT_TOP`, `PIT_SEAM`, `PIT_STEPS`, `PIT_STEP_W`,
+  `pitStep`); a belt's height snaps to the nearest step 1–3 so its box stands on the step (`beltOnStep`, `BELT_BOX_FOOT`).
+  The cab sits low at the foot of the tower (`dy` 35, was −50) under a steel lid that swings open on its hinge once both
+  arms are down. The wheel arm hinges on a pivot on the superstructure and reaches past the hub; the boom's foot hinges
+  on a bracket at the superstructure's top right; two cables run from the tower's A-frame head to each arm. No birch on
+  the top left step, where the windsock stands.
