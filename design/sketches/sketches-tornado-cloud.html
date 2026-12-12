@@ -77,7 +77,7 @@ th{font-family:'Barlow Condensed',Barlow,sans-serif;font-size:17px;font-weight:6
    <li><b>Dunkle, runde, tiefe Wolke</b> in Schiefer-Blaugrau, dunkler als die Gewitterzelle. Ihre Unterseite dreht sich langsam: ein Ring aus Wirbelstrichen.</li>
    <li><b>Der Rüssel</b> hängt aus der Mitte: oben breit, nach unten schmaler, aus gebogenen Buntstift-Strichen, die sich drehen. Er pendelt leicht und ist <b>durchscheinend</b>, damit gegnerische Schüsse dahinter sichtbar bleiben.</li>
    <li><b>Am Fuß</b> wirbelt eine kleine Staubwolke mit Schmutzbrocken: Er räumt Verschmutzung weg, kein Haus und keinen Baum.</li>
-   <li><b>Der Stufenring</b> um die Wolke füllt sich bis zur nächsten Stufe. Er zeigt, wie lange man noch stillhalten muss.</li>
+   <li><b>Der Rüssel zeigt den Fortschritt selbst:</b> Steht die Wolke still, kriecht seine Spitze langsam nach unten. Eine gepunktete Spur zeigt, wie weit die nächste Stufe reicht. Ist sie erreicht, schnappt er hinunter und wirbelt Staub auf. Kein Ring, nichts verdeckt die Wolke.</li>
    <li>Kein Gesicht, wie die anderen freigeschalteten Wolken.</li>
   </ul>
   <div class="pal">
@@ -85,7 +85,7 @@ th{font-family:'Barlow Condensed',Barlow,sans-serif;font-size:17px;font-weight:6
    <span><i style="background:#262a3a"></i>Schatten</span>
    <span><i style="background:#b8c2d8"></i>Wirbelstriche</span>
    <span><i style="background:#d8b878"></i>Staub am Fuß</span>
-   <span><i style="background:#9fc0ff"></i>Stufenring</span>
+   <span><i style="background:#9fc0ff"></i>Spur der nächsten Stufe</span>
   </div>
  </div>
 </div>
@@ -98,7 +98,7 @@ th{font-family:'Barlow Condensed',Barlow,sans-serif;font-size:17px;font-weight:6
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-<h2>Bewegen, Stufenring, Superzelle</h2>
+<h2>Bewegen, Fortschritt, Superzelle</h2>
 <div class="grid three" id="moves"></div>
 </div></section>
 
@@ -192,12 +192,11 @@ function funnel(x,y,len,wTop,wBot,bend=0,stage=3,s=1){if(len<4)return '';const n
  return glow(x+bend*.5,y+len*.45,Math.max(wTop*.7,18),'#9fb0d8',.12)+pencil(body,{c:'#a4aec6',d:'#4a5268',gap:2,sh:[4,0],base:[.35,.7],over:2,op:.6,ang:-8})+arcs+foot}
 /* the dashed hit area of the funnel: a straight column (the game's rectangle) */
 const area=(x,y,len,w,col='#9fc0ff')=>`<rect x="${f(x-w/2)}" y="${f(y)}" width="${f(w)}" height="${f(len)}" rx="4" fill="${col}" fill-opacity=".06" stroke="${col}" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>`;
-/* the stage ring around the cloud: 3 segments, the current one filling */
-function ring(x,y,r,stage,fill){let s='';for(let k=0;k<3;k++){const a0=-Math.PI/2+k*2*Math.PI/3+.12,a1=a0+2*Math.PI/3-.24;const done=k<stage,cur=k===stage;
-  const arc=(a,b)=>`M${f(x+Math.cos(a)*r)} ${f(y+Math.sin(a)*r)}A${f(r)} ${f(r)} 0 0 1 ${f(x+Math.cos(b)*r)} ${f(y+Math.sin(b)*r)}`;
-  s+=`<path d="${arc(a0,a1)}" stroke="#ffffff" stroke-opacity=".18" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
-  if(done||cur&&fill>0) s+=`<path d="${arc(a0,done?a1:a0+(a1-a0)*fill)}" stroke="#9fc0ff" stroke-width="3.2" fill="none" stroke-linecap="round"/>`}
- return s}
+/* the progress towards the next stage, shown by the funnel itself: a dotted trail from its creeping tip down to the
+   next stage's reach, ending in a faint dashed mark */
+function trail(x,yTip,yNext,w){if(yNext<=yTip+2)return '';let d=`M${f(x)} ${f(yTip)}`;const n=Math.max(3,Math.round((yNext-yTip)/8));
+ for(let i=1;i<=n;i++){const t=i/n;d+=`L${f(x+Math.sin(t*6+seed)*2.5)} ${f(yTip+(yNext-yTip)*t)}`}
+ return `<path d="${d}" stroke="#9fc0ff" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round" fill="none" opacity=".9"/><ellipse cx="${f(x)}" cy="${f(yNext)}" rx="${f(w*.45)}" ry="${f(Math.max(2.5,w*.1))}" fill="none" stroke="#9fc0ff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".75"/>`}
 /* enemies: smog puffs, a soot bat, a can; hit marks */
 const smog=(x,y,s)=>pencil(circ([[x-12*s,y+4*s,11*s],[x,y-5*s,14*s],[x+12*s,y+4*s,11*s],[x,y+7*s,12*s]]),{c:'#857a6c',d:'#4b4239',ol:'#b4a894',sh:[4*s,4*s],gap:1.6})+eyes(x,y+1*s,s*.7);
 const can=(x,y,s)=>pencil(`<rect x="${f(x-7*s)}" y="${f(y-10*s)}" width="${f(14*s)}" height="${f(20*s)}" rx="${f(3*s)}"/>`,{c:'#b4504a',d:'#5a2420',ol:'#e8a098',sh:[3*s,3*s],gap:1.4})+eyes(x,y-1*s,s*.45);
@@ -210,15 +209,15 @@ const img=(k,x,y,w)=>{const S0=S[k],h=w*S0.vb[3]/S0.vb[2];return `<image href="$
 
 /* hero: the cloud large with a stage-3 funnel down to dry grass */
 {seed=3;const W=400,H=300;let s=sky(W,H,SKY_STORM(W,H))+ground(W,262);
- s+=funnel(200,104,162,78,26,-14,3,1.2)+torCloud(200,80,1.5)+ring(200,80,70,3,0);
+ s+=funnel(200,104,162,78,26,-14,3,1.2)+torCloud(200,80,1.5);
  s+=smog(118,214,.8)+can(282,190,.9);
  document.getElementById('hero').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tornadowolke mit Rüssel auf Stufe 3">${s}</svg>`}
 
 /* the four stages: strips of the play field, cloud at the top, ground at the bottom */
 const ST=[
- {n:'Stufe 0: in Bewegung',t:'15 % des Felds · ½ Wolkenbreite · 2 Schaden/s',d:'Ein kurzer Stummel. Er schadet nur, was direkt unter der Wolke ist.',len:.15,w:.5,fill:.6},
- {n:'Stufe 1: nach 0,8 s still',t:'35 % · 0,6 Breiten · 4 Schaden/s',d:'Der Rüssel reicht ins obere Drittel. Der Ring zeigt das erste Segment voll.',len:.35,w:.6,fill:.4},
- {n:'Stufe 2: nach 2 s still',t:'60 % · 0,8 Breiten · 6 Schaden/s',d:'Über die Feldmitte hinaus. Am Fuß beginnt Staub zu wirbeln.',len:.6,w:.8,fill:.7},
+ {n:'Stufe 0: in Bewegung',t:'15 % des Felds · ½ Wolkenbreite · 2 Schaden/s',d:'Ein kurzer Stummel. Er schadet nur, was direkt unter der Wolke ist. Die Spitze kriecht schon Richtung Stufe 1.',len:.15,w:.5,fill:.6,next:.35},
+ {n:'Stufe 1: nach 0,8 s still',t:'35 % · 0,6 Breiten · 4 Schaden/s',d:'Der Rüssel reicht ins obere Drittel. Die gepunktete Spur zeigt, wie weit Stufe 2 reichen wird.',len:.35,w:.6,fill:.4,next:.6},
+ {n:'Stufe 2: nach 2 s still',t:'60 % · 0,8 Breiten · 6 Schaden/s',d:'Über die Feldmitte hinaus. Am Fuß beginnt Staub zu wirbeln; die Spitze ist fast am Boden.',len:.6,w:.8,fill:.7,next:1},
  {n:'Stufe 3: nach 3,5 s still',t:'bis zum Boden · 1 Breite · 9 Schaden/s',d:'Er berührt den Boden. Kleine Gegner darin werden angehoben (wie Verweht).',len:1,w:1,fill:0}
 ];
 const CW=72; // cloud width in the strip's units
@@ -228,28 +227,31 @@ document.getElementById('stages').innerHTML=ST.map((p,i)=>{seed=20+i;const W=220
  const foes=[[70,150,'smog'],[150,236,'can'],[96,300,'smog'],[124,372,'can']];
  for(const [x,y,k] of foes){s+=k==='smog'?smog(x,y,.62):can(x,y,.7);
   const inside=Math.abs(x-110)<w/2+8&&y<top+len+6&&y>top;if(inside){s+=spark(x+8,y-10,.9);if(i===3&&k==='can')s+=lifted(x,y,.7)}}
- s+=funnel(110,top-8,len+8,Math.max(w*1.05,38),Math.max(10,w*.55),0,i,1)+torCloud(110,58,1)+ring(110,60,50,i,p.fill);
+ const nextLen=p.next?Math.min(field,(H-28)*p.next):len,drawn=len+(nextLen-len)*(p.fill||0)*.7;
+ s+=trail(110,top+drawn,top+nextLen,w)+funnel(110,top-8,drawn+8,Math.max(w*1.05,38),Math.max(10,w*.55),0,i,1)+torCloud(110,58,1);
  s+=label(110,H-8,`Stufe ${i}`);
  return `<div class="card"><svg viewBox="0 0 ${W} ${H}" style="aspect-ratio:${W}/${H}" role="img" aria-label="${p.n}">${s}</svg><h3>${p.n}</h3><span class="tag">${p.t}</span><p>${p.d}</p></div>`}).join('');
 
 /* moving, the ring, the special */
 const MV=[
  {n:'Bewegen kostet Stufen',t:'−1 Stufe je 0,5 s Bewegung',d:'Der Rüssel biegt sich gegen die Flugrichtung und schrumpft Stufe für Stufe. Kurz ausweichen kostet eine Stufe, einmal quer übers Feld alle. Unter 20 % der Höchstgeschwindigkeit zählt als still.'},
- {n:'Der Stufenring',t:'zeigt, wie lange noch',d:'Drei Segmente um die Wolke, eins je Stufe. Das aktuelle füllt sich, solange die Wolke stillsteht; beim Bewegen leert sich das oberste.'},
+ {n:'Der Rüssel zeigt den Fortschritt',t:'kriechen · Spur · schnappen',d:'Steht die Wolke still, kriecht die Spitze langsam nach unten (die Trefferfläche bleibt auf der Stufe). Die gepunktete Spur endet dort, wo die nächste Stufe hinreicht. Ist die Zeit um, schnappt der Rüssel dorthin und wirbelt Staub auf.'},
  {n:'Spezial: Superzelle',t:'4 s · Stufe 3 auch in Bewegung · 1,5 Breiten',d:'Der Rüssel springt sofort bis zum Boden, wird anderthalb Mal so breit und bleibt so, während die Wolke fliegt. Danach hat er wieder die Stufe von vorher.'}
 ];
 document.getElementById('moves').innerHTML=MV.map((p,i)=>{seed=40+i;const W=400,H=300;let s=sky(W,H,SKY_STORM(W,H))+ground(W,272);
  if(i===0){
   s+=`<g opacity=".28">${torCloud(110,64,.9)}</g>`+`<g opacity=".45">${funnel(170,82,120,44,22,-26,2,1)}${torCloud(170,64,.9)}</g>`;
-  s+=funnel(262,82,62,40,22,-30,1,1)+torCloud(262,64,.9)+ring(262,60,40,1,.2);
+  s+=funnel(262,82,62,40,22,-30,1,1)+torCloud(262,64,.9);
   s+=`<path d="M120 26H300" stroke="#e9ebf2" stroke-width="1.6" marker-end="url(#arr)"/><defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e9ebf2"/></marker></defs>`;
   s+=label(210,20,'fliegt nach rechts')+label(110,220,'Stufe 3',"#a6abbd")+label(170,220,'Stufe 2','#a6abbd')+label(262,220,'Stufe 1');
  } else if(i===1){
-  [[0,.5],[1,.3],[2,.8],[3,0]].forEach(([st,fl],k)=>{const x=60+k*93;s+=torCloud(x,150,.72)+ring(x,146,38,st,fl)+label(x,212,st===3?'voll':`Stufe ${st}`)});
-  s+=label(200,60,'Ring: 3 Segmente, eins je Stufe','#9fc0ff');
+  const top=86,a=74,b=130;
+  [[0,'gerade Stufe 1'],[.5,'kriecht'],[1,'schnappt: Stufe 2']].forEach(([fl,t],k)=>{const x=72+k*128,drawn=fl<1?a+(b-a)*fl*.7:b;seed=70+k;
+   s+=area(x,top,fl<1?a:b,36)+(fl<1?trail(x,top+drawn,top+b,36):glow(x,top+b,22,'#d8b878',.5))+funnel(x,top-8,drawn+8,40,20,0,fl<1?1:2,.9)+torCloud(x,62,.72)+label(x,252,t)});
+  s+=`<path d="M126 150h18" stroke="#e9ebf2" stroke-width="1.4" marker-end="url(#arr3)"/><path d="M254 150h18" stroke="#e9ebf2" stroke-width="1.4" marker-end="url(#arr3)"/><defs><marker id="arr3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e9ebf2"/></marker></defs>`;
  } else {
   s+=`<g opacity=".3">${torCloud(110,64,.9)}</g>`+`<path d="M130 26H290" stroke="#e9ebf2" stroke-width="1.6" marker-end="url(#arr2)"/><defs><marker id="arr2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e9ebf2"/></marker></defs>`;
-  s+=glow(250,170,90,'#9fc0ff',.18)+area(250,82,190,96,'#ffd84a')+funnel(250,76,196,104,60,-10,3,1.3)+torCloud(250,64,1)+ring(250,60,44,3,0);
+  s+=glow(250,170,90,'#9fc0ff',.18)+area(250,82,190,96,'#ffd84a')+funnel(250,76,196,104,60,-10,3,1.3)+torCloud(250,64,1);
   s+=smog(214,170,.7)+spark(222,160)+can(292,224,.8)+spark(300,214)+lifted(292,224,.8)+smog(330,120,.6);
   s+=label(210,20,'fliegt – und bleibt auf Stufe 3');
  }

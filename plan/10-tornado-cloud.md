@@ -45,7 +45,10 @@ dust and debris turn in a small cloud. Sketch: [sketches-tornado-cloud.html](../
 - At stage 0 the funnel is a stub. Each stage it reaches further down and gets a little wider; at stage 3 it touches
   the ground line with a debris ring.
 - Moving bends the funnel against the direction of travel (as the curtain trails), and it shrinks visibly.
-- A small **ring around the cloud** fills up towards the next stage, so the player sees how long to hold still.
+- **The funnel shows the progress itself** (owner, 2026-12-12: no ring, it would cover the cloud): while the cloud stands
+  still, the funnel's tip creeps slowly downwards (the hit area stays at the current stage), and a dotted trail runs
+  from the tip to a faint dashed mark where the next stage will reach. When the time is up, the funnel snaps down to
+  that mark with a puff of dust.
 - No face, like the other unlocked clouds.
 
 ## 4. Base weapon, special
