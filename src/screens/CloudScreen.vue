@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { playableAvatar, type CampaignId } from '../game/campaigns';
+import type { CampaignId } from '../game/campaigns';
 import { ALL_AVATARS, clearedWith, highscores, loadUnlocked, type AvatarId } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
@@ -11,7 +10,6 @@ const emit = defineEmits<{ (e: 'back'): void; (e: 'pick', id: AvatarId): void }>
 const { t } = useI18n();
 const unlocked = loadUnlocked();
 const cleared = clearedWith(props.campaign);
-const chosen = computed(() => playableAvatar(props.campaign, props.avatar));
 /** A tap on a cloud starts the run at once; each card shows that cloud's best score in this campaign. */
 const best = (id: AvatarId) => highscores(props.campaign, id)[0]?.points ?? 0;
 
@@ -37,9 +35,7 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
         <button
           type="button"
           class="card"
-          :class="{ selected: chosen === a }"
           :disabled="!unlocked.includes(a)"
-          :aria-pressed="chosen === a"
           @click="emit('pick', a)"
         >
           <img

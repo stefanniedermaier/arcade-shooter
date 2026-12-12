@@ -402,6 +402,9 @@ button:disabled { opacity: .45; }
 .page h2 { font-size: 1.15rem; margin: var(--sp-2) 0 0; }
 .cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .cards.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* the two cards of a row are equally tall: the list item stretches with the row, the card fills it */
+.cards.two > li { display: flex; }
+.cards.two > li > .card { flex: 1; }
 .card { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); }
 .card small { color: var(--mute); }
 .card.selected, .tabs .selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary), 0 0 12px var(--selected-glow); }

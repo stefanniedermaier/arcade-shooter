@@ -8,9 +8,10 @@ describe('cloud balance', () => {
   const rain = cloudDps('rainCloud');
   // each case plays a cloud through two campaigns: slower on a shared CI runner than the default 5 s allow
   // the thundercell's bolts never miss: for players it was far stronger than the bots measure, so it fires 10 % slower
-  // (2026-12-09) and sits about 10 % below the bots' reference; the swirl cloud lets fast soot flakes slip between its
-  // rings in play (the bots stay right above them), so its rings came closer and reach further (2026-12-09): about 10 % above
-  const target = (a: AvatarId) => (a === 'thundercell' ? 1 / 1.1 : a === 'swirlCloud' ? 1.1 : 1);
+  // (2026-12-09) and jumps once less (2026-12-11): about a quarter below the bots' reference. The swirl cloud lets fast
+  // soot flakes slip between its rings in play (the bots stay right above them), and testers found it far too weak:
+  // twice as many rings since 2026-12-11, about 40 % above the bots' reference. Player feel outranks the bots here.
+  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'swirlCloud' ? 1.4 : 1);
   it.each(avatars)('%s stays within 8 % of the rain cloud', (a) => {
     expect(Math.abs(balanceIndex(cloudDps(a), rain) / target(a) - 1)).toBeLessThan(0.08);
   }, 30000);

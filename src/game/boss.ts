@@ -3,7 +3,7 @@ import { CUTTER_MARKS, hurtCutterPart, type CutterPart, cutterHazards, cutterShi
 import { LIGHT_EATER_MARKS, createLightEater, lightEaterBeams, lightEaterGlass, lightEaterZones, setLightEaterHealth, stepLightEater, syncLightEater } from './lighteater';
 import { EXCAVATOR_MARKS, createExcavator, excavatorScreen, excavatorZones, setExcavatorHealth, stepExcavator, syncExcavator } from './excavator';
 import { createMaelstrom, MAELSTROM_MARKS, maelstromVeil, maelstromZones, setMaelstromHealth, stepMaelstrom, syncMaelstrom } from './maelstrom';
-import { createDragon, dragonVeil, dragonZones, setDragonHealth, stepDragon, syncDragon } from './dragon';
+import { DRAGON_MARKS, createDragon, dragonDamage, dragonVeil, dragonZones, setDragonHealth, stepDragon, syncDragon } from './dragon';
 import { ENEMY_DEFS, shotRadius } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { fan, shoot } from './shots';
@@ -96,7 +96,7 @@ export function damageBoss(b: Boss, zone: BossZone, dmg: number): void {
       hurtCutterPart(b, zone.part as CutterPart, dmg);
       return;
     }
-    zone.part.hp -= dmg;
+    zone.part.hp -= b.kind === 'dragon' ? dragonDamage(b, zone.part, dmg) : dmg;
     if (b.kind === 'dragon') syncDragon(b);
     else if (b.kind === 'maelstrom') syncMaelstrom(b);
     else if (b.kind === 'excavator') syncExcavator(b);
@@ -135,7 +135,7 @@ export function setBossHealth(b: Boss, share: number): void {
 export const bossHazards = (b: Boss | null): { x: number; y: number; r: number }[] => (b && b.kind === 'cutter' && b.core.hp > 0 ? cutterHazards(b) : []);
 
 /** Where the boss bar shows its marks (the stack's phase 2 and 3, the Clear-Cutter's second and third part). */
-export const bossMarks = (b: Boss): number[] => (b.kind === 'cutter' ? CUTTER_MARKS : b.kind === 'dragon' ? [] : b.kind === 'maelstrom' ? MAELSTROM_MARKS : b.kind === 'excavator' ? EXCAVATOR_MARKS : b.kind === 'lighteater' ? LIGHT_EATER_MARKS : PHASE_AT);
+export const bossMarks = (b: Boss): number[] => (b.kind === 'cutter' ? CUTTER_MARKS : b.kind === 'dragon' ? DRAGON_MARKS : b.kind === 'maelstrom' ? MAELSTROM_MARKS : b.kind === 'excavator' ? EXCAVATOR_MARKS : b.kind === 'lighteater' ? LIGHT_EATER_MARKS : PHASE_AT);
 
 const UP = -Math.PI / 2;
 

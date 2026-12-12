@@ -1,5 +1,5 @@
 import { FIELD_H, FIELD_W } from './field';
-import { fan, shoot } from './shots';
+import { fan } from './shots';
 import { addEnemy, makeEnemy } from './spawn';
 import type { Boss, BossPart, BossZone, World } from './sim';
 
@@ -48,13 +48,15 @@ export const BLADE_BACK = 0.75;
 export const BLADE_RANGE = 360;
 export const BLADE_R = 16;
 /**
- * The flame stream: announced for `SWEEP_TELEGRAPH` s, then for `SWEEP_TIME` s a flame every `SWEEP_EVERY` s (a
- * steady stream) into a cone of `SWEEP_ARC` around the cloud's direction, turning from one side to the other.
+ * The flame: announced for `SWEEP_TELEGRAPH` s, then for `SWEEP_TIME` s the burner's fire fills the whole cone of
+ * `SWEEP_ARC` around the cloud's direction (as it was when announced) out to `SWEEP_REACH`. The cloud in the cone is
+ * struck; `SWEEP_PAD` is how far the cloud's edge may reach into the fire before it counts.
  */
 export const SWEEP_TELEGRAPH = 1.4;
 export const SWEEP_ARC = 0.5;
-export const SWEEP_TIME = 1.1;
-export const SWEEP_EVERY = 0.03;
+export const SWEEP_TIME = 2;
+export const SWEEP_REACH = 520;
+export const SWEEP_PAD = 6;
 
 export interface CutterPart extends BossPart {
   id: CutterPartId;
@@ -74,9 +76,8 @@ export interface CutterState {
   swing: { id: CutterPartId; t: number } | null;
   /** A saw blade in flight: from where, to where, seconds since the throw. */
   blades: { id: CutterPartId; x0: number; y0: number; tx: number; ty: number; t: number }[];
-  /** The flame sweep running now: start and end direction, seconds since it began, seconds to the next flame. */
-  sweep: { a0: number; a1: number; t: number; emit: number } | null;
-  ringTurn: number;
+  /** The flame burning now: its direction and the seconds since it flared up. */
+  sweep: { a: number; t: number } | null;
   /** The phase of the last step: a new phase begins with a short breath. */
   lastPhase: number;
 }
@@ -86,11 +87,30 @@ export function createCutter(): Boss {
   const core: BossPart = { x: FIELD_W / 2, y: CAB.y, r: CAB.r, hp: CUTTER_HP, maxHp: CUTTER_HP };
   return {
     kind: 'cutter', x: FIELD_W / 2, t: 0, phase: 0, core, pipesOut: false, drones: [], fanCd: 0, pipeCd: 0, pipeTurn: 0, wallCd: 0, wallGap: 0, spiralCd: 0, spiralAngle: 0, round: 0, roundT: 0,
-    cut: { parts, cd: 1.5, tele: null, turn: 0, swing: null, blades: [], sweep: null, ringTurn: 0, lastPhase: 0 },
+    cut: { parts, cd: 1.5, tele: null, turn: 0, swing: null, blades: [], sweep: null, lastPhase: 0 },
   };
 }
 
 export const cutPart = (b: Boss, id: CutterPartId): CutterPart => b.cut!.parts.find((p) => p.id === id)!;
+
+/** Where the burner's fire starts (its nozzle). */
+export function flameAt(b: Boss): { x: number; y: number } {
+  const p = cutPart(b, 'burner');
+  return { x: p.x, y: p.y - 26 };
+}
+
+/** Whether a circle at (x, y) with radius `r` reaches into the burning flame cone (false while no flame burns). */
+export function inFlame(b: Boss, x: number, y: number, r: number): boolean {
+  const s = b.cut?.sweep;
+  if (!s) return false;
+  const o = flameAt(b);
+  const d = Math.hypot(x - o.x, y - o.y);
+  if (d > SWEEP_REACH + r) return false;
+  if (d <= r) return true;
+  const off = Math.abs(Math.atan2(Math.sin(Math.atan2(y - o.y, x - o.x) - s.a), Math.cos(Math.atan2(y - o.y, x - o.x) - s.a)));
+  // the angle the circle itself covers seen from the nozzle widens the cone by that much
+  return off <= SWEEP_ARC / 2 + Math.asin(Math.min(1, r / d));
+}
 const up = (b: Boss, id: CutterPartId) => cutPart(b, id).hp > 0;
 
 /** The boss's health is the sum of its parts', for the one health bar. */
@@ -172,9 +192,8 @@ function strike(w: World, b: Boss, t: NonNullable<CutterState['tele']>): void {
     const at = armAt(b, p);
     c.blades.push({ id: p.id, x0: at.x, y0: at.y, tx: t.x!, ty: t.y!, t: 0 });
   } else if (t.attack === 'sweep') {
-    // the stream starts on one side of the cloud and turns over it to the other, alternating
-    const dir = c.ringTurn++ % 2 ? 1 : -1;
-    c.sweep = { a0: t.a! - (dir * SWEEP_ARC) / 2, a1: t.a! + (dir * SWEEP_ARC) / 2, t: 0, emit: 0 };
+    // the fire fills the announced cone at once and stays there
+    c.sweep = { a: t.a!, t: 0 };
   } else {
     for (let i = -1; i <= 1; i++) addEnemy(w, makeEnemy('emberSprite', t.x! + i * 50, FIELD_H + 17));
   }
@@ -226,17 +245,10 @@ export function stepCutter(w: World, b: Boss, dt: number): void {
     }
   }
 
-  // the flame sweep: a stream of flames whose direction turns from a0 to a1
+  // the flame burns for SWEEP_TIME s (and goes out with the burner)
   if (c.sweep) {
-    const s = c.sweep;
-    const burner = cutPart(b, 'burner');
-    s.t += dt;
-    s.emit -= dt;
-    while (s.emit <= 0 && s.t <= SWEEP_TIME && burner.hp > 0) {
-      s.emit += SWEEP_EVERY;
-      shoot(w, burner.x, burner.y - 26, s.a0 + (s.a1 - s.a0) * Math.min(1, s.t / SWEEP_TIME), 150);
-    }
-    if (s.t > SWEEP_TIME || burner.hp <= 0) c.sweep = null;
+    c.sweep.t += dt;
+    if (c.sweep.t > SWEEP_TIME || !up(b, 'burner')) c.sweep = null;
   }
 
   if (c.tele) {

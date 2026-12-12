@@ -296,6 +296,9 @@ window.SPECS = [
   { name: 'trashKnot', seed: 102, variants: 2, build: (A) => A.SEA.knot(0, 0, 1) },
   { name: 'bgSea', seed: 103, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.SEA.SKY_SEA(360, 640)) },
   { name: 'bgOil', seed: 104, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.SEA.SKY_OIL(360, 640)) },
+  // the sea's moving surface (2026-12-12): tiles, repeated and moved by the game
+  { name: 'seaSwell', seed: 169, variants: 1, box: [0, 0, 360, 320], build: (A) => A.SEA.swell(360, 320) },
+  { name: 'seaRipple', seed: 170, variants: 1, box: [0, 0, 360, 200], build: (A) => A.SEA.ripples(360, 200, 70) },
   { name: 'bgWaves', seed: 105, variants: 1, box: [0, 440, 360, 200], build: (A) => A.SEA.wave(360, 440, 200, 40) },
   // ---- Open-pit mine (plan 07): appended again. Evil things have ember eyes, coal has a grey glint.
   { name: 'coalLump', seed: 106, variants: 2, build: (A) => A.MINE.E.lump(0, 0, 1) },
@@ -307,14 +310,17 @@ window.SPECS = [
   { name: 'smoulderingSeam', seed: 112, variants: 2, build: (A) => A.MINE.E.seam(0, 0, 1) },
   { name: 'gustCloud', seed: 113, variants: 2, build: (A) => A.MINE.gustCloud(0, 0, 0.9) },
   { name: 'gustFan', seed: 114, variants: 1, build: (A) => A.MINE.fan(0, 0, 1.2) },
-  { name: 'excHull', seed: 115, variants: 2, box: [-90, -40, 180, 90], build: (A) => A.MINE.hull(0, 0, 1) },
+  // the excavator's boxes are centred on (0, 0): the game places the sprites by their centre (anchor 0.5)
+  { name: 'excHull', seed: 115, variants: 2, box: [-100, -72, 200, 144], build: (A) => A.MINE.hull(0, 0, 1) },
   { name: 'excWheel', seed: 116, variants: 2, box: [-44, -44, 88, 88], build: (A) => A.MINE.wheel(0, 0, 1) },
-  { name: 'excBoom', seed: 117, variants: 2, box: [-60, -34, 120, 66], build: (A) => A.MINE.boom(0, 0, 1) },
-  { name: 'excCab', seed: 118, variants: 2, box: [-24, -34, 48, 52], build: (A) => A.MINE.cab(0, 0, 1) },
-  { name: 'bgMine', seed: 119, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.MINE.SKY_MINE(360, 640)).replace('#1c1b21', '#5a4f45') },
-  { name: 'bgDust', seed: 120, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.MINE.SKY_MINE(360, 640)).replace(/^<rect[^>]*\/>/, '') },
-  { name: 'bgTerraces', seed: 121, variants: 1, box: [0, 440, 360, 200], build: (A) => A.MINE.terraces(false) + A.MINE.seamFloor() },
-  { name: 'bgTerracesGreen', seed: 122, variants: 1, box: [0, 440, 360, 200], build: (A) => A.MINE.terraces(true) },
+  { name: 'excBoom', seed: 117, variants: 2, box: [-60, -38, 120, 76], build: (A) => A.MINE.boom(0, 0, 1) },
+  { name: 'excCab', seed: 118, variants: 2, box: [-24, -26, 48, 52], build: (A) => A.MINE.cab(0, 0, 1) },
+  // brown-grey paper of the pit (2026-12-12, after the sketch) and the dust that settles as the run goes on
+  { name: 'bgMine', seed: 119, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.MINE.SKY_PIT(360, 640)).replace('#1c1b21', '#3a3430') },
+  { name: 'bgDust', seed: 120, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.MINE.SKY_DUST(360, 640)).replace(/^<rect[^>]*\/>/, '') },
+  // the terraces from the rim (y 170) down to the coal seam (y 505), the whole field high
+  { name: 'bgTerraces', seed: 121, variants: 1, box: [0, 0, 360, 640], build: (A) => A.MINE.terraces(false) + A.MINE.seamFloor() },
+  { name: 'bgTerracesGreen', seed: 122, variants: 1, box: [0, 0, 360, 640], build: (A) => A.MINE.terraces(true) },
   // ---- Starry night (plan 08): appended again. Lights are cold white, magenta or cyan; moths have dark dot eyes.
   { name: 'showDrone', seed: 123, variants: 2, build: (A) => A.NIGHT.E.show(0, 0, 0.8) },
   { name: 'skyLantern', seed: 124, variants: 2, build: (A) => A.NIGHT.E.lantern(0, 0, 0.95) },
@@ -325,10 +331,22 @@ window.SPECS = [
   { name: 'moth', seed: 129, variants: 2, build: (A) => A.NIGHT.E.moth(0, 0, 0.8) },
   { name: 'mothFree', seed: 130, variants: 2, build: (A) => A.NIGHT.E.moth(0, 0, 1.2) },
   { name: 'auroraCloud', seed: 131, variants: 2, build: (A) => A.NIGHT.aurora(0, 0, 0.9) },
-  { name: 'lightWing', seed: 132, variants: 2, box: [-40, -70, 80, 140], build: (A) => A.NIGHT.wing(0, 0, 1) },
-  { name: 'lightScreen', seed: 133, variants: 2, box: [-60, -46, 120, 92], build: (A) => A.NIGHT.screen(0, 0, 1) },
+  // the Light Eater (draft 2026-12-12): the left arm lit, broken and fallen around the lit box's centre, the box on
+  // the ground, a spark, and the billboard on its pole (boxes not centred: the game sets the anchors from them)
+  { name: 'lightArm', seed: 132, variants: 2, box: [-40, -46, 134, 80], build: (A) => A.NIGHT.armLit() },
+  { name: 'lightArmBroken', seed: 165, variants: 2, box: [-28, -16, 122, 76], build: (A) => A.NIGHT.armBroken() },
+  { name: 'lightStump', seed: 166, variants: 2, box: [52, 0, 42, 48], build: (A) => A.NIGHT.armStump() },
+  { name: 'lightWreck', seed: 167, variants: 2, box: [-36, -28, 72, 56], build: (A) => A.NIGHT.armWreck() },
+  { name: 'sparkShot', seed: 168, variants: 2, build: (A) => A.NIGHT.sparkShot(0, 0, 1.25) },
+  { name: 'lightScreen', seed: 133, variants: 2, box: [-60, -46, 120, 188], build: (A) => A.NIGHT.screen(0, 0, 1) },
   { name: 'bgNight', seed: 134, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_NIGHT(360, 640)).replace('#1c1b21', '#0c1030') },
   { name: 'bgDome', seed: 135, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_DOME(360, 640)).replace(/^<rect[^>]*\/>/, '') },
+  // constellation figures in field units (draft 2026-12-12)
+  { name: 'conUrsaMinor', seed: 161, variants: 1, box: [50, 80, 205, 195], build: (A) => A.NIGHT.wagon() },
+  { name: 'conCassiopeia', seed: 162, variants: 1, box: [94, 68, 170, 165], build: (A) => A.NIGHT.queen() },
+  { name: 'conOrion', seed: 163, variants: 1, box: [80, 58, 195, 292], build: (A) => A.NIGHT.hunter() },
+  { name: 'conLyra', seed: 164, variants: 1, box: [196, 110, 116, 166], build: (A) => A.NIGHT.lyre() },
+  { name: 'conCygnus', seed: 160, variants: 1, box: [160, 50, 160, 190], build: (A) => A.NIGHT.swan() },
   { name: 'bgHill', seed: 136, variants: 1, box: [0, 440, 360, 200], build: (A) => A.NIGHT.hill(false) },
   // whirlwind with dark lines for the light paper of forest and mountains (the light one vanishes there)
   { name: 'whirlDark', seed: 137, variants: 2, build: (A) => A.whirl(0, 0, 0.9, true) },

@@ -1,0 +1,297 @@
+<title>Cumulo – Lichtfresser, Entwurf</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:dark;--bg:#0e1428;--card:#151d36;--ink:#e8ecf8;--mute:#a4aec8;--line:#263052;--acc:#b8c8ff;--evil:#ff9a4a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;margin:0;overflow-x:clip}
+a{color:var(--acc)}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:.005em}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:6px}
+h3{font-size:22px;font-weight:600}
+p{margin:6px 0 10px;max-width:72ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:26px;align-items:start;margin-top:18px}
+.phone{background:#0c0c0c;border-radius:34px;padding:10px;max-width:380px}
+.phone svg{display:block;width:100%;aspect-ratio:300/620;border-radius:26px}
+.cap{text-align:center;font-weight:600;margin-top:8px;max-width:380px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.notes ul{padding-left:18px;margin:6px 0 0}
+.notes li{margin-bottom:7px}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pal span{display:flex;align-items:center;gap:6px;font-size:14px}
+.pal i{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid #fff3}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px;margin-top:16px}
+.grid.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px}
+.card svg{display:block;width:100%;aspect-ratio:1;border-radius:8px}
+.card.wide svg{aspect-ratio:2}
+.card h3{margin-top:10px}
+.card p{font-size:15px;margin:4px 0 0}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:var(--acc)}
+.tag.evil{color:var(--evil)}
+.boss{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-top:16px;align-items:center}
+.boss svg{display:block;width:100%;aspect-ratio:4/3;border-radius:12px}
+.phases{list-style:none;padding:0;margin:0}
+.phases li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.phases b{font-family:'Barlow Condensed',sans-serif;font-size:19px}
+.blink{animation:bl .66s steps(2) infinite}@keyframes bl{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.blink{animation:none}}
+@media(max-width:900px){.top{grid-template-columns:1fr}.phone,.cap{margin-inline:auto}.boss{grid-template-columns:1fr}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -0.45" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>
+<filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="halo" x="-60%" y="-60%" width="220%" height="220%" primitiveUnits="objectBoundingBox"><feGaussianBlur stdDeviation=".08"/></filter>
+<filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .7  0 0 0 0 .78  0 0 0 0 .95  0 0 0 .35 -.1"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<linearGradient id="fadeIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".4" stop-color="#fff"/></linearGradient>
+<linearGradient id="fadeOut" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fadeBoth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+</defs></svg>
+
+<section class="band"><div class="wrap">
+<h1>Lichtfresser: Entwurf mit drei eigenen Phasen</h1>
+<p class="mute">Entwurf zu <a href="../../plan/08-starry-night-campaign.md">Plan 08 §7</a>, noch nicht umgesetzt. Jede Phase hat ihren eigenen Angreifer: erst die Scheinwerfer an den Seitenarmen, dann die kaputten Arme mit ihren Funken, zuletzt nur die Reklametafel.</p>
+<div class="grid two" id="phases"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Ablauf und Zahlen</h2>
+<div class="boss" style="align-items:start">
+ <ol class="phases">
+  <li><b>Phase 1: Scheinwerfer.</b> Wie jetzt: Die beiden Seitenarme schwenken ihre Kegel über Kreuz und schießen eine gezielte Dreiersalve (alle 2,2 s), solange sie die Wolke sehen. Die Reklametafel spielt Werbung („MEHR LICHT!“) und schießt nicht. Ihr Glas ist geschützt. <span class="mute">Ziel: die Seitenarme.</span></li>
+  <li><b>Phase 2: Kaputte Arme.</b> Hat ein Arm die Hälfte verloren, splittern seine Lampen: Der Kegel erlischt, der Arm knickt ab, die Lampenkiste hängt schief am Kabel. Er bleibt Trefferzone und versprüht aus dem gerissenen Kabel <b>Funken</b>. Die Phase beginnt, wenn beide Arme kaputt sind (Marke 2/3). Ohne Kegel ist die Wolke ungesehen, die Funken zielen nicht. Die Tafel flackert mit Störbild, schießt aber noch nicht.</li>
+  <li><b>Phase 3: Nur die Tafel.</b> Sind beide Arme zerstört, brechen sie ab und fallen auf den Hügel (Marke 1/3). Das Glas der Tafel springt, und sie greift allein an: Sie zeigt den nächsten Angriff 0,7 s vorher als Bild (Fächer, Ring, Vorhang mit Lücke), alle 1,8 s. Dazwischen Rauschen, durch das schon Sterne scheinen.</li>
+  <li class="mute">Ende: Die Tafel geht aus, alle Lichter erlöschen, die Milchstraße steht über dem Hügel, das Polarlicht entfaltet sich.</li>
+ </ol>
+ <div class="notes">
+  <h3>Zahlen (Vorschlag)</h3>
+  <ul>
+   <li><b>Lebenspunkte</b> bleiben 3 × 4000. Jeder Arm hat 2000 als Scheinwerfer und 2000 als kaputter Arm, die Tafel 4000. Die Phasenwechsel fallen so genau auf die Marken 2/3 und 1/3 der Lebensleiste.</li>
+   <li><b>Jeder Arm wechselt für sich:</b> Ein kaputter Arm sprüht schon Funken, während der andere noch leuchtet. Wer beide gleichmäßig trifft, kommt schneller in Phase 2.</li>
+   <li><b>Funkenregen</b> (neues Geschoss): alle 1,6 s pro Arm. 0,4 s vorher knistert das Kabelende (weißer Blitz als Warnung). Dann 6 Funken in einem Fächer von ±35° nach oben, 70 bis 120 schnell. Sie werden langsamer, fallen zurück und verglühen nach 2,5 s. Damit decken sie die untere Feldhälfte ab, nicht den oberen Rand.</li>
+   <li><b>Funken sehen anders aus</b> als die Glutstücke: klein, gelbweiß, mit kurzem Schweif, damit man sie im Getümmel unterscheiden kann.</li>
+   <li><b>Sterne:</b> 3 über einem Arm, wenn seine Lampen splittern, 3 weitere, wenn er abbricht, 6 über der Tafel. Zusammen sind es wie bisher 18.</li>
+   <li><b>Trefferzone</b> des kaputten Arms ist die hängende Lampenkiste, etwas tiefer als vorher. Der abgebrochene Arm ist keine Zone mehr.</li>
+  </ul>
+ </div>
+</div>
+</div></section>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const probe=document.createElementNS(NS,'svg');probe.setAttribute('width','1');probe.setAttribute('height','1');probe.style.cssText='position:absolute;left:-9999px';document.body.appendChild(probe);
+function bbox(shape){probe.innerHTML='<g>'+shape+'</g>';const b=probe.firstChild.getBBox();return {x:b.x,y:b.y,w:b.width,h:b.height}}
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+let uid=0;const f=v=>v.toFixed(1);
+function lines(b,ang,gap,col,w,op){const a=ang*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;const cx=b.x+b.w/2,cy=b.y+b.h/2,R=Math.hypot(b.w,b.h)/2+6;let s='';
+ for(let t=-R;t<=R;t+=gap*(.7+rnd()*.6)){const px=cx+nx*t,py=cy+ny*t,j1=(rnd()-.5)*2.4,j2=(rnd()-.5)*2.4;
+  s+=`<path d="M${f(px-dx*R+nx*j1)} ${f(py-dy*R+ny*j1)}L${f(px+dx*R+nx*j2)} ${f(py+dy*R+ny*j2)}" stroke-opacity="${(op[0]+rnd()*(op[1]-op[0])).toFixed(2)}" stroke-width="${f(w*(.7+rnd()*.6))}"/>`}
+ return `<g stroke="${col}" stroke-linecap="round" fill="none">${s}</g>`}
+const dash=()=>Array.from({length:6},()=>f(3+rnd()*16)).join(' ');
+const BIG='x="-3000" y="-3000" width="7000" height="7000"';
+/* one coloured-pencil object; in the forest the outline (ol) is a DARKER tone of the object */
+function pencil(shape,o){const {c,d,ol,ang=-32,gap=1.9,w=1.5,sh=[6,6],base=[.6,1],over=3.4,bg}=o;const id='p'+(uid++);const b=bbox(shape);
+ let defs=`<mask id="${id}c" maskUnits="userSpaceOnUse" ${BIG}><g fill="#fff">${shape}</g>${over?`<g fill="none" stroke="#fff" stroke-width="${over}" stroke-dasharray="${dash()}" filter="url(#rough)">${shape}</g>`:''}</mask><mask id="${id}m" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000" transform="translate(${-sh[0]} ${-sh[1]})">${shape}</g></mask>`;
+ if(ol) defs+=`<mask id="${id}o" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000">${shape}</g></mask>`;
+ const body=lines(b,ang,gap,c,w,base)+lines(b,ang+9,gap*2,c,w*.8,[.25,.55])+(d?`<g mask="url(#${id}m)">${lines(b,ang+62,gap*.95,d,w,[.45,.9])}</g>`:'');
+ const out=ol?`<g mask="url(#${id}o)" fill="none" stroke="${ol}" stroke-width="2" stroke-opacity=".9" filter="url(#rough)">${shape}</g>`:'';
+ return `<defs>${defs}</defs>${bg?`<g fill="${bg}">${shape}</g>`:''}<g mask="url(#${id}c)" filter="url(#grain)">${body}</g>${out}`}
+const circ=(cs)=>cs.map(([x,y,r])=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`).join('');
+const glow=(x,y,r,c,op=.4)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}" opacity="${op}" filter="url(#blur)"/>`;
+/* evil eyes: the same ember slits as in the City, so the rule carries over */
+const eyes=(x,y,s)=>`${glow(x,y,10*s,'#ff6a1a',.45)}<path d="M${f(x-12*s)} ${f(y-3*s)}l${f(9*s)} ${f(3.2*s)}l${f(-8*s)} ${f(2*s)}zM${f(x+12*s)} ${f(y-3*s)}l${f(-9*s)} ${f(3.2*s)}l${f(8*s)} ${f(2*s)}z" fill="#ff8a2a" stroke="#7a2a08" stroke-width="${f(.8*s)}" stroke-linejoin="round"/>`;
+/* paper and sea: deep sea-green paper with pencil bands that fade into each other */
+function sky(w,h,bands){return `<rect width="${w}" height="${h}" fill="#1a2444"/><rect width="${w}" height="${h}" filter="url(#paper)" fill="#fff"/>`+bands.map(([y,hh,c,d],i)=>{const m='sk'+(uid++);const band=pencil(`<rect x="0" y="${y}" width="${w}" height="${hh}"/>`,{c,d,ang:-26,gap:3,base:[.25,.6],sh:[0,hh*.35],over:0,w:1.3});return `<defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect x="0" y="${y}" width="${w}" height="${hh}" fill="url(#${i?(i===bands.length-1?'fadeIn':'fadeBoth'):'fadeOut'})"/></mask></defs><g mask="url(#${m})">${band}</g>`}).join('')}
+const SKY_MORNING=(w,h)=>[[0,h*.55,'#9fcbe6','#7fb0d4'],[h*.3,h*.45,'#e9d49a','#d6b874'],[h*.6,h*.4,'#a9cf8a','#7fae66']];
+const SKY_CLEAR=(w,h)=>[[0,h*.7,'#a8d4ee','#86bbdf'],[h*.55,h*.45,'#b9da98','#8fbb72']];
+const SKY_HAZE=(w,h)=>[[0,h*.6,'#e6d29c','#cdb072'],[h*.4,h*.6,'#c4d79a','#99b674']];
+/* projectiles: halo + dark outline for light paper */
+const halo=(shape,x,y,c,op,k)=>`<g opacity="${op}" filter="url(#halo)"><g fill="${c}" transform="translate(${f(x)} ${f(y)}) scale(${k}) translate(${f(-x)} ${f(-y)})">${shape}</g></g>`;
+const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-10*s)}q${f(6*s)} ${f(9*s)} ${f(5.5*s)} ${f(14*s)}a${f(5.5*s)} ${f(5.5*s)} 0 0 1 ${f(-11*s)} 0q${f(-.5*s)} ${f(-5*s)} ${f(5.5*s)} ${f(-14*s)}z"/>`;
+const drop=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#5fb0f0',.6,1.5)+pencil(dropS(x,y,s),{c:'#6fb8ee',d:'#2f6fa8',ol:'#1f4f80',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],bg:'#d8eeff'});
+const sparkS=(x,y,s)=>`<path d="M${f(x)} ${f(y-8*s)}l${f(3*s)} ${f(5*s)}l${f(5*s)} ${f(1*s)}l${f(-4*s)} ${f(4*s)}l${f(1*s)} ${f(6*s)}l${f(-5*s)} ${f(-3*s)}l${f(-5*s)} ${f(3*s)}l${f(1*s)} ${f(-6*s)}l${f(-4*s)} ${f(-4*s)}l${f(5*s)} ${f(-1*s)}z" stroke-linejoin="round"/>`;
+const spark=(x,y,s=1)=>halo(sparkS(x,y,s),x,y,'#ff7a1a',.7,1.7)+pencil(sparkS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#6a2406',gap:1.3*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffd08a'});
+/* clouds: opaque light base so nothing shows through */
+const CLOUD=[[-26,6,18],[-8,-8,22],[14,-4,20],[30,8,15],[0,10,22]];
+const cloudS=(x,y,s)=>circ(CLOUD.map(([a,b,r])=>[x+a*s,y+b*s,r*s]));
+const cloud=(x,y,s,c='#c6d6ea',d='#7d93b4',ol='#4f6688',bg='#f4f8fd')=>glow(x,y+6*s,40*s,'#8fa9c8',.22)+pencil(cloudS(x,y,s),{c,d,ol,gap:1.7,sh:[7*s,7*s],base:[.45,.9],bg});
+const rainLayer=(x,y,s)=>`<g opacity=".55">${pencil(`<ellipse cx="${f(x)}" cy="${f(y+22*s)}" rx="${f(48*s)}" ry="${f(7*s)}"/>`,{c:'#b9cde4',d:'#8aa3c4',gap:2.4,base:[.3,.6],sh:[0,3],over:0,bg:'#eef4fb'})}</g>`;
+/* rainbow arc: concentric pencil bands */
+const RB=['#e0524a','#e8963a','#e8cf48','#5fb46a','#4a8fd8','#7a62d0'];
+function rainbow(cx,cy,r,bw,clipY){const id='rb'+(uid++);return `<defs><clipPath id="${id}"><rect x="${cx-r-10}" y="${cy-r-10}" width="${2*r+20}" height="${clipY-(cy-r-10)}"/></clipPath></defs><g clip-path="url(#${id})" opacity=".9">`+RB.map((c,i)=>{const ro=r-i*bw,ri=ro-bw;return pencil(`<path d="M${f(cx-ro)} ${f(cy)}A${f(ro)} ${f(ro)} 0 0 1 ${f(cx+ro)} ${f(cy)}H${f(cx+ri)}A${f(ri)} ${f(ri)} 0 0 0 ${f(cx-ri)} ${f(cy)}Z"/>`,{c,gap:1.6,base:[.55,.95],ang:-60,over:0,w:1.3})}).join('')+`</g>`}
+function hailS(x,y,s){let p='';for(let i=0;i<9;i++){const a=i/9*Math.PI*2,r=(8+((i*37)%5)*.5)*s;p+=(i?'L':'M')+f(x+Math.cos(a)*r)+' '+f(y+Math.sin(a)*r)}return `<path d="${p}z" stroke-linejoin="round"/>`}
+const hail=(x,y,s=1)=>`<path d="M${f(x-3*s)} ${f(y-10*s)}v${f(-12*s)}M${f(x+3*s)} ${f(y-9*s)}v${f(-8*s)}" stroke="#cfe2f0" stroke-width="${f(1.4*s)}" stroke-linecap="round" opacity=".5"/>`+halo(hailS(x,y,s),x,y,'#9ec3dc',.55,1.4)+pencil(hailS(x,y,s),{c:'#a9c3d6',d:'#46637a',ol:'#e8f2fa',gap:1.5*Math.max(1,s/2),w:1.2*Math.max(1,s/2.5),base:[.75,1],sh:[3*s,3*s],bg:'#3a4a5a'})+`<path d="M${f(x-4*s)} ${f(y-3*s)}q${f(3*s)} ${f(-3*s)} ${f(6*s)} ${f(-1*s)}" stroke="#fff" stroke-width="${f(1.5*s)}" fill="none" opacity=".9"/><path d="M${f(x+4*s)} ${f(y+1*s)}a${f(4.5*s)} ${f(4.5*s)} 0 0 1 ${f(-6*s)} ${f(4*s)}" stroke="#e8f2fa" stroke-width="${f(.9*s)}" fill="none" opacity=".55"/>`;
+const sun=(x,y,r)=>{let rays='';for(let i=0;i<12;i++){const a=i*Math.PI/6,b=.13;rays+=`<path d="M${f(x+Math.cos(a-b)*r*1.1)} ${f(y+Math.sin(a-b)*r*1.1)}L${f(x+Math.cos(a)*r*1.6)} ${f(y+Math.sin(a)*r*1.6)}L${f(x+Math.cos(a+b)*r*1.1)} ${f(y+Math.sin(a+b)*r*1.1)}z"/>`}return glow(x,y,r*2.2,'#ffb347',.35)+pencil(rays,{c:'#f0a540',d:'#b8641e',ol:'#ffd58a',gap:1.6,sh:[2,2]})+pencil(circ([[x,y,r]]),{c:'#f6c04e',d:'#c77a24',ol:'#ffe3a0',sh:[r*.3,r*.3]})};
+const yt=q=>104.5+Math.sqrt(756.25-(q-100)**2);
+
+
+/* ---------- shared: labels, player shots with white core, embers with light outline ---------- */
+const FOAM='#eef6f4';
+const specks=(x,y,w,h,n,c='#2a2420')=>{let p='';for(let i=0;i<n;i++)p+=`<circle cx="${f(x+rnd()*w)}" cy="${f(y+rnd()*h)}" r="${f(.6+rnd()*1.3)}"/>`;return `<g fill="${c}" opacity=".6">${p}</g>`};
+const label=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Barlow" font-weight="600" font-size="11" fill="#e4efe9">${t}</text>`;
+/* wave hatching on top of the sea */
+const waves=(w,h,n,op=.5,c='#d8ece6')=>{let p='';for(let i=0;i<n;i++){const x=rnd()*w,y=rnd()*h,l=10+rnd()*16;p+=`M${f(x)} ${f(y)}q${f(l/4)} ${f(-3)} ${f(l/2)} 0t${f(l/2)} 0`}return `<path d="${p}" stroke="${c}" stroke-width="1.1" fill="none" opacity="${op}" stroke-linecap="round"/>`};
+/* player shots on the sea: white core, light outline */
+const dropW=(x,y,s=1)=>halo(dropS(x,y,s),x,y,'#7fc8ff',.6,1.6)+pencil(dropS(x,y,s),{c:'#9fd6ff',d:'#3f7fb8',ol:'#f4faff',gap:1.6*Math.max(1,s/2),w:1.1*Math.max(1,s/2.5),sh:[2*s,2*s],bg:'#e8f6ff'})+`<ellipse cx="${f(x-1.2*s)}" cy="${f(y+1*s)}" rx="${f(1.6*s)}" ry="${f(3*s)}" fill="#fff" opacity=".9"/>`;
+const ember=(x,y,s=1)=>halo(sparkS(x,y,s),x,y,'#ff7a1a',.75,1.7)+pencil(sparkS(x,y,s),{c:'#ff9a2a',d:'#c44a10',ol:'#ffe0b0',gap:1.3*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],base:[.75,1],bg:'#ffd08a'});
+const shadow=(x,y,rx,ry)=>`<ellipse cx="${f(x+8)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="#06120f" opacity=".38" filter="url(#blur)"/>`;
+const dot=(x,y,s)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.7*s)}" fill="#14201c"/><circle cx="${f(x-.5*s)}" cy="${f(y-.5*s)}" r="${f(.5*s)}" fill="#fff"/>`;
+const gustS=(x,y,s,r)=>`<path d="M${f(x-15*s)} ${f(y-3*s)}Q${f(x)} ${f(y+13*s)} ${f(x+15*s)} ${f(y-3*s)}Q${f(x)} ${f(y+5*s)} ${f(x-15*s)} ${f(y-3*s)}Z" transform="rotate(${r} ${f(x)} ${f(y)})"/>`;
+const gustP=(x,y,s=1,r=0)=>halo(gustS(x,y,s,r),x,y,'#7fc8ff',.6,1.6)+pencil(gustS(x,y,s,r),{c:'#cfe6f6',d:'#5f8fb8',ol:'#f4faff',gap:1.1*Math.max(1,s/2),w:1*Math.max(1,s/2.5),sh:[1.5*s,1.5*s],bg:'#eef6fc',over:1.2})
+ +`<g transform="rotate(${r} ${f(x)} ${f(y)})" stroke="#f4faff" stroke-width="${f(.9*s)}" fill="none" opacity=".7" stroke-linecap="round"><path d="M${f(x-9*s)} ${f(y-8*s)}q${f(9*s)} ${f(6*s)} ${f(18*s)} 0"/></g>`;
+const arcPath=(p)=>`<path d="M${p[0].join(' ')} Q ${p[1].join(' ')} ${p[2].join(' ')}" stroke="#e4d8c4" stroke-width="1" stroke-dasharray="3 4" fill="none" opacity=".7"/>`;
+const AH=`<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6z" fill="#e4d8c4"/></marker></defs>`;
+const rainCloud=(x,y,s)=>rainLayer(x,y,s)+cloud(x,y,s,'#c6d6ea','#7d93b4','#eef4fb','#e6eef8');
+const hailCloudL=(x,y,s)=>hail(x-18*s,y+64*s,1)+hail(x+4*s,y+76*s,.9)+hail(x+24*s,y+60*s,.85)+cloud(x,y,s,'#dfe9f0','#7f98ab','#ffffff','#e8eef3');
+const thunderL=(x,y,s,locked)=>`<g ${locked?'opacity=".38" style="filter:grayscale(1)"':''}>${cloud(x,y,s,'#8a86a8','#4a4668','#d8d6e4','#3a3858')}</g>`;
+const lock=(x,y,c='#c8c0b0')=>`<g transform="translate(${x} ${y})"><rect x="-11" y="-2" width="22" height="18" rx="3" fill="${c}"/><path d="M-7 -2v-6a7 7 0 0 1 14 0v6" stroke="${c}" stroke-width="3.5" fill="none"/></g>`;
+function zone(icon,band){return `<rect y="540" width="300" height="80" fill="${band}" opacity=".65"/><path d="M0 540h300" stroke="#ffffffaa" stroke-width="1.5" stroke-dasharray="6 6"/>`
+ +`<rect x="18" y="552" width="186" height="56" rx="14" fill="#ffffff22" stroke="#ffffffcc" stroke-width="1.5"/><circle cx="104" cy="580" r="12" fill="#ffffff55" stroke="#fff" stroke-width="1.5"/><path d="M72 580h-18m86 0h18" stroke="#fff" stroke-width="1.5" opacity=".7" stroke-linecap="round"/>`
+ +`<circle cx="250" cy="580" r="28" fill="#141210" stroke="#ffffff66" stroke-width="1.5"/><path d="M250 552a28 28 0 1 1 -26.6 36.6" stroke="#9fd4ff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="250" cy="580" r="20" fill="#2a4058" stroke="#ffffff77" stroke-width="1.5"/>`+icon}
+const hud=(sec,fill,ink)=>`<rect x="16" y="22" width="150" height="8" rx="4" fill="none" stroke="${ink}" stroke-width="1.5" opacity=".7"/><rect x="16" y="22" width="${sec*24}" height="8" rx="4" fill="${fill}"/><text x="16" y="48" font-family="Barlow" font-weight="600" font-size="12" fill="${ink}">Abschnitt ${sec} / 5</text>`+[0,1,2].map(i=>`<rect x="${226+i*22}" y="18" width="18" height="24" rx="3" fill="none" stroke="${ink}" stroke-width="1.5" opacity=".6"/>`).join('');
+const cardGrid=(id,items,w,bg,tagcls='')=>{document.getElementById(id).innerHTML=items.map(x=>{seed=31;const W=x.wide?400:200;return `<div class="card${x.wide?' wide':''}"><svg viewBox="0 0 ${W} 200">${bg(W)}${x.f()}</svg><h3>${x.n}</h3><span class="tag ${x.evil?'evil':''}">${x.t}</span><p>${x.d}</p></div>`}).join('')};
+
+/* ---------- starry night: night-blue paper, light outlines ---------- */
+const SKY_NIGHT=(w,h,dome=.5)=>[[0,h*.7,'#2a3868','#141c3a'],[h*(1-dome*.6),h*dome*.6,'#6a6478','#3a3a58']];
+const SKY_DARK=(w,h)=>[[0,h,'#24305c','#121a36']];
+const INK={c:'#2a3048',d:'#0a0e1c',ol:'#d8e0f8',gap:1.5,sh:[3,3],bg:'#1a2038'};
+const starS=(x,y,s)=>`<path d="M${f(x)} ${f(y-7*s)}Q${f(x+1.2*s)} ${f(y-1.2*s)} ${f(x+7*s)} ${f(y)}Q${f(x+1.2*s)} ${f(y+1.2*s)} ${f(x)} ${f(y+7*s)}Q${f(x-1.2*s)} ${f(y+1.2*s)} ${f(x-7*s)} ${f(y)}Q${f(x-1.2*s)} ${f(y-1.2*s)} ${f(x)} ${f(y-7*s)}z"/>`;
+const star=(x,y,s=1)=>glow(x,y,8*s,'#dfe6ff',.5)+`<g fill="#f6f8ff">${starS(x,y,s)}</g>`;
+const tiny=(n,w,h,y0=0)=>{let p='';for(let i=0;i<n;i++)p+=`<circle cx="${f(rnd()*w)}" cy="${f(y0+rnd()*h)}" r="${f(.5+rnd()*.9)}"/>`;return `<g fill="#e8ecff" opacity=".8">${p}</g>`};
+const ghost=(x,y)=>`<circle cx="${x}" cy="${y}" r="4" fill="none" stroke="#c8d2f0" stroke-width="1" stroke-dasharray="2 2" opacity=".7"/>`;
+const conLine=(pts,done)=>`<path d="M${pts.map(p=>p.join(' ')).join('L')}" stroke="#c8d2f0" stroke-width="${done?1.4:1}" ${done?'':'stroke-dasharray="2 4"'} fill="none" opacity="${done?.85:.5}"/>`;
+const beam=(x,y,ang,len,w,op=.16)=>{const a=(ang-90)*Math.PI/180,ex=x+Math.cos(a)*len,ey=y+Math.sin(a)*len,nx=-Math.sin(a)*w,ny=Math.cos(a)*w;return `<path d="M${x} ${y}L${f(ex+nx)} ${f(ey+ny)}L${f(ex-nx)} ${f(ey-ny)}z" fill="#eef4ff" opacity="${op}" filter="url(#blur)"/><path d="M${x} ${y}L${f(ex+nx)} ${f(ey+ny)}M${x} ${y}L${f(ex-nx)} ${f(ey-ny)}" stroke="#eef4ff" stroke-width="1" opacity=".3"/>`};
+const moth=(x,y,s=1,r=0)=>`<g transform="rotate(${r} ${f(x)} ${f(y)})">`+pencil(`<path d="M${f(x)} ${f(y)}q${f(-9*s)} ${f(-8*s)} ${f(-10*s)} ${f(-1*s)}q${f(2*s)} ${f(6*s)} ${f(10*s)} ${f(1*s)}zM${f(x)} ${f(y)}q${f(9*s)} ${f(-8*s)} ${f(10*s)} ${f(-1*s)}q${f(-2*s)} ${f(6*s)} ${f(-10*s)} ${f(1*s)}z"/>`,{c:'#c8b8a0',d:'#7a6a58',ol:'#f4ecdc',gap:1,w:.8,sh:[1,1],bg:'#b0a088'})+`<path d="M${f(x-1*s)} ${f(y-2*s)}l${f(-3*s)} ${f(-4*s)}M${f(x+1*s)} ${f(y-2*s)}l${f(3*s)} ${f(-4*s)}" stroke="#f4ecdc" stroke-width=".7"/></g>`;
+const led=(x,y,r,c)=>glow(x,y,r*3,c,.55)+`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}"/><circle cx="${f(x-r*.3)}" cy="${f(y-r*.3)}" r="${f(r*.35)}" fill="#fff"/>`;
+const E={
+ drone:(x,y,s,c='#ff4fb8')=>pencil(`<rect x="${f(x-7*s)}" y="${f(y-4*s)}" width="${f(14*s)}" height="${f(8*s)}" rx="${f(2*s)}"/><path d="M${f(x-7*s)} ${f(y-3*s)}l${f(-6*s)} ${f(-4*s)}M${f(x+7*s)} ${f(y-3*s)}l${f(6*s)} ${f(-4*s)}" stroke-width="${f(2*s)}"/>`,INK)+`<path d="M${f(x-17*s)} ${f(y-7*s)}h${f(8*s)}M${f(x+9*s)} ${f(y-7*s)}h${f(8*s)}" stroke="#d8e0f8" stroke-width="${f(1.2*s)}"/>`+led(x,y+6*s,2.2*s,c)+eyes(x,y-.5*s,s*.25),
+ lantern:(x,y,s)=>glow(x,y+6*s,22*s,'#e8f0ff',.4)+pencil(`<path d="M${f(x-12*s)} ${f(y-14*s)}h${f(24*s)}l${f(-4*s)} ${f(28*s)}h${f(-16*s)}z"/>`,{c:'#e8ecf8',d:'#9aa4c4',ol:'#ffffff',gap:1.4,sh:[3,3],base:[.3,.7],bg:'#dfe6f8'})+`<path d="M${f(x-6*s)} ${f(y-14*s)}l${f(-2*s)} ${f(28*s)}M${f(x+6*s)} ${f(y-14*s)}l${f(2*s)} ${f(28*s)}" stroke="#a8b4d4" stroke-width="${f(.8*s)}"/><path d="M${f(x)} ${f(y+18*s)}q${f(-3*s)} ${f(-5*s)} 0 ${f(-9*s)}q${f(3*s)} ${f(4*s)} 0 ${f(9*s)}z" fill="#bfe8ff"/>`+eyes(x,y-2*s,s*.4),
+ ad:(x,y,s)=>pencil(`<rect x="${f(x-18*s)}" y="${f(y-12*s)}" width="${f(36*s)}" height="${f(22*s)}" rx="${f(3*s)}"/><path d="M${f(x-18*s)} ${f(y-10*s)}l${f(-8*s)} ${f(-6*s)}M${f(x+18*s)} ${f(y-10*s)}l${f(8*s)} ${f(-6*s)}" stroke-width="${f(2*s)}"/>`,INK)+`<path d="M${f(x-31*s)} ${f(y-16*s)}h${f(10*s)}M${f(x+21*s)} ${f(y-16*s)}h${f(10*s)}" stroke="#d8e0f8" stroke-width="${f(1.4*s)}"/>`+glow(x,y,18*s,'#ff4fb8',.35)+`<rect x="${f(x-14*s)}" y="${f(y-8*s)}" width="${f(28*s)}" height="${f(14*s)}" fill="#ff4fb8" opacity=".85"/><text x="${f(x)}" y="${f(y+2.5*s)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="${f(8*s)}" fill="#fff">SALE</text>`+eyes(x,y+14*s,s*.32),
+ flash:(x,y,s,charge)=>(charge?glow(x+8*s,y,30*s,'#f4f8ff',.6)+glow(x+8*s,y,14*s,'#ffffff',.8):'')+pencil(`<rect x="${f(x-16*s)}" y="${f(y-10*s)}" width="${f(32*s)}" height="${f(20*s)}" rx="${f(3*s)}"/><rect x="${f(x-10*s)}" y="${f(y-14*s)}" width="${f(10*s)}" height="${f(4*s)}"/>`,INK)+pencil(circ([[x+4*s,y,7*s]]),{c:'#4a5478',d:'#141a30',ol:'#e8eeff',gap:1.2,sh:[1,1],bg:'#2a3050'})+`<circle cx="${f(x+4*s)}" cy="${f(y)}" r="${f(3*s)}" fill="#bfe8ff"/>`+eyes(x-9*s,y+3*s,s*.28),
+ beamer:(x,y,s,ang=0,len=320)=>beam(x,y-10*s,ang,len,40*s*len/320+10)+pencil(`<rect x="${f(x-14*s)}" y="${f(y-4*s)}" width="${f(28*s)}" height="${f(10*s)}" rx="${f(2*s)}"/>`,INK)+`<g transform="rotate(${ang} ${f(x)} ${f(y-6*s)})">`+pencil(`<rect x="${f(x-10*s)}" y="${f(y-22*s)}" width="${f(20*s)}" height="${f(18*s)}" rx="${f(3*s)}"/>`,INK)+`<rect x="${f(x-8*s)}" y="${f(y-24*s)}" width="${f(16*s)}" height="${f(4*s)}" fill="#f4f8ff"/></g>`+eyes(x,y+1*s,s*.3),
+ ball:(x,y,s)=>{let g='';for(let i=-3;i<=3;i++)g+=`M${f(x-Math.sqrt(1-(i/3.6)**2)*20*s)} ${f(y+i*5.5*s)}h${f(2*Math.sqrt(1-(i/3.6)**2)*20*s)}`;for(let i=-3;i<=3;i++)g+=`M${f(x+i*5.5*s)} ${f(y-Math.sqrt(1-(i/3.6)**2)*20*s)}v${f(2*Math.sqrt(1-(i/3.6)**2)*20*s)}`;
+  return glow(x,y,34*s,'#b8c8ff',.35)+pencil(circ([[x,y,22*s]]),{c:'#b8c0d8',d:'#4a5270',ol:'#ffffff',gap:1.4,sh:[4,4],bg:'#8a92b0'})+`<path d="${g}" stroke="#2a3048" stroke-width="${f(.9*s)}" opacity=".7"/><path d="M${f(x)} ${f(y-22*s)}v${f(-16*s)}" stroke="#d8e0f8" stroke-width="${f(1.2*s)}"/>`+led(x-10*s,y-8*s,1.6*s,'#3fe0f0')+led(x+8*s,y+10*s,1.6*s,'#ff4fb8')+led(x+12*s,y-6*s,1.4*s,'#f4f8ff')+eyes(x,y+2*s,s*.5)}
+};
+/* hill village with observatory */
+function hill(w,y,lights){let s=pencil(`<path d="M0 ${y+30}Q${w*.3} ${y-10} ${w*.55} ${y}T${w} ${y+20}V${y+200}H0z"/>`,{c:'#2a3456',d:'#0e1428',ol:'#9aa8d4',gap:2,sh:[0,-6],base:[.5,.9],bg:'#1e2848'});
+ const H=[[w*.12,y+14],[w*.22,y+6],[w*.7,y+4],[w*.82,y+10]];
+ H.forEach(([x,yy],i)=>{s+=pencil(`<path d="M${f(x-10)} ${f(yy+14)}v-12l10 -9l10 9v12z"/>`,INK)+`<rect x="${f(x-3)}" y="${f(yy+5)}" width="5" height="5" fill="${lights?'#ffe6a8':'#3a4468'}" opacity="${lights?.9:1}"/>`});
+ s+=pencil(`<rect x="${w*.44}" y="${y-18}" width="${w*.12}" height="20"/><path d="M${w*.44} ${y-18}a${w*.06} ${w*.06} 0 0 1 ${w*.12} 0z"/>`,{c:'#8a96b8',d:'#3a4468',ol:'#e8eeff',gap:1.4,sh:[3,3],bg:'#5a6488'})+`<path d="M${w*.5} ${y-18-w*.06}l${w*.03} ${w*.035}" stroke="#2a3048" stroke-width="3"/>`;
+ return s}
+const dome=(w,y,op)=>`<ellipse cx="${w/2}" cy="${y}" rx="${w*.75}" ry="${w*.35}" fill="#b8aa98" opacity="${op}" filter="url(#blur)"/>`;
+
+const RED='#ff6a6a';
+const spotRim=(x,y,s,k,blink)=>`<g opacity="${.3+.7*k}"${blink?' class="blink"':''}>`+glow(x,y+2*s,46*s,RED,.3*k)+`<g opacity="${f(.15+.7*k)}">`+pencil(cloudS(x,y,s),{c:RED,d:'#c02a3a',ol:RED,gap:2.2-1*k,sh:[3*s,3*s],base:[.35,.8],bg:'#ff9a9a'})+`</g></g>`;
+/* ---------- Light Eater, draft: three phases ---------- */
+const SPK='#ffe27a';
+/* a spark: small yellow-white four-point star with a short trail along its path */
+const sparkP=(x,y,a,s=1)=>{const r=a*Math.PI/180,tx=x-Math.cos(r)*9*s,ty=y-Math.sin(r)*9*s;
+ return `<path d="M${f(tx)} ${f(ty)}L${f(x)} ${f(y)}" stroke="${SPK}" stroke-width="${f(1.6*s)}" stroke-linecap="round" opacity=".55"/>`+glow(x,y,6*s,'#fff2b0',.7)
+ +`<path d="M${f(x)} ${f(y-4.5*s)}L${f(x+1.1*s)} ${f(y-1.1*s)}L${f(x+4.5*s)} ${f(y)}L${f(x+1.1*s)} ${f(y+1.1*s)}L${f(x)} ${f(y+4.5*s)}L${f(x-1.1*s)} ${f(y+1.1*s)}L${f(x-4.5*s)} ${f(y)}L${f(x-1.1*s)} ${f(y-1.1*s)}Z" fill="#fffbe6" stroke="#ffb02a" stroke-width=".7"/>`};
+/* a fountain of sparks from (x,y): dotted arcs that rise and fall back */
+const fountain=(x,y,side,k=1)=>{let s='';[-30,-14,2,18,34].forEach((d,i)=>{const a=(-90+d+side*6)*Math.PI/180,v=(80+((i*37)%40))*k;
+  const pts=[];for(let t=0;t<=1.7;t+=.12)pts.push([x+Math.cos(a)*v*t*.9,y+Math.sin(a)*v*t*.9+28*t*t]);
+  s+=`<path d="M${pts.map(p=>p.map(f).join(' ')).join('L')}" stroke="${SPK}" stroke-width=".9" stroke-dasharray="1.5 3.5" fill="none" opacity=".55"/>`;
+  const e=pts[Math.min(pts.length-1,6+(i%3)*3)],e0=pts[Math.min(pts.length-2,5+(i%3)*3)];s+=sparkP(e[0],e[1],Math.atan2(e[1]-e0[1],e[0]-e0[0])*180/Math.PI,1)});
+ return glow(x,y,10,'#fff6c8',.9)+s};
+const zoneRing=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e8ecf8" stroke-width="1.4" stroke-dasharray="4 3" opacity=".55"/>`;
+const STEEL={c:'#8a96b8',d:'#3a4468',ol:'#e8eeff',gap:1.4,sh:[2,2],bg:'#4a5478'};
+/* a lattice arm between two points */
+const truss=(a,b,h=7)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),nx=-dy/L*h/2,ny=dx/L*h/2;
+ let z='';const n=Math.max(2,Math.round(L/12));for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,s0=i%2?1:-1;
+  z+=`M${f(a[0]+dx*t0+nx*s0)} ${f(a[1]+dy*t0+ny*s0)}L${f(a[0]+dx*t1-nx*s0)} ${f(a[1]+dy*t1-ny*s0)}`}
+ return `<path d="M${f(a[0]+nx)} ${f(a[1]+ny)}L${f(b[0]+nx)} ${f(b[1]+ny)}M${f(a[0]-nx)} ${f(a[1]-ny)}L${f(b[0]-nx)} ${f(b[1]-ny)}" stroke="#c8d2f0" stroke-width="2" stroke-linecap="round"/><path d="${z}" stroke="#8a96b8" stroke-width="1.1" fill="none"/>`};
+/* the floodlight box: 4 lamps, lit or shattered, rotated around its centre */
+const lampBox=(x,y,rot,lit)=>`<g transform="rotate(${rot} ${x} ${y})">`+pencil(`<rect x="${x-30}" y="${y-17}" width="60" height="34" rx="4"/>`,INK)
+ +[-21,-7,7,21].map(dx=>lit?glow(x+dx,y,11,'#eef4ff',.6)+`<circle cx="${x+dx}" cy="${y}" r="5.5" fill="#f4f8ff"/>`
+   :`<circle cx="${x+dx}" cy="${y}" r="5.5" fill="#262c44" stroke="#5a6488"/><path d="M${x+dx-4} ${y-3}l3 2l-1 3M${x+dx+1} ${y-5}l1 4l3 1" stroke="#a8b2d0" stroke-width=".7" fill="none"/>`).join('')
+ +(lit?eyes(x,y-26,.55):'')+`</g>`;
+const B={x:200,y:150,w:124,h:92};
+const ARM0=(s)=>[B.x+s*(B.w/2),B.y-18];
+/* phase 1: lit arm */
+const armLit=(s,ang)=>{const a=ARM0(s),p=[B.x+s*140,B.y-50];return beam(p[0],p[1]-14,ang,300,52,.2)+truss(a,p)+lampBox(p[0],p[1],0,true)};
+/* phase 2: kinked arm, the box hangs from a cable; sparks spray from the torn cable */
+const armBroken=(s)=>{const a=ARM0(s),k=[B.x+s*102,B.y-38],p=[B.x+s*138,B.y-4];
+ return truss(a,k)+truss(k,[B.x+s*118,B.y-14],6)+`<path d="M${k[0]} ${k[1]}q${s*10} 18 ${s*24} ${28}" stroke="#2a3048" stroke-width="2" fill="none"/>`
+  +lampBox(p[0],p[1],s*38,false)+`<path d="M${k[0]+s*4} ${k[1]-2}c${s*6} -6 ${s*14} -4 ${s*18} 4" stroke="#1a1e30" stroke-width="2.4" fill="none"/>`
+  +fountain(k[0]+s*20,k[1]+2,s)+zoneRing(p[0],p[1],30)};
+/* phase 3: only a jagged stump is left, the box lies on the hill */
+const armGone=(s,ground)=>{const a=ARM0(s),e=[B.x+s*86,B.y-30];
+ return truss(a,e)+`<path d="M${e[0]} ${e[1]-4}l${s*5} 2l${s*-2} 4l${s*6} 3" stroke="#c8d2f0" stroke-width="1.6" fill="none"/>`
+  +`<path d="M${e[0]} ${e[1]}q${s*6} 20 ${s*2} 34" stroke="#1a1e30" stroke-width="2" fill="none"/>`+glow(e[0]+s*2,e[1]+34,5,'#fff2b0',.6)
+  +lampBox(B.x+s*150,ground,s*-14,false)+truss([B.x+s*104,ground+14],[B.x+s*124,ground+2],6)
+  +`<path d="M${B.x+s*150} ${ground-24}q-6 -12 2 -22q8 -10 0 -22" stroke="#8a92b0" stroke-width="5" fill="none" opacity=".25" stroke-linecap="round"/>`};
+/* the billboard on its pole */
+const board=(ph)=>{let s=pencil(`<rect x="${B.x-9}" y="${B.y+40}" width="18" height="62"/>`,INK);
+ s+=pencil(`<rect x="${B.x-B.w/2}" y="${B.y-B.h/2}" width="${B.w}" height="${B.h}" rx="5"/>`,INK);
+ const ix=B.x-B.w/2+8,iy=B.y-B.h/2+8,iw=B.w-16,ih=B.h-16;
+ s+=`<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="#1a1440"/>`;
+ if(ph<3){
+  s+=glow(B.x,B.y,64,'#ff4fb8',ph===1?.28:.14);
+  const txt=ph===1?'MEHR LICHT!':'ME  R LI  T!';
+  s+=`<text x="${B.x}" y="${B.y+2}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="22" fill="#ff7ac8" stroke="#ffd0ec" stroke-width=".6"${ph===2?' opacity=".75"':''}>${txt}</text>`;
+  s+=`<path d="M${B.x-16} ${B.y-22}a8 8 0 1 1 10 0v5h-10z" fill="#ffe27a" opacity="${ph===1?.9:.4}"/>`;
+  if(ph===2) s+=[0,1,2,3,4].map(i=>`<rect x="${ix}" y="${f(iy+8+i*14+(i%2)*3)}" width="${iw}" height="${1.5+(i%3)}" fill="#c8d2f0" opacity="${.15+.1*(i%2)}"/>`).join('');
+  // protective glass: pale hatching and a frame
+  s+=`<g opacity=".5" stroke="#c8d8ff" stroke-width=".8">`+[0,1,2,3,4,5,6,7].map(i=>`<path d="M${ix+i*15} ${iy+ih}l${Math.min(26,ih)} ${-ih}"/>`).join('')+`</g>`
+   +`<rect x="${ix-2}" y="${iy-2}" width="${iw+4}" height="${ih+4}" fill="none" stroke="#c8d8ff" stroke-width="2.2" opacity=".8"/>`;
+  s+=eyes(B.x,B.y+28,.5);
+ } else {
+  // the glass is gone: static with stars shining through, the next attack as a picture
+  s+=glow(B.x,B.y,64,'#3fe0f0',.22)+specks(ix,iy,iw,ih,40,'#c8d2f0')+star(ix+12,iy+12,.45)+star(ix+iw-16,iy+20,.35);
+  s+=`<g stroke="#3fe0f0" stroke-width="3" fill="none" stroke-linecap="round"><path d="M${B.x} ${B.y+18}v-36M${B.x} ${B.y-18}l-6 8M${B.x} ${B.y-18}l6 8"/><path d="M${B.x-12} ${B.y+16}l-16 -28M${B.x-28} ${B.y-12}l0 9M${B.x-28} ${B.y-12}l8 4"/><path d="M${B.x+12} ${B.y+16}l16 -28M${B.x+28} ${B.y-12}l0 9M${B.x+28} ${B.y-12}l-8 4"/></g>`;
+  s+=`<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="none" stroke="#3fe0f0" stroke-width="2"/>`;
+  s+=`<path d="M${ix-2} ${iy+10}l6 -4l2 7l5 -9M${ix+iw+2} ${iy+ih-14}l-5 3l1 -7l-6 6" stroke="#c8d8ff" stroke-width="1.2" fill="none"/>`;
+  s+=eyes(B.x,B.y+30,.8);
+ }
+ return s};
+const ground=(w)=>pencil(`<path d="M0 262Q90 236 200 246T${w} 232V300H0z"/>`,{c:'#2a3456',d:'#0e1428',ol:'#9aa8d4',gap:2,sh:[0,-6],base:[.5,.9],bg:'#1e2848'});
+function bossPhase(ph){seed=50+ph;let s=sky(400,300,SKY_NIGHT(400,300,ph===1?.5:ph===2?.35:.2))+tiny(ph===1?8:ph===2?16:26,400,150);
+ s+=ground(400);
+ if(ph===1){
+  s+=armLit(-1,34)+armLit(1,-36);
+  s+=[[270,70],[256,48],[284,48]].map(([x,y])=>ember(x,y,.9)).join('');
+  s+=rainCloud(214,34,.55)+spotRim(214,34,.55,1,true);
+  s+=label(60,280,'Seitenarm: Ziel')+label(340,280,'Seitenarm: Ziel')+label(200,280,'Tafel: Werbung, geschützt');
+ } else if(ph===2){
+  s+=star(52,24,.7)+star(80,14,.55)+star(96,40,.6)+conLine([[52,24],[80,14],[96,40]],true);
+  s+=star(304,30,.6)+star(330,16,.7)+star(350,44,.55)+conLine([[304,30],[330,16],[350,44]],true);
+  s+=armBroken(-1)+armBroken(1);
+  s+=rainCloud(150,40,.55);
+  s+=label(60,280,'kaputt: Ziel + Funken')+label(340,280,'kaputt: Ziel + Funken')+label(200,280,'Tafel: Störbild, geschützt');
+ } else {
+  s+=[[40,30],[64,14],[88,36],[110,20],[60,56],[94,62]].map(([x,y],i)=>star(x,y,.45+.1*(i%3))).join('')+conLine([[40,30],[64,14],[88,36],[110,20]],true);
+  s+=[[290,20],[316,40],[340,16],[360,46],[300,62],[336,66]].map(([x,y],i)=>star(x,y,.45+.1*(i%3))).join('')+conLine([[290,20],[316,40],[340,16],[360,46]],true);
+  s+=armGone(-1,254)+armGone(1,246);
+  s+=[[200,74],[180,80],[220,80],[200,46],[166,52],[234,52]].map(([x,y])=>ember(x,y,.85)).join('');
+  s+=rainCloud(260,26,.55);
+  s+=label(200,280,'nur noch die Tafel: Vorschau, dann Angriff');
+ }
+ s+=board(ph);
+ return `<svg viewBox="0 0 400 300" role="img" aria-label="Lichtfresser Phase ${ph}">${s}</svg>`}
+const PH=[
+ {n:'Phase 1: Scheinwerfer',t:'Ziel: die Seitenarme',d:'Die Kegel schwenken über Kreuz. Sieht ein Arm die Wolke, schießt er eine Dreiersalve. Die Tafel macht Werbung, ihr Glas hält jeden Treffer ab.'},
+ {n:'Phase 2: Kaputte Arme',t:'Trefferzone bleibt · Funkenregen',d:'Die Lampen splittern, der Arm knickt ab, die Lampenkiste hängt schief. Aus dem gerissenen Kabel sprüht alle 1,6 s ein Fächer Funken, der nach oben steigt und zurückfällt.'},
+ {n:'Phase 3: Nur die Tafel',t:'Glas gesprungen · Vorschau-Angriffe',d:'Die Arme sind abgebrochen und liegen auf dem Hügel. Die Tafel zeigt den nächsten Angriff als Bild und feuert ihn 0,7 s später: Fächer, Ring oder Vorhang.'},
+ {n:'Funken im Detail',t:'neues Geschoss',d:'Gelbweiß, klein, mit Schweif, deutlich anders als die orangen Glutstücke. 0,4 s vor jedem Funkenregen blitzt das Kabelende weiß.'}
+];
+document.getElementById('phases').innerHTML=PH.map((p,i)=>{let svg;
+ if(i<3) svg=bossPhase(i+1);
+ else {seed=60;let s=sky(400,300,SKY_DARK(400,300))+tiny(14,400,300);
+  s+=truss([20,200],[150,150])+`<path d="M150 150q10 20 30 26" stroke="#1a1e30" stroke-width="3" fill="none"/>`+glow(184,178,18,'#ffffff',.9)+`<path d="M178 170l6 4l-3 3l7 2" stroke="#fff" stroke-width="1.4" fill="none"/>`;
+  s+=label(150,212,'0,4 s vorher: Kabel blitzt');
+  s+=fountain(300,230,1,1.5);
+  s+=ember(80,60,1.4)+label(80,92,'Glutstück (Salve, Tafel)')+sparkP(300,70,-60,1.8)+label(300,92,'Funke (kaputter Arm)');
+  svg=`<svg viewBox="0 0 400 300" role="img" aria-label="Funken im Detail">${s}</svg>`}
+ return `<div class="card wide">${svg.replace('<svg ','<svg style="aspect-ratio:4/3" ')}<h3>${p.n}</h3><span class="tag evil">${p.t}</span><p>${p.d}</p></div>`}).join('');
+probe.remove();
+}
+</script>

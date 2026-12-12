@@ -1,25 +1,26 @@
 <script setup lang="ts">
-import { Application, Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
+import { CONSTELLATION_ART, CONSTELLATION_NAMES } from './night';
+import { Application, Container, Graphics, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 import { BOIL_MS, boltPath, loadSprites, maxSpriteRes, spriteUrl } from './sprites';
 import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import IconDefs from './IconDefs.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
-import { CAB, SWEEP_ARC, armAt } from './cutter';
-import { EXC_Y, cabLocked, excPart } from './excavator';
-import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
-import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
-import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
+import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
+import { EXCAVATOR_MARKS, EXC_Y, cabLocked, excPart } from './excavator';
+import { HANG, LIGHT_EATER_MARKS, SPARK_WARN, WING_DX, WING_Y, armBroken, cableEnd, lightPart, screenLocked } from './lighteater';
+import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, OIL_PIECES, OIL_W, SURFACE_WARN, eyeOpen, pullState } from './maelstrom';
+import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, dragonPart, dragonPhase, headLocked, mawAt, sweepAnnounced, SWEEP_ARC as DRAGON_SWEEP, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
-import { HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -50,7 +51,7 @@ const flat = light || ocean || mine || night;
 /** Only the rain cloud plays the forest (plan 04 §1). */
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
-const marks = night ? LIGHT_EATER_MARKS : mountains ? [] : ocean || mine ? MAELSTROM_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
+const marks = night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
 const { t, locale } = useI18n();
 
@@ -191,11 +192,33 @@ const SHOT_FADE = 0.15;
 const GUST_FADE = 0.18;
 /** How visible a shot with a limited range still is: 1, falling to 0 at the end of its range. */
 const shotFade = (sh: Shot) => (sh.life === undefined ? 1 : Math.min(1, Math.max(0, sh.life) / (sh.kind === 'gust' ? GUST_FADE : SHOT_FADE)));
-/** Night: fixed places of the decorative stars (x, y, radius); they appear one by one as the lights go out. */
-const DECOR_STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % FIELD_W, 20 + ((i * 89.3) % 380), 0.8 + (i % 4) * 0.35]);
+/** A repeatable pseudo-random number in [0, 1) for fixed scenery. */
+const hash01 = (n: number) => {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+/**
+ * Night: fixed places of the decorative stars (x, y, radius), they appear one by one as the lights go out. One star in
+ * each cell of a 36-unit grid over the sky, somewhere in the cell (2026-12-12; before, a formula that lined them up in
+ * diagonals); a few cells stay empty, few stars are bright; the order they appear in is shuffled, so the sky fills evenly.
+ */
+const DECOR_STARS: [number, number, number][] = (() => {
+  const out: { s: [number, number, number]; k: number }[] = [];
+  const cell = 36;
+  let i = 0;
+  for (let y = 12; y < 430; y += cell) {
+    for (let x = 0; x < FIELD_W; x += cell, i++) {
+      if (hash01(i * 7 + 1) < 0.18) continue;
+      const u = hash01(i * 7 + 4);
+      out.push({ s: [x + 3 + hash01(i * 7 + 2) * (cell - 6), y + 3 + hash01(i * 7 + 3) * (cell - 6), 0.6 + 1.7 * u * u * u], k: hash01(i * 7 + 5) });
+    }
+  }
+  return out.sort((a, b) => a.k - b.k).map((o) => o.s);
+})();
 /** Reduced motion: the red blinking becomes a steady red. */
 const a11y = loadA11y();
-const calm = a11y.reduceMotion || a11y.reduceFlashing || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const still = a11y.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const calm = still || a11y.reduceFlashing;
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
@@ -553,9 +576,21 @@ const announce = computed(() => {
 
 /** Hatching variant (0 or 1) currently shown; swaps every BOIL_MS. */
 let boil = 0;
+/** How far the excavator's cab lid stands open (0 shut … 1 open), and the world time it was last eased. */
+let lidOpen = 0;
+let lidAt = 0;
+/** When each arm of the Light Eater fell (its box drops onto the hill). */
+let armFellAt: (number | undefined)[] = [undefined, undefined];
+/** The Light Eater's arm sprites: boxes as in scripts/sprites/specs.js (not centred), anchored at the lit box's centre. */
+const ARM_BOX = { lightArm: [-40, -46, 134, 80], lightArmBroken: [-28, -16, 122, 76], lightStump: [52, 0, 42, 48] } as const;
+/** Where the fallen boxes come to rest on the hill. */
+/** Ocean: the waves fill the bottom third of the field and fade out over their top SEA_FADE units. */
+const SEA_TOP = Math.round((FIELD_H * 2) / 3) - 30;
+const SEA_FADE = 70;
+const WRECK_AT = [{ x: 34, y: 540 }, { x: 326, y: 514 }];
 /** The windsock's mast on the left rim, below the HUD. */
 const VANE_X = 16;
-const VANE_Y = 128;
+const VANE_Y = 105;
 /** How fast the cleats of a running belt move (field units per second). */
 const BELT_SPEED = 90;
 
@@ -690,10 +725,38 @@ async function startField(): Promise<void> {
   // it is the ochre haze that clears to blue as the flowers bloom
   const smog = new Sprite(textures[themed.haze][0]);
   const city = new Sprite(textures[themed.ground][0]);
-  city.position.set(0, GROUND_TOP);
+  // the mine's terraces reach from the rim to the seam: that sprite is the whole field high
+  city.position.set(0, mine ? 0 : GROUND_TOP);
+  // ocean (2026-12-12): the sea's surface in the bottom third of the field (owner's wish), a swell of long crests and finer
+  // ripples that drift steadily at two speeds and fade out upwards; they take the place of the wave strip at the bottom
+  // (still used in the side margins)
+  const seaLayer = new Container();
+  const seaSwell = ocean ? new TilingSprite({ texture: textures.seaSwell[0], width: FIELD_W, height: FIELD_H - SEA_TOP }) : null;
+  const seaRipple = ocean ? new TilingSprite({ texture: textures.seaRipple[0], width: FIELD_W, height: FIELD_H - SEA_TOP }) : null;
+  if (seaSwell && seaRipple) {
+    const fade = document.createElement('canvas');
+    fade.width = 4;
+    fade.height = FIELD_H - SEA_TOP;
+    const g = fade.getContext('2d')!;
+    const grad = g.createLinearGradient(0, 0, 0, SEA_FADE);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(1, 'rgba(255,255,255,1)');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, 4, fade.height);
+    g.clearRect(0, 0, 4, SEA_FADE);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 4, SEA_FADE);
+    const mask = new Sprite(Texture.from(fade));
+    mask.width = FIELD_W;
+    mask.height = FIELD_H - SEA_TOP;
+    seaLayer.addChild(seaSwell, seaRipple, mask);
+    seaLayer.mask = mask;
+    seaLayer.position.set(0, SEA_TOP);
+    city.visible = false;
+  }
   // mountains: the same ridge with white snow fades in over the dirty one as the run goes on
   const cleanRidge = new Sprite(textures[mine ? 'bgTerracesGreen' : 'bgRidgeClean']?.[0]);
-  cleanRidge.position.set(0, GROUND_TOP);
+  cleanRidge.position.set(0, mine ? 0 : GROUND_TOP);
   cleanRidge.visible = mountains || mine;
   cleanRidge.alpha = 0;
   // snowfall in the background and the hail after the dragon, the blizzard of the hail cloud, the cable lines of the gondolas
@@ -740,6 +803,8 @@ async function startField(): Promise<void> {
   /** Mine scenery over the belts: the boxes the belts' lumps come out of and the windsock on the left rim. */
   const mineLayer = new Container();
   const beltBoxes = new Pool<{ lane: BeltLane; open: boolean }>(mineLayer, (b) => textures[b.open ? 'beltBoxOpen' : 'beltBox'] ?? []);
+  /** The boxes' signal lamps (red: gate shut, green: opening within 1 s or open). */
+  const lampLayer = new Graphics();
   const vaneMast = mine && textures.vaneMast ? new Sprite(textures.vaneMast[0]) : null;
   const vaneSock = mine && textures.vaneSock ? new Sprite(textures.vaneSock[0]) : null;
   if (vaneMast && vaneSock) {
@@ -760,8 +825,148 @@ async function startField(): Promise<void> {
     return laneCache;
   };
   const arcLayer = new Graphics();
+  /**
+   * Cloud Cover (2026-12-11): a pencil shell around the cloud while it stands, shimmering softly; after a hit it bursts
+   * and a faint dotted arc grows back around the cloud until the shell stands again.
+   */
+  const coverLayer = new Graphics();
+  const COVER_INK = light ? 0x4f7fc0 : 0xd8e6ff;
+  function drawCover(w: World): void {
+    coverLayer.clear();
+    if (!w.stats.cover || w.status === 'dead') return;
+    const k = cloudScale(w.player.r);
+    const rx = CLOUD_WIDTH * k * 0.68;
+    const ry = rx * 0.74;
+    const { x, y } = w.player;
+    if (w.coverFx > 0) {
+      const t = 1 - w.coverFx / COVER_FX;
+      const grow = 1 + 0.7 * t;
+      coverLayer.ellipse(x, y, rx * grow, ry * grow).stroke({ width: 3 * (1 - t) + 0.5, color: COVER_INK, alpha: 0.9 * (1 - t) });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.3;
+        const r0 = 1 + 0.5 * t;
+        const r1 = r0 + 0.25;
+        coverLayer.moveTo(x + Math.cos(a) * rx * r0, y + Math.sin(a) * ry * r0).lineTo(x + Math.cos(a) * rx * r1, y + Math.sin(a) * ry * r1).stroke({ width: 1.6, color: COVER_INK, alpha: 0.8 * (1 - t), cap: 'round' });
+      }
+    }
+    if (w.coverCd <= 0) {
+      const shimmer = calm ? 0.55 : 0.45 + 0.15 * Math.sin(w.time * 3);
+      coverLayer.ellipse(x, y, rx, ry).fill({ color: COVER_INK, alpha: 0.07 });
+      // two slightly offset pencil lines, like the sprites' doubled outline
+      coverLayer.ellipse(x, y, rx, ry).stroke({ width: 1.8, color: COVER_INK, alpha: shimmer });
+      coverLayer.ellipse(x + 0.8, y - 0.6, rx * 0.97, ry * 1.02).stroke({ width: 1, color: COVER_INK, alpha: shimmer * 0.6 });
+      // short hatching strokes on the upper left, where the light falls
+      for (let i = 0; i < 5; i++) {
+        const a = Math.PI * (1.08 + i * 0.09);
+        coverLayer.moveTo(x + Math.cos(a) * rx * 0.86, y + Math.sin(a) * ry * 0.86).lineTo(x + Math.cos(a + 0.06) * rx * 0.97, y + Math.sin(a + 0.06) * ry * 0.97).stroke({ width: 1.2, color: COVER_INK, alpha: shimmer * 0.8, cap: 'round' });
+      }
+    } else {
+      // building up again: a dotted arc from the top, clockwise, as far as the shell is rebuilt
+      const done = 1 - w.coverCd / COVER_TIME;
+      const steps = Math.floor(36 * done);
+      for (let i = 0; i < steps; i += 2) {
+        const a0 = -Math.PI / 2 + (i / 36) * Math.PI * 2;
+        const a1 = a0 + Math.PI / 36;
+        coverLayer.moveTo(x + Math.cos(a0) * rx, y + Math.sin(a0) * ry).lineTo(x + Math.cos(a1) * rx, y + Math.sin(a1) * ry).stroke({ width: 1.4, color: COVER_INK, alpha: 0.35, cap: 'round' });
+      }
+    }
+  }
   /** Enemy announcements (the magnifying glass's cone, the Clear-Cutter's warnings, the flash camera's glow): drawn with the enemies. */
   const teleLayer = new Graphics();
+  /** A repeatable pseudo-random number in [0, 1) for hand-drawn jitter. */
+  const jit = (n: number) => {
+    const v = Math.sin(n * 12.9898 + boil * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  /** Whether the local point (u, v) lies inside the polygon (even-odd rule; the polygon may be concave). */
+  const inside = (poly: [number, number][], u: number, v: number) => {
+    let inn = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [ui, vi] = poly[i];
+      const [uj, vj] = poly[j];
+      if (vi > v !== vj > v && u < ((uj - ui) * (v - vi)) / (vj - vi) + ui) inn = !inn;
+    }
+    return inn;
+  };
+  /**
+   * Coloured-pencil hatching inside a polygon given in a local frame (u along `dir`, v across it, origin `o`):
+   * parallel lines at `ang` to the axis, `gap` apart, broken into short strokes of uneven length, each slightly off
+   * its line; a stroke is drawn only where it lies inside the polygon, so the hatching follows the flame's tongues.
+   */
+  function hatch(o: { x: number; y: number }, dir: number, poly: [number, number][], ang: number, gap: number, seed: number, style: { width: number; color: number; alpha: number }): void {
+    const du = Math.cos(ang);
+    const dv = Math.sin(ang);
+    const proj = poly.map(([u, v]) => -dv * u + du * v);
+    const along = poly.map(([u, v]) => du * u + dv * v);
+    const t0 = Math.min(...along);
+    const t1 = Math.max(...along);
+    const cx = Math.cos(dir);
+    const cy = Math.sin(dir);
+    const at = (u: number, v: number) => [o.x + u * cx - v * cy, o.y + u * cy + v * cx] as const;
+    let i = 0;
+    for (let sOff = Math.min(...proj) + gap * jit(seed); sOff < Math.max(...proj); sOff += gap, i++) {
+      const bu = -dv * sOff;
+      const bv = du * sOff;
+      let k = 0;
+      for (let t = t0 + 8 * jit(seed + i); t < t1; k++) {
+        const r = seed * 131 + i * 17 + k;
+        const len = 9 + 14 * jit(r);
+        const wob = (jit(r + 3) - 0.5) * gap * 0.5;
+        const ua = bu + t * du - dv * wob;
+        const va = bv + t * dv + du * wob;
+        const ub = bu + (t + len) * du;
+        const vb = bv + (t + len) * dv;
+        if (inside(poly, ua, va) && inside(poly, ub, vb)) teleLayer.moveTo(...at(ua, va)).lineTo(...at(ub, vb));
+        t += len + 1.5 + 3 * jit(r + 5);
+      }
+    }
+    teleLayer.stroke({ ...style, cap: 'round' });
+  }
+  /** The Clear-Cutter's flame: a cone from `o` in direction `dir`, `reach` long, `fade` its opacity. */
+  function drawFlame(o: { x: number; y: number }, dir: number, reach: number, fade: number): void {
+    if (reach < 4 || fade <= 0) return;
+    const half = SWEEP_ARC / 2;
+    const w = Math.tan(half);
+    const cx = Math.cos(dir);
+    const cy = Math.sin(dir);
+    const at = (u: number, v: number) => [o.x + u * cx - v * cy, o.y + u * cy + v * cx] as const;
+    const ink = light ? 0xb8320f : 0xff8a5a;
+    // the far edge flares into rounded tongues of uneven height that change with the hatching variant
+    const N = 7;
+    const tips: [number, number][] = [];
+    for (let i = 0; i <= N; i++) {
+      const v = -reach * w + (i / N) * 2 * reach * w;
+      tips.push([reach * (0.97 + 0.05 * jit(i + 70)) - Math.abs(v) * 0.12, v]);
+    }
+    // the outline as a polygon: tips and the dips between them (curved by a midpoint each side)
+    const edge: [number, number][] = [[0, 0]];
+    for (let i = 0; i < tips.length; i++) {
+      edge.push(tips[i]);
+      if (i === tips.length - 1) break;
+      const [u0, v0] = tips[i];
+      const [u1, v1] = tips[i + 1];
+      const dip = reach * (0.08 + 0.06 * jit(i + 50));
+      const um = (u0 + u1) / 2 - dip;
+      const vm = (v0 + v1) / 2;
+      edge.push([(u0 + um) / 2 - dip * 0.35, (v0 + vm) / 2], [um, vm], [(um + u1) / 2 - dip * 0.35, (vm + v1) / 2]);
+    }
+    teleLayer.poly(edge.flatMap(([u, v]) => at(u, v))).fill({ color: 0xffb04a, alpha: 0.2 * fade });
+    hatch(o, dir, edge, 0.75, 4.2, 1, { width: 1.8, color: 0xf07a22, alpha: 0.85 * fade });
+    hatch(o, dir, edge, 1.15, 9, 2, { width: 1.4, color: 0xd8431a, alpha: 0.5 * fade });
+    const core: [number, number][] = [[0, 0], [reach * 0.7, -reach * 0.7 * w * 0.45], [reach * 0.78, 0], [reach * 0.7, reach * 0.7 * w * 0.45]];
+    hatch(o, dir, core, 0.55, 3.4, 3, { width: 1.9, color: 0xffd23a, alpha: 0.95 * fade });
+    hatch(o, dir, core, 0.35, 7, 4, { width: 1.2, color: 0xfff1a8, alpha: 0.8 * fade });
+    // the doubled pencil outline, the second line slightly off
+    for (const [off, width, alpha] of [[0, 2, 0.85], [1.4, 1.1, 0.45]] as const) {
+      const pts = edge.map(([u, v], i) => at(u + off * (jit(i + 90) - 0.5) * 2, v + off));
+      teleLayer.moveTo(...pts[0]);
+      for (let i = 1; i < pts.length; i++) teleLayer.lineTo(...pts[i]);
+      teleLayer.lineTo(...pts[0]).stroke({ width, color: ink, alpha: alpha * fade, join: 'round', cap: 'round' });
+    }
+    // the nozzle's glow, hatched round
+    teleLayer.circle(o.x, o.y, 9).fill({ color: 0xffe07a, alpha: 0.8 * fade });
+    teleLayer.circle(o.x, o.y, 9).stroke({ width: 1.6, color: ink, alpha: 0.8 * fade });
+  }
   /** Accessibility outlines and status symbols: over everything. */
   const a11yLayer = new Graphics();
   /** Hit feedback: a bright burst where damage was done, ice chips off a shell, a grey ping where a shot was stopped. */
@@ -839,6 +1044,12 @@ async function startField(): Promise<void> {
   const bloomLayer = new Container();
   const coinLayer = new Graphics();
   const starLayer = new Graphics();
+  /** Night: the section's constellation figure (a hatched picture in field units) and its name once complete. */
+  const figureSprite = new Sprite();
+  figureSprite.visible = false;
+  const starLabel = new Text({ text: '', style: { fontFamily: 'Georgia, serif', fontSize: 13, fill: 0xe0c48a, letterSpacing: 1 } });
+  starLabel.resolution = 3;
+  starLabel.visible = false;
   const lightLayer = new Graphics();
   // the aurora cloud's light curtain: a soft band that grows out of the cloud (see auroraCurtain.ts); additive on dark
   // paper, plain on light paper, where adding light would wash it out
@@ -849,7 +1060,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, starLayer, smog, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, teleLayer, hitLayer, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -905,9 +1116,15 @@ async function startField(): Promise<void> {
   const spiralSprite = new Sprite(textures.maelstromSpiral?.[0]);
   spiralSprite.anchor.set(0.5);
   spiralSprite.position.set(CENTRE.x, CENTRE.y);
-  const knotSprites = ocean ? [0, 1, 2].map(() => { const sp = new Sprite(textures.trashKnot[0]); sp.anchor.set(0.5); return sp; }) : [];
+  // three knots of phase 1, then the two deep knots of phase 2
+  const knotSprites = ocean ? [0, 1, 2, 3, 4].map(() => { const sp = new Sprite(textures.trashKnot[0]); sp.anchor.set(0.5); return sp; }) : [];
   const eyeLayer = new Graphics();
+  // bubbles, stun stars, oil rings and the pull's swirl
+  const maelFx = new Graphics();
   // the Bucket-Wheel Excavator: hull on crawlers, wheel and boom as separate sprites, the cab on top, lamps and the dust screen drawn over
+  lidOpen = 0;
+  lidAt = 0;
+  armFellAt = [undefined, undefined];
   const excHull = new Sprite(textures.excHull?.[0]);
   excHull.anchor.set(0.5);
   const excWheel = new Sprite(textures.excWheel?.[0]);
@@ -917,16 +1134,24 @@ async function startField(): Promise<void> {
   const excCab = new Sprite(textures.excCab?.[0]);
   excCab.anchor.set(0.5);
   const excLayer = new Graphics();
-  // the Light Eater: two floodlight wings and the screen, as in the sketch; the preview icons are drawn over the screen
-  const lightWings = [new Sprite(textures.lightWing?.[0]), new Sprite(textures.lightWing?.[0])];
-  for (const w of lightWings) w.anchor.set(0.5);
+  // the Light Eater: two lattice arms (lit, broken or a stump), the boxes that fell onto the hill, the billboard on its
+  // pole with its ad; the glass, the previews and the spark warnings are drawn over it
+  const lightArms = [new Sprite(textures.lightArm?.[0]), new Sprite(textures.lightArm?.[0])];
+  const lightWrecks = [new Sprite(textures.lightWreck?.[0]), new Sprite(textures.lightWreck?.[0])];
+  for (const w of lightWrecks) {
+    w.anchor.set(0.5);
+    w.visible = false;
+  }
   const lightScreen = new Sprite(textures.lightScreen?.[0]);
-  lightScreen.anchor.set(0.5);
+  lightScreen.anchor.set(0.5, 46 / 188);
+  const lightAd = new Text({ text: '', style: { fontFamily: 'Fredoka, sans-serif', fontWeight: '700', fontSize: 15, lineHeight: 17, align: 'center', fill: 0xff7ac8, stroke: { color: 0x4a0c36, width: 2 }, letterSpacing: 1 } });
+  lightAd.anchor.set(0.5);
+  lightAd.resolution = 3;
   const lightLayer2 = new Graphics();
   const hearthLayer = new Graphics();
-  if (night) bossLayer.addChild(...lightWings, lightScreen, lightLayer2);
+  if (night) bossLayer.addChild(...lightWrecks, ...lightArms, lightScreen, lightAd, lightLayer2);
   else if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
-  else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer);
+  else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer, maelFx);
   else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
   else if (forest) bossLayer.addChild(cutBody, cutRoof, ...cutSaws, cutBurner, ...cutBlades);
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
@@ -937,7 +1162,7 @@ async function startField(): Promise<void> {
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
   const shatters = new Pool<World['shatters'][number]>(shellLayer, () => textures.iceShards ?? []);
-  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
+  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
   const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
@@ -1063,6 +1288,15 @@ async function startField(): Promise<void> {
     const clearing = forest || ocean || mine ? Math.min(1, 0.65 * progress + 0.35 * Math.min(1, world.blooms / 80)) : progress;
     const collapse = world.boss ? Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME) : 0;
     smog.alpha = world.boss ? (light ? 0.2 : 0.35) * (1 - collapse) : 1 - (light ? 0.8 : 0.65) * clearing;
+    // ocean: the swell rolls on steadily towards the bottom and sways a little, the ripples drift faster and sideways
+    // (standing still with reduced motion)
+    // the oil lies over the sea: there the waves are dulled; they come out as it clears
+    if (seaSwell && seaRipple) seaLayer.alpha = 1 - 0.5 * smog.alpha;
+    if (seaSwell && seaRipple && !still) {
+      const t = performance.now() / 1000;
+      seaSwell.tilePosition.set(Math.sin(t * 0.35) * 10, t * 9);
+      seaRipple.tilePosition.set(-t * 5 + Math.sin(t * 0.6) * 6, t * 15);
+    }
     // night: the dome of light is a thin veil (it thins with every light that goes out)
     if (night) smog.alpha = world.boss ? 0.12 * (1 - collapse) : 0.5 * (1 - 0.8 * clearing);
     // mountains: the snow on the slopes turns from grey to white as the run goes on, and all white once the dragon falls
@@ -1074,6 +1308,7 @@ async function startField(): Promise<void> {
     rainbowSprite.visible = forest && !!world.boss && collapse > 0;
     rainbowSprite.alpha = collapse;
     cloudSprite.position.set(world.player.x, world.player.y);
+    drawCover(world);
     // pulses softly while it cannot be hit
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : world.invulnerable > 0 ? 0.6 + 0.25 * Math.cos(world.time * 9) : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
@@ -1144,18 +1379,62 @@ async function startField(): Promise<void> {
       bossLayer.alpha = 1 - 0.7 * k;
     } else if (boss && boss.kind === 'lighteater') {
       const le = boss.lite!;
-      lightWings.forEach((sp, i) => {
-        const part = lightPart(boss, i === 0 ? 'wingL' : 'wingR');
-        sp.texture = textures.lightWing[boil];
-        sp.position.set(part.x, part.y + 33);
-        sp.scale.set(i === 0 ? 1 : -1, 1);
-        sp.tint = part.hp <= 0 ? 0x4a4e66 : 0xffffff;
+      lightLayer2.clear();
+      (['wingL', 'wingR'] as const).forEach((id, i) => {
+        const part = lightPart(boss, id);
+        const side = i === 0 ? 1 : -1;
+        const ox = FIELD_W / 2 - side * WING_DX;
+        const name = part.hp <= 0 ? 'lightStump' : armBroken(part) ? 'lightArmBroken' : 'lightArm';
+        const sp = lightArms[i];
+        const box = ARM_BOX[name];
+        sp.texture = textures[name][boil];
+        sp.anchor.set(-box[0] / box[2], -box[1] / box[3]);
+        sp.position.set(ox, WING_Y);
+        sp.scale.set(side, 1);
+        // a fallen arm's box drops onto the hill and stays there
+        const wr = lightWrecks[i];
+        wr.visible = part.hp <= 0;
+        if (part.hp <= 0) {
+          armFellAt[i] ??= world.time;
+          const k = Math.min(1, (world.time - armFellAt[i]!) / 0.5);
+          const to = WRECK_AT[i];
+          const fx = ox + side * HANG.dx;
+          const fy = WING_Y + HANG.dy;
+          wr.texture = textures.lightWreck[boil];
+          wr.position.set(fx + (to.x - fx) * k, fy + (to.y - fy) * k * k);
+          wr.scale.set(side, 1);
+          wr.rotation = side * -0.42 * (1 - k);
+        } else armFellAt[i] = undefined;
+        // the torn cable flashes white just before it sprays its sparks
+        if (part.hp > 0 && armBroken(part) && le.sparkCd[i] < SPARK_WARN) {
+          const c = cableEnd(id);
+          const k = 0.6 + 0.4 * Math.sin(world.time * 40);
+          lightLayer2.circle(c.x, c.y, 13).fill({ color: 0xfff2b0, alpha: 0.3 * k });
+          lightLayer2.circle(c.x, c.y, 6).fill({ color: 0xffffff, alpha: 0.9 * k });
+        }
       });
       const scr = lightPart(boss, 'screen');
       lightScreen.texture = textures.lightScreen[boil];
       lightScreen.position.set(scr.x, scr.y);
       lightScreen.tint = scr.hp <= 0 ? 0x4a4e66 : 0xffffff;
-      lightLayer2.clear();
+      const inner = { x0: scr.x - 44, x1: scr.x + 44, y0: scr.y - 30, y1: scr.y + 30 };
+      // the ad (phase 1), losing letters and flickering once both arms are broken (phase 2); a preview replaces it
+      lightAd.visible = scr.hp > 0 && boss.phase < 2 && !le.preview;
+      if (lightAd.visible) {
+        const ad = t('lightEaterAd');
+        const tick = Math.floor(world.time * 5);
+        lightAd.text = boss.phase === 0 ? ad : [...ad].map((ch, j) => (ch !== '\n' && hash01(j * 13 + tick) < 0.3 ? ' ' : ch)).join('');
+        lightAd.alpha = boss.phase === 0 ? 1 : 0.55 + 0.45 * hash01(tick * 3 + 1);
+        lightAd.position.set(scr.x, scr.y - 6);
+      }
+      // phase 2: scan lines of a broken picture; phase 3: static with the stars already shining through
+      if (scr.hp > 0 && boss.phase === 1) {
+        for (let j = 0; j < 4; j++) lightLayer2.rect(inner.x0, inner.y0 + 6 + ((j * 17 + Math.floor(world.time * 8) * 7) % 52), 88, 1.5).fill({ color: 0xc8d2f0, alpha: 0.2 });
+      }
+      if (scr.hp > 0 && boss.phase === 2 && !le.preview) {
+        const tick = Math.floor(world.time * 12);
+        for (let j = 0; j < 26; j++) lightLayer2.circle(inner.x0 + hash01(j * 5 + tick * 31) * 88, inner.y0 + hash01(j * 5 + tick * 31 + 2) * 60, 1).fill({ color: 0xc8d2f0, alpha: 0.5 });
+      }
       // the screen shows the next attack 1 s ahead: arrows (fan), a ring or a curtain with a gap
       if (le.preview && scr.hp > 0) {
         const k = 0.6 + 0.4 * Math.sin(world.time * 18);
@@ -1171,8 +1450,20 @@ async function startField(): Promise<void> {
           lightLayer2.stroke({ width: 3, color: 0xffffff, alpha: k });
         }
       }
-      // the glass is protected (a pale ring) until both wings are dark
-      if (screenLocked(boss) && scr.hp > 0) lightLayer2.circle(scr.x, scr.y, scr.r + 8).stroke({ width: 3, color: 0xcdd6ff, alpha: 0.8 });
+      // the glass is protected until both arms have fallen: pale hatching and a frame; then it is cracked open
+      if (scr.hp > 0 && screenLocked(boss)) {
+        for (let x = inner.x0 - 40; x < inner.x1; x += 13) {
+          const xa = Math.max(inner.x0, x);
+          const xb = Math.min(inner.x1, x + 40);
+          if (xb > xa) lightLayer2.moveTo(xa, inner.y1 - (xa - x) * 1.5).lineTo(xb, inner.y1 - (xb - x) * 1.5);
+        }
+        lightLayer2.stroke({ width: 1, color: 0xc8d8ff, alpha: 0.45 });
+        lightLayer2.rect(inner.x0 - 2, inner.y0 - 2, 92, 64).stroke({ width: 2.4, color: 0xcdd6ff, alpha: 0.85 });
+      } else if (scr.hp > 0) {
+        lightLayer2.moveTo(inner.x0, inner.y0 + 12).lineTo(inner.x0 + 7, inner.y0 + 7).lineTo(inner.x0 + 9, inner.y0 + 14).lineTo(inner.x0 + 15, inner.y0 + 4);
+        lightLayer2.moveTo(inner.x1, inner.y1 - 14).lineTo(inner.x1 - 6, inner.y1 - 10).lineTo(inner.x1 - 5, inner.y1 - 17).lineTo(inner.x1 - 12, inner.y1 - 11);
+        lightLayer2.stroke({ width: 1.2, color: 0xc8d8ff, alpha: 0.8 });
+      }
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 30);
       bossLayer.alpha = 1 - 0.85 * k;
@@ -1207,12 +1498,27 @@ async function startField(): Promise<void> {
           excLayer.circle(part.x, part.y, part.r * (1.5 + 0.3 * k)).stroke({ width: 2, color: 0xff7a1a, alpha: 0.5 });
         }
       }
-      if (cabLocked(boss) && cab.hp > 0) {
-        for (let k = 0; k < 10; k++) {
-          const a0 = (k / 10) * Math.PI * 2 + world.time * 0.5;
-          excLayer.moveTo(cab.x + Math.cos(a0) * (cab.r + 3), cab.y + Math.sin(a0) * (cab.r + 3)).arc(cab.x, cab.y, cab.r + 3, a0, a0 + 0.42);
-        }
-        excLayer.stroke({ width: 3, color: 0xcdbf9f, alpha: 0.9 });
+      // the steel lid over the cab while an arm still stands (shots ping off it); once both arms are down it swings
+      // open on its hinge at the left and stands up beside the cab
+      const lidTarget = cabLocked(boss) ? 0 : 1;
+      lidOpen += (lidTarget - lidOpen) * Math.min(1, Math.max(0, world.time - lidAt) * 5);
+      lidAt = world.time;
+      if (cab.hp > 0) {
+        const hx = cab.x - 21;
+        const hy = cab.y - 15;
+        const ang = -1.9 * lidOpen;
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        const at = (u: number, v: number): [number, number] => [hx + u * ca - v * sa, hy + u * sa + v * ca];
+        // a curved hood 42 wide over the cab's 36, down to its foot; hatched like steel, with rivets and a light edge
+        const hood = [at(0, 30), at(0, 4), at(4, -1), at(38, -1), at(42, 4), at(42, 30)].flat();
+        excLayer.poly(hood).fill({ color: 0x6e7276 });
+        for (let u = 4; u < 42; u += 4.5) excLayer.moveTo(...at(u, 2)).lineTo(...at(u - 3, 29));
+        excLayer.stroke({ width: 1.1, color: 0x3e4246, alpha: 0.8 });
+        excLayer.poly(hood).stroke({ width: 1.8, color: 0xeef0f2, alpha: 0.9, join: 'round' });
+        excLayer.moveTo(...at(2, 9)).lineTo(...at(40, 9)).stroke({ width: 1.2, color: 0xe8c048, alpha: 0.9 });
+        for (const u of [6, 21, 36]) excLayer.circle(...at(u, 4.5), 1.4).fill({ color: 0xeef0f2 });
+        excLayer.circle(hx, hy + 4, 2.4).fill({ color: 0x2a2e32 }).stroke({ width: 1, color: 0xeef0f2 });
       }
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 30);
@@ -1221,14 +1527,63 @@ async function startField(): Promise<void> {
       const m = boss.mael!;
       spiralSprite.texture = textures.maelstromSpiral[boil];
       spiralSprite.rotation = m.angle;
-      const ks = m.parts.filter((p) => p.id === 'knot');
+      const ks = m.parts.filter((p) => p.id !== 'eye');
+      maelFx.clear();
       knotSprites.forEach((sp, i) => {
-        sp.visible = ks[i].hp > 0;
+        const p = ks[i];
+        sp.visible = p.hp > 0 && (p.id === 'knot' || !!p.up);
         sp.texture = textures.trashKnot[boil];
-        sp.position.set(ks[i].x, ks[i].y);
+        sp.position.set(p.x, p.y);
         sp.scale.set((KNOT_R * 2) / 44);
+        // a rammed knot wobbles under spinning stars
+        sp.rotation = p.stun ? Math.sin(world.time * 18) * 0.2 : 0;
+        if (p.hp > 0 && p.stun) {
+          for (let j = 0; j < 3; j++) {
+            const a = world.time * 5 + (j * Math.PI * 2) / 3;
+            const sx = p.x + Math.cos(a) * 16;
+            const sy = p.y - KNOT_R - 4 + Math.sin(a) * 5;
+            maelFx.star(sx, sy, 5, 4, 1.8).fill({ color: 0xffe27a }).stroke({ width: 1, color: 0x5a4210 });
+          }
+        }
+        // bubbles where a deep knot will come up
+        if (p.id === 'deep' && p.hp > 0 && !p.up && p.under !== undefined && p.under <= SURFACE_WARN) {
+          const k = 1 - p.under / SURFACE_WARN;
+          for (let j = 0; j < 3; j++) {
+            const r = ((k + j / 3) % 1) * KNOT_R * 1.3;
+            maelFx.circle(p.x, p.y, r).stroke({ width: 1.6, color: 0xe2f6f2, alpha: 1 - r / (KNOT_R * 1.3) });
+          }
+          for (let j = 0; j < 5; j++) {
+            const a = j * 1.3 + world.time * 2;
+            maelFx.circle(p.x + Math.cos(a) * 10 * k, p.y + Math.sin(a) * 8 * k - k * 6, 2 + (j % 2)).stroke({ width: 1.2, color: 0xe2f6f2 });
+          }
+        }
       });
-      // the eye: a dark lid while two knots are still up, then an ember eye that pulses
+      // oil rings: a thick dark band per closed piece, with a thin sheen on top
+      for (const o of m.oil) {
+        for (let j = 0; j < OIL_PIECES; j++) {
+          if (o.pieces[j] <= 0) continue;
+          const a0 = Math.PI + (j * Math.PI) / OIL_PIECES;
+          const a1 = a0 + Math.PI / OIL_PIECES;
+          maelFx.arc(CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
+          maelFx.arc(CENTRE.x, CENTRE.y, o.r - OIL_W * 0.2, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
+        }
+      }
+      // the pull: arrows towards the eye while it warns, then swirl lines while it pulls
+      const pull = pullState(boss);
+      if (pull.warn > 0 || pull.pull) {
+        const alpha = pull.pull ? 0.7 : 0.35 + 0.35 * Math.abs(Math.sin(world.time * 10));
+        for (let j = 0; j < 6; j++) {
+          const a = (j * Math.PI * 2) / 6 + (pull.pull ? world.time * 2 : 0);
+          const r0 = pull.pull ? 150 - ((world.time * 60 + j * 20) % 110) : 120;
+          const x0 = CENTRE.x + Math.cos(a) * r0;
+          const y0 = CENTRE.y + Math.sin(a) * r0 * 0.8;
+          const x1 = CENTRE.x + Math.cos(a + 0.35) * (r0 - 26);
+          const y1 = CENTRE.y + Math.sin(a + 0.35) * (r0 - 26) * 0.8;
+          maelFx.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: 2.2, color: 0xe2f6f2, alpha });
+          if (!pull.pull) maelFx.circle(x1, y1, 2.6).fill({ color: 0xe2f6f2, alpha });
+        }
+      }
+      // the eye: a dark lid while a knot is still up, then an ember eye that pulses
       const eye = m.parts.find((p) => p.id === 'eye')!;
       eyeLayer.clear();
       if (eye.hp > 0) {
@@ -1257,7 +1612,8 @@ async function startField(): Promise<void> {
       const crouch = announced('wings') ? 6 * prep : 0;
       // head: raised before the maw fires, then swung forward; in between it turns slowly from side to side
       const sw = Math.min(1, d.swing / 0.5);
-      const headAngle = announced('maw') ? 0.26 * prep : d.swing < 0.5 ? 0.26 * (1 - sw) - 0.2 * Math.sin(Math.PI * sw) : Math.sin(world.time * 0.8) * 0.06;
+      // breathing in, the head rises high and holds
+      const headAngle = d.inhale > 0 ? 0.32 : announced('maw') ? 0.26 * prep : d.swing < 0.5 ? 0.26 * (1 - sw) - 0.2 * Math.sin(Math.PI * sw) : Math.sin(world.time * 0.8) * 0.06;
       const tailAngle = announced('tail') ? 0.15 * prep : Math.sin(world.time * 1.1) * 0.07;
       const angles = [wingAngle, tailAngle, 0, wingAngle, headAngle];
       const down = (id: ZoneId) => dragonPart(boss, id).hp <= 0;
@@ -1288,6 +1644,64 @@ async function startField(): Promise<void> {
           hearthLayer.stroke({ width: 3, color: 0x4a423a, alpha: 0.9 });
         }
       });
+      const ph = dragonPhase(boss);
+      // phase 1: the smoke coat over the wing hearths (and the tail still wrapped in smoke)
+      const puff = (x: number, y: number, r: number, a: number) => {
+        for (let k = 0; k < 4; k++) {
+          const t = world.time * 0.7 + k * 1.6;
+          hearthLayer.circle(x + Math.cos(t) * r * 0.35, y + Math.sin(t * 1.3) * r * 0.25, r * (0.75 + 0.15 * k)).fill({ color: k % 2 ? 0x7c848c : 0x5f666e, alpha: a });
+        }
+      };
+      if (ph === 0 && boss.core.hp > 0) {
+        for (const id of ['wingN', 'wingF'] as const) {
+          const p = dragonPart(boss, id);
+          if (p.hp > 0 && coated(boss)) puff(p.x, p.y, p.r * 1.25, 0.32);
+        }
+        const tail = dragonPart(boss, 'tail');
+        puff(tail.x, tail.y, tail.r * 1.3, 0.38);
+      }
+      // the gust of a wing beat: white wind lines across the cloud's height, shown while it is announced and while it blows
+      const windDir = d.wind ? d.wind.dir : announced('wings') ? d.windDir : 0;
+      if (windDir) {
+        const strong = !!d.wind;
+        const py = world.player.y;
+        for (let k = 0; k < 5; k++) {
+          const y = py - 70 + k * 35;
+          const len = 90 + (k % 2) * 40;
+          const x0 = ((world.time * (strong ? 260 : 90) * -windDir + k * 97) % (FIELD_W + len) + FIELD_W + len) % (FIELD_W + len) - len / 2;
+          const x1 = x0 + windDir * len;
+          hearthLayer.moveTo(x0, y).quadraticCurveTo((x0 + x1) / 2, y - 8, x1, y).stroke({ width: 3.4, color: 0xffffff, alpha: strong ? 0.9 : 0.55 });
+          hearthLayer.moveTo(x0, y).quadraticCurveTo((x0 + x1) / 2, y - 8, x1, y).stroke({ width: 1.2, color: 0x5c7a92, alpha: strong ? 0.9 : 0.55 });
+          hearthLayer.moveTo(x1, y).lineTo(x1 - windDir * 8, y - 5).moveTo(x1, y).lineTo(x1 - windDir * 8, y + 4).stroke({ width: 1.4, color: 0x5c7a92, alpha: strong ? 0.9 : 0.55 });
+        }
+      }
+      // phase 2: the dashed arc of a sweep that is coming, and the washed snowballs rolling back into the tail
+      if (sweepAnnounced(boss)) {
+        const tail = dragonPart(boss, 'tail');
+        const a0 = -Math.PI / 2 - DRAGON_SWEEP * 0.8;
+        for (let k = 0; k < 12; k++) {
+          const a = a0 + (k / 12) * DRAGON_SWEEP;
+          hearthLayer.moveTo(tail.x + Math.cos(a) * 90, tail.y - 24 + Math.sin(a) * 90).arc(tail.x, tail.y - 24, 90, a, a + DRAGON_SWEEP / 24);
+        }
+        hearthLayer.stroke({ width: 2.4, color: 0xc4561e, alpha: 0.5 + 0.4 * Math.sin(world.time * 20) });
+      }
+      for (const r of d.rollers) {
+        hearthLayer.circle(r.x, r.y, 13).fill({ color: 0xffffff }).stroke({ width: 1.6, color: 0x7c93a8 });
+        const a = world.time * 9;
+        hearthLayer.moveTo(r.x + Math.cos(a) * 8, r.y + Math.sin(a) * 8).lineTo(r.x - Math.cos(a) * 8, r.y - Math.sin(a) * 8).stroke({ width: 1.2, color: 0xb8c7d4 });
+      }
+      // phase 3: breathing in, the throat glows white and streaks of air run into the maw
+      if (d.inhale > 0) {
+        const head = dragonPart(boss, 'head');
+        const m = mawAt(boss);
+        hearthLayer.circle(head.x, head.y, head.r * 1.9).fill({ color: 0xfff1c4, alpha: 0.35 + 0.15 * Math.sin(world.time * 14) });
+        for (let k = 0; k < 7; k++) {
+          const a = -Math.PI / 2 + (k - 3) * 0.42;
+          const f = (world.time * 1.6 + k * 0.37) % 1;
+          const r0 = 120 * (1 - f) + 24;
+          hearthLayer.moveTo(m.x + Math.cos(a) * r0, m.y + Math.sin(a) * r0).lineTo(m.x + Math.cos(a) * (r0 - 22), m.y + Math.sin(a) * (r0 - 22)).stroke({ width: 2, color: 0x6d747c, alpha: 0.7 * (1 - f) + 0.2 });
+        }
+      }
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(0, k * k * 30);
       bossLayer.alpha = 1 - 0.8 * k;
@@ -1356,7 +1770,9 @@ async function startField(): Promise<void> {
       s.scale.set(ENEMY_SHOT_SCALE);
       // the dragon's gusts and spikes point where they fly
       // forest flames trail their tip behind them
-      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : forest && !sh.shape ? Math.atan2(-sh.vx, sh.vy) : 0;
+      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' || sh.shape === 'spark' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : forest && !sh.shape ? Math.atan2(-sh.vx, sh.vy) : 0;
+      // a spark burns out over its last half second
+      s.alpha = sh.shape === 'spark' ? Math.min(1, (sh.life ?? 1) / 0.5) : 1;
     });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
@@ -1433,12 +1849,12 @@ async function startField(): Promise<void> {
         const len = Math.hypot(bx - ax, by - ay) || 1;
         const nx = -(by - ay) / len;
         const ny = (bx - ax) / len;
-        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9, color: 0xffffff, alpha: 0.14, cap: 'round' });
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14, cap: 'round' });
         RAINBOW.forEach((c, k) => {
-          const o = (k - 2.5) * 1.7;
-          beamLayer.moveTo(ax + nx * o, ay + ny * o).lineTo(bx + nx * o, by + ny * o).stroke({ width: 1.9, color: c, alpha: 0.85, cap: 'butt' });
+          const o = (k - 2.5) * 1.7 * BEAM_WIDTH;
+          beamLayer.moveTo(ax + nx * o, ay + ny * o).lineTo(bx + nx * o, by + ny * o).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
         });
-        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 1, color: 0xffffff, alpha: 0.45 });
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
       }
       const [ex, ey] = pts[pts.length - 1];
       beamLayer.circle(ex, ey, 4).fill({ color: 0xffffff, alpha: 0.5 });
@@ -1454,15 +1870,20 @@ async function startField(): Promise<void> {
       const half = e.r * 1.1;
       const k = g.burning ? 1 : 1 - g.left / def.telegraph;
       const flicker = g.burning ? 0.85 + 0.15 * Math.sin(world.time * 40) : 1;
-      teleLayer.poly([e.x + nx * half, e.y + ny * half, g.x, g.y, e.x - nx * half, e.y - ny * half]).fill({ color: 0xfff2b0, alpha: (g.burning ? 0.55 : 0.1 + 0.25 * k) * flicker });
+      // strong colours with a dark amber outline, so the cone stands out on light paper too
+      teleLayer.poly([e.x + nx * half, e.y + ny * half, g.x, g.y, e.x - nx * half, e.y - ny * half]).fill({ color: 0xffc23a, alpha: (g.burning ? 0.62 : 0.2 + 0.32 * k) * flicker });
       teleLayer.moveTo(e.x + nx * half, e.y + ny * half).lineTo(g.x, g.y).lineTo(e.x - nx * half, e.y - ny * half);
-      teleLayer.stroke({ width: 1, color: 0xffb02a, alpha: g.burning ? 0.8 : 0.25 + 0.4 * k });
-      // the focus: a small point of light that grows hot, then a burning spot of the focus radius
+      teleLayer.stroke({ width: 2, color: 0x8a3c00, alpha: g.burning ? 0.95 : 0.45 + 0.45 * k, join: 'round' });
+      // the focus: a dark ring marks where it will burn while a point of light grows hot, then a burning spot of the focus radius
       if (g.burning) {
-        teleLayer.circle(g.x, g.y, def.focusR * 1.6 * flicker).fill({ color: 0xff7a1a, alpha: 0.35 });
-        teleLayer.circle(g.x, g.y, def.focusR).fill({ color: 0xffb02a, alpha: 0.85 });
+        teleLayer.circle(g.x, g.y, def.focusR * 1.6 * flicker).fill({ color: 0xff5a10, alpha: 0.45 });
+        teleLayer.circle(g.x, g.y, def.focusR).fill({ color: 0xff9a1a, alpha: 0.95 });
+        teleLayer.circle(g.x, g.y, def.focusR).stroke({ width: 2, color: 0x8a3c00, alpha: 0.9 });
         teleLayer.circle(g.x, g.y, def.focusR * 0.45).fill({ color: 0xfff6d0, alpha: 1 });
-      } else teleLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffd060, alpha: 0.4 + 0.5 * k });
+      } else {
+        teleLayer.circle(g.x, g.y, def.focusR).stroke({ width: 2, color: 0x8a3c00, alpha: 0.3 + 0.5 * k });
+        teleLayer.circle(g.x, g.y, 2 + 4 * k).fill({ color: 0xffa020, alpha: 0.55 + 0.45 * k });
+      }
     }
     // the Clear-Cutter's announcements: the blade's dashed line and landing ring, the arc the flames will sweep,
     // and glowing ground where the undergrowth catches fire
@@ -1495,6 +1916,11 @@ async function startField(): Promise<void> {
       } else if (t?.attack === 'seed') {
         for (let i = -1; i <= 1; i++) teleLayer.ellipse(t.x! + i * 50, FIELD_H - 18, 16, 6).fill({ color: 0xff7a1a, alpha: (0.3 + 0.4 * k) * (0.7 + 0.3 * pulse) });
       }
+      // the burning flame fills the whole cone, drawn in coloured pencil like the sprites: a light wash, orange hatching
+      // crossed with red, a yellow hatched core, a doubled red outline whose far edge flares into tongues; the strokes
+      // swap with the sprites' hatching variant (boil); it flares up quickly and dies down at the end
+      const fl = b.cut!.sweep;
+      if (fl) drawFlame(flameAt(b), fl.a, SWEEP_REACH * Math.min(1, fl.t / 0.12), Math.min(1, (SWEEP_TIME - fl.t) / 0.25));
     }
     // flowers in bloom: the opened flower fades and sinks, then rests as a spot in the meadow at the field's edge
     blooms.sync(world.bloomFx, (sp, b) => {
@@ -1552,6 +1978,19 @@ async function startField(): Promise<void> {
       sp.position.set(b.lane.x0 + dir * (BELT_BOX - 14), b.lane.y0 - 6);
       sp.scale.set(dir, 1);
     });
+    // each box's signal lamp on the roof: red while the gate is shut, green from 1 s before it opens until it shuts
+    lampLayer.clear();
+    for (const lane of lanes) {
+      const dir = lane.x1 > lane.x0 ? 1 : -1;
+      const x = lane.x0 + dir * (BELT_BOX - 14 - 12);
+      const y = lane.y0 - 6 - 27;
+      const green = beltLampGreen(world, lane);
+      const color = green ? 0x5ee05a : 0xff4a3a;
+      lampLayer.rect(x - 1, y + 2, 2, 4).fill({ color: 0x2c241c });
+      lampLayer.circle(x, y, 7).fill({ color, alpha: 0.28 });
+      lampLayer.circle(x, y, 3.6).fill({ color }).stroke({ width: 1.2, color: 0x2c241c });
+      lampLayer.circle(x - 1, y - 1.2, 1.1).fill({ color: 0xffffff, alpha: 0.8 });
+    }
     // night: stars, searchlight cones, the flash camera's glow and the aurora curtain
     lightLayer.clear();
     if (night) {
@@ -1561,7 +2000,9 @@ async function startField(): Promise<void> {
       const count = Math.min(DECOR_STARS.length, Math.round(DECOR_STARS.length * Math.min(1, 0.12 + 0.7 * total + world.lit / 70)));
       for (let i = 0; i < count; i++) {
         const [x, y, r] = DECOR_STARS[i];
-        starLayer.circle(x, y, r * (0.8 + 0.2 * Math.sin(world.time * 2 + i))).fill({ color: 0xf4f6ff, alpha: 0.85 });
+        // the bright ones with a soft halo, like a star chart
+        if (r > 1.5) starLayer.circle(x, y, r * 3.2).fill({ color: 0xdfe6ff, alpha: 0.12 });
+        starLayer.circle(x, y, r * (0.85 + 0.15 * Math.sin(world.time * 2 + i))).fill({ color: 0xf4f6ff, alpha: 0.9 });
       }
       // section 5 and the boss: the Milky Way as a band of fine dots
       if (world.section >= SECTION_COUNT) {
@@ -1573,21 +2014,48 @@ async function startField(): Promise<void> {
           starLayer.circle(x + Math.cos(i * 3.1) * 12, y, 0.9 + (i % 3) * 0.4).fill({ color: 0xdfe6ff, alpha: 0.5 * band });
         }
       }
-      // the section's constellation: a dotted outline, lit stars, joined by lines when all five are lit
+      // the section's constellation: a dotted outline, lit stars, joined by lines when all five are lit; a constellation
+      // with its art (real stars, lines, a hatched figure) shows the figure faintly from the start, clearer with every
+      // star, and once complete its further stars, golden lines and its name
       const cs = world.stars;
       const done = cs.length > 0 && cs.every((c) => c.lit);
-      for (let i = 0; i + 1 < cs.length; i++) {
-        const a = cs[i];
-        const b = cs[i + 1];
-        if (done) starLayer.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1.2, color: 0xcfd8ff, alpha: 0.8 });
-        else for (let t = 0.1; t < 1; t += 0.16) starLayer.circle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 0.8).fill({ color: 0xcfd8ff, alpha: 0.28 });
+      const art = CONSTELLATION_ART[world.section - 1];
+      const litShare = cs.length ? cs.filter((c) => c.lit).length / cs.length : 0;
+      figureSprite.visible = !!art && !!textures[art.figure] && !world.boss;
+      if (figureSprite.visible) {
+        figureSprite.texture = textures[art!.figure!][0];
+        // the figure's sprite box starts at its top left corner in field units
+        figureSprite.position.set(art!.box[0], art!.box[1]);
+        figureSprite.alpha = done ? 0.55 : 0.14 + 0.16 * litShare;
       }
-      for (const c of cs) {
+      starLabel.visible = !!art && done && !world.boss;
+      if (art && starLabel.visible) {
+        starLabel.text = t(`constellations.${CONSTELLATION_NAMES[world.section - 1]}`);
+        starLabel.position.set(art.label[0], art.label[1]);
+      }
+      const pts = art ? [...cs.map((c) => [c.x, c.y] as [number, number]), ...art.extra] : cs.map((c) => [c.x, c.y] as [number, number]);
+      const lines = art ? art.lines : cs.slice(1).map((_, i) => [i, i + 1] as [number, number]);
+      for (const [i, j] of lines) {
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[j];
+        if (done) starLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: art ? 1.5 : 1.2, color: art ? 0xe0c48a : 0xcfd8ff, alpha: 0.85 });
+        else for (let k = 0.1; k < 1; k += 0.16) starLayer.circle(ax + (bx - ax) * k, ay + (by - ay) * k, 0.8).fill({ color: 0xcfd8ff, alpha: 0.28 });
+      }
+      if (art && done) {
+        art.extra.forEach(([x, y], k) => {
+          const r = art.size[cs.length + k] ?? 1.2;
+          starLayer.circle(x, y, r * 2.6).fill({ color: 0xdfe6ff, alpha: 0.14 });
+          starLayer.circle(x, y, r).fill({ color: 0xf6f8ff });
+        });
+      }
+      cs.forEach((c, k) => {
         if (!c.lit) starLayer.circle(c.x, c.y, 2.2).stroke({ width: 1, color: 0xcfd8ff, alpha: 0.4 });
         else {
-          starLayer.poly([c.x, c.y - 6, c.x + 1.8, c.y - 1.8, c.x + 6, c.y, c.x + 1.8, c.y + 1.8, c.x, c.y + 6, c.x - 1.8, c.y + 1.8, c.x - 6, c.y, c.x - 1.8, c.y - 1.8]).fill({ color: 0xffffff });
+          const g = art ? (art.size[k] ?? 2) / 2 : 1;
+          starLayer.circle(c.x, c.y, 7 * g).fill({ color: 0xdfe6ff, alpha: 0.16 });
+          starLayer.poly([c.x, c.y - 6 * g, c.x + 1.8 * g, c.y - 1.8 * g, c.x + 6 * g, c.y, c.x + 1.8 * g, c.y + 1.8 * g, c.x, c.y + 6 * g, c.x - 1.8 * g, c.y + 1.8 * g, c.x - 6 * g, c.y, c.x - 1.8 * g, c.y - 1.8 * g]).fill({ color: 0xffffff });
         }
-      }
+      });
       // after the Light Eater: the aurora waves over the hill
       if (world.boss && (world.boss.down ?? 0) > 0) {
         const k = Math.min(1, (world.boss.down ?? 0) / COLLAPSE_TIME);

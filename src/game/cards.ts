@@ -1,7 +1,8 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'updraft' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil';
-/** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10). */
-export const RETIRED_CARDS = ['puddles'] as const;
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil';
+/** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
+export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
+export type RetiredCard = (typeof RETIRED_CARDS)[number];
 import { CAMPAIGN_DEFS, type CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
@@ -33,8 +34,10 @@ export const CARDS: CardDef[] = [
   { id: 'soakedThrough', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 2 },
   { id: 'aftershower', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 1 },
   { id: 'compact', category: 'control', rarity: 'common', max: 2 },
-  { id: 'updraft', category: 'control', rarity: 'common', max: 2 },
-  { id: 'quench', category: 'control', rarity: 'epic', max: 1, requires: hasDrops },
+  // Cloud Cover replaced Updraft on 2026-12-11 (testers found a more direct cloud next to useless)
+  { id: 'cloudCover', category: 'control', rarity: 'rare', max: 1 },
+  // Quench is a tank since 2026-12-11: stackable and rare (was epic and put out every soot ball a drop touched)
+  { id: 'quench', category: 'control', rarity: 'rare', max: 3, requires: hasDrops },
   { id: 'haze', category: 'control', rarity: 'rare', max: 1 },
   { id: 'spray', avatar: 'rainCloud', category: 'weapon', rarity: 'rare', max: 3 },
   { id: 'humidAir', category: 'special', rarity: 'common', max: 3, requires: hasSpecial },
@@ -57,7 +60,8 @@ export const CARDS: CardDef[] = [
   { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true },
-  { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1 },
+  // Weather Front only once both slots are taken (2026-12-11): before, it was offered when it could not help yet
+  { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1, requires: (levels) => projectileSlots(levels).used >= 2 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
   { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1 },
   { id: 'heatStorm', category: 'risk', rarity: 'rare', max: 1 },
@@ -84,7 +88,7 @@ export const CARDS: CardDef[] = [
   // One control or special card more for the clouds with three own cards (2026-12-10)
   { id: 'lightningRod', category: 'control', rarity: 'rare', max: 1, avatar: 'thundercell' },
   { id: 'glare', category: 'control', rarity: 'rare', max: 1, avatar: 'rainbowCloud' },
-  { id: 'catchRing', category: 'control', rarity: 'rare', max: 1, avatar: 'swirlCloud' },
+  { id: 'catchRing', category: 'control', rarity: 'rare', max: 3, avatar: 'swirlCloud' },
   { id: 'stormLow', category: 'special', rarity: 'rare', max: 1, avatar: 'gustCloud', requires: hasSpecial },
   { id: 'lightVeil', category: 'weapon', rarity: 'rare', max: 1, avatar: 'auroraCloud' },
 ];
@@ -133,6 +137,8 @@ export interface Stats {
   hitbox: number;
   /** Multiplier on touch / key movement. */
   move: number;
+  /** Cloud Cover: a shell takes one hit and builds up again after COVER_TIME s. */
+  cover: boolean;
   /** Drops per volley, side by side. */
   drops: number;
   /** Gap between neighbouring drops. */
@@ -158,8 +164,16 @@ export interface Stats {
   puddles: boolean;
   /** Every 2nd base volley splits into 3 droplets on hit (Aftershower). */
   aftershower: boolean;
-  /** Drops put out soot balls they touch (Quench). */
-  quench: boolean;
+  /** Quench: soot balls the tank holds (0 = no Quench) and seconds to refill one. */
+  quench: number;
+  quenchRefill: number;
+  /** Catch Ring (swirl cloud): charges of its tank and seconds per charge (0 = no Catch Ring); same levels as Quench. */
+  catchTank: number;
+  catchRefill: number;
+  /** Rückenwind: the most momentum steps a target can carry (0 = no momentum). */
+  momentum: number;
+  /** Weather Front: extra projectiles fire this much more often. */
+  extraRate: number;
   /** Enemy shots near the cloud are this much slower (Haze: 0.75), and the range in field units. */
   haze: number;
   /** Enemies explode on death (Heat Storm), and the speed factor of enemy shots. */
@@ -187,10 +201,33 @@ export const chargeSlowdown = (avatar: AvatarId) => SLOW_CHARGE[avatar] ?? 1;
 export const BOLT_INTERVAL_FACTOR = 2.5;
 /** Bolt damage as a multiple of the drop damage. */
 export const BOLT_DAMAGE = 1.33;
-export const BASE_CHAIN_JUMPS = 2;
+/** 1 since 2026-12-11 (was 2): a bolt hit three targets from the start; testers found the thundercell too strong. */
+export const BASE_CHAIN_JUMPS = 1;
 /** Chain Reaction: extra jumps per level; 1 since 2026-12-10 (was 2: at level 3 a bolt hit nine targets). */
 export const CHAIN_REACTION_JUMPS = 1;
 export const SPECIAL_BASE_DURATION = 4;
+/** Cloud Cover: seconds the shell takes to build up again after it took a hit, and the grace after the hit. */
+export const COVER_TIME = 30;
+export const COVER_GRACE = 1;
+/** Wucht: damage per level; a pure damage card since 2026-12-11 (was +20 % damage and 10 % larger shots). */
+export const FAT_DROPS_DAMAGE = 0.25;
+/** Quench's tank per level: soot balls it holds and seconds to refill one (2026-12-11). */
+/**
+ * Rückenwind (Schwung, 2026-12-12): every hit on the same target adds `MOMENTUM_STEP` damage to the next hits on it,
+ * up to `MOMENTUM_CAP[level]` steps (+50 % / +80 %). At most one step every `MOMENTUM_EVERY` s, so beams, rings and
+ * curtains that hit every frame build up no faster than a quick volley; a target not hit for `MOMENTUM_DECAY` s
+ * starts again from nothing.
+ */
+export const MOMENTUM_STEP = 0.05;
+export const MOMENTUM_CAP = [0, 10, 16];
+export const MOMENTUM_EVERY = 0.1;
+export const MOMENTUM_DECAY = 1;
+export const QUENCH_TANK = [0, 1, 2, 2];
+export const QUENCH_REFILL = [0, 4, 3, 2];
+/** Weather Front: extra projectiles fire 20 % more often besides the third slot (2026-12-11). */
+export const WEATHER_FRONT_RATE = 1.2;
+/** Endless Low: fire rate factor; ×2 since 2026-12-11 (was ×3: three times the damage for 60 coins outdid three levels of High Pressure). */
+export const ENDLESS_LOW_RATE = 2;
 /** During Wolkenbruch the cloud fires this much faster and with this many extra drops. */
 export const SPECIAL_FIRE_FACTOR = 2.5;
 export const SPECIAL_EXTRA_DROPS = 2;
@@ -212,18 +249,19 @@ export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' ? RAIN_BA
 export function computeStats(levels: Levels, base = 1): Stats {
   const L = (id: CardId) => levels[id] ?? 0;
   const hitbox = BASE_HITBOX * 0.85 ** L('compact') * 1.25 ** L('stormFront');
-  const dropRadius = BASE_DROP_RADIUS * (1 + 0.1 * L('fatDrops'));
+  const dropRadius = BASE_DROP_RADIUS;
   const drops = base + L('broadFront') + 2 * L('spray');
   const dropSpacing = drops > 1 ? DROP_SPACING : 0;
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
-    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? 3 : 1),
-    damage: BASE_DAMAGE * (1 + 0.2 * L('fatDrops')) * (1 + 0.2 * L('downdraft')) * (1 + 0.5 * L('stormFront')) * dropShare(drops),
+    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? ENDLESS_LOW_RATE : 1),
+    damage: BASE_DAMAGE * (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + 0.5 * L('stormFront')) * dropShare(drops),
     dropRadius,
-    dropSpeed: BASE_DROP_SPEED * (1 + 0.3 * L('downdraft')),
+    dropSpeed: BASE_DROP_SPEED,
     pierce: L('soakedThrough'),
     hitbox,
-    move: 1 + 0.15 * L('updraft'),
+    move: 1,
+    cover: L('cloudCover') > 0,
     drops,
     dropSpacing,
     shelfWidth: Math.max(CLOUD_WIDTH * cloudScale(hitbox) * SHELF_MIN_FACTOR, front + 2 * SHELF_MARGIN),
@@ -241,7 +279,12 @@ export function computeStats(levels: Levels, base = 1): Stats {
     afterglow: 3 * L('afterglow'),
     puddles: L('downpour') >= 2,
     aftershower: L('aftershower') > 0,
-    quench: L('quench') > 0,
+    quench: QUENCH_TANK[L('quench')],
+    quenchRefill: QUENCH_REFILL[L('quench')],
+    momentum: MOMENTUM_CAP[L('downdraft')],
+    catchTank: QUENCH_TANK[L('catchRing')],
+    catchRefill: QUENCH_REFILL[L('catchRing')],
+    extraRate: L('weatherFront') > 0 ? WEATHER_FRONT_RATE : 1,
     haze: L('haze') > 0 ? 0.75 : 1,
     explode: L('heatStorm') > 0,
     enemyShotSpeed: L('heatStorm') > 0 ? 1.15 : 1,

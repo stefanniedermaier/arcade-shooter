@@ -4,7 +4,7 @@ import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE } from './night';
 import { SEEN_GRACE, SPOT_TIME, activateSpecial, aimPoint, beams, createBossWorld, createWorld, curtainRect, inBeam, step, type World } from './sim';
 import { bossBeams, bossZones, damageBoss } from './boss';
-import { ZONE_HP, lightPart, screenLocked } from './lighteater';
+import { BREAK_HP, HANG, SPARK_GAP, SPARK_LIFE, STARS_PER_STAGE, WING_Y, ZONE_HP, lightPart, screenLocked } from './lighteater';
 import { ENEMY_DEFS } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { loadUnlocked, unlock } from './save';
@@ -183,6 +183,61 @@ describe('the Light Eater (plan 08 §7)', () => {
     damageBoss(b, { x: 0, y: 0, r: 1, part: lightPart(b, 'screen') }, ZONE_HP);
     expect(b.core.hp).toBeLessThanOrEqual(0);
     expect(bossBeams(b)).toHaveLength(0);
+  });
+
+  it('an arm breaks at half its hit points: no beam, the box hangs lower, it stays a target and sprays sparks', () => {
+    const w = createBossWorld({}, 0, 0, 'rainCloud', 'night');
+    w.invulnerable = 999;
+    w.fireCooldown = 99;
+    const b = w.boss!;
+    const arm = lightPart(b, 'wingL');
+    const lit = w.lit;
+    damageBoss(b, { x: 0, y: 0, r: 1, part: arm }, ZONE_HP - BREAK_HP);
+    step(w, 0.05, idle);
+    expect(bossBeams(b)).toHaveLength(1);
+    expect(arm.y).toBe(WING_Y + HANG.dy);
+    expect(bossZones(b).some((z) => z.part === arm)).toBe(true);
+    expect(w.lit).toBe(lit + STARS_PER_STAGE);
+    expect(b.phase).toBe(0);
+    // within one spark gap a fan of sparks rises from the torn cable, slows down and falls back
+    w.enemyShots = [];
+    for (let t = 0; t < SPARK_GAP + 0.1; t += 0.05) step(w, 0.05, idle);
+    const sparks = w.enemyShots.filter((s) => s.shape === 'spark');
+    expect(sparks.length).toBeGreaterThan(0);
+    const s0 = sparks[0];
+    const vy = s0.vy;
+    step(w, 0.2, idle);
+    expect(s0.vy).toBeGreaterThan(vy);
+    for (let t = 0; t < SPARK_LIFE + 0.2; t += 0.1) step(w, 0.1, idle);
+    expect(w.enemyShots.includes(s0)).toBe(false);
+  });
+
+  it('phase 2 once both arms are broken, phase 3 once both have fallen; the screen fires in every phase', () => {
+    const w = createBossWorld({}, 0, 0, 'rainCloud', 'night');
+    w.invulnerable = 999;
+    w.fireCooldown = 99;
+    const b = w.boss!;
+    const lit = w.lit;
+    const screenFires = () => {
+      let seen = false;
+      for (let t = 0; t < 5; t += 0.05) {
+        step(w, 0.05, idle);
+        if (b.lite!.preview) seen = true;
+      }
+      return seen;
+    };
+    expect(screenFires()).toBe(true);
+    for (const id of ['wingL', 'wingR'] as const) damageBoss(b, { x: 0, y: 0, r: 1, part: lightPart(b, id) }, ZONE_HP - BREAK_HP);
+    step(w, 0.05, idle);
+    expect(b.phase).toBe(1);
+    expect(screenLocked(b)).toBe(true);
+    expect(screenFires()).toBe(true);
+    for (const id of ['wingL', 'wingR'] as const) damageBoss(b, { x: 0, y: 0, r: 1, part: lightPart(b, id) }, BREAK_HP);
+    step(w, 0.05, idle);
+    expect(b.phase).toBe(2);
+    expect(screenLocked(b)).toBe(false);
+    expect(w.lit).toBe(lit + 4 * STARS_PER_STAGE);
+    expect(screenFires()).toBe(true);
   });
 
   it('announces its attacks on the screen before they come', () => {

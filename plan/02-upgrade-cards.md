@@ -86,7 +86,7 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 7  | Starkregen / Heavy Rain     | C | +20 % fire rate                                           | 3   |
-| 8  | Dicke Tropfen / Fat Drops   | C | +20 % damage, projectiles 10 % larger (was +25 % / 15 % until 2026-12-10) | 3   |
+| 8  | Dicke Tropfen / Fat Drops   | C | +25 % damage (since 2026-12-11; before +20 % damage and 10 % larger) | 3   |
 | 9  | Fallwind / Downdraft        | C | projectiles 30 % faster, +20 % damage (was +10 % until 2026-12-10) | 2   |
 | 10 | Breite Front / Broad Front  | E | base weapon: +1 projectile in the spread, +1 jump or +1 hailstone | 2 |
 | 11 | Durchnässt / Soaked Through | R | drops pierce 1 more enemy, keeping 50 % damage per enemy passed | 2   |
@@ -106,8 +106,8 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 17 | Kompakt / Compact           | C | hitbox 15 % smaller                                       | 2   |
-| 18 | Aufwind / Updraft           | C | the cloud follows the input 15 % more directly            | 2   |
-| 19 | Löschwasser / Quench        | R | drops (base or extra) put out soot balls they touch       | 1   |
+| 18 | Wolkendecke / Cloud Cover   | R | a shell takes one hit, back after 30 s (replaced Aufwind on 2026-12-11) | 1   |
+| 19 | Löschwasser / Quench        | R | drops put out soot balls from a tank: 1 / 2 / 2 charges, one back every 4 / 3 / 2 s (2026-12-11) | 3   |
 | 20 | Dunst / Haze                | R | enemy projectiles within 60 px of the cloud are 25 % slower | 1 |
 
 ### Special – the avatar's own special ability
@@ -124,9 +124,9 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 25 | Sturmfront / Storm Front    | E | +50 % damage, but the hitbox is 25 % larger               | 1   |
-| 26 | Dauerregen / Endless Rain   | E | fire rate ×3, but no special any more                     | 1   |
+| 26 | Dauerregen / Endless Rain   | E | fire rate ×2 (×3 before 2026-12-11), no special any more  | 1   |
 | 27 | Hitzegewitter / Heat Storm  | R | enemies explode on death (area damage), but enemy projectiles are 15 % faster | 1 |
-| 28 | Großwetterlage / Weather Front | R | a third slot for an extra projectile type (no damage malus since 2026-12-06) | 1 |
+| 28 | Großwetterlage / Weather Front | R | a third slot and extra projectiles 20 % more often; offered once both slots are taken (2026-12-11) | 1 |
 
 ### Avatar: Regenwolke (rain cloud, start avatar)
 
@@ -327,3 +327,39 @@ Implemented (2026-12-04, the rest of the pool and all synergies):
 - Card look: level pips (●●○), rare cards with an inner line, epic cards with a glow, projectile cards show their projectile (Heat Lightning has no sprite, it is drawn in code). Still open: the hatched card background and a small symbol per category (needs art).
 
 Rebalanced (2026-12-04, rarity follows strength): measured as damage per second against one target, Spray (×2.55 / ×3.61) and Broad Front (×2 / ×3) were far above every other card, while Afterglow (about +6 %), Charged (+7.5 % per level) and Wetness (only with bolts) were weak; Second Cell, Heat Storm and Weather Front add little raw power. Epic is now Broad Front, Spray, Storm Front and Endless Rain (fire rate ×3, because ×2 only cancelled the lost special); Afterglow, Charged and Wetness are common; Second Cell, Heat Storm and Weather Front are rare. The rarity is rolled first (70 / 25 / 5, shifting by section), then a card of that rarity, so the shares no longer depend on how many cards a rarity has (before: about 55 / 43 / 3 for the rain cloud).
+
+### Balance pass of 2026-12-11 (owner's playtest)
+
+- *Dauertief* / Endless Low: fire rate ×2 (was ×3). Three times the damage for 60 coins outdid three levels of
+  *Hochdruck* (+60 % for 75 coins) by far.
+- Thundercell: the chain lightning jumps once from the start (was twice); *Kettenblitz* adds 1 jump per level as before
+  (2 / 3 / 4 jumps).
+- Swirl cloud: a ring every 0.27 s (`RING_INTERVAL_FACTOR` 1.8, was 3.6): twice as many rings.
+- Rainbow cloud: the beam is 50 % wider (`BEAM_WIDTH` 1.5), in the hit test and in the drawing.
+- Aurora cloud: the curtain is 20 % wider (1.8 cloud widths, 3 in the special) and 10 % longer (44 % of the field).
+- The bots (`balance.report.test.ts`) now put the thundercell at 0.75 and the swirl cloud at 1.40 of the rain cloud;
+  `balance.test.ts` keeps them there. Player feel outranks the bots: the thundercell's bolts never miss, and fast soot
+  flakes slip between the swirl cloud's rings in play.
+
+### Card pass of 2026-12-11 (owner's playtest)
+
+- *Aufwind* is gone (a more direct cloud was next to useless). **Wolkendecke** / Cloud Cover takes its place (control,
+  rare, max 1): a shell of cloud takes the next hit, from a shot (used up), an enemy, a boss hazard or a glass shard's
+  focus; a second of grace follows, and the shell builds up again over 30 s. Drawn as a doubled pencil ellipse that
+  shimmers around the cloud, a burst with eight shards when it breaks, and a dotted arc growing back from the top.
+- *Löschwasser* / Quench is a tank: rare (was epic) and stackable, 1 / 2 / 2 charges, one back every 4 / 3 / 2 s. Each
+  soot ball put out takes a charge; an empty tank puts out nothing.
+- *Wucht* / Impact is a pure damage card: +25 % per level, the shots keep their size (larger shots helped only some
+  clouds).
+- *Großwetterlage* / Weather Front is offered only once both extra projectile slots are taken, and besides the third
+  slot every extra projectile fires 20 % more often.
+- *Rückenwind* stays as it is until a new idea that fits every cloud is chosen.
+
+### Card pass of 2026-12-12
+
+- *Rückenwind* / Tailwind is **Schwung** (momentum): each hit on the same target makes the next hits on it 5 % stronger,
+  up to +50 % (level 2: +80 %); at most one step every 0.1 s, so beams, rings and curtains that hit every frame build no
+  faster than a quick volley. Every enemy and boss part keeps its own momentum, so switching targets starts from
+  nothing; a target not hit for 1 s loses it. The old +20 % damage and +30 % shot speed are gone.
+- *Fangring* / Catch Ring works like Quench's tank: rare, stackable (max 3), 1 / 2 / 2 shots, one back every 4 / 3 / 2 s.
+  Each small enemy shot a ring catches takes a charge.

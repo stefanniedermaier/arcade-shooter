@@ -13,7 +13,7 @@ const BOSS_ADDS: Record<string, EnemyKind[]> = {
   city: ['pipeDrone'],
   forest: ['emberSprite', 'bud'],
   mountains: ['blackSnow', 'snowball'],
-  ocean: ['oilSlick'],
+  ocean: ['fish', 'gull', 'turtle'],
   mine: ['coalLump', 'beltLump'],
   night: ['moth'],
 };

@@ -4,7 +4,7 @@ import { CARDS, SYNERGIES, offerCards, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, NO_LIGHTNING, playableAvatar } from './campaigns';
 import { FUNNEL_HALF, RING_INTERVAL_FACTOR, RING_LIFE, OCEAN_DRIFT, activateSpecial, applyCard, createBossWorld, createWorld, hitsPlayer, ringRadius, step, type World } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth, stepBoss } from './boss';
-import { EYE_HP, KNOT_HP, MAELSTROM_HP, CENTRE, eyeOpen, eyePart, knots, knotsDown, maelstromVeil } from './maelstrom';
+import { DEEP_HP, EYE_HP, HEAL, KNOT_HP, MAELSTROM_HP, CENTRE, OIL_PIECES, OIL_PIECE_HP, PULL_EVERY, PULL_FLOOR, PULL_TIME, RAM, RIDE_DY, SUCK_GAP, SURFACE_WARN, deepKnots, eyeOpen, eyePart, inOil, knots, knotsDown, maelstromPhase, maelstromVeil, pullState } from './maelstrom';
 import { ANIMALS, ENEMY_DEFS, shotRadius } from './enemies';
 import { loadUnlocked, unlock } from './save';
 import { makeEnemy } from './spawn';
@@ -183,8 +183,9 @@ describe('Garbage Maelstrom (plan 06 §6)', () => {
     const b = w.boss!;
     expect(b.kind).toBe('maelstrom');
     expect(b.core.hp).toBe(MAELSTROM_HP);
-    expect(MAELSTROM_HP).toBe(3 * KNOT_HP + EYE_HP);
+    expect(MAELSTROM_HP).toBe(3 * KNOT_HP + 2 * DEEP_HP + EYE_HP);
     expect(bossZones(b)).toHaveLength(3);
+    expect(bossZones(b).map((z) => z.part)).toEqual(knots(b));
     expect(maelstromVeil(b)).not.toBeNull();
     expect(bossLid(b)).not.toBeNull();
     const before = knots(b).map((k) => [k.x, k.y]);
@@ -195,32 +196,148 @@ describe('Garbage Maelstrom (plan 06 §6)', () => {
     for (const k of knots(b)) expect(Math.hypot(k.x - CENTRE.x, (k.y - CENTRE.y) / 0.8)).toBeCloseTo(92, 0);
   });
 
-  it('phase 1: the knots throw embers; phase 2: the spiral reverses and oil rises; phase 3: the eye opens', () => {
+  it('phase 1: knots throw embers; animals ride in front of them and, freed, ram their knot; all three must go', () => {
     const w = boss();
     const b = w.boss!;
     run(w, 3);
     expect(w.enemyShots.length).toBeGreaterThan(0);
-    expect(b.phase).toBe(0);
+    expect(maelstromPhase(b)).toBe(0);
     const spin1 = b.mael!.angle;
     run(w, 1);
     expect(b.mael!.angle).toBeGreaterThan(spin1); // clockwise
+    // a rider sits in front of its knot and moves with it
+    const r = b.mael!.riders[0];
+    expect(r).toBeDefined();
+    expect(ANIMALS).toContain(r.e.kind);
+    run(w, 0.5);
+    expect(r.e.x).toBeCloseTo(r.knot.x, 5);
+    expect(r.e.y).toBeCloseTo(r.knot.y + RIDE_DY, 5);
+    // freed: the knot loses a tenth and stops throwing for a while
+    const hp = r.knot.hp;
+    while (r.e.hp > 0) {
+      w.shots.push(drop(r.e.x, r.e.y));
+      step(w, 0.001, idle);
+    }
+    expect(r.e.end).toBe('saved');
+    expect(r.knot.hp).toBeCloseTo(hp - KNOT_HP * RAM, 0);
+    expect(r.knot.stun).toBeGreaterThan(0);
+    // two knots down are not enough any more
     knots(b)[0].hp = 0;
-    run(w, 6.5);
-    expect(b.phase).toBe(1);
-    expect(w.enemies.some((e) => e.kind === 'oilSlick')).toBe(true);
-    const spin2 = b.mael!.angle;
-    run(w, 1);
-    expect(b.mael!.angle).toBeLessThan(spin2); // reversed
-    expect(eyeOpen(b)).toBe(false);
     knots(b)[1].hp = 0;
     run(w, 1);
-    expect(b.phase).toBe(2);
+    expect(maelstromPhase(b)).toBe(0);
+    expect(eyeOpen(b)).toBe(false);
+  });
+
+  it('phase 2: the spiral reverses, new knots come up where bubbles show, dive in turn, and oil rings rise', () => {
+    const w = boss();
+    const b = w.boss!;
+    for (const k of knots(b)) k.hp = 0;
+    step(w, 0.05, idle);
+    expect(maelstromPhase(b)).toBe(1);
+    // nothing to hit until the first deep knot is up
+    expect(bossZones(b)).toHaveLength(0);
+    const spin = b.mael!.angle;
+    run(w, 0.5);
+    expect(b.mael!.angle).toBeLessThan(spin); // reversed
+    const [d1, d2] = deepKnots(b);
+    run(w, 0.5);
+    expect(d1.up).toBe(false);
+    expect(d1.under).toBeLessThanOrEqual(SURFACE_WARN + 0.05); // bubbles show
+    w.enemyShots = [];
+    run(w, 1);
+    expect(d1.up).toBe(true);
+    expect(w.enemyShots.length).toBeGreaterThan(0); // a ring as it comes up
+    expect(bossZones(b).map((z) => z.part)).toEqual([d1]);
+    run(w, 3);
+    expect(d2.up).toBe(true);
+    // oil rings: two gaps of two pieces, drops wash a piece away
+    expect(b.mael!.oil.length).toBeGreaterThan(0);
+    const o = b.mael!.oil[0];
+    expect(o.pieces.filter((p) => p === 0)).toHaveLength(4);
+    const i = o.pieces.findIndex((p) => p > 0);
+    const a = Math.PI + ((i + 0.5) * Math.PI) / OIL_PIECES;
+    for (let n = 0; n < OIL_PIECE_HP; n++) {
+      const s = drop(CENTRE.x + Math.cos(a) * o.r, CENTRE.y + Math.sin(a) * o.r);
+      w.shots.push(s);
+      step(w, 0.001, idle);
+    }
+    expect(o.pieces[i]).toBe(0);
+    // the cloud inside a closed piece is hit; in a gap it is not
+    const j = o.pieces.findIndex((p) => p > 0);
+    const aj = Math.PI + ((j + 0.5) * Math.PI) / OIL_PIECES;
+    expect(inOil(b, CENTRE.x + Math.cos(aj) * o.r, CENTRE.y + Math.sin(aj) * o.r, 0)).toBe(true);
+    const g = o.pieces.findIndex((p) => p === 0);
+    const ag = Math.PI + ((g + 0.5) * Math.PI) / OIL_PIECES;
+    expect(inOil(b, CENTRE.x + Math.cos(ag) * o.r, CENTRE.y + Math.sin(ag) * o.r, 0)).toBe(false);
+    // one knot dives only while the other is up: there is always a target
+    run(w, 6);
+    expect(deepKnots(b).filter((k) => k.up).length).toBeGreaterThanOrEqual(1);
+    expect(bossZones(b).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('phase 3: the eye opens, fires a double spiral, pulls the cloud and breathes out a ring', () => {
+    const w = boss();
+    const b = w.boss!;
+    for (const k of [...knots(b), ...deepKnots(b)]) k.hp = 0;
+    step(w, 0.05, idle);
+    expect(maelstromPhase(b)).toBe(2);
     expect(eyeOpen(b)).toBe(true);
     expect(maelstromVeil(b)).toBeNull();
-    expect(bossZones(b).some((z) => z.part === eyePart(b))).toBe(true);
+    expect(bossZones(b).map((z) => z.part)).toEqual([eyePart(b)]);
     w.enemyShots = [];
-    run(w, 6);
+    run(w, 1.5);
     expect(w.enemyShots.length).toBeGreaterThan(0);
+    // the pull draws the cloud towards the eye, but never into the bottom third
+    w.player.x = 40;
+    w.player.y = 300;
+    const t0 = b.mael!.pullT;
+    run(w, PULL_EVERY - PULL_TIME - t0 + 0.5);
+    expect(pullState(b).pull).toBe(true);
+    const x0 = w.player.x;
+    run(w, 1);
+    expect(w.player.x).toBeGreaterThan(x0);
+    expect(w.player.y).toBeLessThanOrEqual(PULL_FLOOR);
+    // drops bend into the eye while it pulls
+    const s = drop(40, 300);
+    s.vy = -200;
+    w.shots.push(s);
+    step(w, 0.05, idle);
+    expect(s.vx).toBeGreaterThan(0);
+    w.enemyShots = [];
+    run(w, 1.6);
+    expect(pullState(b).pull).toBe(false);
+    expect(w.enemyShots.length).toBeGreaterThan(2); // the breath
+  });
+
+  it('phase 3: animals come in from the sides and are sucked in; each one heals the eye and sets off a volley', () => {
+    const w = boss();
+    const b = w.boss!;
+    for (const k of [...knots(b), ...deepKnots(b)]) k.hp = 0;
+    const eye = eyePart(b);
+    eye.hp = EYE_HP / 2;
+    run(w, 2.1);
+    const s = b.mael!.suckers[0];
+    expect(s).toBeDefined();
+    expect(Math.abs(s.e.x - CENTRE.x)).toBeGreaterThan(140); // at a side
+    const hp = eye.hp;
+    w.enemyShots = [];
+    for (let t = 0; t < 12 && s.e.hp > 0; t += 0.05) step(w, 0.05, idle);
+    expect(s.e.hp).toBe(0);
+    expect(s.e.end).toBeUndefined();
+    expect(eye.hp).toBeCloseTo(hp + EYE_HP * HEAL, 0);
+    expect(w.enemyShots.length).toBeGreaterThan(4);
+    // freed in time it swims off, and the eye gains nothing
+    run(w, SUCK_GAP);
+    const s2 = b.mael!.suckers[0];
+    const hp2 = eye.hp;
+    while (s2.e.hp > 0) {
+      w.shots.push(drop(s2.e.x, s2.e.y));
+      step(w, 0.001, idle);
+    }
+    expect(s2.e.end).toBe('saved');
+    run(w, 1);
+    expect(eye.hp).toBeLessThanOrEqual(hp2);
   });
 
   it('is won by knots first, the eye last; the eye cannot be hurt before', () => {
@@ -232,6 +349,7 @@ describe('Garbage Maelstrom (plan 06 §6)', () => {
     expect(eye.hp).toBe(EYE_HP);
     for (const k of knots(b)) damageBoss(b, { x: k.x, y: k.y, r: k.r, part: k }, KNOT_HP);
     expect(knotsDown(b)).toBe(3);
+    for (const k of deepKnots(b)) damageBoss(b, { x: k.x, y: k.y, r: k.r, part: k }, DEEP_HP);
     expect(b.core.hp).toBe(EYE_HP);
     expect(w.status).toBe('playing');
     damageBoss(b, { x: eye.x, y: eye.y, r: eye.r, part: eye }, EYE_HP);
@@ -261,12 +379,12 @@ describe('Wirbelwolke (plan 06 §8)', () => {
     return w;
   };
 
-  it('fires no drops but a ring every 0.54 s (0.6 before 2026-12-09) that grows from 10 to 30 and sinks', () => {
+  it('fires no drops but a ring every 0.27 s (0.54 before 2026-12-11, 0.6 before 2026-12-09) that grows from 10 to 30 and sinks', () => {
     const w = swirl();
     run(w, 1.3);
     expect(w.shots).toHaveLength(0);
     expect(w.rings.length).toBeGreaterThanOrEqual(2);
-    expect(RING_INTERVAL_FACTOR * 0.15).toBeCloseTo(0.54, 2);
+    expect(RING_INTERVAL_FACTOR * 0.15).toBeCloseTo(0.27, 2);
     const r = w.rings[0];
     expect(ringRadius(w, 0)).toBe(10);
     expect(ringRadius(w, RING_LIFE)).toBe(30);

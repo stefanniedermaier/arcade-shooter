@@ -71,8 +71,8 @@ health bar in front of the enemy:
 
 ## 4. Avatars and cards in this campaign
 
-- **All unlocked avatars may play** (unlike the forest): rain cloud, thundercell, rainbow cloud,
-  and after the unlock the hail cloud itself.
+- **All unlocked avatars may play**, after the unlock the hail cloud itself (since 2026-12-09 every
+  cloud may play every campaign).
 - **Default card weights** (decided): no "frost weather", the cold cards are offered as often as
   everywhere else, and no card is removed.
 - *Eisregen* (wet + chilled → frozen 1 s, `sim.ts`): an ice shell of 2 HP instead of the freeze was
@@ -135,7 +135,7 @@ orange still means danger.
 | Zone | Hearth (target) | HP | Projectile | Attacks |
 | ---- | --------------- | -- | ---------- | ------- |
 | **Kopf / Maul** (head / maw) | in the throat, behind a smoke veil | 40 | **Rauchballen** / smoke ball: a dark, puffy soot ball with a glowing core; large and slow (≈ 0.6× ember speed) | fan of 5 smoke balls; from phase 2 the *Föhnvorhang*: a slow rising curtain of smoke balls with two gaps that move sideways |
-| **Flügel** (wings) | one at each wing root; one zone (decided), 20 + 20 | 40 | **Windböe** / gust: a sickle of hot air, pale orange with swirl lines; fast (≈ 1.3×), flies in a sideways wave | per wing beat one gust from each wing tip, plus a V of *Schwarzschnee* shaken off the wings. Gusts are normal hits – they **do not push** the cloud (control stays the player's) |
+| **Flügel** (wings) | one at each wing root; one zone (decided), 20 + 20 | 40 | **Windböe** / gust: a sickle of hot air, pale orange with swirl lines; fast (≈ 1.3×), flies in a sideways wave | per wing beat one gust from each wing tip, plus a V of *Schwarzschnee* shaken off the wings. Gusts are normal hits; since 2026-12-12 the **beat itself** pushes the cloud sideways (phase 1, see below) |
 | **Schwanz** (tail) | at the spade tip | 40 | **Stachel** / spike: a thin soot-black thorn with a glowing tip, always pointing where it flies; the fastest (≈ 1.5×) but narrow | aimed bursts of 3 spikes from the spade; the spade slams the ridge and 2–3 soot snowballs roll up |
 
 - The hearths are drawn as **ember nests** (changed 2026-12-06 from flat orange discs): a ragged patch of soot with about ten
@@ -147,23 +147,20 @@ orange still means danger.
 - **Telegraph:** the zone that attacks next lights up 0.8 s before (its hearth flares, the smoke
   around it glows orange) – and moves (see *Animation*).
 
-### Rule: the head comes last
+### Three phases of their own (owner's draft, 2026-12-12)
 
-- The throat hearth sits behind a **smoke veil** (drawn as a dashed smoke ring) and is
-  **invulnerable until wings and tail are both out**. Shots that hit it fizzle visibly.
-- **Wings or tail first is the player's choice.** Taking the wings first removes the fast gusts
-  and the black-snow V; taking the tail first removes the aimed spikes and the snowballs.
+Revised with `design/sketches/sketches-mountains-boss.html`: the zones fall in a **fixed order** – wings, tail, throat – and
+each phase has its own mechanic and an interaction with the rain. The projectiles stay as above.
+
+| Phase | Trigger | Target | Behaviour |
+| ----- | ------- | ------ | --------- |
+| 1 – wing beat | start | both wing hearths | maw (fan of 5) and wings in turn. **Smoke coat:** between beats a coat of smoke lies over the wing hearths, drops do half damage there; the beat blows it off for 2 s (full damage, the hearths glow). **Gust:** each beat pushes the cloud and its drops sideways for 1 s (60 units/s, alternating left and right), announced 0.8 s ahead by white wind lines. Tail and throat lie in smoke. |
+| 2 – tail slam | both wings out | the tail hearth | the dragon crouches on the ridge (no more hop); maw (*Föhnvorhang*) and tail as a pair. **Tail sweep:** every third slam a fan of 9 spikes sweeps over 100° from left to right in 1.2 s, announced by a dashed arc. **Snowballs:** the two soot snowballs of each slam take 6 drops; washed white, a snowball rolls back down into the tail: −8 % and 1.5 s without slamming. |
+| 3 – the throat | tail out | the throat hearth | the veil tears; maw alone, fan and curtain in turn, the dead hearths spit sparks, soot flakes drift off the torn wings every 3 s. **Breathing in:** every 7 s the dragon raises its head and breathes in for 1.5 s: the throat glows white and takes **double damage**, smoke balls and soot flakes are drawn into the maw; every flake it swallows heals it by 3 %. **Breath:** then a fan of smoke over 120° with a gap where the cloud was when it breathed in. |
+| End | throat hearth out | – | the smoke tears apart, the soot falls as grey snow that turns white, the glacier shines turquoise, the cold returns: the rain freezes and falls as hail – the **hail cloud** is unlocked |
+
 - A zone whose hearth goes out stops attacking; its smoke frays: the wings hang down as thin
   wisps, the tail only smoulders.
-
-### Phases: alternating, then combined
-
-| Phase | Trigger | Behaviour |
-| ----- | ------- | --------- |
-| 1 | start | maw → wings → tail attack **in turn**, about every 2.4 s, one attack at a time; the head can be hit but takes no damage |
-| 2 | wings **or** tail out | the remaining body zone and the maw attack **as a pair at the same time**, every 3 s; the maw switches to the *Föhnvorhang* |
-| 3 | wings **and** tail out | the smoke veil tears, the throat hearth is open; the maw attacks **faster** (every 1.6 s, alternating fan and curtain), the dead hearths spit single sparks; fresh white flakes fall into the safe lanes as a hint where to fly |
-| End | throat hearth out | the smoke tears apart, the soot falls as grey snow that turns white, the glacier shines turquoise, the cold returns: the rain freezes and falls as hail – the **hail cloud** is unlocked |
 
 Combined attacks are authored as fixed pairs (maw + wings, maw + tail) so that the safe lanes
 of both parts overlap; every pattern can be passed without special cards. The curtain's gaps are
@@ -274,18 +271,18 @@ Implemented in the game (campaign `mountains`, chosen on the start screen next t
   The cables run around the middle of the field, 290 to 400 (about 50 % height; changed 2026-12-06 from 190 to 330); the two
   crossing cables of section 5 stay at least 30 apart.
 - **Boss – Smoke Dragon** (`dragon.ts`): four hearths (head, near wing, far wing, tail) with **4000 / 2000 + 2000 / 4000 hit
-  points** (400 / 200 + 200 / 400 hits, the plan's 40 hits were a placeholder as with the Clear-Cutter), one health bar made of
-  their sum. The smoke is no target. The head hearth sits behind a smoke veil (`bossLid`, drawn as a dashed ring) that stops shots
-  until wings and tail are both out. Phase = zones down (the wings count as one): 0 maw → wings → tail in turn every 2.4 s; 1 the
-  maw and the remaining body zone as a pair every 3 s (the maw blows the *Föhnvorhang* – a curtain of smoke balls rising at 50
-  units/s with two 76-unit gaps, each wandering up to 50 units per curtain); 2 the maw alone every 1.6 s, fan of 5 and curtain
-  in turn, and the burnt-out hearths spit single sparks. Every attack is announced 0.8 s ahead (hearth flares, the head rises,
-  the wings lift and the dragon crouches, the tail pulls back). Shapes: smoke ball (speed 60, radius 8), gust (130, in a sideways
-  wave, from both wing tips, plus a V of three black snow; the dragon hops off the ridge by 40 units for 0.7 s and its hearths with
-  it), spike (150, narrow, aimed bursts of 3 from the spade, plus two snowballs rolling up). Zones that are out fray: wings hang down,
-  the tail smoulders. When the head falls the field is cleared and the dragon collapses (2 s). The fresh white flakes in the safe
-  lanes of phase 3 are not implemented.
-- **Hail cloud** (unlocked by the boss, stored like the others; may play the City and the Mountains, not the Forest): one
+  points** (the plan's 40 hits were a placeholder as with the Clear-Cutter), one health bar made of their sum with marks at 8000
+  and 4000. The smoke is no target. Fixed order (`dragonPhase`): wings, tail, throat; only the phase's hearths are zones, the
+  throat sits behind a smoke veil (`bossLid`) until then. Phase 1: maw and wings in turn (every 1.7 s plus the 0.8 s telegraph);
+  `dragonDamage` halves damage on the wings while `coated` and doubles it on the throat while breathing in; the gust moves the
+  player and the drops in the boss step. Phase 2: maw (*Föhnvorhang*, two 76-unit gaps) and tail as a pair every 3 s; every third
+  tail attack adds the sweep (`sweepAnnounced` for the arc); the tail's snowballs have 60 hit points and are tracked: killed by the
+  player, they roll back at 150 units/s. Phase 3: maw alone every 1.6 s, fan of 3 and curtain in turn, sparks from the dead
+  hearths, black snow every 3 s; the breath every 7 s pauses the other attacks, pulls enemy shots and black snow to the maw at 50
+  units/s and ends in a fan of 9 smoke balls with a 34° gap. Shapes: smoke ball (speed 60, radius 8), gust (130, in a sideways
+  wave), spike (150, narrow). When the head falls the field is cleared and the dragon collapses (2 s). The fresh white flakes in
+  the safe lanes of phase 3 are not implemented.
+- **Hail cloud** (unlocked by the boss, stored like the others; may play every campaign since 2026-12-09): one
   hailstone every 0.45 s (`HAIL_INTERVAL_FACTOR` 3 × the drop rhythm, so Heavy Rain speeds it up), damage 3 drops, pierces 2
   (+ *Durchnässt*), speed 420, ±3° scatter. *Breite Front* adds a hailstone, *Sprühregen* and *Hagelschauer* are not offered.
   The special *Blizzard* lasts 4 s: all non-boss enemies and every enemy shot (the dragon's too) are 40 % slower, fire rate ×2 (rain

@@ -1,16 +1,16 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
-import type { CutterState } from './cutter';
+import { SWEEP_PAD, inFlame, type CutterState } from './cutter';
 import type { DragonState } from './dragon';
-import type { MaelstromState } from './maelstrom';
+import { inOil, type MaelstromState } from './maelstrom';
 import type { ExcavatorState } from './excavator';
 import type { LightEaterState } from './lighteater';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { sectionTuning, type SectionTuning } from './difficulty';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
-import { FIELD_H, FIELD_W, GROUND_Y } from './field';
+import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
@@ -30,7 +30,7 @@ export interface Shot {
   hit?: Set<object>;
   /** Enemy shots: a bottle cap instead of a soot ball. */
   cap?: boolean;
-  /** Player shots of the extra types: which sprite, seconds to live, and whether a hit makes the enemy wet. */
+  /** Player shots of the extra types: which sprite, seconds to live (also Light Eater sparks), and whether a hit makes the enemy wet. */
   kind?: 'hail' | 'flake' | 'mist' | 'gust';
   life?: number;
   wet?: boolean;
@@ -42,7 +42,9 @@ export interface Shot {
   prism?: boolean;
   color?: number;
   /** Boss shots of the Smoke Dragon: smoke ball, gust or spike (plan 05 §7), and the sideways wave of a gust. */
-  shape?: 'smoke' | 'gust' | 'spike';
+  shape?: 'smoke' | 'gust' | 'spike' | 'spark';
+  /** Light Eater sparks: pulled back down by this much (units/s²); they burn out when `life` runs out. */
+  grav?: number;
   wave?: { t: number; amp: number; freq: number };
   /** Hail cloud (Graupel): this hailstone shatters into splinters on its last hit. */
   shatter?: boolean;
@@ -73,6 +75,10 @@ export interface Enemy {
   stun?: number;
   /** World time of the last hit that was marked (it flashes for HIT_FLASH s). */
   hitAt?: number;
+  /** Rückenwind: momentum steps this target carries, and the world time of its last hit and its last step. */
+  mom?: number;
+  momHit?: number;
+  momStep?: number;
   /** Seconds left of the statuses Nass, Unterkühlt (chilled) and Verweht (gusted), plan 02 §3. */
   nass?: number;
   chill?: number;
@@ -113,6 +119,8 @@ export interface Enemy {
   logged?: boolean;
   seenAt?: number;
   end?: 'kill' | 'saved';
+  /** Moved by its boss (an animal on the Garbage Maelstrom's arms or being sucked into its eye): it skips its own movement. */
+  held?: boolean;
 }
 
 /** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
@@ -132,6 +140,10 @@ export interface BossPart {
   maxHp: number;
   /** World time of the last hit that was marked (see Enemy.hitAt). */
   hitAt?: number;
+  /** Rückenwind: momentum steps this target carries, and the world time of its last hit and its last step. */
+  mom?: number;
+  momHit?: number;
+  momStep?: number;
 }
 
 /** The Factory Stack: one stack with a glowing opening as the weak point and two side pipes (see boss.ts). */
@@ -193,6 +205,7 @@ export const MAX_HIT_FX = 60;
 /** Damage to a boss zone, with its hit mark. */
 function hitZone(w: World, zone: BossZone, dmg: number): void {
   if (!w.boss) return;
+  dmg = momentum(w, zone.part ?? w.boss.core, dmg);
   if (w.log) logBoss(w, dmg);
   damageBoss(w.boss, zone, dmg);
   if (dmg > 0) markHit(w, zone.part ?? w.boss.core, 'zone', zone.x, zone.y, zone.r);
@@ -246,6 +259,13 @@ export interface World {
   avatar: AvatarId;
   /** Seconds until the next volley of each extra projectile type, by card id. */
   extraCd: Record<string, number>;
+  /** Cloud Cover: seconds until the shell stands again (0 = it stands), and the burst after it took a hit. */
+  coverCd: number;
+  coverFx: number;
+  /** Quench: soot balls left in the tank (fractions refill); undefined = full. */
+  tank?: number;
+  /** Catch Ring: enemy shots its tank can still catch (fractions refill); undefined = full. */
+  catchTank?: number;
   /** Rainbow beam of Sun Behind: sweep angle (radians, pi/2 = straight down) and length; null without the card. */
   beam: { angle: number; len: number } | null;
   beamTick: number;
@@ -342,10 +362,27 @@ export { BASE_FIRE_INTERVAL as FIRE_INTERVAL } from './cards';
 export const BELT_LOWER = 60;
 /** Distance from the rim to the box's gate, where the lumps appear. */
 export const BELT_BOX = 34;
+/** The box stands on a terrace step: its floor is this far below the belt's start (2026-12-12). */
+export const BELT_BOX_FOOT = 12;
+/** The steps a box can stand on (wide enough for it). */
+const BELT_STEPS = [1, 2, 3];
+/** The belt height nearest to `y` whose box stands on a terrace step. */
+export function beltOnStep(y: number): number {
+  let best = y;
+  let d = Infinity;
+  for (const i of BELT_STEPS) {
+    const y0 = pitStep(i).y - BELT_BOX_FOOT;
+    if (Math.abs(y0 - y) < d) {
+      d = Math.abs(y0 - y);
+      best = y0;
+    }
+  }
+  return best;
+}
 export interface BeltLane { x0: number; y0: number; x1: number; y1: number }
 export function beltLane(s: Pick<Spawn, 'x' | 'y'>): BeltLane {
   const dir = s.x < FIELD_W / 2 ? 1 : -1;
-  const y0 = (s.y ?? 200) + BELT_LOWER;
+  const y0 = beltOnStep((s.y ?? 200) + BELT_LOWER);
   return { x0: dir > 0 ? 0 : FIELD_W, y0, x1: dir > 0 ? FIELD_W - 90 : 90, y1: y0 + ENEMY_DEFS.conveyor.belt!.drop };
 }
 /** Belts on one side closer than this share one lane (and one box). */
@@ -364,6 +401,19 @@ export function beltLanes(script: Spawn[]): BeltLane[] {
 function laneOf(w: World, s: Spawn): BeltLane {
   const l = beltLane(s);
   return beltLanes(w.script).find((o) => o.x0 === l.x0 && Math.abs(o.y0 - l.y0) < BELT_MERGE) ?? l;
+}
+/** The lamp on a belt's box turns green this many seconds before its gate opens (2026-12-12). */
+export const BELT_LAMP_LEAD = 1;
+/** Whether the lamp on the box of `lane` is green: a belt runs there, or one starts within BELT_LAMP_LEAD s; else red. */
+export function beltLampGreen(w: World, lane: BeltLane): boolean {
+  const same = (l: BeltLane) => l.x0 === lane.x0 && l.y0 === lane.y0;
+  if (w.belts.some(same)) return true;
+  for (let i = w.nextSpawn; i < w.script.length; i++) {
+    const s = w.script[i];
+    if (s.t - w.time > BELT_LAMP_LEAD) break;
+    if (ENEMY_DEFS[s.kind].belt && same(laneOf(w, s))) return true;
+  }
+  return false;
 }
 
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
@@ -389,6 +439,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     blasts: [],
     avatar,
     extraCd: {},
+    coverCd: 0,
+    coverFx: 0,
     beam: null,
     beamTick: 0,
     whirlTick: 0,
@@ -523,8 +575,9 @@ export const rateFactor = (w: World) => w.stats.fireInterval / BASE_FIRE_INTERVA
 export const isAurora = (w: World) => w.avatar === 'auroraCloud';
 export const CURTAIN_TICK = 0.25;
 /** The curtain's width in cloud widths (1.5; 2.5 in the special), its length in shares of the field, and the lag with which it follows. */
-export const CURTAIN_WIDTH = [1.5, 2.5];
-export const CURTAIN_LEN = 0.4;
+export const CURTAIN_WIDTH = [1.8, 3];
+/** Since 2026-12-11 the curtain is 20 % wider (1.8, was 1.5; in the special 3, was 2.5) and 10 % longer (0.44, was 0.4). */
+export const CURTAIN_LEN = 0.44;
 export const CURTAIN_LAG = 5;
 export const MAGNET_SLOW = 0.85;
 /** Damage of a curtain tick, in drops (balanced against the rain cloud, plan 02 §8). */
@@ -683,8 +736,9 @@ function stepGale(w: World): void {
 /**
  * Seconds between rings relative to the drop rhythm, and the faster rhythm during Wasserhose. 3.6 since 2026-12-09 (was 4,
  * 10 % shorter): in the playtest fast soot flakes slipped between the rings (7 to 14 of about 100 per run).
+ * 1.8 since 2026-12-11: twice as many rings; testers found the swirl cloud far too weak.
  */
-export const RING_INTERVAL_FACTOR = 3.6;
+export const RING_INTERVAL_FACTOR = 1.8;
 export const RING_STORM_FIRE = 2;
 /**
  * A ring grows from RING_R0 to RING_R1 over RING_LIFE seconds, sinks at this share of a drop's speed, and hurts every RING_TICK s.
@@ -762,12 +816,16 @@ function stepRings(w: World, dt: number): void {
       break;
     }
   }
-  // Catch Ring: small enemy shots (no boss shapes) that touch a ring are caught
-  if (lv(w, 'catchRing') > 0) {
+  // Catch Ring: small enemy shots (no boss shapes) that touch a ring are caught, one per charge of the tank
+  // (like Quench); the tank refills over time
+  if (st.catchTank > 0) {
+    w.catchTank = Math.min(st.catchTank, (w.catchTank ?? st.catchTank) + dt / st.catchRefill);
     for (const es of w.enemyShots) {
+      if (w.catchTank < 1) break;
       if (es.r <= 0 || es.shape || es.r > CATCH_SHOT_R) continue;
       if (!w.rings.some((r) => (r.x - es.x) ** 2 + (r.y - es.y) ** 2 <= (ringRadius(w, r.age) + es.r) ** 2)) continue;
       es.r = -1;
+      w.catchTank -= 1;
       markBlock(w, es.x, es.y);
     }
   }
@@ -846,6 +904,25 @@ export function createBossWorld(levels: Levels, kills: number, charge = 0, avata
   w.length = Infinity;
   w.boss = createBoss(campaign);
   return w;
+}
+
+/** Cloud Cover's burst after it took a hit, in seconds. */
+export const COVER_FX = 0.5;
+/**
+ * The cloud is hit: Cloud Cover's shell takes the hit if it stands (the shot is used up, a moment of grace follows),
+ * otherwise the run ends. A second hit in the same frame meets the grace and passes.
+ */
+function struck(w: World, cause: string, shot?: { r: number }): void {
+  if (w.invulnerable > 0 || w.status === 'dead') return;
+  if (w.stats.cover && w.coverCd <= 0) {
+    w.coverCd = COVER_TIME;
+    w.coverFx = COVER_FX;
+    w.invulnerable = COVER_GRACE;
+    if (shot) shot.r = -1;
+    return;
+  }
+  w.status = 'dead';
+  logDeath(w, cause);
 }
 
 /** Take a card into a running world: update stats and hitbox, a moment of grace. */
@@ -944,6 +1021,8 @@ const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
 /** The beam hits twice as often as the rain cloud's drops fall, each time for half a drop, so a single target takes the same damage per second. */
 export const BEAM_INTERVAL_FACTOR = 0.5;
 export const BEAM_DAMAGE = 0.5;
+/** The beam's width (hit and drawing) relative to its first version; 1.5 since 2026-12-11: it missed too easily. */
+export const BEAM_WIDTH = 1.5;
 /** Prisma: the beam fans out into this many beams (Spectrum: 9), each with this share of the damage. */
 export const PRISM_BEAMS = 7;
 export const PRISM_BEAMS_SPECTRUM = 9;
@@ -983,7 +1062,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
   const spread = fan ? SPRAY_BOW_SPREAD : PRISM_SPREAD;
   const sx = w.player.x;
   const sy = w.player.y + SHELF_OFFSET * cloudScale(w.player.r) - 4;
-  const half = Math.max(2.5, w.stats.dropRadius * 0.6);
+  const half = Math.max(2.5, w.stats.dropRadius * 0.6) * BEAM_WIDTH;
   const zones = w.boss ? bossZones(w.boss) : [];
   const shield = w.boss ? bossLid(w.boss) : null;
   const out: Beam[] = [];
@@ -1197,7 +1276,7 @@ function stepExtras(w: World, dt: number): void {
   const due = (id: CardId, interval: number): boolean => {
     w.extraCd[id] = (w.extraCd[id] ?? 0.4) - dt;
     if (w.extraCd[id] > 0) return false;
-    w.extraCd[id] = interval * rhythm;
+    w.extraCd[id] = (interval * rhythm) / st.extraRate;
     return true;
   };
   const px = w.player.x;
@@ -1309,8 +1388,26 @@ function stepExtras(w: World, dt: number): void {
 }
 
 /** One hit on an enemy: damage (bolts do more to wet enemies), statuses from Element cards, a Charged spark, the kill. */
+/**
+ * Rückenwind: the damage of a hit on `t` grows with the target's momentum, and the hit builds momentum (one step per
+ * MOMENTUM_EVERY s, up to the card's cap); a target left alone for MOMENTUM_DECAY s loses it all.
+ */
+function momentum(w: World, t: { mom?: number; momHit?: number; momStep?: number }, dmg: number): number {
+  const cap = w.stats.momentum;
+  if (cap <= 0 || dmg <= 0) return dmg;
+  if (w.time - (t.momHit ?? -Infinity) > MOMENTUM_DECAY) t.mom = 0;
+  const out = dmg * (1 + MOMENTUM_STEP * (t.mom ?? 0));
+  t.momHit = w.time;
+  if (w.time - (t.momStep ?? -Infinity) >= MOMENTUM_EVERY) {
+    t.mom = Math.min(cap, (t.mom ?? 0) + 1);
+    t.momStep = w.time;
+  }
+  return out;
+}
+
 function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit = 1, full = bolt): void {
   const st = w.stats;
+  dmg = momentum(w, e, dmg);
   // an ice shell takes the hit first: half damage from drops, flakes and beams, full from piercing shots and lightning (plan 05 §3)
   if ((e.ice ?? 0) > 0) {
     const chip = rollDamage(full ? dmg : dmg * ICE_HALF, w.rand, unit);
@@ -1479,6 +1576,8 @@ export function step(w: World, dt: number, input: Input): void {
   if (w.status !== 'playing') return;
   w.time += dt;
   w.invulnerable = Math.max(0, w.invulnerable - dt);
+  w.coverCd = Math.max(0, w.coverCd - dt);
+  w.coverFx = Math.max(0, w.coverFx - dt);
 
   w.player.x = clamp(w.player.x + input.dx * w.stats.move, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
   w.player.y = clamp(w.player.y + input.dy * w.stats.move, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
@@ -1667,6 +1766,7 @@ export function step(w: World, dt: number, input: Input): void {
       }
       continue;
     }
+    if (e.held) continue;
     if (e.stun && e.stun > 0) {
       e.stun -= dt;
       continue;
@@ -1808,6 +1908,12 @@ export function step(w: World, dt: number, input: Input): void {
       es.wave.t += dt * f;
       es.x += Math.cos(es.wave.t * es.wave.freq) * es.wave.amp * dt * f;
     }
+    // a spark of the Light Eater rises, slows, falls back and burns out
+    if (es.grav) {
+      es.vy += es.grav * dt * f;
+      es.life = (es.life ?? 0) - dt;
+      if (es.life <= 0) es.r = 0;
+    }
   }
   stepCoins(w, dt);
   for (const b of w.blasts) b.life -= dt;
@@ -1817,15 +1923,17 @@ export function step(w: World, dt: number, input: Input): void {
   for (const b of w.bloomFx) b.life -= dt;
   w.bloomFx = w.bloomFx.filter((b) => b.life > 0);
 
-  // Quench: drops put out soot balls (not bottle caps)
-  if (st.quench) {
+  // Quench: drops put out soot balls (not bottle caps), one per charge of the tank; the tank refills over time
+  if (st.quench > 0) {
+    w.tank = Math.min(st.quench, (w.tank ?? st.quench) + dt / st.quenchRefill);
     for (const sh of w.shots) {
-      if (sh.r <= 0 || !isDrop(sh)) continue;
+      if (sh.r <= 0 || !isDrop(sh) || w.tank < 1) continue;
       for (const es of w.enemyShots) {
-        if (es.r <= 0 || es.cap) continue;
+        if (es.r <= 0 || es.cap || w.tank < 1) continue;
         const rr = sh.r + es.r;
         if ((sh.x - es.x) ** 2 + (sh.y - es.y) ** 2 > rr * rr) continue;
         es.r = -1;
+        w.tank -= 1;
         if ((sh.pierce ?? 0) > 0) sh.pierce!--;
         else {
           sh.r = -1;
@@ -1903,35 +2011,39 @@ export function step(w: World, dt: number, input: Input): void {
     stepBoss(w, dt);
   }
 
-  // One hit ends the run (not during the grace after a card pick).
+  // One hit ends the run (not during the grace after a card pick), unless Cloud Cover takes it.
   if (w.invulnerable <= 0) {
     for (const e of w.enemies) {
       if (e.hp <= 0 || ENEMY_DEFS[e.kind].flower) continue; // flowers are harmless: the cloud floats over them
       if (hitsPlayer(w, e.x, e.y, e.r)) {
-        w.status = 'dead';
-        logDeath(w, `contact:${e.kind}`);
+        struck(w, `contact:${e.kind}`);
         break;
       }
     }
     for (const es of w.enemyShots) {
       if (es.r <= 0) continue;
       if (hitsPlayer(w, es.x, es.y, es.r)) {
-        w.status = 'dead';
-        logDeath(w, `shot:${es.from ?? (w.boss ? 'boss' : '?')}`);
+        struck(w, `shot:${es.from ?? (w.boss ? 'boss' : '?')}`, es);
       }
     }
     for (const h of bossHazards(w.boss)) {
       if (hitsPlayer(w, h.x, h.y, h.r)) {
-        w.status = 'dead';
-        logDeath(w, `boss:${w.boss!.kind}`);
+        struck(w, `boss:${w.boss!.kind}`);
       }
+    }
+    // the Clear-Cutter's flame cone
+    if (w.boss?.cut && inFlame(w.boss, w.player.x, w.player.y, Math.max(0, w.player.r - SWEEP_PAD))) {
+      struck(w, 'boss:cutter:flame');
+    }
+    // the Garbage Maelstrom's rising oil rings
+    if (w.boss?.mael && w.boss.core.hp > 0 && inOil(w.boss, w.player.x, w.player.y, Math.max(0, w.player.r - SWEEP_PAD))) {
+      struck(w, 'boss:maelstrom:oil');
     }
     // a glass shard's burning focus
     for (const e of w.enemies) {
       const g = e.glint;
       if (g?.burning && e.hp > 0 && hitsPlayer(w, g.x, g.y, ENEMY_DEFS[e.kind].glint!.focusR)) {
-        w.status = 'dead';
-        logDeath(w, `glint:${e.kind}`);
+        struck(w, `glint:${e.kind}`);
       }
     }
   }

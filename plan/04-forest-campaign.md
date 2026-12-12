@@ -21,8 +21,8 @@ rainbow becomes the new avatar, the **Regenbogenwolke**.
 
 The story explains both fixed rules:
 
-- **No thundercell:** lightning would start a forest fire. Every other cloud may play (owner, 2026-12-07; until then
-  the forest allowed the rain cloud only). The avatar choice shows the thundercell greyed out with the line
+- **No lightning cards:** lightning would start a forest fire. Every other cloud may play (owner, 2026-12-07; until then
+  the forest allowed the rain cloud only), and since 2026-12-09 the thundercell too – only the lightning cards stay out. The avatar choice shows the thundercell greyed out with the line
   *"Kein Blitz im trockenen Wald"* / *"No lightning in a dry forest"*.
 - **Rainbow unlock:** rain + sun after the boss = rainbow.
 
@@ -120,13 +120,13 @@ even when it gets busy.
 A big forest machine rolls along the floor of the field, half hidden in the control zone, with
 **two saw arms**, a **burner** on its back and a **cab** under an armoured, riveted roof: the cab is never a
 target. The fight runs in three phases (changed 2026-12-10; before, the third phase had the cab as target with
-spark walls and exhaust rings). Every attack is announced for 0.7 s, the flame stream for 1.4 s.
+spark walls and exhaust rings). Every attack is announced for 0.7 s, the flame for 1.4 s.
 
 | Phase | Target | Attacks |
 | ----- | ------ | ------- |
 | 1 *Sägen* | the two saw blades – they do not break yet: each keeps at least 25 % of its hit points | the arms take turns, often (every 0.95 s): the arm shakes and throws a **fan of 5 sawdust sparks**. Ends when both blades together are down to half their hit points (boss bar mark at 2/3). |
 | 2 *Sägewurf* | the two saw blades, which now break | sawdust fans, and every third attack the arm draws back, a dashed line and a ring show where it aims, and it **hurls its blade like a boomerang** (out and back, 1.6 s). The flying blade hurts the cloud – and can be hit, its zone flies along. The last saw attacks faster. |
-| 3 *Brandrodung* | the burner (cold and grey until now, now lit) | **flame stream**: a narrow orange cone (0.5 rad) fills up for 1.4 s, its edges flickering faster, then a steady stream of flames (one every 0.03 s for 1.1 s) turns slowly through the cone over the cloud (alternating sides); **undergrowth fire**: the ground glows in three spots, then a line of 3 ember sprites rises. Heat shimmer over the field. |
+| 3 *Brandrodung* | the burner (cold and grey until now, now lit) | **flame**: a narrow orange cone (0.5 rad, aimed at the cloud) fills up for 1.4 s, its edges flickering faster, then fire fills the whole cone out to 520 for 2 s (since 2026-12-12; was a stream of flame shots turning through the cone for 1.1 s): the cloud inside it is struck, Cloud Cover takes the hit once; the fire is drawn in coloured pencil (orange strokes, sparser red ones, a yellow core, a doubled red outline flaring into tongues), its strokes swapping with the sprites' hatching variant; **undergrowth fire**: the ground glows in three spots, then a line of 3 ember sprites rises. Heat shimmer over the field. |
 | End | last target down | the machine stalls, the last rain puts out every glow, all flowers on screen bloom at once, the sun breaks through and a **rainbow** forms – the rainbow cloud is unlocked |
 
 As in the City, every pattern leaves safe lanes and can be passed with the small hitbox and no

@@ -14,7 +14,7 @@ export interface CampaignDef {
   unlocks: AvatarId;
 }
 
-/** Forest: rain cloud only, and no lightning cards – a bolt would start a forest fire (plan 04 §1, §7). */
+/** Forest and ocean: no lightning cards – a bolt would start a forest fire or hurt the animals (plan 04 §1, §7, plan 06 §7). */
 export const NO_LIGHTNING: CardId[] = ['heatLightning', 'charged'];
 
 /** Every cloud may play every campaign (owner, 2026-12-09); before, the forest and the ocean had no thundercell, the night no rainbow cloud. */

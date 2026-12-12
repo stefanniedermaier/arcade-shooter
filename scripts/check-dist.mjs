@@ -19,7 +19,13 @@ try { need(ld && JSON.parse(ld[1])['@type'] === 'VideoGame', 'JSON-LD VideoGame'
 for (const m of html.matchAll(/<(?:script|link|img|iframe)\b[^>]*\b(?:src|href)="(https?:)?\/\/([^/"]+)/g)) {
   if (m[2] !== 'cumulo.niedermaier.bayern' && !/rel="(canonical|alternate)"/.test(m[0])) errors.push(`external origin loaded: ${m[2]}`);
 }
-for (const p of ['imprint/index.html', 'privacy/index.html', 'de/imprint/index.html', 'de/privacy/index.html', 'guide/index.html', 'de/guide/index.html', 'guide/img/city.jpg', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'sw.js']) need(existsSync(new URL(p, dist)), `missing ${p}`);
+for (const p of ['imprint/index.html', 'privacy/index.html', 'de/imprint/index.html', 'de/privacy/index.html', 'guide/index.html', 'de/guide/index.html', 'weather-guide/index.html', 'de/weather-guide/rain-cloud/index.html', 'guide/img/city.jpg', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'sw.js']) need(existsSync(new URL(p, dist)), `missing ${p}`);
+// the sitemap lists the Weather Guide and each of its cloud pages, in both languages
+if (existsSync(new URL('sitemap.xml', dist))) {
+  const map = read('sitemap.xml');
+  for (const loc of map.matchAll(/<loc>https:\/\/cumulo\.niedermaier\.bayern\/([^<]*)<\/loc>/g)) need(!loc[1] || existsSync(new URL(`${loc[1]}index.html`, dist)), `sitemap lists a missing page: /${loc[1]}`);
+  for (const p of ['weather-guide/', 'de/weather-guide/', 'weather-guide/aurora-cloud/', 'de/weather-guide/aurora-cloud/', 'guide/city/', 'de/guide/starry-night/']) need(map.includes(`/${p}</loc>`), `sitemap misses /${p}`);
+}
 if (existsSync(new URL('imprint/index.html', dist))) need(!/\[(Name|Straße|E-Mail)/.test(read('imprint/index.html')), 'imprint still has placeholders');
 
 if (errors.length) {

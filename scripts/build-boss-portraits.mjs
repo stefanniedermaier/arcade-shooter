@@ -39,11 +39,14 @@ const out = join(here, '..', 'src', 'assets', 'bosses');
 mkdirSync(out, { recursive: true });
 const base = process.argv[2] ?? 'http://localhost:4173';
 const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night'];
+/** Optional third argument: only these campaigns (comma-separated), e.g. `mine`. */
+const ONLY = process.argv[3]?.split(',');
 /** The part of the 360 × 640 field each boss fills (y from, y to). */
 const CROP = { city: [300, 600], forest: [380, 640], mountains: [330, 620], ocean: [250, 560], mine: [330, 620], night: [330, 600] };
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const c of CAMPAIGNS) {
+  if (ONLY && !ONLY.includes(c)) continue;
   const page = await browser.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
   await page.addInitScript((campaign) => {
     localStorage.setItem('cumulo.save', JSON.stringify({ app: 'cumulo', version: 1, unlocked: {}, selected: { avatar: 'rainCloud', campaign }, settings: { input: 'touchpad', locale: 'en' }, highscores: {}, totals: {} }));
@@ -51,7 +54,8 @@ for (const c of CAMPAIGNS) {
   await page.goto(`${base}/?section=6`);
   await page.locator('button', { hasText: 'Play' }).first().click();
   await page.locator('button.card').nth(CAMPAIGNS.indexOf(c)).click();
-  await page.locator('button', { hasText: 'Start run' }).click();
+  // a tap on a cloud starts the run at once (the rain cloud is the first card)
+  await page.locator('button.card').first().click();
   await page.locator('.start-btn').waitFor({ timeout: 60000 });
   await page.locator('.start-btn').click();
   await page.waitForTimeout(1600);

@@ -5,7 +5,7 @@ import { CARDS, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { createBossWorld, createWorld, activateSpecial, step, type Enemy, type World, WHITEOUT_STUN, BLIZZARD_SLOW, HAIL_INTERVAL_FACTOR, CABLE_TELEGRAPH, HAIL_DAMAGE, HAIL_PIERCE, SPLINTER_DAMAGE } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth } from './boss';
-import { DRAGON_HP, GAP_W, HEAD_HP, TAIL_HP, WING_HP, dragonPart, dragonZones, headLocked, stepDragon, wingsDown } from './dragon';
+import { BALL_HP, BREATH_HOLE, COAT, DRAGON_HP, DRAGON_MARKS, GAP_W, HEAD_HP, INHALE_DAMAGE, ROLL_HIT, SOOT_HEAL, SWEEP_EVERY, SWEEP_SPIKES, TAIL_HP, WING_HP, coated, dragonPart, dragonPhase, dragonZones, headLocked, mawAt, stepDragon, sweepAnnounced, wingsDown } from './dragon';
 import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HP } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, unlock } from './save';
@@ -271,63 +271,41 @@ describe('Smoke Dragon (plan 05 §7)', () => {
     p.hp = 0;
   };
 
-  it('is the boss of the mountains, with one health bar made of its hearths', () => {
+  it('is the boss of the mountains, with one health bar made of its hearths and marks at the phases', () => {
     const w = dragonWorld();
     expect(w.boss!.kind).toBe('dragon');
     expect(w.boss!.core.hp).toBe(DRAGON_HP);
     expect(DRAGON_HP).toBe(HEAD_HP + 2 * WING_HP + TAIL_HP);
-    const s = bossZones(w.boss!);
-    expect(s).toHaveLength(3); // wings (2) and tail; the head is veiled
+    expect(DRAGON_MARKS).toEqual([(TAIL_HP + HEAD_HP) / DRAGON_HP, HEAD_HP / DRAGON_HP]);
+    // phase 1: only the wings are targets; tail and throat are still in the smoke
+    expect(bossZones(w.boss!).map((z) => z.part)).toEqual([dragonPart(w.boss!, 'wingN'), dragonPart(w.boss!, 'wingF')]);
   });
 
-  it('the head comes last: its veil stops shots until wings and tail are both out', () => {
+  it('the zones fall in a fixed order: wings, tail, throat; the veil stops shots at the throat until then', () => {
     const w = dragonWorld();
     const b = w.boss!;
     const head = dragonPart(b, 'head');
     expect(headLocked(b)).toBe(true);
     expect(bossLid(b)).not.toBeNull();
-    expect(dragonZones(b).some((z) => z.part === head)).toBe(false);
     w.shots.push(drop(head.x, head.y, 100));
     step(w, 0.001, idle);
     expect(head.hp).toBe(HEAD_HP);
     expect(w.shots).toHaveLength(0); // fizzled on the veil
-    kill(w, 'tail');
-    expect(headLocked(b)).toBe(true); // wings still up
     kill(w, 'wingN');
-    expect(headLocked(b)).toBe(true); // one wing hearth is out, the zone still stands
+    expect(dragonPhase(b)).toBe(0); // one wing hearth is out, the other still burns
     kill(w, 'wingF');
     expect(wingsDown(b)).toBe(true);
+    expect(dragonPhase(b)).toBe(1);
+    expect(dragonZones(b).map((z) => z.part)).toEqual([dragonPart(b, 'tail')]);
+    expect(headLocked(b)).toBe(true);
+    kill(w, 'tail');
+    expect(dragonPhase(b)).toBe(2);
     expect(headLocked(b)).toBe(false);
     expect(bossLid(b)).toBeNull();
     expect(dragonZones(b).map((z) => z.part)).toEqual([head]);
   });
 
-  it('wings or tail first is the player\'s choice, and a zone that is out stops attacking', () => {
-    for (const first of ['tail', 'wings'] as const) {
-      const w = dragonWorld();
-      const b = w.boss!;
-      if (first === 'tail') kill(w, 'tail');
-      else {
-        kill(w, 'wingN');
-        kill(w, 'wingF');
-      }
-      w.enemyShots = [];
-      let shapes = new Set<string | undefined>();
-      for (let t = 0; t < 14; t += 0.05) {
-        step(w, 0.05, idle);
-        w.enemyShots.forEach((s) => shapes.add(s.shape));
-        w.enemyShots = w.enemyShots.filter((s) => s.y > 0);
-      }
-      shapes.delete(undefined);
-      expect(shapes.has('smoke')).toBe(true);
-      expect(shapes.has(first === 'tail' ? 'spike' : 'gust')).toBe(false);
-      expect(shapes.has(first === 'tail' ? 'gust' : 'spike')).toBe(true);
-      shapes = new Set();
-      expect(b.phase).toBe(1);
-    }
-  });
-
-  it('phase 1: maw, wings and tail attack in turn, each telegraphed 0.8 s before', () => {
+  it('phase 1: maw and wings attack in turn, each telegraphed 0.8 s before; the tail does not attack yet', () => {
     const w = dragonWorld();
     const d = w.boss!.drg!;
     const order: string[] = [];
@@ -338,17 +316,52 @@ describe('Smoke Dragon (plan 05 §7)', () => {
       if (now && now !== last) order.push(now);
       last = now;
     }
-    expect(order.slice(0, 4)).toEqual(['maw', 'wings', 'tail', 'maw']);
+    expect(order.slice(0, 4)).toEqual(['maw', 'wings', 'maw', 'wings']);
+    expect(w.enemyShots.some((s) => s.shape === 'spike')).toBe(false);
     expect(w.boss!.phase).toBe(0);
   });
 
-  it('phase 2: the remaining body zone and the maw attack as a pair; the maw blows the curtain with two gaps', () => {
+  it('phase 1: the smoke coat halves damage on the wings until a beat blows it off for 2 s; the gust pushes cloud and drops', () => {
     const w = dragonWorld();
-    kill(w, 'tail');
+    const b = w.boss!;
+    const d = b.drg!;
+    const wing = dragonPart(b, 'wingN');
+    const z = () => bossZones(b).find((q) => q.part === wing)!;
+    expect(coated(b)).toBe(true);
+    damageBoss(b, z(), 100);
+    expect(wing.hp).toBe(WING_HP - 100 * COAT);
+    // the next beat: announce, then the wings come down
+    d.turn = 1;
+    d.cd = 0;
+    stepDragon(w, b, 0.01);
+    expect(d.tele!.attacks).toEqual(['wings']);
+    const dir = d.windDir;
+    d.tele!.left = 0;
+    w.player.x = FIELD_W / 2;
+    const s = drop(FIELD_W / 2, 300);
+    w.shots.push(s);
+    stepDragon(w, b, 0.01);
+    expect(coated(b)).toBe(false);
+    const hp = wing.hp;
+    damageBoss(b, z(), 100);
+    expect(wing.hp).toBe(hp - 100);
+    for (let t = 0; t < 0.5; t += 0.05) stepDragon(w, b, 0.05);
+    expect(Math.sign(w.player.x - FIELD_W / 2)).toBe(dir);
+    expect(Math.abs(w.player.x - FIELD_W / 2)).toBeGreaterThan(20);
+    expect(Math.sign(s.x - FIELD_W / 2)).toBe(dir);
+    expect(d.windDir).toBe(-dir); // the next gust blows the other way
+    for (let t = 0; t < 2; t += 0.05) stepDragon(w, b, 0.05);
+    expect(coated(b)).toBe(true);
+  });
+
+  it('phase 2: the maw blows the curtain with two gaps, paired with the tail; every third slam sweeps a fan of spikes', () => {
+    const w = dragonWorld();
+    kill(w, 'wingN');
+    kill(w, 'wingF');
     const d = w.boss!.drg!;
     d.cd = 0;
     stepDragon(w, w.boss!, 0.01);
-    expect(d.tele!.attacks).toEqual(['maw', 'wings']);
+    expect(d.tele!.attacks).toEqual(['maw', 'tail']);
     d.tele!.left = 0;
     w.enemyShots = [];
     stepDragon(w, w.boss!, 0.01);
@@ -357,13 +370,58 @@ describe('Smoke Dragon (plan 05 §7)', () => {
     // two gaps, each at least 2.5 cloud widths wide
     const xs = smoke.map((s) => s.x).sort((a, b) => a - b);
     const holes = xs.slice(1).map((x, i) => x - xs[i]).filter((g) => g > 30);
-    const edges = [xs[0], ...xs.slice(1).filter((x, i) => x - xs[i] > 30), xs[xs.length - 1]];
     expect(holes.length).toBeGreaterThanOrEqual(2);
     for (const g of holes) expect(g).toBeGreaterThan(GAP_W - 24);
-    expect(edges.length).toBeGreaterThan(2);
+    expect(w.enemyShots.filter((s) => s.shape === 'spike')).toHaveLength(3);
+    expect(w.enemies.filter((e) => e.kind === 'snowball')).toHaveLength(2);
+    // the third tail attack is announced as a sweep and sprays SWEEP_SPIKES spikes from left to right
+    d.tailTurn = SWEEP_EVERY - 1;
+    d.cd = 0;
+    stepDragon(w, w.boss!, 0.01);
+    expect(sweepAnnounced(w.boss!)).toBe(true);
+    d.tele!.left = 0;
+    w.enemyShots = [];
+    stepDragon(w, w.boss!, 0.01);
+    for (let t = 0; t < 1.3; t += 0.05) stepDragon(w, w.boss!, 0.05);
+    const spikes = w.enemyShots.filter((s) => s.shape === 'spike');
+    expect(spikes).toHaveLength(3 + SWEEP_SPIKES);
+    expect(spikes.every((s) => s.vy < 0)).toBe(true);
   });
 
-  it('phase 3: the veil is gone and the maw attacks faster, fan and curtain in turn', () => {
+  it('phase 2: a snowball washed white rolls back into the tail: 8 % and 1.5 s without slamming', () => {
+    const w = dragonWorld();
+    const b = w.boss!;
+    kill(w, 'wingN');
+    kill(w, 'wingF');
+    const d = b.drg!;
+    d.cd = 0;
+    stepDragon(w, b, 0.01);
+    d.tele!.left = 0;
+    stepDragon(w, b, 0.01);
+    const ball = w.enemies.find((e) => e.kind === 'snowball')!;
+    expect(ball.hp).toBe(BALL_HP);
+    ball.y = 400;
+    let n = 0;
+    while (ball.hp > 0) {
+      w.shots.push(drop(ball.x, ball.y));
+      step(w, 0.001, idle);
+      n++;
+    }
+    expect(n).toBe(6);
+    expect(d.rollers).toHaveLength(1);
+    const tail = dragonPart(b, 'tail');
+    const hp = tail.hp;
+    for (let t = 0; t < 2 && d.rollers.length; t += 0.05) stepDragon(w, b, 0.05);
+    expect(d.rollers).toHaveLength(0);
+    expect(tail.hp).toBeCloseTo(hp - TAIL_HP * ROLL_HIT, 0);
+    expect(d.tailStun).toBeGreaterThan(0);
+    d.tele = null;
+    d.cd = 0;
+    stepDragon(w, b, 0.01);
+    expect(d.tele!.attacks).toEqual(['maw']); // the stunned tail sits this one out
+  });
+
+  it('phase 3: the maw attacks faster, fan and curtain in turn, and soot flakes drift off the torn wings', () => {
     const w = dragonWorld();
     kill(w, 'tail');
     kill(w, 'wingN');
@@ -376,6 +434,42 @@ describe('Smoke Dragon (plan 05 §7)', () => {
     d.tele!.left = 0;
     stepDragon(w, w.boss!, 0.01);
     expect(d.cd).toBeCloseTo(1.6, 1);
+    run(w, 1.5);
+    expect(w.enemies.some((e) => e.kind === 'blackSnow')).toBe(true);
+  });
+
+  it('phase 3: breathing in, the throat takes double damage and swallowed soot flakes heal it; then a fan with a gap at the cloud', () => {
+    const w = dragonWorld();
+    const b = w.boss!;
+    for (const id of ['tail', 'wingN', 'wingF'] as const) kill(w, id);
+    const d = b.drg!;
+    const head = dragonPart(b, 'head');
+    head.hp = HEAD_HP / 2;
+    d.breathCd = 0;
+    d.tele = null;
+    w.player.x = 120;
+    stepDragon(w, b, 0.01);
+    expect(d.inhale).toBeGreaterThan(0);
+    const hp = head.hp;
+    damageBoss(b, { x: head.x, y: head.y, r: head.r, part: head }, 100);
+    expect(head.hp).toBe(hp - 100 * INHALE_DAMAGE);
+    // a soot flake close to the maw is drawn in and heals the throat; a smoke ball is drawn in too
+    const m = mawAt(b);
+    const flake = makeEnemy('blackSnow', m.x + 30, m.y - 30);
+    w.enemies.push(flake);
+    w.enemyShots.push({ x: m.x + 20, y: m.y - 40, vx: 0, vy: 0, r: 5, shape: 'smoke' });
+    const before = head.hp;
+    for (let t = 0; t < 1; t += 0.05) stepDragon(w, b, 0.05);
+    expect(flake.hp).toBe(0);
+    expect(head.hp).toBeCloseTo(before + HEAD_HP * SOOT_HEAL, 0);
+    w.enemyShots = [];
+    for (let t = 0; t < 0.6 && d.inhale > 0; t += 0.05) stepDragon(w, b, 0.05);
+    expect(d.inhale).toBe(0);
+    const fan = w.enemyShots.filter((s) => s.shape === 'smoke');
+    expect(fan.length).toBeGreaterThan(5);
+    // nothing flies at where the cloud was
+    const aimA = d.breathAim;
+    for (const s of fan) expect(Math.abs(Math.atan2(s.vy, s.vx) - aimA)).toBeGreaterThan(BREATH_HOLE / 2 - 1e-6);
   });
 
   it('the three zones fire their own shapes at their own speeds: smoke slow, gust fast and waving, spike fastest', () => {
@@ -383,7 +477,12 @@ describe('Smoke Dragon (plan 05 §7)', () => {
     const d = w.boss!.drg!;
     const speeds: Record<string, number> = {};
     const waves: Record<string, boolean> = {};
-    for (let t = 0; t < 10; t += 0.05) {
+    for (let t = 0; t < 14; t += 0.05) {
+      // the tail only attacks once the wings are out
+      if (t > 7 && !wingsDown(w.boss!)) {
+        kill(w, 'wingN');
+        kill(w, 'wingF');
+      }
       w.enemyShots = [];
       step(w, 0.05, idle);
       for (const s of w.enemyShots) {
@@ -420,22 +519,12 @@ describe('Smoke Dragon (plan 05 §7)', () => {
     expect(dragonPart(b, 'tail').y).toBeCloseTo(y0);
   });
 
-  it('tail: aimed bursts of 3 spikes and two soot snowballs roll up', () => {
-    const w = dragonWorld();
-    const d = w.boss!.drg!;
-    d.turn = 2;
-    d.cd = 0;
-    for (let t = 0; t < 1; t += 0.05) step(w, 0.05, idle);
-    expect(w.enemyShots.filter((s) => s.shape === 'spike')).toHaveLength(3);
-    expect(w.enemies.filter((e) => e.kind === 'snowball')).toHaveLength(2);
-  });
-
   it('damage to a hearth comes off the one health bar; the boss falls and the run is won once the head is out', () => {
     const w = dragonWorld();
     const b = w.boss!;
-    const z = bossZones(b).find((q) => q.part === dragonPart(b, 'tail'))!;
+    const z = bossZones(b).find((q) => q.part === dragonPart(b, 'wingN'))!;
     damageBoss(b, z, 1000);
-    expect(b.core.hp).toBe(DRAGON_HP - 1000);
+    expect(b.core.hp).toBe(DRAGON_HP - 1000 * COAT);
     for (const id of ['tail', 'wingN', 'wingF', 'head'] as const) kill(w, id);
     run(w, 2.5);
     expect(w.status).toBe('won');
@@ -446,6 +535,9 @@ describe('Smoke Dragon (plan 05 §7)', () => {
     const w = dragonWorld();
     setBossHealth(w.boss!, 0.5);
     expect(w.boss!.core.hp).toBeCloseTo(DRAGON_HP / 2);
+    expect(dragonPhase(w.boss!)).toBe(1); // half: the wings are out, the tail at half
+    setBossHealth(w.boss!, 0.3);
+    expect(dragonPhase(w.boss!)).toBe(2);
   });
 });
 
@@ -666,7 +758,7 @@ describe('mountain runs', () => {
     }
   });
 
-  it('the Smoke Dragon can be beaten by aiming at the hearths: wings and tail first, the head last', () => {
+  it('the Smoke Dragon can be beaten by aiming at the hearths: wings, tail, then the head', () => {
     for (const avatar of ['rainCloud', 'hailCloud'] as const) {
       const w = createBossWorld({ heavyRain: 3, fatDrops: 3 }, 0, 0, avatar, 'mountains');
       w.invulnerable = 1e9;
@@ -679,6 +771,7 @@ describe('mountain runs', () => {
       }
       expect(w.status, avatar).toBe('won');
       expect(order[order.length - 1]).toBe('head');
+      expect(order.indexOf('tail')).toBeGreaterThan(Math.max(order.indexOf('wingN'), order.indexOf('wingF')));
       expect(t).toBeGreaterThan(30);
       expect(t).toBeLessThan(300);
     }

@@ -1,6 +1,6 @@
 import type { AvatarId } from './save';
 import { describe, expect, it } from 'vitest';
-import { BASE_DAMAGE, BASE_FIRE_INTERVAL, RAIN_BASE_DROPS, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
+import { BASE_DAMAGE, BASE_FIRE_INTERVAL, COVER_GRACE, COVER_TIME, MOMENTUM_CAP, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, QUENCH_REFILL, QUENCH_TANK, RAIN_BASE_DROPS, computeStats, newSynergies, offerCards, rarityWeights, type Levels } from './cards';
 import { BOTTLE_GAPS } from './enemies';
 import { HAZE_RANGE, activateSpecial, createWorld, step, type Enemy, type World } from './sim';
 
@@ -21,9 +21,9 @@ function enemy(x: number, y: number, hp = 20, kind: Enemy['kind'] = 'smogPuff'):
 }
 
 describe('special cards', () => {
-  it('Endless Rain triples the fire rate and takes the special away', () => {
+  it('Endless Rain doubles the fire rate (×3 before 2026-12-11) and takes the special away', () => {
     const s = computeStats({ endlessRain: 1 });
-    expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 3);
+    expect(s.fireInterval).toBeCloseTo(BASE_FIRE_INTERVAL / 2);
     expect(s.specialCharges).toBe(0);
     const w = quiet({ endlessRain: 1 });
     w.special.charge = 1;
@@ -80,6 +80,36 @@ describe('weapon and control cards', () => {
     w.enemies.push(enemy(split[0].x, split[0].y, 100));
     step(w, 0.001, idle);
     expect(w.shots.filter((s) => s.kind === 'mist')).toHaveLength(3);
+  });
+
+  it('Rückenwind (Schwung): hits on the same target do more and more damage, at most one step per 0.1 s, up to the cap; a target left alone starts again', () => {
+    expect(computeStats({ downdraft: 1 }).damage).toBeCloseTo(computeStats({}).damage);
+    expect(MOMENTUM_STEP * MOMENTUM_CAP[1]).toBeCloseTo(0.5);
+    expect(MOMENTUM_STEP * MOMENTUM_CAP[2]).toBeCloseTo(0.8);
+    const w = quiet({ downdraft: 1 });
+    const a = enemy(100, 300, 1e6);
+    const b = enemy(260, 300, 1e6);
+    w.enemies.push(a, b);
+    const hit = (e: Enemy) => {
+      const before = e.hp;
+      // drops deal whole units of BASE_DAMAGE: 100 units grow by whole units per step
+      w.shots.push({ x: e.x, y: e.y, vx: 0, vy: 0, r: 3, dmg: 100 * BASE_DAMAGE, pierce: 0, hit: new Set() });
+      step(w, MOMENTUM_EVERY, idle);
+      return Math.round((before - e.hp) / BASE_DAMAGE);
+    };
+    expect(hit(a)).toBe(100);
+    expect(hit(a)).toBe(105);
+    expect(hit(a)).toBe(110);
+    // the other target has its own momentum
+    expect(hit(b)).toBe(100);
+    for (let i = 0; i < 20; i++) hit(a);
+    expect(hit(a)).toBe(150);
+    // b was left alone too long and starts again; two hits in the same moment build only one step
+    w.shots.push({ x: b.x, y: b.y, vx: 0, vy: 0, r: 3, dmg: 100 * BASE_DAMAGE, pierce: 0, hit: new Set() }, { x: b.x, y: b.y, vx: 0, vy: 0, r: 3, dmg: 100 * BASE_DAMAGE, pierce: 0, hit: new Set() });
+    step(w, 0.001, idle);
+    expect(b.mom).toBe(1);
+    step(w, MOMENTUM_DECAY + 0.1, idle);
+    expect(hit(a)).toBe(100);
   });
 
   it('Quench: drops put out soot balls but not bottle caps', () => {
@@ -234,5 +264,73 @@ describe('City enemies (plan 03)', () => {
     };
     expect(gap(180)).toBeCloseTo(BOTTLE_GAPS[180 % 3], 1);
     expect(gap(181)).toBeCloseTo(BOTTLE_GAPS[181 % 3], 1);
+  });
+});
+
+describe('cards of 2026-12-11', () => {
+  const shotAt = (w: World) => ({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 6 });
+
+  it('Cloud Cover takes one hit, then the next hit ends the run; after 30 s the shell stands again', () => {
+    const w = quiet({ cloudCover: 1 });
+    w.enemyShots.push(shotAt(w));
+    step(w, 0.01, idle);
+    expect(w.status).not.toBe('dead');
+    expect(w.coverCd).toBeCloseTo(COVER_TIME, 1);
+    expect(w.enemyShots).toHaveLength(0); // the shell used the shot up
+    step(w, COVER_GRACE + 0.1, idle);
+    w.enemyShots.push(shotAt(w));
+    step(w, 0.01, idle);
+    expect(w.status).toBe('dead');
+
+    const again = quiet({ cloudCover: 1 });
+    again.coverCd = 0.05;
+    step(again, 0.1, idle);
+    again.enemyShots.push(shotAt(again));
+    step(again, 0.01, idle);
+    expect(again.status).not.toBe('dead');
+  });
+
+  it('two shots in the same frame: the shell takes one, the grace the other', () => {
+    const w = quiet({ cloudCover: 1 });
+    w.enemyShots.push(shotAt(w), shotAt(w));
+    step(w, 0.01, idle);
+    expect(w.status).not.toBe('dead');
+  });
+
+  it('Quench works from a tank: level 1 puts out one soot ball, then refills in 4 s', () => {
+    expect(QUENCH_TANK).toEqual([0, 1, 2, 2]);
+    expect(QUENCH_REFILL).toEqual([0, 4, 3, 2]);
+    const w = quiet({ quench: 1 });
+    for (const x of [100, 200]) {
+      w.shots.push({ x, y: 300, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set() });
+      w.enemyShots.push({ x, y: 300, vx: 0, vy: 0, r: 6 });
+    }
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(1);
+    expect(w.tank).toBeLessThan(1);
+  });
+
+  it('Impact is pure damage: +25 % per level, the shots keep their size', () => {
+    const s = computeStats({ fatDrops: 2 });
+    const base = computeStats({});
+    expect(s.dropRadius).toBe(base.dropRadius);
+    expect(s.damage / base.damage).toBeCloseTo(1.5);
+  });
+
+  it('Weather Front is offered only once both slots are taken, and speeds up the extra projectiles by 20 %', () => {
+    const offered = (levels: Levels) => {
+      for (let i = 0; i < 300; i++) if (offerCards(levels, Math.random, 4).some((c) => c.id === 'weatherFront')) return true;
+      return false;
+    };
+    expect(offered({ heatLightning: 1 })).toBe(false);
+    expect(offered({ heatLightning: 1, snowFlurry: 1 })).toBe(true);
+    expect(computeStats({ weatherFront: 1 }).extraRate).toBe(1.2);
+  });
+
+  it('Updraft is retired: it is never offered, Cloud Cover is', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 4)) seen.add(c.id);
+    expect(seen.has('updraft')).toBe(false);
+    expect(seen.has('cloudCover')).toBe(true);
   });
 });

@@ -23,7 +23,7 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
     'dragonBody', 'dragonHead', 'dragonTail', 'dragonWingF', 'dragonWingN',
   ],
   ocean: [
-    'bgSea', 'bgOil', 'bgWaves',
+    'bgSea', 'bgOil', 'bgWaves', 'seaSwell', 'seaRipple',
     'fish', 'fishFree', 'gull', 'gullFree', 'turtle', 'turtleFree', 'dolphin', 'dolphinFree',
     'microplastic', 'oilSlick', 'jellyBag', 'toxicDrum', 'oilRig', 'plasticIslet', 'maelstromSpiral', 'trashKnot',
   ],
@@ -33,9 +33,9 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
     'excBoom', 'excCab', 'excHull', 'excWheel', 'vaneMast', 'vaneSock', 'beltBox', 'beltBoxOpen',
   ],
   night: [
-    'bgNight', 'bgDome', 'bgHill',
+    'bgNight', 'bgDome', 'bgHill', 'conUrsaMinor', 'conCassiopeia', 'conCygnus', 'conOrion', 'conLyra',
     'showDrone', 'skyLantern', 'adDrone', 'flashCamera', 'skyBeamer', 'mirrorBall', 'moth', 'mothFree',
-    'lightScreen', 'lightWing',
+    'lightScreen', 'lightArm', 'lightArmBroken', 'lightStump', 'lightWreck', 'sparkShot',
   ],
 };
 

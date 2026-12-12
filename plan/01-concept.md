@@ -20,11 +20,11 @@ cleaner as the player progresses.
 | # | Campaign | Boss              | Unlocks             |
 | - | -------- | ----------------- | ------------------- |
 | 1 | City     | Factory Stack     | Thundercell         |
-| 2 | Forest (no thundercell, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
+| 2 | Forest (no lightning cards, [plan 04](04-forest-campaign.md)) | Clear-Cutter | Rainbow cloud |
 | 3 | Ocean (no lightning, [plan 06](06-ocean-campaign.md)) | Garbage Maelstrom | Wirbelwolke (proposal) |
 | 4 | Mountains (snow and ice, [plan 05](05-mountain-campaign.md)) | Smoke Dragon | Hail cloud |
 | 5 | Open-pit mine (gusts, [plan 07](07-open-pit-campaign.md)) | Bucket-Wheel Excavator | Böenwolke (proposal) |
-| 6 | Starry night (light pollution, no rainbow, [plan 08](08-starry-night-campaign.md)) | Light Eater | Polarlichtwolke (proposal) |
+| 6 | Starry night (light pollution, [plan 08](08-starry-night-campaign.md)) | Light Eater | Polarlichtwolke (proposal) |
 
 All campaigns are **available from the start** (decided 2026-12-04); the numbers above are an
 order of development, not of unlocking. An **endless mode** is planned for a later release.

@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.6.0 – bosses with three phases of their own, open-pit mine and starry night after the sketches, real constellations, moving sea
+
+- **Smoke Dragon** with three phases of its own (owner's draft), in a fixed order: the wings first – a smoke coat halves
+  the damage until a wing beat blows it off, and the beat's gust pushes the cloud and its drops sideways; then the tail –
+  every third slam sweeps a fan of spikes, and soot snowballs washed white roll back into it; last the throat – every 7 s
+  the dragon breathes in, taking double damage while it draws in smoke and soot flakes that heal it, then breathes out a
+  fan with a gap where the cloud was. The health bar has phase marks now.
+- **Garbage Maelstrom** with three phases of its own (owner's draft): all three trash knots must fall, and trapped
+  animals ride on the arms in front of them – freed, they ram their knot. Then the spiral reverses and two new knots
+  surface where bubbles rise, diving in turn, while half rings of oil rise that drops can wash open. Last the ember eye
+  fires a turning double spiral and pulls the cloud and its drops towards it; animals come in from the sides and are
+  sucked in – each one heals the eye and sets off an extra volley unless freed in time.
+- Open-pit mine after the design sketches: dark brown-grey paper, earth terraces stepping down on both sides from the
+  rim to the coal seam with its haul road, grass and young birches growing on the steps as the run goes on, the
+  windsock on the rim; the Bucket-Wheel Excavator in yellow steel with a grey superstructure, cables and dark crawlers
+  (new boss portrait).
+- Mine follow-up: the belt boxes stand on a terrace step (belts start at the step heights now); the windsock no longer
+  overlaps a birch; the excavator's cab sits low at the foot of the tower under a steel lid that swings open once both
+  arms are down; the arms hinge on the superstructure and the cables run from the tower head to the arms.
+- Ocean: the sea's surface in the bottom third of the field, fading out upwards – long wave crests with foam and a shadow side, finer ripples in
+  between, drifting steadily at two speeds (still with reduced motion); dulled under the oil, clearer as it thins.
+- **Light Eater** with three phases of its own (owner's draft): lattice arms carry the floodlight boxes. At half its
+  hit points an arm breaks – the lamps shatter, the beam goes out, the box hangs from its cable – and stays a target
+  that sprays fans of yellow-white sparks (the torn cable flashes white just before). Once both arms have fallen their
+  boxes drop onto the hill and the billboard is the last target. The billboard fires in every phase and shows its ad,
+  *MEHR LICHT!* / *MORE LIGHT!*, which loses letters once both arms are broken. New boss portrait.
+- Starry night: the background stars are spread evenly over the sky, and each section's constellation is a real one
+  (Little Dipper, Cassiopeia, Swan, Orion, Lyre) at its true star positions, its figure drawn faintly in pencil hatching
+  behind the stars; the figure grows clearer with each lit star, and a finished constellation draws its lines in gold,
+  shows its fainter stars and its name.
+- The conveyor belts' boxes have a signal lamp: red while the gate is shut, green from 1 s before it opens until it
+  shuts.
+- New card **Wolkendecke** (replaces *Aufwind*): a shell of cloud takes one hit and builds up again after 30 s; it
+  shimmers around the cloud, bursts when hit and grows back as a dotted arc. New pictogram modifier: shield.
+- *Löschwasser* works from a tank now: rare instead of epic, up to 3 levels (1 / 2 / 2 charges, one back every
+  4 / 3 / 2 s).
+- *Wucht* is pure damage: +25 % per level, no larger shots.
+- *Rückenwind* works by **Schwung** (momentum) now: each hit in a row on the same target does 5 % more damage, up to +50 % (level 2:
+  +80 %), at most one step every 0.1 s; a target left alone for 1 s starts again. No more damage or speed bonus.
+- *Fangring* catches from a tank like *Löschwasser*: rare, up to 3 levels (1 / 2 / 2 shots, one back every 4 / 3 / 2 s).
+- Clear-Cutter, phase 3: the burner's fire fills the whole announced cone for 2 s instead of a stream of flame shots,
+  drawn in coloured pencil: orange and red hatching, a yellow core, a doubled red outline with tongues at its far end.
+- Forest: the glass shard's cone of light and its focus have a dark outline and stronger colours, easy to see on light
+  paper.
+- *Großwetterlage* is offered only once both extra projectile slots are taken, and also makes every extra projectile
+  fire 20 % more often.
+- **Balance** (owner's playtest): *Dauertief* doubles the fire rate (was ×3); the thundercell's chain lightning jumps
+  once (was twice; *Kettenblitz* 2 / 3 / 4 jumps); the swirl cloud sends twice as many rings; the rainbow beam is 50 %
+  wider; the aurora curtain is 20 % wider and 10 % longer.
+- The last played campaign and cloud are no longer highlighted with a blue frame; the campaign keeps its "last
+  played" note. The two cloud cards of a row in the cloud choice are equally tall.
+- Every page's back button is an arrow alone (a 48 px square, still named "Back" for screen readers).
+- Campaign choice: the seven clouds share their row evenly, the same distance from both edges, and shrink instead of
+  overflowing on narrow phones or with large system fonts; "Beaten with n of 7 clouds" moved into the text beside
+  the boss (shown once a cloud has beaten it).
+- Static **Weather Guide** for search engines and readers without JavaScript: `/weather-guide/` (how to read a card,
+  categories, pictograms, statuses, the screen) and one page per cloud with every card, its levels and the cloud's
+  synergies (`/weather-guide/rain-cloud/` …), English and German, with the app's own pictograms and colours. The
+  sitemap is now written by the build from every static page (23 addresses); the start page and the game guide link
+  the Weather Guide.
+- One static page per campaign, `/guide/city/` … `/guide/starry-night/` in English and German: what the campaign is
+  about, its boss with portrait and tip, the cloud it unlocks, every enemy with its picture and how to beat it, and
+  the cards the shop leaves out there; the game guide links each of them (35 addresses in the sitemap).
+- The game guide says how a synergy forms now: a cloud's base weapon plus a matching card.
+
 ## 0.5.0 – synergies per cloud, card pictograms, Weather Guide, design system, three-phase Clear-Cutter
 
 - Shop tiles: the rarity band matches the frame for every rarity; the epic band lost its pink gradient and a tile

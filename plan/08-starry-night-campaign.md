@@ -109,27 +109,35 @@ Moths (§3) appear from S1 around ad drones and lanterns, from S3 also around th
 
 ## 7. Boss – Der Lichtfresser / The Light Eater
 
-A giant **LED billboard tower** next to a stadium, as wide as the field: a big **central screen**
-between two **floodlight wings** on the left and right. It stands in the control zone.
+A giant **LED billboard** on a pole next to a stadium, as wide as the field: a big **central billboard** with two
+**lattice arms** that carry floodlight boxes on the left and right. It stands in the control zone. Three phases of
+its own after the owner's draft of 2026-12-12 (`design/sketches/sketches-night-boss.html`): each phase has its own
+attacker.
 
 ### Three zones
 
 | Zone | HP | Attacks |
 | ---- | -- | ------- |
-| **Linker Flutlichtflügel** (left floodlight wing) | 40 | its searchlight sweeps; while the cloud is *seen*, aimed bursts of 3 |
-| **Rechter Flutlichtflügel** (right floodlight wing) | 40 | the same, mirrored; both wings together form crossing beams |
-| **Leinwand** (central screen) | 40 | **the screen shows the next attack as a preview** – arrows, a ring, a curtain – 1 s before it comes (a telegraph you can read like a picture); the attacks are rings, curtains with gaps and fans |
+| **Linker Scheinwerferarm** (left floodlight arm) | 40 (20 lit, 20 broken) | lit: its searchlight sweeps; while the cloud is *seen*, aimed bursts of 3. Broken: a fan of sparks |
+| **Rechter Scheinwerferarm** (right floodlight arm) | 40 (20 lit, 20 broken) | the same, mirrored; both lit arms together form crossing beams |
+| **Reklametafel** (billboard) | 40 | **shows the next attack as a picture** – arrows, a ring, a curtain – before it comes (a telegraph you can read like a picture); the attacks are fans, rings and curtains with gaps. Fires in every phase; between attacks it shows its ad (*MEHR LICHT! / MORE LIGHT!*) |
 
-- **The screen is the last zone** (the same rule as dragon and excavator): its glass is protected
-  until both wings are dark.
-- Every zone that goes dark makes **a group of stars** appear above it.
+- **The billboard is the last zone** (the same rule as dragon and excavator): its glass is protected
+  until both arms have fallen.
+- **An arm breaks at half its hit points:** the lamps shatter, the beam goes out, the arm kinks and the box hangs
+  from its cable, a little lower. It stays a target. Every 1.6 s the torn cable sprays a **fan of 6 sparks**
+  upward (the cable end flashes white 0.4 s before); the sparks slow down, fall back and burn out after 2.5 s, so
+  they cover the lower half of the field. Sparks are small, yellow-white with a short trail – unlike the orange
+  embers. They do not aim: without its beam the arm does not see the cloud.
+- Each arm switches on its own: a broken arm already sprays sparks while the other still shines.
+- **Stars:** 3 above an arm when it breaks, 3 more when it falls, 6 above the billboard.
 
 | Phase | Trigger | Behaviour |
 | ----- | ------- | --------- |
-| 1 | start | the wings sweep their beams and fire when they see the cloud; the screen plays an advert in between and fires a simple fan every 4 s |
-| 2 | first wing dark | the remaining wing and the screen attack as a pair; the screen's previews get faster |
-| 3 | both wings dark | the screen alone, all previews, every 1.8 s; between them it shows static and the stars behind it already shine through |
-| End | screen dark | every light goes out, the Milky Way stands over the hill, and a green **aurora** unfolds – the **Polarlichtwolke** is unlocked |
+| 1 | start | the lit arms sweep their beams and fire when they see the cloud; the billboard plays its ad and fires a simple fan every 4 s |
+| 2 | both arms broken (2/3 of the health bar) | the broken arms spray sparks; the ad loses letters and flickers; the billboard's previews get faster: fan, ring, curtain every 3 s |
+| 3 | both arms fallen (1/3) | the arms break off, their boxes drop onto the hill; the glass cracks and the billboard attacks alone, every 1.8 s; between attacks static, through which the stars already shine |
+| End | billboard dark | every light goes out, the Milky Way stands over the hill, and a green **aurora** unfolds – the **Polarlichtwolke** is unlocked |
 
 ## 8. Polarlichtwolke – the unlocked avatar
 
@@ -138,7 +146,7 @@ No face.
 
 | | **Polarlichtwolke** |
 | - | ------------------- |
-| Base weapon | ***Lichtvorhang* / Light Curtain**: a waving curtain of light hangs below the cloud, about **1.5 cloud widths wide** and **40 % of the field long**; every enemy inside takes 1 damage every 0.25 s. It moves with the cloud and trails behind a little when the cloud moves fast |
+| Base weapon | ***Lichtvorhang* / Light Curtain**: a waving curtain of light hangs below the cloud, about **1.5 cloud widths wide** (1.8 since 2026-12-11) and **40 % of the field long** (44 % since 2026-12-11); every enemy inside takes 1 damage every 0.25 s. It moves with the cloud and trails behind a little when the cloud moves fast |
 | Special | ***Sonnensturm* / Solar Storm**: 4 s; the curtain reaches the bottom of the field and widens to 2.5 cloud widths; enemies in it are *dazzled*: their aim is thrown off (as *Verweht*, without the push) |
 | Cannot take as extra | #3 *Sonne im Rücken* (a second beam of light) |
 | Role | **close-range area denial**: constant damage to everything near the cloud, no reach – the opposite of the rainbow cloud's long single beam |
@@ -183,10 +191,16 @@ Decided (owner, 2026-12-04):
   fills over 0.8 s, *seen* holds for 0.5 s after leaving; `aimPoint` gives seen → cloud, else last seen place, else straight up.
   The cloud is tinted `#ff6a6a` by the meter and blinks about 3 Hz when seen (steady with `prefers-reduced-motion`).
 - **Constellations** (`night.ts`): five stars per section at fixed places; marked lamps (`Spawn.star`, 5 per section) light one, the
-  mirror ball three; a finished constellation gives +15 % special charge and 500 points. Moths orbit every second ad drone / sky
+  mirror ball three; a finished constellation gives +15 % special charge and 500 points.
+  The five are real constellations (sections 1–5: Kleiner Wagen, Kassiopeia, Schwan, Orion, Leier) at their projected star
+  positions; `CONSTELLATION_ART` adds the fainter stars, the lines, star sizes, a pencil-hatched figure sprite (`con*` in
+  `scripts/sprites`) and the name, which shows with the gold lines once the constellation is finished. Moths orbit every second ad drone / sky
   lantern (searchlight from section 3), are never hit, and fly off free (points, 3 % charge) when their lamp goes out.
-- **Light Eater** (`lighteater.ts`): zones of 4000 HP each (×10 scale), the screen's glass is locked until both wings are dark,
-  its previews (fan / ring / curtain) are drawn on the screen 1 s (0.8 s, 0.7 s in later phases) before the attack.
+- **Light Eater** (`lighteater.ts`): zones of 4000 HP each (×10 scale); an arm breaks at 2000 (`BREAK_HP`: beam off, the box
+  hangs `HANG` lower, sparks from `cableEnd` every `SPARK_GAP`), `lightPhase` is 1 once both arms are broken and 2 once both
+  have fallen; the billboard's glass is locked until then. Sparks are enemy shots with `shape: 'spark'`, a gravity (`grav`) and
+  a `life`. The previews (fan / ring / curtain) are drawn on the billboard 1 s (0.8 s, 0.7 s in later phases) before the
+  attack; the ad text is `lightEaterAd` in the locale files.
 - **Aurora cloud:** the curtain follows the cloud with a lag (`stepCurtain`), damages every 0.25 s; Sonnensturm widens it to 2.5 cloud
   widths and extends it to the bottom; cards #47 Korona, #48 Sternenstaub, #49 Magnetsturm.
 - **Deviations:** HP and damage use the ×10 scale; the flash camera's glow and the sky/aurora are visual only; floodlight masts in
