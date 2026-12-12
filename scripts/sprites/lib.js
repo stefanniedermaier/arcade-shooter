@@ -411,8 +411,33 @@ const E={
 };
 const aurora=(x,y,s)=>{let c='';for(let i=0;i<7;i++){const dx=(i-3)*8*s;c+=`<path d="M${f(x+dx)} ${f(y+4*s)}q${f(5*s)} ${f(10*s)} 0 ${f(20*s)}t0 ${f(20*s)}" stroke="${i%2?'#a98aff':'#6aff9a'}" stroke-width="${f(4*s)}" fill="none" opacity=".55" stroke-linecap="round"/>`}
  return c+pencil(`<path d="M${f(x-30*s)} ${f(y+4*s)}q${f(30*s)} ${f(-14*s)} ${f(60*s)} 0q${f(-30*s)} ${f(6*s)} ${f(-60*s)} 0z"/>`,{c:'#c8d4e8',d:'#6a7898',ol:'#eef4ff',gap:1.3,sh:[3*s,3*s],bg:'#242c44'})};
-const wing=(x,y,s)=>pencil(`<path d="M${f(x-6*s)} ${f(y+60*s)}l${f(4*s)} ${f(-96*s)}h${f(4*s)}l${f(4*s)} ${f(96*s)}z"/>`,{...INK,gap:1.6,sh:[3*s,3*s]})+pencil(`<rect x="${f(x-26*s)}" y="${f(y-48*s)}" width="${f(52*s)}" height="${f(30*s)}" rx="${f(3*s)}"/>`,{...INK,gap:1.4,sh:[4*s,4*s]})+[-16,-5,6,17].map((dx)=>led(x+dx*s,y-33*s,1.4*s,'#e8f8ff')).join('')+glow(x,y-33*s,34*s,'#dff4ff',.3)+eyes(x,y-33*s,s*.8);
-const screen=(x,y,s)=>pencil(`<rect x="${f(x-52*s)}" y="${f(y-38*s)}" width="${f(104*s)}" height="${f(76*s)}" rx="${f(4*s)}"/>`,{...INK,gap:1.7,sh:[5*s,5*s]})+`<rect x="${f(x-44*s)}" y="${f(y-30*s)}" width="${f(88*s)}" height="${f(60*s)}" fill="#0c1230" stroke="#d6dcf0" stroke-width="1.2"/>`+`<path d="M${f(x-40*s)} ${f(y-10*s)}h${f(80*s)}M${f(x-40*s)} ${f(y+8*s)}h${f(80*s)}" stroke="#5fe8ff" stroke-width="1" opacity=".5"/>`+glow(x,y,56*s,'#5fe8ff',.2)+eyes(x,y-20*s,s*1.1);
+/* The Light Eater after the owner's draft (2026-12-12): lattice arms from the billboard's edges carry the floodlight
+   boxes. All arm sprites are drawn for the left arm (the game mirrors the right one) around the lit box's centre;
+   the billboard's edge is at (+83, +17). */
+const truss=(a,b,h=7)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),nx=-dy/L*h/2,ny=dx/L*h/2;
+ let z='';const n=Math.max(2,Math.round(L/11));for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,s0=i%2?1:-1;
+  z+=`M${f(a[0]+dx*t0+nx*s0)} ${f(a[1]+dy*t0+ny*s0)}L${f(a[0]+dx*t1-nx*s0)} ${f(a[1]+dy*t1-ny*s0)}`}
+ return `<path d="M${f(a[0]+nx)} ${f(a[1]+ny)}L${f(b[0]+nx)} ${f(b[1]+ny)}M${f(a[0]-nx)} ${f(a[1]-ny)}L${f(b[0]-nx)} ${f(b[1]-ny)}" stroke="#c8d0ec" stroke-width="2" stroke-linecap="round"/><path d="${z}" stroke="#7a84a8" stroke-width="1.1" fill="none"/>`};
+/* the floodlight box: 4 lamps, lit (with eyes) or shattered */
+const lampBox=(x,y,rot,lit)=>`<g transform="rotate(${rot} ${x} ${y})">`+(lit?glow(x,y,40,'#dff4ff',.3):'')+pencil(`<rect x="${x-28}" y="${y-16}" width="56" height="32" rx="4"/>`,{...INK,gap:1.4,sh:[4,4]})
+ +[-19,-6,7,20].map(dx=>lit?glow(x+dx,y,10,'#eef4ff',.6)+`<circle cx="${x+dx}" cy="${y}" r="5" fill="#f4f8ff"/><circle cx="${x+dx-1.5}" cy="${y-1.5}" r="1.6" fill="#fff"/>`
+   :`<circle cx="${x+dx}" cy="${y}" r="5" fill="#20243a" stroke="#5a6488"/><path d="M${x+dx-4} ${y-2}l3 1.5l-1 3.5M${x+dx+.5} ${y-4.5}l1 4l3.5 1" stroke="#a8b2d0" stroke-width=".7" fill="none"/>`).join('')
+ +(lit?eyes(x,y-24,.6):'')+`</g>`;
+const armLit=()=>truss([22,4],[88,17])+lampBox(0,0,0,true);
+/* broken: kinked at (50 8), the stub bends down, the box hangs from its cable at (8 34); the torn cable ends at (24 4) */
+const armBroken=()=>truss([88,17],[50,8])+truss([50,8],[38,20],6)+`<path d="M50 8C44 16 34 20 24 22" stroke="#0a0c18" stroke-width="2.2" fill="none"/>`
+ +lampBox(8,34,-38,false)+`<path d="M52 6C46 0 34 -2 24 4" stroke="#0a0c18" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M24 4l-3 -2M24 4l-3 2M24 4l-4 0" stroke="#c8d0ec" stroke-width=".9"/>`;
+/* fallen: only a jagged stump with a dangling cable is left */
+const armStump=()=>truss([88,17],[62,11])+`<path d="M62 7l-4 3l3 3l-4 3" stroke="#c8d0ec" stroke-width="1.6" fill="none"/><path d="M62 12c-4 10 0 22 -4 32" stroke="#0a0c18" stroke-width="2" fill="none"/>`;
+/* the box lying on the hill with a broken piece of its arm */
+const armWreck=()=>truss([-6,12],[30,4],6)+lampBox(0,0,-14,false);
+/* a spark of a broken arm: a small yellow-white star with a short trail behind it (pointing up; the game turns it) */
+const sparkShot=(x,y,s)=>`<path d="M${f(x)} ${f(y+14*s)}L${f(x)} ${f(y+3*s)}" stroke="#ffe27a" stroke-width="${f(2*s)}" stroke-linecap="round" opacity=".6"/>`+glow(x,y,8*s,'#fff2b0',.8)
+ +`<path d="M${f(x)} ${f(y-6*s)}L${f(x+1.5*s)} ${f(y-1.5*s)}L${f(x+6*s)} ${f(y)}L${f(x+1.5*s)} ${f(y+1.5*s)}L${f(x)} ${f(y+6*s)}L${f(x-1.5*s)} ${f(y+1.5*s)}L${f(x-6*s)} ${f(y)}L${f(x-1.5*s)} ${f(y-1.5*s)}Z" fill="#fffbe6" stroke="#ffa01a" stroke-width="${f(.9*s)}" stroke-linejoin="round"/>`;
+/* the billboard on its pole; the ad, the glass and the previews are drawn by the game */
+const screen=(x,y,s)=>pencil(`<rect x="${f(x-8*s)}" y="${f(y+36*s)}" width="${f(16*s)}" height="${f(104*s)}"/>`,{...INK,gap:1.5,sh:[3,3]})
+ +pencil(`<rect x="${f(x-52*s)}" y="${f(y-38*s)}" width="${f(104*s)}" height="${f(76*s)}" rx="${f(4*s)}"/>`,{...INK,gap:1.7,sh:[5*s,5*s]})
+ +`<rect x="${f(x-44*s)}" y="${f(y-30*s)}" width="${f(88*s)}" height="${f(60*s)}" fill="#1a1440" stroke="#d6dcf0" stroke-width="1.2"/>`+eyes(x,y+21*s,s*.55);
 const hill=(green)=>{let t=pencil(`<path d="M0 640V560Q90 500 180 520Q270 540 360 490V640z"/>`,{c:'#161a34',d:'#06081a',ol:OL,gap:2.2,sh:[6,6],bg:'#0a0c20',over:0});
  for(const [x,y,w] of [[40,540,22],[90,525,26],[260,520,24],[310,508,20]])t+=`<path d="M${x} ${y}h${w}v${-w*.6}l${-w/2} ${-8}l${-w/2} ${8}z" fill="#0c0e22" stroke="${OL}" stroke-width=".8"/><rect x="${x+w*.3}" y="${y-w*.4}" width="3" height="4" fill="#d6e8ff" opacity=".8"/>`;
  t+=`<path d="M168 524v-40h28v40z" fill="#0c0e22" stroke="${OL}" stroke-width=".9"/><path d="M164 484a18 14 0 0 1 36 0z" fill="#161a34" stroke="${OL}" stroke-width="1"/><path d="M178 478l8 -10" stroke="#9fb4ff" stroke-width="1.4" opacity="${green?.9:.3}"/>`;
@@ -493,7 +518,7 @@ const lyre=()=>{let t='';
  t+=`<path d="M232 172L226 250M244 169L242 247M256 166L256 244M268 163L268 242" stroke="#e6ecff" stroke-width="1" opacity=".75"/>`;
  t+=`<path d="M286 142C294 136 300 134 306 130M286 142C290 132 296 124 302 118" stroke="#c8d0f0" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"/>`;
  return t};
-return {E,aurora,wing,screen,hill,swan,wagon,queen,hunter,lyre,SKY_NIGHT,SKY_DOME};
+return {E,aurora,armLit,armBroken,armStump,armWreck,sparkShot,screen,hill,swan,wagon,queen,hunter,lyre,SKY_NIGHT,SKY_DOME};
 })();
 return { FOREST, ICE, SEA, MINE, NIGHT, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };

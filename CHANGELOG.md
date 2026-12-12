@@ -9,6 +9,11 @@
 - Mine follow-up: the belt boxes stand on a terrace step (belts start at the step heights now); the windsock no longer
   overlaps a birch; the excavator's cab sits low at the foot of the tower under a steel lid that swings open once both
   arms are down; the arms hinge on the superstructure and the cables run from the tower head to the arms.
+- **Light Eater** with three phases of its own (owner's draft): lattice arms carry the floodlight boxes. At half its
+  hit points an arm breaks – the lamps shatter, the beam goes out, the box hangs from its cable – and stays a target
+  that sprays fans of yellow-white sparks (the torn cable flashes white just before). Once both arms have fallen their
+  boxes drop onto the hill and the billboard is the last target. The billboard fires in every phase and shows its ad,
+  *MEHR LICHT!* / *MORE LIGHT!*, which loses letters once both arms are broken. New boss portrait.
 - Starry night: the background stars are spread evenly over the sky, and each section's constellation is a real one
   (Little Dipper, Cassiopeia, Swan, Orion, Lyre) at its true star positions, its figure drawn faintly in pencil hatching
   behind the stars; the figure grows clearer with each lit star, and a finished constellation draws its lines in gold,

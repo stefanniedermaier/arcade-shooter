@@ -30,7 +30,7 @@ export interface Shot {
   hit?: Set<object>;
   /** Enemy shots: a bottle cap instead of a soot ball. */
   cap?: boolean;
-  /** Player shots of the extra types: which sprite, seconds to live, and whether a hit makes the enemy wet. */
+  /** Player shots of the extra types: which sprite, seconds to live (also Light Eater sparks), and whether a hit makes the enemy wet. */
   kind?: 'hail' | 'flake' | 'mist' | 'gust';
   life?: number;
   wet?: boolean;
@@ -42,7 +42,9 @@ export interface Shot {
   prism?: boolean;
   color?: number;
   /** Boss shots of the Smoke Dragon: smoke ball, gust or spike (plan 05 §7), and the sideways wave of a gust. */
-  shape?: 'smoke' | 'gust' | 'spike';
+  shape?: 'smoke' | 'gust' | 'spike' | 'spark';
+  /** Light Eater sparks: pulled back down by this much (units/s²); they burn out when `life` runs out. */
+  grav?: number;
   wave?: { t: number; amp: number; freq: number };
   /** Hail cloud (Graupel): this hailstone shatters into splinters on its last hit. */
   shatter?: boolean;
@@ -1902,6 +1904,12 @@ export function step(w: World, dt: number, input: Input): void {
     if (es.wave) {
       es.wave.t += dt * f;
       es.x += Math.cos(es.wave.t * es.wave.freq) * es.wave.amp * dt * f;
+    }
+    // a spark of the Light Eater rises, slows, falls back and burns out
+    if (es.grav) {
+      es.vy += es.grav * dt * f;
+      es.life = (es.life ?? 0) - dt;
+      if (es.life <= 0) es.r = 0;
     }
   }
   stepCoins(w, dt);

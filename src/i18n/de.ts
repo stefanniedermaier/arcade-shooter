@@ -169,6 +169,8 @@ const de: typeof en = {
   bossLabel: 'Boss',
   constellations: { littleDipper: 'Kleiner Wagen', cassiopeia: 'Kassiopeia', cygnus: 'Schwan', orion: 'Orion', lyra: 'Leier' },
   campaignBosses: { city: 'Der Fabrikschlot', forest: 'Der Kahlschläger', mountains: 'Der Rauchdrache', ocean: 'Der Müll-Mahlstrom', mine: 'Der Schaufelradbagger', night: 'Der Lichtfresser' },
+  /** The ad on the Light Eater's billboard (two short lines). */
+  lightEaterAd: 'MEHR\nLICHT!',
   settings: 'Einstellungen',
   inputMode: 'Steuerung',
   themeModes: { system: 'Wie das System', light: 'Hell', dark: 'Dunkel' },
@@ -548,7 +550,7 @@ const de: typeof en = {
     mountains: 'Der Rauchdrache: Sein Rauch ist kein Ziel, seine Glutherde schon – erst Flügel und Schwanz, dann die Kehle hinter dem Rauchschleier.',
     ocean: 'Der Müllstrudel: Schieß auf die drei Müllknoten, die im Strudel kreisen; das Glutauge in der Mitte öffnet sich, wenn zwei gefallen sind.',
     mine: 'Der Schaufelradbagger: Erst Schaufelrad und Ausleger, in beliebiger Reihenfolge – eine Warnlampe zeigt den nächsten Angriff. Dann die Kabine hinter dem Staub.',
-    night: 'Der Lichtfresser: Lösch zuerst beide Scheinwerferflügel. Sein Bildschirm zeigt den nächsten Angriff eine Sekunde vorher.',
+    night: 'Der Lichtfresser: Zuerst die beiden Scheinwerferarme. Kaputt sprühen sie Funken, bis sie abbrechen. Die Reklametafel zeigt jeden ihrer Angriffe kurz vorher als Bild.',
   },
 };
 

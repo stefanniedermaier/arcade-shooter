@@ -35,7 +35,7 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
   night: [
     'bgNight', 'bgDome', 'bgHill', 'conUrsaMinor', 'conCassiopeia', 'conCygnus', 'conOrion', 'conLyra',
     'showDrone', 'skyLantern', 'adDrone', 'flashCamera', 'skyBeamer', 'mirrorBall', 'moth', 'mothFree',
-    'lightScreen', 'lightWing',
+    'lightScreen', 'lightArm', 'lightArmBroken', 'lightStump', 'lightWreck', 'sparkShot',
   ],
 };
 

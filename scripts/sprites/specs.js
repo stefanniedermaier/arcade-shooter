@@ -328,8 +328,14 @@ window.SPECS = [
   { name: 'moth', seed: 129, variants: 2, build: (A) => A.NIGHT.E.moth(0, 0, 0.8) },
   { name: 'mothFree', seed: 130, variants: 2, build: (A) => A.NIGHT.E.moth(0, 0, 1.2) },
   { name: 'auroraCloud', seed: 131, variants: 2, build: (A) => A.NIGHT.aurora(0, 0, 0.9) },
-  { name: 'lightWing', seed: 132, variants: 2, box: [-40, -70, 80, 140], build: (A) => A.NIGHT.wing(0, 0, 1) },
-  { name: 'lightScreen', seed: 133, variants: 2, box: [-60, -46, 120, 92], build: (A) => A.NIGHT.screen(0, 0, 1) },
+  // the Light Eater (draft 2026-12-12): the left arm lit, broken and fallen around the lit box's centre, the box on
+  // the ground, a spark, and the billboard on its pole (boxes not centred: the game sets the anchors from them)
+  { name: 'lightArm', seed: 132, variants: 2, box: [-40, -46, 134, 80], build: (A) => A.NIGHT.armLit() },
+  { name: 'lightArmBroken', seed: 165, variants: 2, box: [-28, -16, 122, 76], build: (A) => A.NIGHT.armBroken() },
+  { name: 'lightStump', seed: 166, variants: 2, box: [52, 0, 42, 48], build: (A) => A.NIGHT.armStump() },
+  { name: 'lightWreck', seed: 167, variants: 2, box: [-36, -28, 72, 56], build: (A) => A.NIGHT.armWreck() },
+  { name: 'sparkShot', seed: 168, variants: 2, build: (A) => A.NIGHT.sparkShot(0, 0, 1.25) },
+  { name: 'lightScreen', seed: 133, variants: 2, box: [-60, -46, 120, 188], build: (A) => A.NIGHT.screen(0, 0, 1) },
   { name: 'bgNight', seed: 134, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_NIGHT(360, 640)).replace('#1c1b21', '#0c1030') },
   { name: 'bgDome', seed: 135, variants: 1, box: [0, 0, 360, 640], build: (A) => A.sky(360, 640, A.NIGHT.SKY_DOME(360, 640)).replace(/^<rect[^>]*\/>/, '') },
   // constellation figures in field units (draft 2026-12-12)

@@ -167,6 +167,8 @@ export default {
   bossLabel: 'Boss',
   constellations: { littleDipper: 'Little Dipper', cassiopeia: 'Cassiopeia', cygnus: 'Swan', orion: 'Orion', lyra: 'Lyre' },
   campaignBosses: { city: 'The Factory Stack', forest: 'The Clear-Cutter', mountains: 'The Smoke Dragon', ocean: 'The Garbage Maelstrom', mine: 'The Bucket-Wheel Excavator', night: 'The Light Eater' },
+  /** The ad on the Light Eater's billboard (two short lines). */
+  lightEaterAd: 'MORE\nLIGHT!',
   settings: 'Settings',
   inputMode: 'Control',
   themeModes: { system: 'Like the system', light: 'Light', dark: 'Dark' },
@@ -546,6 +548,6 @@ export default {
     mountains: 'The Smoke Dragon: its smoke is no target, its ember hearths are – wings and tail first, then the throat behind the smoke veil.',
     ocean: 'The Garbage Maelstrom: shoot the three trash knots orbiting the whirlpool; the ember eye in the centre opens once two are down.',
     mine: 'The Bucket-Wheel Excavator: wheel and boom first, in any order – a warning lamp shows the next attack. Then the cab behind the dust.',
-    night: 'The Light Eater: put out both floodlight wings first. Its screen shows the next attack one second ahead.',
+    night: 'The Light Eater: the two floodlight arms first. Once broken they spray sparks until they fall off. The billboard shows each of its attacks as a picture just before it comes.',
   },
 };

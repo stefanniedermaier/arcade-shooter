@@ -14,7 +14,7 @@ import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, 
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
 import { EXC_Y, cabLocked, excPart } from './excavator';
-import { LIGHT_EATER_MARKS, lightPart, screenLocked } from './lighteater';
+import { HANG, LIGHT_EATER_MARKS, SPARK_WARN, WING_DX, WING_Y, armBroken, cableEnd, lightPart, screenLocked } from './lighteater';
 import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, eyeOpen } from './maelstrom';
 import { DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, dragonPart, headLocked, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
@@ -578,6 +578,12 @@ let boil = 0;
 /** How far the excavator's cab lid stands open (0 shut … 1 open), and the world time it was last eased. */
 let lidOpen = 0;
 let lidAt = 0;
+/** When each arm of the Light Eater fell (its box drops onto the hill). */
+let armFellAt: (number | undefined)[] = [undefined, undefined];
+/** The Light Eater's arm sprites: boxes as in scripts/sprites/specs.js (not centred), anchored at the lit box's centre. */
+const ARM_BOX = { lightArm: [-40, -46, 134, 80], lightArmBroken: [-28, -16, 122, 76], lightStump: [52, 0, 42, 48] } as const;
+/** Where the fallen boxes come to rest on the hill. */
+const WRECK_AT = [{ x: 34, y: 540 }, { x: 326, y: 514 }];
 /** The windsock's mast on the left rim, below the HUD. */
 const VANE_X = 16;
 const VANE_Y = 105;
@@ -1084,6 +1090,7 @@ async function startField(): Promise<void> {
   // the Bucket-Wheel Excavator: hull on crawlers, wheel and boom as separate sprites, the cab on top, lamps and the dust screen drawn over
   lidOpen = 0;
   lidAt = 0;
+  armFellAt = [undefined, undefined];
   const excHull = new Sprite(textures.excHull?.[0]);
   excHull.anchor.set(0.5);
   const excWheel = new Sprite(textures.excWheel?.[0]);
@@ -1093,14 +1100,22 @@ async function startField(): Promise<void> {
   const excCab = new Sprite(textures.excCab?.[0]);
   excCab.anchor.set(0.5);
   const excLayer = new Graphics();
-  // the Light Eater: two floodlight wings and the screen, as in the sketch; the preview icons are drawn over the screen
-  const lightWings = [new Sprite(textures.lightWing?.[0]), new Sprite(textures.lightWing?.[0])];
-  for (const w of lightWings) w.anchor.set(0.5);
+  // the Light Eater: two lattice arms (lit, broken or a stump), the boxes that fell onto the hill, the billboard on its
+  // pole with its ad; the glass, the previews and the spark warnings are drawn over it
+  const lightArms = [new Sprite(textures.lightArm?.[0]), new Sprite(textures.lightArm?.[0])];
+  const lightWrecks = [new Sprite(textures.lightWreck?.[0]), new Sprite(textures.lightWreck?.[0])];
+  for (const w of lightWrecks) {
+    w.anchor.set(0.5);
+    w.visible = false;
+  }
   const lightScreen = new Sprite(textures.lightScreen?.[0]);
-  lightScreen.anchor.set(0.5);
+  lightScreen.anchor.set(0.5, 46 / 188);
+  const lightAd = new Text({ text: '', style: { fontFamily: 'Fredoka, sans-serif', fontWeight: '700', fontSize: 15, lineHeight: 17, align: 'center', fill: 0xff7ac8, stroke: { color: 0x4a0c36, width: 2 }, letterSpacing: 1 } });
+  lightAd.anchor.set(0.5);
+  lightAd.resolution = 3;
   const lightLayer2 = new Graphics();
   const hearthLayer = new Graphics();
-  if (night) bossLayer.addChild(...lightWings, lightScreen, lightLayer2);
+  if (night) bossLayer.addChild(...lightWrecks, ...lightArms, lightScreen, lightAd, lightLayer2);
   else if (mine) bossLayer.addChild(excHull, excBoom, excWheel, excCab, excLayer);
   else if (ocean) bossLayer.addChild(spiralSprite, ...knotSprites, eyeLayer);
   else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
@@ -1113,7 +1128,7 @@ async function startField(): Promise<void> {
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
   const shatters = new Pool<World['shatters'][number]>(shellLayer, () => textures.iceShards ?? []);
-  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
+  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : forest ? textures.flameShot : textures.soot));
   const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
@@ -1321,18 +1336,62 @@ async function startField(): Promise<void> {
       bossLayer.alpha = 1 - 0.7 * k;
     } else if (boss && boss.kind === 'lighteater') {
       const le = boss.lite!;
-      lightWings.forEach((sp, i) => {
-        const part = lightPart(boss, i === 0 ? 'wingL' : 'wingR');
-        sp.texture = textures.lightWing[boil];
-        sp.position.set(part.x, part.y + 33);
-        sp.scale.set(i === 0 ? 1 : -1, 1);
-        sp.tint = part.hp <= 0 ? 0x4a4e66 : 0xffffff;
+      lightLayer2.clear();
+      (['wingL', 'wingR'] as const).forEach((id, i) => {
+        const part = lightPart(boss, id);
+        const side = i === 0 ? 1 : -1;
+        const ox = FIELD_W / 2 - side * WING_DX;
+        const name = part.hp <= 0 ? 'lightStump' : armBroken(part) ? 'lightArmBroken' : 'lightArm';
+        const sp = lightArms[i];
+        const box = ARM_BOX[name];
+        sp.texture = textures[name][boil];
+        sp.anchor.set(-box[0] / box[2], -box[1] / box[3]);
+        sp.position.set(ox, WING_Y);
+        sp.scale.set(side, 1);
+        // a fallen arm's box drops onto the hill and stays there
+        const wr = lightWrecks[i];
+        wr.visible = part.hp <= 0;
+        if (part.hp <= 0) {
+          armFellAt[i] ??= world.time;
+          const k = Math.min(1, (world.time - armFellAt[i]!) / 0.5);
+          const to = WRECK_AT[i];
+          const fx = ox + side * HANG.dx;
+          const fy = WING_Y + HANG.dy;
+          wr.texture = textures.lightWreck[boil];
+          wr.position.set(fx + (to.x - fx) * k, fy + (to.y - fy) * k * k);
+          wr.scale.set(side, 1);
+          wr.rotation = side * -0.42 * (1 - k);
+        } else armFellAt[i] = undefined;
+        // the torn cable flashes white just before it sprays its sparks
+        if (part.hp > 0 && armBroken(part) && le.sparkCd[i] < SPARK_WARN) {
+          const c = cableEnd(id);
+          const k = 0.6 + 0.4 * Math.sin(world.time * 40);
+          lightLayer2.circle(c.x, c.y, 13).fill({ color: 0xfff2b0, alpha: 0.3 * k });
+          lightLayer2.circle(c.x, c.y, 6).fill({ color: 0xffffff, alpha: 0.9 * k });
+        }
       });
       const scr = lightPart(boss, 'screen');
       lightScreen.texture = textures.lightScreen[boil];
       lightScreen.position.set(scr.x, scr.y);
       lightScreen.tint = scr.hp <= 0 ? 0x4a4e66 : 0xffffff;
-      lightLayer2.clear();
+      const inner = { x0: scr.x - 44, x1: scr.x + 44, y0: scr.y - 30, y1: scr.y + 30 };
+      // the ad (phase 1), losing letters and flickering once both arms are broken (phase 2); a preview replaces it
+      lightAd.visible = scr.hp > 0 && boss.phase < 2 && !le.preview;
+      if (lightAd.visible) {
+        const ad = t('lightEaterAd');
+        const tick = Math.floor(world.time * 5);
+        lightAd.text = boss.phase === 0 ? ad : [...ad].map((ch, j) => (ch !== '\n' && hash01(j * 13 + tick) < 0.3 ? ' ' : ch)).join('');
+        lightAd.alpha = boss.phase === 0 ? 1 : 0.55 + 0.45 * hash01(tick * 3 + 1);
+        lightAd.position.set(scr.x, scr.y - 6);
+      }
+      // phase 2: scan lines of a broken picture; phase 3: static with the stars already shining through
+      if (scr.hp > 0 && boss.phase === 1) {
+        for (let j = 0; j < 4; j++) lightLayer2.rect(inner.x0, inner.y0 + 6 + ((j * 17 + Math.floor(world.time * 8) * 7) % 52), 88, 1.5).fill({ color: 0xc8d2f0, alpha: 0.2 });
+      }
+      if (scr.hp > 0 && boss.phase === 2 && !le.preview) {
+        const tick = Math.floor(world.time * 12);
+        for (let j = 0; j < 26; j++) lightLayer2.circle(inner.x0 + hash01(j * 5 + tick * 31) * 88, inner.y0 + hash01(j * 5 + tick * 31 + 2) * 60, 1).fill({ color: 0xc8d2f0, alpha: 0.5 });
+      }
       // the screen shows the next attack 1 s ahead: arrows (fan), a ring or a curtain with a gap
       if (le.preview && scr.hp > 0) {
         const k = 0.6 + 0.4 * Math.sin(world.time * 18);
@@ -1348,8 +1407,20 @@ async function startField(): Promise<void> {
           lightLayer2.stroke({ width: 3, color: 0xffffff, alpha: k });
         }
       }
-      // the glass is protected (a pale ring) until both wings are dark
-      if (screenLocked(boss) && scr.hp > 0) lightLayer2.circle(scr.x, scr.y, scr.r + 8).stroke({ width: 3, color: 0xcdd6ff, alpha: 0.8 });
+      // the glass is protected until both arms have fallen: pale hatching and a frame; then it is cracked open
+      if (scr.hp > 0 && screenLocked(boss)) {
+        for (let x = inner.x0 - 40; x < inner.x1; x += 13) {
+          const xa = Math.max(inner.x0, x);
+          const xb = Math.min(inner.x1, x + 40);
+          if (xb > xa) lightLayer2.moveTo(xa, inner.y1 - (xa - x) * 1.5).lineTo(xb, inner.y1 - (xb - x) * 1.5);
+        }
+        lightLayer2.stroke({ width: 1, color: 0xc8d8ff, alpha: 0.45 });
+        lightLayer2.rect(inner.x0 - 2, inner.y0 - 2, 92, 64).stroke({ width: 2.4, color: 0xcdd6ff, alpha: 0.85 });
+      } else if (scr.hp > 0) {
+        lightLayer2.moveTo(inner.x0, inner.y0 + 12).lineTo(inner.x0 + 7, inner.y0 + 7).lineTo(inner.x0 + 9, inner.y0 + 14).lineTo(inner.x0 + 15, inner.y0 + 4);
+        lightLayer2.moveTo(inner.x1, inner.y1 - 14).lineTo(inner.x1 - 6, inner.y1 - 10).lineTo(inner.x1 - 5, inner.y1 - 17).lineTo(inner.x1 - 12, inner.y1 - 11);
+        lightLayer2.stroke({ width: 1.2, color: 0xc8d8ff, alpha: 0.8 });
+      }
       const k = Math.min(1, (boss.down ?? 0) / COLLAPSE_TIME);
       bossLayer.position.set(boss.down === undefined ? 0 : Math.sin(world.time * 40) * 3 * (1 - k), k * k * 30);
       bossLayer.alpha = 1 - 0.85 * k;
@@ -1548,7 +1619,9 @@ async function startField(): Promise<void> {
       s.scale.set(ENEMY_SHOT_SCALE);
       // the dragon's gusts and spikes point where they fly
       // forest flames trail their tip behind them
-      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : forest && !sh.shape ? Math.atan2(-sh.vx, sh.vy) : 0;
+      s.rotation = sh.shape === 'spike' || sh.shape === 'gust' || sh.shape === 'spark' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : forest && !sh.shape ? Math.atan2(-sh.vx, sh.vy) : 0;
+      // a spark burns out over its last half second
+      s.alpha = sh.shape === 'spark' ? Math.min(1, (sh.life ?? 1) / 0.5) : 1;
     });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
