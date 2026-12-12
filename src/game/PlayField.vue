@@ -79,7 +79,7 @@ const detail = ref<CardDef | null>(null);
 /** The list of the run's upgrades and synergies, opened from the shop or the pause menu. */
 const showUpgrades = ref(false);
 const coins = ref(0);
-let kept: CardId[] = [];
+let kept: (CardId | null)[] = [];
 /**
  * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
  * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
@@ -530,7 +530,7 @@ function lockOffer(i: number) {
 function leaveShop() {
   if (!shop.value) return;
   kept = keptCards(shop.value);
-  if (world.log) logShopLeave(world.log, kept, world.coins);
+  if (world.log) logShopLeave(world.log, kept.filter((id): id is CardId => !!id), world.coins);
   shop.value = null;
   next(world.levels);
 }

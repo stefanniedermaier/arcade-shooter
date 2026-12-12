@@ -68,11 +68,12 @@ describe('the shop (plan 02 §9)', () => {
       expect(new Set(shop.offers.map((c) => c!.id)).size).toBe(SHOP_SIZE);
     }
     expect(reroll(shop, {}, rerollCost(3) - 1, ctx)).toBeNull();
-    // the next shop starts cheap again and opens with the locked card in its place
+    // the next shop starts cheap again and opens with the locked card in its old place (2026-12-12)
     const next = openShop({}, keptCards(shop), ctx);
     expect(next.rerolls).toBe(0);
-    expect(next.offers[0]).toBe(locked);
-    expect(next.locked[0]).toBe(true);
+    expect(next.offers[1]).toBe(locked);
+    expect(next.locked).toEqual([false, true, false, false]);
+    expect(new Set(next.offers.map((c) => c!.id)).size).toBe(SHOP_SIZE);
   });
 
   it('a locked card that reached its maximum is not kept', () => {

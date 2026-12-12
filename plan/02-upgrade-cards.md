@@ -285,7 +285,7 @@ reset in every shop, offers can be locked.
 - **Shop** (`src/game/shop.ts`): 4 different cards. **Prices:** common 25, rare 40, epic 60. Any number can be bought;
   a bought place shows *Bought* until the next reroll. **Reroll** replaces every offer that is not locked: 8 coins, each
   further one in the same shop 1.5× the one before (8, 12, 18, 27 …), back to 8 in the next shop. A **locked** offer
-  stays through rerolls and opens the next shop (unless it reached its maximum level).
+  stays through rerolls and opens the next shop in its old place (2026-12-12; unless it reached its maximum level).
 - Measured with the balance bot, which chases enemies and never goes for coins: 25–64 coins per section (city, forest,
   ocean, mine). A player who collects on purpose gets more: 1–2 common cards or a rare one per shop, saving for an epic.
 - HUD: the coins under the score. The boss test level keeps its free picks.

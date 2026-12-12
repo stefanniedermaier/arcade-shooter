@@ -6,7 +6,7 @@ import type { AvatarId } from './save';
  * The shop between the sections (plan 02 §9): defeated enemies drop coins, after every section the shop offers 4
  * cards for coins, the rarer the dearer. Any number can be bought; a reroll replaces every offer that is not locked,
  * for a fee that grows by half with every reroll in the same shop. A locked offer stays through rerolls and into the
- * next shop. Coins only count within a run. A shop bought empty fills itself again with new offers, for free (2026-12-09).
+ * next shop, in the same place. Coins only count within a run. A shop bought empty fills itself again with new offers, for free (2026-12-09).
  */
 
 export const SHOP_SIZE = 4;
@@ -50,8 +50,8 @@ function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
   return { offers, locked: offers.map((c, i) => !!c && keep[i] === c), rerolls: shop.rerolls };
 }
 
-/** A new shop; `kept` are the cards locked in the last shop. */
-export function openShop(levels: Levels, kept: CardId[], ctx: ShopContext): Shop {
+/** A new shop; `kept` are the cards locked in the last shop, each in its old place (null where none was locked). */
+export function openShop(levels: Levels, kept: (CardId | null)[], ctx: ShopContext): Shop {
   const offers = Array.from({ length: SHOP_SIZE }, (_, i) => CARDS.find((c) => c.id === kept[i]) ?? null);
   return fill({ offers, locked: offers.map((c) => !!c), rerolls: 0 }, levels, ctx);
 }
@@ -94,5 +94,5 @@ export function toggleLock(shop: Shop, i: number): Shop {
   return { ...shop, locked };
 }
 
-/** The cards locked when the shop closes: they open the next shop. */
-export const keptCards = (shop: Shop): CardId[] => shop.offers.flatMap((c, i) => (c && shop.locked[i] ? [c.id] : []));
+/** The cards locked when the shop closes, by place: they open the next shop in the same places (2026-12-12). */
+export const keptCards = (shop: Shop): (CardId | null)[] => shop.offers.map((c, i) => (c && shop.locked[i] ? c.id : null));
