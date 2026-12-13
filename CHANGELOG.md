@@ -18,6 +18,7 @@
 - Mine: a gust swells and dies down instead of blowing at full strength from the first to the last moment (owner).
   It now lasts 3.3 s, rising smoothly over the first 0.8 s and falling back to calm over the last 0.8 s – a shot
   drifts about as far as before. The dust streaks and the windsock follow its strength.
+- Mine: the terraces no longer draw the inner edge of the step above down through the step below (owner).
 
 ## 0.7.1 – prairie hotfix: redrawn land, dust gaps instead of holes, coin budget, a little easier
 
