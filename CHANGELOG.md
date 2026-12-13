@@ -19,6 +19,10 @@
   duration. Four cards of its own (Touchdown, Momentum, Wall Cloud, Updraft) and four synergies (Fire Whirl, Ice Funnel,
   Water Funnel, Snow Devil); the Whirlwind card is not offered to it.
 - Background edges cleaned up.
+- **Was ist neu?** / *What's new?* as in Riddles: after an update a dialog lists short player-facing notes of every
+  version since the last one seen (`src/releaseNotes.ts`; a fresh install shows nothing); *About → What's new?* shows
+  all of them.
+- The playtest panel, switched on by seven taps on the version, lasts only until the app is opened next time.
 
 - A section ends as soon as its last enemy is down: every coin still out flies to the cloud, and the shop opens at
   once – no more waiting for the section's time to run out.

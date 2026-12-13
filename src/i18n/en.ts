@@ -107,7 +107,9 @@ export default {
     licences: 'Licences',
     licencesText: 'Cumulo is open source under the MIT licence. It uses PixiJS, Vue and vue-i18n (all MIT).',
     source: 'Source code on GitHub',
+    whatsNew: 'What\'s new?',
   },
+  whatsNew: { title: 'What\'s new?', ok: 'Got it' },
   legalPage: {
     inShort: 'In short',
     imprintTitle: 'Imprint',
@@ -118,7 +120,7 @@ export default {
     privacyTitle: 'Privacy',
     short: 'Cumulo collects no personal data. There are no accounts, ads, analytics, tracking or cookies.',
     storedTitle: 'What is stored – only on your device',
-    stored: 'Unlocked clouds, high scores and totals, settings (control, language, accessibility) and the app files for offline use are stored on your device (legal basis: § 25 (2) No. 2 TDDDG, strictly necessary for the service you asked for). They stay until you delete them.',
+    stored: 'Unlocked clouds, high scores and totals, settings (control, language, accessibility), the version last seen (for “What\'s new?”) and the app files for offline use are stored on your device (legal basis: § 25 (2) No. 2 TDDDG, strictly necessary for the service you asked for). They stay until you delete them.',
     hostingTitle: 'Hosting',
     hosting: 'The site is delivered by GitHub Pages (GitHub, Inc., USA). GitHub is our hosting provider: when the files are downloaded (first visit, update checks), GitHub processes technically necessary connection data such as your IP address in its server logs – on our behalf as a processor under its data protection agreement, and for its own purposes such as security as described in its privacy statement. The legal basis is the legitimate interest in delivering the game securely and reliably (Art. 6(1)(f) GDPR). The data may be processed in the USA; GitHub transfers it on the basis of the EU–US Data Privacy Framework and the EU standard contractual clauses (Art. 45 and 46 GDPR). How long GitHub keeps this data is described in its privacy statement. The game itself makes no other network requests.',
     backupTitle: 'Backup files',

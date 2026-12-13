@@ -346,3 +346,27 @@ export function deleteAll(): void {
     for (const k of Object.keys(localStorage)) if (k.startsWith('cumulo.')) localStorage.removeItem(k);
   } catch { /* nothing to do */ }
 }
+
+/** *What's new* (as in Riddles): the app version the player last saw the release notes of, in a key of its own. */
+export const SEEN_KEY = 'cumulo.seenVersion';
+export function loadSeenVersion(): string | null {
+  try {
+    const v = localStorage.getItem(SEEN_KEY);
+    return v && /^\d+\.\d+\.\d+/.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+export function saveSeenVersion(v: string): void {
+  try {
+    localStorage.setItem(SEEN_KEY, v);
+  } catch { /* not remembered: the notes show again next time */ }
+}
+/** Nothing of this game is stored yet: a fresh install, with nothing "new" to tell. */
+export function isFreshDevice(): boolean {
+  try {
+    return !Object.keys(localStorage).some((k) => k.startsWith('cumulo.') && k !== SEEN_KEY && k !== 'cumulo.playtest');
+  } catch {
+    return false;
+  }
+}

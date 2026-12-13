@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { LEGAL } from '../legal';
 import { canInstall, install, needsIosHint } from '../pwa';
 import ScreenHeader from './ScreenHeader.vue';
+import { showAllNotes } from '../whatsNew';
 
 const emit = defineEmits<{ (e: 'back'): void; (e: 'open', s: 'a11y' | 'imprint' | 'privacy' | 'licences'): void }>();
 const { t } = useI18n();
@@ -33,6 +34,12 @@ const version = __APP_VERSION__;
     >
       {{ t('aboutPage.iosHint') }}
     </p>
+    <button
+      type="button"
+      @click="showAllNotes"
+    >
+      {{ t('aboutPage.whatsNew') }} →
+    </button>
     <button
       type="button"
       @click="emit('open', 'a11y')"

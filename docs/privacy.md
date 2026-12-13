@@ -10,6 +10,8 @@ offline use. A unit test (`src/game/save.test.ts`) fails when the code uses a ke
 | `cumulo.save.backup` | The save that an import replaced; kept until the next run starts (for *Undo import*) |
 | `cumulo.unlocked`, `cumulo.avatar`, `cumulo.campaign`, `cumulo.input`, `cumulo.best.` | Loose keys of older versions; read once for the migration and then deleted |
 | `cumulo.playtestStats` | Only after playtest runs: the balancing statistics of the last 20 test runs (damage, enemies, shop, no personal data), for *Export all runs* |
+| `cumulo.seenVersion` | The app version whose *What's new* notes the player last closed, so the notes show once after an update |
+| `cumulo.playtest` | Only in `sessionStorage`, gone when the app is closed: the hidden playtest panel was switched on (an older lasting copy in `localStorage` is deleted) |
 | `cumulo.installLater` | Only in `sessionStorage`, gone when the tab is closed: the player tapped *Later* on the start screen's install box |
 
 - **Export** creates a JSON file that only the player handles; **import** reads it locally.

@@ -109,7 +109,9 @@ const de: typeof en = {
     licences: 'Lizenzen',
     licencesText: 'Cumulo ist Open Source unter der MIT-Lizenz. Es nutzt PixiJS, Vue und vue-i18n (alle MIT).',
     source: 'Quellcode auf GitHub',
+    whatsNew: 'Was ist neu?',
   },
+  whatsNew: { title: 'Was ist neu?', ok: 'Alles klar' },
   legalPage: {
     inShort: 'Kurz gesagt',
     imprintTitle: 'Impressum',
@@ -120,7 +122,7 @@ const de: typeof en = {
     privacyTitle: 'Datenschutz',
     short: 'Cumulo erhebt keine personenbezogenen Daten. Es gibt keine Konten, Werbung, Analyse, Tracking oder Cookies.',
     storedTitle: 'Was gespeichert wird – nur auf deinem Gerät',
-    stored: 'Freigeschaltete Wolken, Bestenlisten und Summen, Einstellungen (Steuerung, Sprache, Barrierefreiheit) und die App-Dateien für den Offline-Betrieb werden auf deinem Gerät gespeichert (Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG, unbedingt erforderlich für den gewünschten Dienst). Sie bleiben, bis du sie löschst.',
+    stored: 'Freigeschaltete Wolken, Bestenlisten und Summen, Einstellungen (Steuerung, Sprache, Barrierefreiheit), die zuletzt gesehene Version (für „Was ist neu?“) und die App-Dateien für den Offline-Betrieb werden auf deinem Gerät gespeichert (Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG, unbedingt erforderlich für den gewünschten Dienst). Sie bleiben, bis du sie löschst.',
     hostingTitle: 'Hosting',
     hosting: 'Die Seite wird über GitHub Pages (GitHub, Inc., USA) ausgeliefert. GitHub ist unser Hosting-Anbieter: Beim Laden der Dateien (erster Aufruf, Prüfung auf Updates) verarbeitet GitHub technisch notwendige Verbindungsdaten wie deine IP-Adresse in seinen Server-Logs – in unserem Auftrag als Auftragsverarbeiter nach seinem Datenschutz-Vertrag und für eigene Zwecke wie die Sicherheit, wie in seiner Datenschutzerklärung beschrieben. Rechtsgrundlage ist das berechtigte Interesse an einer sicheren und zuverlässigen Bereitstellung der App (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in den USA verarbeitet werden; GitHub übermittelt sie auf Grundlage des EU-US Data Privacy Framework und der EU-Standardvertragsklauseln (Art. 45 und 46 DSGVO). Wie lange GitHub diese Daten speichert, steht in der Datenschutzerklärung von GitHub. Das Spiel selbst stellt keine weiteren Netzwerkanfragen.',
     backupTitle: 'Sicherungsdateien',

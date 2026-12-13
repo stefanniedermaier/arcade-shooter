@@ -1,0 +1,103 @@
+/**
+ * Player-facing release notes, shown in the *What's new* dialog after an update (`whatsNew.ts`), as in Riddles.
+ * Newest version first. Short, plain sentences about what players notice; the full, technical list stays in
+ * CHANGELOG.md. Every release needs an entry for its version (checked by a test); a release without anything worth
+ * telling may have empty lists, then no dialog is shown for it.
+ */
+export interface ReleaseNote {
+  /** `MAJOR.MINOR.PATCH`, as in package.json. */
+  version: string;
+  /** Release date (`YYYY-MM-DD`). */
+  date: string;
+  en: readonly string[];
+  de: readonly string[];
+}
+
+export const releaseNotes: readonly ReleaseNote[] = [
+  {
+    version: '0.6.0',
+    date: '2026-12-13',
+    en: [
+      'New campaign: the Prairie. Dust fronts rise through the field and swallow your shots – wash holes into them to hit what hides behind. Seven new enemies and the Giant Combine as the boss.',
+      'New cloud: the tornado cloud, for beating the Giant Combine. Its funnel grows the longer you stand still and shrinks when you move.',
+      'The Smoke Dragon, the Garbage Maelstrom and the Light Eater fight in three phases of their own.',
+      'A section ends as soon as its last enemy is down; the shop opens at once.',
+      'My upgrades: every card of the run and its synergies, from the shop and the pause menu.',
+      'New look for the open-pit mine and the starry night with real constellations; the sea moves.',
+      'What\'s new: after an update the game tells you what changed.',
+    ],
+    de: [
+      'Neue Kampagne: die Prärie. Staubfronten steigen durchs Feld und verschlucken deine Schüsse – wasch Löcher hinein, um zu treffen, was dahinter steckt. Sieben neue Gegner und der Riesenmähdrescher als Boss.',
+      'Neue Wolke: die Tornadowolke, für den Sieg über den Riesenmähdrescher. Ihr Rüssel wächst, je länger du stillstehst, und schrumpft, wenn du dich bewegst.',
+      'Rauchdrache, Müll-Mahlstrom und Lichtfresser kämpfen in drei eigenen Phasen.',
+      'Ein Abschnitt endet, sobald sein letzter Gegner besiegt ist; der Shop öffnet sofort.',
+      'Meine Upgrades: alle Karten des Laufs und ihre Synergien, im Shop und im Pausenmenü.',
+      'Tagebau und Sternennacht im neuen Look, mit echten Sternbildern; das Meer bewegt sich.',
+      'Was ist neu: Nach einem Update zeigt das Spiel, was sich geändert hat.',
+    ],
+  },
+  {
+    version: '0.5.0',
+    date: '2026-12-10',
+    en: [
+      'Every synergy is a cloud\'s base weapon plus one card; every card has a hand-drawn pictogram.',
+      'New: the Weather Guide explains the cards, categories and synergies of every cloud.',
+      'New design for all menus, in light and dark.',
+      'Every cloud may play every campaign; the campaign choice shows which clouds have beaten each boss.',
+      'The Clear-Cutter fights in three phases. A two-finger tap fires the special; a left-handed option mirrors the controls.',
+    ],
+    de: [
+      'Jede Synergie ist die Grundwaffe einer Wolke plus eine Karte; jede Karte hat ein handgezeichnetes Piktogramm.',
+      'Neu: Die Wetterkunde erklärt Karten, Kategorien und Synergien jeder Wolke.',
+      'Neues Design für alle Menüs, hell und dunkel.',
+      'Jede Wolke darf jede Kampagne spielen; die Kampagnenwahl zeigt, mit welchen Wolken du welchen Boss besiegt hast.',
+      'Der Kahlschläger kämpft in drei Phasen. Ein Tipp mit zwei Fingern löst den Spezialangriff aus; eine Linkshänder-Option spiegelt die Steuerung.',
+    ],
+  },
+  {
+    version: '0.4.4',
+    date: '2026-12-09',
+    en: [
+      'New app icon.',
+      'A sold-out shop fills itself again with four new cards.',
+      'Enemy shots are drawn in front of everything else, and the cloud stands out better on every background.',
+      'No more enemies popping up out of nowhere.',
+    ],
+    de: [
+      'Neues App-Symbol.',
+      'Ein leer gekaufter Shop füllt sich mit vier neuen Karten.',
+      'Gegnerische Schüsse liegen vor allem anderen, und die Wolke hebt sich auf jedem Hintergrund besser ab.',
+      'Keine Gegner mehr, die aus dem Nichts auftauchen.',
+    ],
+  },
+  {
+    version: '0.4.3',
+    date: '2026-12-09',
+    en: ['Balance from the playtest: more coins in section 1, stronger swirl rings and Charged.', 'Short-range shots fade out at the end of their range.'],
+    de: ['Balance aus dem Playtest: mehr Münzen in Abschnitt 1, stärkere Wirbelringe und Elektrisiert.', 'Geschosse mit kurzer Reichweite verblassen am Ende ihrer Reichweite.'],
+  },
+  {
+    version: '0.4.2',
+    date: '2026-12-07',
+    en: ['The cloud can fly over the whole field.', 'Runs on weaker phones; sprites no longer vanish after a long pause.'],
+    de: ['Die Wolke kann über das ganze Feld fliegen.', 'Läuft auf schwächeren Handys; die Bilder verschwinden nach einer langen Pause nicht mehr.'],
+  },
+  {
+    version: '0.4.1',
+    date: '2026-12-07',
+    en: ['The game starts on weaker phones, and says so if it cannot.'],
+    de: ['Das Spiel startet auf schwächeren Handys und sagt Bescheid, wenn es nicht geht.'],
+  },
+  {
+    version: '0.4.0',
+    date: '2026-12-07',
+    en: ['A big special button at the bottom left.', 'Hits flash and burst; enemy shots are smaller and enemies fire less often.'],
+    de: ['Ein großer Knopf für den Spezialangriff unten links.', 'Treffer blitzen auf; gegnerische Schüsse sind kleiner, und Gegner schießen seltener.'],
+  },
+  {
+    version: '0.3.0',
+    date: '2026-12-06',
+    en: ['Coins and a shop between the sections.', 'A new in-game display, and the app can be installed.'],
+    de: ['Münzen und ein Shop zwischen den Abschnitten.', 'Eine neue Anzeige im Spiel, und die App lässt sich installieren.'],
+  },
+];

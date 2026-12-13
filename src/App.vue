@@ -24,6 +24,7 @@ import { share } from './share';
 import SettingsScreen from './screens/SettingsScreen.vue';
 import LoadingScreen from './screens/LoadingScreen.vue';
 import WeatherGuideScreen from './screens/WeatherGuideScreen.vue';
+import WhatsNewDialog from './WhatsNewDialog.vue';
 
 type Screen = 'start' | 'guide' | 'playtest' | 'campaign' | 'cloud' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
 /** Where "back" (and the browser's back button) leads from each sub-screen (plan 09 §1.1). */
@@ -39,9 +40,18 @@ const playtest = ref<PlaytestOptions | null>(null);
 /**
  * The playtest panel is hidden since 2026-12-10. It shows with `?debug=1` (or `?playtest`), or after seven taps on the
  * version in the footer, which works in the installed app without an address bar; the same taps hide it again.
+ * Switched on by taps it lasts only for this visit (sessionStorage: it survives reloads and updates, but the next time
+ * the app is opened it is hidden again, owner 2026-12-12). The old lasting flag is cleared.
  */
 const PLAYTEST_KEY = 'cumulo.playtest';
-const readPlaytestFlag = () => { try { return localStorage.getItem(PLAYTEST_KEY) === '1'; } catch { return false; } };
+const readPlaytestFlag = () => {
+  try {
+    localStorage.removeItem(PLAYTEST_KEY);
+    return sessionStorage.getItem(PLAYTEST_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 const query = new URLSearchParams(location.search);
 const debug = ref(query.has('debug') || query.has('playtest') || readPlaytestFlag());
 let versionTaps: number[] = [];
@@ -51,7 +61,7 @@ function tapVersion() {
   if (versionTaps.length < 7) return;
   versionTaps = [];
   debug.value = !debug.value;
-  try { if (debug.value) localStorage.setItem(PLAYTEST_KEY, '1'); else localStorage.removeItem(PLAYTEST_KEY); } catch { /* the flag lasts for this visit */ }
+  try { if (debug.value) sessionStorage.setItem(PLAYTEST_KEY, '1'); else sessionStorage.removeItem(PLAYTEST_KEY); } catch { /* the flag lasts for this page */ }
 }
 const inputMode = ref<InputMode>(loadInputMode());
 const unlocked = ref(loadUnlocked());
@@ -355,6 +365,7 @@ function exit() {
         @back="back"
       />
     </template>
+    <WhatsNewDialog v-if="!playing" />
   </main>
 </template>
 
