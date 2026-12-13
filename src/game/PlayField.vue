@@ -9,6 +9,8 @@ import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
 import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
+import DifficultyBadge from '../screens/DifficultyBadge.vue';
+import LockIcon from './LockIcon.vue';
 import IconDefs from './IconDefs.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
@@ -2334,7 +2336,13 @@ screen.orientation?.addEventListener('change', onBlur);
       :class="{ forest, mountains }"
     >
       <div class="hud-label">
-        {{ section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT }) }}
+        {{ section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT }) }}<span
+          v-if="hard"
+          class="hud-hard"
+        ><DifficultyBadge
+          level="hard"
+          :size="14"
+        />{{ t('difficulty.levels.hard') }}</span>
       </div>
       <!-- the wave's progress; in the boss fight the boss's health with the marks where its phases start -->
       <div
@@ -2668,18 +2676,7 @@ screen.orientation?.addEventListener('change', onBlur);
             :title="t('shop.lockHint')"
             @click="lockOffer(i)"
           >
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              class="lock-ic"
-            ><path :d="shop.locked[i] ? 'M7.5 11V8a4.5 4.5 0 0 1 9 0v3' : 'M7.5 11V8a4.5 4.5 0 0 1 8.7-1.6'" /><rect
-              x="4.5"
-              y="11"
-              width="15"
-              height="10"
-              rx="2.5"
-              :class="{ shut: shop.locked[i] }"
-            /></svg>
+            <LockIcon :shut="shop.locked[i]" />
           </button>
         </div>
       </div>
@@ -2859,7 +2856,9 @@ screen.orientation?.addEventListener('change', onBlur);
 .pause { position: absolute; top: 10px; right: 72px; z-index: 1; min-width: 44px; min-height: 44px; padding: 0 10px; opacity: .85;
   background: var(--hud-button); color: var(--hud-ink); border-color: var(--hud-mark); }
 .hud { position: absolute; top: 8px; left: 12px; z-index: 1; width: min(42vw, 170px); pointer-events: none; font-weight: bold; text-align: left; color: var(--hud-ink); }
-.hud-label { font-size: .85rem; }
+.hud-label { font-size: .85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* on "Schwer" the HUD says so next to the wave, with the badge of the difficulty */
+.hud-hard { display: inline-flex; align-items: center; gap: 3px; }
 .hud-bar { position: relative; height: 8px; margin: 3px 0 4px; border-radius: 4px; background: var(--hud-shade); }
 .hud-fill { height: 100%; border-radius: 4px; background: var(--hud-fill); transition: width .2s linear; }
 .hud-bar.boss .hud-fill { background: var(--hud-boss); }
@@ -2943,8 +2942,6 @@ screen.orientation?.addEventListener('change', onBlur);
 .offer .info { right: 6px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
 /* the lock sits right of the category stripe; one colour from the theme, filled with the accent when locked */
 .offer .lock { left: 12px; }
-.lock-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.lock-ic .shut { fill: currentColor; }
 .lock.on { background: var(--accent); color: var(--on-accent); border-color: var(--on-accent); box-shadow: 0 0 0 2px var(--accent); }
 .detail { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: var(--scrim); }
 .detail .card { width: min(340px, 92vw); max-height: 92%; overflow-y: auto; }
@@ -3001,7 +2998,7 @@ screen.orientation?.addEventListener('change', onBlur);
 .special-btn.big.ready { opacity: 1; }
 /* left-handed: the HUD swaps sides, the buttons come to the left, the big special to the right */
 .lefty .hud { left: auto; right: 12px; text-align: right; }
-.lefty .hud-coins { justify-content: flex-end; }
+.lefty .hud-coins, .lefty .hud-label { justify-content: flex-end; }
 .lefty .pause { right: auto; left: 72px; }
 .lefty .special-btn { right: auto; left: 10px; }
 .lefty .special-btn.big { left: auto; right: 14px; }

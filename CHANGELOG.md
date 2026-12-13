@@ -28,6 +28,8 @@
   difficulty (`cleared`, new `clearedHard`); a badge (one chevron for Normal, two for Schwer) shows the highest one on
   the campaign choice, the cloud choice and the cloud's info sheet. Old saves keep their wins, also those only found in
   their old high-score lists. The import preview counts beaten campaigns instead of the best score.
+- On Schwer the HUD says so next to the wave, with the difficulty's badge. The locked Schwer button shows the shop's
+  padlock (now one component, `LockIcon.vue`).
 - Background edges cleaned up.
 - **Was ist neu?** / *What's new?* as in Riddles: after an update a dialog lists short player-facing notes of every
   version since the last one seen (`src/releaseNotes.ts`; a fresh install shows nothing); *About → What's new?* shows

@@ -6,6 +6,7 @@ import { CAMPAIGNS, type CampaignId } from '../game/campaigns';
 import { DIFFICULTIES, type Difficulty } from '../game/difficulty';
 import { ALL_AVATARS, clearedLevels, hardUnlocked, loadDifficulty, saveDifficulty, type AvatarId } from '../game/save';
 import DifficultyBadge from './DifficultyBadge.vue';
+import LockIcon from '../game/LockIcon.vue';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 import ScreenHeader from './ScreenHeader.vue';
 
@@ -55,10 +56,10 @@ function choose(d: Difficulty) {
             :size="20"
           />
           {{ t(`difficulty.levels.${d}`) }}
-          <span
+          <LockIcon
             v-if="d === 'hard' && !hardOpen"
-            aria-hidden="true"
-          >🔒</span>
+            :shut="true"
+          />
         </button>
       </div>
       <small class="muted">{{ hardOpen ? t(`difficulty.about.${difficulty}`) : t('difficulty.locked', { n: beaten, total: CAMPAIGNS.length }) }}</small>
