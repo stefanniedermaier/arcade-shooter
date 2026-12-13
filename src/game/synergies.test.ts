@@ -150,6 +150,25 @@ describe('the new cards (2026-12-10)', () => {
     expect(w.enemyShots).toHaveLength(1);
   });
 
+  it('Lightning Rod: at most one shot per cooldown, however fast the bolts come', () => {
+    const w = quiet({ lightningRod: 1 }, 'thundercell');
+    w.enemies.push(enemy(180, 300));
+    for (let i = 0; i < 6; i++) w.enemyShots.push({ x: 190 + i, y: 300, vx: 0, vy: 0, r: 5 });
+    w.fireCooldown = 0;
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(5);
+    // more bolts inside the cooldown take no further shot
+    for (let i = 0; i < 3; i++) {
+      w.fireCooldown = 0;
+      step(w, 0.001, idle);
+    }
+    expect(w.enemyShots).toHaveLength(5);
+    w.rodCd = 0;
+    w.fireCooldown = 0;
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(4);
+  });
+
   it('Glare: an enemy hit by the beam aims badly', () => {
     const w = quiet({ glare: 1 }, 'rainbowCloud');
     const e = enemy(w.player.x, 300);

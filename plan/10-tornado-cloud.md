@@ -56,10 +56,10 @@ dust and debris turn in a small cloud. Sketch: [sketches-tornado-cloud.html](../
 
 | | **Tornadowolke** |
 | - | ---------------- |
-| Base weapon | ***Rüssel* / Funnel**: a narrow column below the cloud. Every enemy inside takes damage every 0.25 s. **Stages by standing still:** stage 0 (moving) 15 % of the field long, ½ cloud width, 2 dps; stage 1 after 0.8 s still: 35 %, 0.6 widths, 4 dps; stage 2 after 2 s: 60 %, 0.8 widths, 6 dps; stage 3 after 3.5 s: down to the ground, 1 width, 9 dps, and **small enemies** (radius ≤ 14) inside are **lifted** (*Verweht*). |
-| Standing still | The cloud counts as still while it moves slower than **20 % of its top speed**, so a touch that rests on the screen or a small correction does not reset it. |
+| Base weapon | ***Rüssel* / Funnel**: a wide, short column below the cloud. Every enemy inside takes damage every 0.25 s. **Stages by standing still:** stage 0 (moving) 10 % of the field long, 0.75 cloud widths, 2 dps; stage 1 after 0.8 s still: 20 %, 0.95 widths, 4 dps; stage 2 after 2 s: 32 %, 1.2 widths, 6 dps; stage 3 after 3.5 s: 45 %, 1.45 widths, 9 dps, and **small enemies** (radius ≤ 14) inside are **lifted** (*Verweht*). Until 2026-12-13 it was narrow and long (15/35/60 % and down to the ground; ½–1 width); the owner asked for wider and shorter. |
+| Standing still | The cloud counts as still while it moves slower than **20 % of its top speed**, so a touch that rests on the screen or a small correction does not reset it. The speed is **smoothed over about 0.15 s** (since 2026-12-13): on the touchpad the cloud moves only in frames that bring a pointer event, and the frames between them used to count as standing still, so the funnel hardly shrank. |
 | Moving | The funnel **loses one stage every 0.5 s** of movement (not all at once): a short dodge costs one stage, a crossing of the field costs all. |
-| Special | ***Superzelle* / Supercell**: 4 s; the funnel jumps to stage 3 at once and **keeps stage 3 while the cloud moves**; it is 1.5 widths wide. Afterwards the funnel keeps the stage the cloud had before the special. |
+| Special | ***Superzelle* / Supercell**: 4 s; the funnel jumps to stage 3 at once and **keeps stage 3 while the cloud moves**; it reaches the ground and is 1.8 widths wide (1.5 until 2026-12-13, when stage 3 got 1.45). Afterwards the funnel keeps the stage the cloud had before the special. |
 | Cannot take as extra | #5 *Windhose* (it would be a second vortex) |
 | Role | **position and area**: the strongest steady damage in the game once it has grown, the weakest while moving. Strong against bosses and lanes of enemies, weak when the screen forces it to move all the time. |
 

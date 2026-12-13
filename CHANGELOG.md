@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Lightning Rod (thundercell): destroys at most one enemy shot every 0.8 s (owner: at a high fire rate every bolt took
+  one and it cleared the field).
+- Tornado cloud: the funnel is wider and shorter (owner). Stages: 10/20/32/45 % of the field long (was 15/35/60 % and
+  down to the ground), 0.75/0.95/1.2/1.45 cloud widths (was ½/0.6/0.8/1). Only Supercell still reaches the ground; it
+  is 1.8 widths wide (was 1.5).
+- Fixed: on the touchpad the tornado's funnel hardly shrank while the cloud moved. The cloud moves only in frames that
+  bring a pointer event, and every frame between them counted as standing still and reset the time spent moving. The
+  speed that decides it is now smoothed over about 0.15 s.
+
 ## 0.7.1 – prairie hotfix: redrawn land, dust gaps instead of holes, coin budget, a little easier
 
 - Prairie a little easier (owner): its enemies fire about 10 % less than the City's in every section (was about the

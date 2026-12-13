@@ -281,6 +281,8 @@ export interface World {
   /** Cloud Cover: seconds until the shell stands again (0 = it stands), and the burst after it took a hit. */
   coverCd: number;
   coverFx: number;
+  /** Lightning Rod: seconds until a bolt may destroy an enemy shot again. */
+  rodCd: number;
   /** Quench: soot balls left in the tank (fractions refill); undefined = full. */
   tank?: number;
   /** Catch Ring: enemy shots its tank can still catch (fractions refill); undefined = full. */
@@ -344,7 +346,7 @@ export interface World {
   curtainTick: number;
   /** Tornado cloud (plan 10): the funnel's stage, seconds stood still and moved, the next damage tick, Fire Whirl's
    * seconds left and Wall Cloud's time to its next swallowed shot. */
-  twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number };
+  twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number; speed: number };
   /** The coin magnet's reach relative to its normal one (Updraft). */
   magnet: number;
   /** Prairie (plan 11 §3): the dust fronts on the field and the seconds to the next one. */
@@ -469,6 +471,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     avatar,
     extraCd: {},
     coverCd: 0,
+    rodCd: 0,
     coverFx: 0,
     beam: null,
     beamTick: 0,
@@ -513,7 +516,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     curtainTick: 0,
     dust: [],
     dustCd: DUST_FIRST,
-    twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0 },
+    twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0, speed: 0 },
     magnet: 1,
   };
 }
@@ -673,19 +676,23 @@ function stepCurtain(w: World, dt: number): void {
 export const isTornado = (w: World) => w.avatar === 'tornadoCloud';
 /** Seconds of standing still until stages 1, 2 and 3 (stage 0 is there at once). */
 export const TWISTER_STAGE_AT = [0, 0.8, 2, 3.5];
-/** Per stage: reach below the cloud as a share of the field (stage 3 goes to the ground), width in cloud widths, damage per second in drops. */
-export const TWISTER_LEN = [0.15, 0.35, 0.6, 1];
-export const TWISTER_WIDTH = [0.5, 0.6, 0.8, 1];
+/** Per stage: reach below the cloud as a share of the field, width in cloud widths, damage per second in drops.
+ * Since 2026-12-13 wider and shorter (was 0.15/0.35/0.6/to the ground and 0.5/0.6/0.8/1 widths): only Supercell reaches the ground. */
+export const TWISTER_LEN = [0.1, 0.2, 0.32, 0.45];
+export const TWISTER_WIDTH = [0.75, 0.95, 1.2, 1.45];
 export const TWISTER_DPS = [2, 4, 6, 9];
 export const TWISTER_TICK = 0.25;
 /** The cloud stands still below this speed (20 % of the top speed of keys and joystick). */
 export const TWISTER_TOP_SPEED = 260;
 export const TWISTER_STILL = 0.2;
+/** The speed is smoothed over about this many seconds: a finger on the touchpad moves the cloud only in the frames
+ * that bring a pointer event, and the frames between them must not count as standing still. */
+export const TWISTER_SMOOTH = 0.15;
 /** Moving costs one stage per this many seconds (Momentum: 0.9 s and never below stage 1). */
 export const TWISTER_LOSE = 0.5;
 export const INERTIA_LOSE = 0.9;
-/** Supercell: the funnel's width during the special, in cloud widths. */
-export const SUPERCELL_WIDTH = 1.5;
+/** Supercell: the funnel's width during the special, in cloud widths; it reaches the ground. */
+export const SUPERCELL_WIDTH = 1.8;
 /** Touchdown: the stages come this much sooner per level. */
 export const TOUCHDOWN_SOONER = [0, 0.25, 0.4];
 /** Wall Cloud: enemy shots inside the funnel fly this much slower; at stage 3 it swallows one every this many seconds. */
@@ -713,7 +720,7 @@ export function twisterRect(w: World): { x0: number; x1: number; y0: number; y1:
   const cw = CLOUD_WIDTH * cloudScale(w.player.r);
   const half = (cw * (w.special.active > 0 ? SUPERCELL_WIDTH : TWISTER_WIDTH[st])) / 2;
   const y0 = w.player.y + 6;
-  const y1 = st >= 3 ? FIELD_H : Math.min(FIELD_H, y0 + FIELD_H * TWISTER_LEN[st]);
+  const y1 = w.special.active > 0 ? FIELD_H : Math.min(FIELD_H, y0 + FIELD_H * TWISTER_LEN[st]);
   return { x0: w.player.x - half, x1: w.player.x + half, y0, y1 };
 }
 
@@ -725,7 +732,8 @@ export function twisterStageTime(w: World, n: number): number {
 function stepTwister(w: World, dt: number, speed: number): void {
   w.src = 'funnel';
   const t = w.twister;
-  const still = speed < TWISTER_TOP_SPEED * TWISTER_STILL;
+  t.speed += (speed - t.speed) * Math.min(1, dt / TWISTER_SMOOTH);
+  const still = t.speed < TWISTER_TOP_SPEED * TWISTER_STILL;
   const inertia = lv(w, 'inertia') > 0;
   if (w.special.active > 0) {
     // Supercell: stage 3 whatever the cloud does; afterwards the stage it had before
@@ -1113,6 +1121,8 @@ export function activateSpecial(w: World): boolean {
 interface Target { x: number; y: number; r: number; hp: number; e?: Enemy; zone?: BossZone }
 /** Lightning Rod: how far from the bolt's first target an enemy shot is drawn in. */
 export const LIGHTNING_ROD_RANGE = 90;
+/** Lightning Rod: at most one enemy shot every this many seconds (since 2026-12-13: at a high fire rate it cleared the field). */
+export const LIGHTNING_ROD_COOLDOWN = 0.8;
 
 /** Chain lightning (thundercell): hits the nearest visible target, then jumps on to the nearest unhit one. */
 function fireBolt(w: World, jumps: number, baseDmg: number): void {
@@ -1154,7 +1164,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   if (hits.length === 0) return;
   w.arcs.push({ pts, life: 0.12, seed: Math.floor(w.time * 1000) });
   // Lightning Rod: the bolt draws in the enemy shot nearest to its first target
-  if (lv(w, 'lightningRod') > 0) {
+  if (lv(w, 'lightningRod') > 0 && w.rodCd <= 0) {
     const [first] = hits[0];
     let near: Shot | undefined;
     let nd = LIGHTNING_ROD_RANGE ** 2;
@@ -1166,6 +1176,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
     if (near) {
       near.r = -1;
       markBlock(w, near.x, near.y);
+      w.rodCd = LIGHTNING_ROD_COOLDOWN;
     }
   }
   // Fire Whirl: a bolt that strikes inside the tornado's funnel sets it alight
@@ -1769,6 +1780,7 @@ export function step(w: World, dt: number, input: Input): void {
   w.time += dt;
   w.invulnerable = Math.max(0, w.invulnerable - dt);
   w.coverCd = Math.max(0, w.coverCd - dt);
+  w.rodCd = Math.max(0, w.rodCd - dt);
   w.coverFx = Math.max(0, w.coverFx - dt);
 
   const px = w.player.x;

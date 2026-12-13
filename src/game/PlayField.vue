@@ -1052,7 +1052,7 @@ async function startField(): Promise<void> {
     const stage = twisterStage(w);
     const storm = w.special.active > 0;
     funnelSprite.alpha = storm ? 0.9 : 0.55 + 0.1 * stage;
-    if (stage >= 3) {
+    if (r.y1 >= FIELD_H) {
       funnelFoot.visible = true;
       funnelFoot.texture = textures.funnelFoot[boil];
       funnelFoot.position.set(w.player.x - Math.tan(funnelSprite.skew.x) * len, FIELD_H - 10);
@@ -1060,13 +1060,13 @@ async function startField(): Promise<void> {
       funnelFoot.alpha = funnelSprite.alpha;
       return;
     }
-    if (storm) return;
+    if (storm || stage >= 3) return;
     // the next stage: a dashed mark at its length, and a dotted trail from the tip that grows towards it
     const next = stage + 1;
     const at = twisterStageTime(w, next);
     const from = twisterStageTime(w, stage);
     const k = at > from ? Math.max(0, Math.min(1, (w.twister.still - from) / (at - from))) : 0;
-    const nextY = next >= 3 ? FIELD_H - 6 : Math.min(FIELD_H - 6, r.y0 + FIELD_H * TWISTER_LEN[next]);
+    const nextY = Math.min(FIELD_H - 6, r.y0 + FIELD_H * TWISTER_LEN[next]);
     const ink = 0x4a5268;
     teleLayer.moveTo(w.player.x - 10, nextY).lineTo(w.player.x - 3, nextY).moveTo(w.player.x + 3, nextY).lineTo(w.player.x + 10, nextY).stroke({ width: 2, color: ink, alpha: 0.5, cap: 'round' });
     const tipY = r.y1 + (nextY - r.y1) * k;
