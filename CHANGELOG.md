@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 – prairie hotfix: redrawn land, dust gaps instead of holes, coin budget, a little easier
 
 - Prairie a little easier (owner): its enemies fire about 10 % less than the City's in every section (was about the
   same), and sections 2 and 4 send about 10 % fewer hit points; the dust fronts that shield the enemies come on top.

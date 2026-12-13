@@ -15,6 +15,22 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.7.1',
+    date: '2026-12-13',
+    en: [
+      'The Prairie got a new look: hills, poplars and a farm on the horizon, hand-drawn rows in the field, a clearer sky – and readable wave and score.',
+      'Shots wash gaps through the dust fronts from top to bottom; the game runs smoothly even with many of them.',
+      'The Prairie is a little easier and pays as many coins in its first section as every other campaign.',
+      'Fertiliser pellets and the Giant Combine\'s grain no longer look like coins.',
+    ],
+    de: [
+      'Die Prärie hat einen neuen Look: Hügel, Pappeln und ein Hof am Horizont, handgezeichnete Reihen im Feld, ein klarerer Himmel – und lesbare Welle und Punkte.',
+      'Schüsse waschen Lücken von oben bis unten durch die Staubfronten; das Spiel läuft auch mit vielen davon flüssig.',
+      'Die Prärie ist ein wenig leichter und zahlt im ersten Abschnitt so viele Münzen wie jede andere Kampagne.',
+      'Düngerkörner und das Korn des Riesenmähdreschers sehen nicht mehr aus wie Münzen.',
+    ],
+  },
+  {
     version: '0.7.0',
     date: '2026-12-13',
     en: [
