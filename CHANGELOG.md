@@ -23,6 +23,9 @@
   version since the last one seen (`src/releaseNotes.ts`; a fresh install shows nothing); *About → What's new?* shows
   all of them.
 - The playtest panel, switched on by seven taps on the version, lasts only until the app is opened next time.
+- Cloud choice: every cloud (locked ones too) has an info button with its weapon, its special and what the special
+  does, how it is unlocked and whether it has beaten this campaign's boss.
+- The back button's arrow is drawn (SVG) and sits in the middle of its square.
 
 - A section ends as soon as its last enemy is down: every coin still out flies to the cloud, and the shop opens at
   once – no more waiting for the section's time to run out.

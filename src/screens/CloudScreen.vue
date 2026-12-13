@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { BASE_GLYPH } from '../game/cardIcons';
 import type { CampaignId } from '../game/campaigns';
 import { ALL_AVATARS, clearedWith, highscores, loadUnlocked, type AvatarId } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
@@ -15,6 +17,22 @@ const best = (id: AvatarId) => highscores(props.campaign, id)[0]?.points ?? 0;
 
 /** The line under a cloud: its special, or how it is unlocked. */
 const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id}`) : t(`locked.${id}`));
+
+/** The info button on each cloud (also on a locked one): its weapon, its special and how it is unlocked. */
+const info = ref<AvatarId | null>(null);
+const closeBtn = ref<HTMLButtonElement>();
+let opener: HTMLElement | null = null;
+/** The weapon lines of the Weather Guide start in lower case (they follow a dash there). */
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+function openInfo(id: AvatarId, ev: Event) {
+  opener = ev.currentTarget as HTMLElement;
+  info.value = id;
+  void nextTick(() => closeBtn.value?.focus());
+}
+function closeInfo() {
+  info.value = null;
+  void nextTick(() => opener?.focus());
+}
 </script>
 
 <template>
@@ -56,14 +74,83 @@ const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id
             class="best"
           >{{ t('bestScore', { n: best(a) }) }}</small>
         </button>
+        <button
+          type="button"
+          class="info"
+          :aria-label="t('cloudInfo.details', { cloud: t(`avatars.${a}`) })"
+          :title="t('cloudInfo.details', { cloud: t(`avatars.${a}`) })"
+          @click="openInfo(a, $event)"
+        >
+          i
+        </button>
       </li>
     </ul>
+    <div
+      v-if="info"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cloud-info-title"
+      @keydown.esc="closeInfo"
+      @pointerdown.self="closeInfo"
+    >
+      <div class="box sheet">
+        <img
+          class="big"
+          :class="{ locked: !unlocked.includes(info) }"
+          :src="spriteUrl(cloudSprite(info, campaign))"
+          alt=""
+          width="160"
+          height="96"
+        >
+        <h2 id="cloud-info-title">
+          {{ t(`avatars.${info}`) }}
+        </h2>
+        <p
+          v-if="cleared.includes(info)"
+          class="done"
+        >
+          ✓ {{ t('cloudInfo.cleared') }}
+        </p>
+        <h3>{{ t('cloudInfo.weapon') }}</h3>
+        <p>{{ upper(t(`glossary.weapons.${BASE_GLYPH[info]}`)) }}</p>
+        <h3>{{ t('cloudInfo.special', { name: t(`specials.${info}`) }) }}</h3>
+        <p>{{ t(`specialText.${info}`) }}</p>
+        <template v-if="!unlocked.includes(info)">
+          <h3>{{ t('cloudInfo.unlock') }}</h3>
+          <p>{{ t(`locked.${info}`) }}</p>
+        </template>
+        <button
+          ref="closeBtn"
+          class="primary"
+          type="button"
+          @click="closeInfo"
+        >
+          {{ t('cloudInfo.close') }}
+        </button>
+      </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
 /* every cloud with its picture; a locked one is shown as a dark silhouette */
+.cards > li { position: relative; }
 .card { align-items: center; text-align: center; }
+/* the info button in the card's top right corner, as on the shop tiles */
+.info { position: absolute; top: 6px; right: 6px; z-index: 1; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 700; font-style: italic; font-family: Georgia, serif;
+  color: var(--ink); background: var(--surface); border: 2px solid var(--ink); }
+.info::after { content: ''; position: absolute; inset: -6px; }
+.modal { z-index: 20; }
+.sheet { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); max-height: min(85vh, 40rem); overflow-y: auto; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.sheet .big { align-self: center; width: 160px; height: 96px; object-fit: contain; }
+.sheet .big.locked { filter: brightness(0) opacity(.45); }
+.sheet h2 { margin: 0; text-align: center; }
+.sheet h3 { margin: var(--sp-2) 0 0; font-size: 1rem; }
+.sheet p { margin: 0; }
+.sheet .primary { margin-top: var(--sp-2); }
 .pic { width: 128px; max-width: 100%; height: 76px; object-fit: cover; }
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
 .done { color: var(--success); }

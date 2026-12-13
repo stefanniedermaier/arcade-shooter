@@ -25,6 +25,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'My upgrades: every card of the run and its synergies, from the shop and the pause menu.',
       'New look for the open-pit mine and the starry night with real constellations; the sea moves.',
       'What\'s new: after an update the game tells you what changed.',
+      'Cloud choice: an info button shows each cloud\'s weapon and special.',
     ],
     de: [
       'Neue Kampagne: die Prärie. Staubfronten steigen durchs Feld und verschlucken deine Schüsse – wasch Löcher hinein, um zu treffen, was dahinter steckt. Sieben neue Gegner und der Riesenmähdrescher als Boss.',
@@ -34,6 +35,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Meine Upgrades: alle Karten des Laufs und ihre Synergien, im Shop und im Pausenmenü.',
       'Tagebau und Sternennacht im neuen Look, mit echten Sternbildern; das Meer bewegt sich.',
       'Was ist neu: Nach einem Update zeigt das Spiel, was sich geändert hat.',
+      'Wolkenwahl: Ein Info-Knopf zeigt Waffe und Spezial jeder Wolke.',
     ],
   },
   {
