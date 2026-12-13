@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prairie a little easier (owner): its enemies fire about 10 % less than the City's in every section (was about the
+  same), and sections 2 and 4 send about 10 % fewer hit points; the dust fronts that shield the enemies come on top.
 - Prairie redrawn to match the other campaigns (owner: it looked worse than the older ones):
   - a real horizon: far blue hills, a windbreak of poplars, a farmstead with a red barn and a silo, the pivot tower, and
     power poles running into the distance;
