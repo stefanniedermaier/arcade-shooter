@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Prairie: a shot washes a gap into a dust front from its top to its bottom instead of a round hole. Gaps that touch
+  merge, and the band's mask is only redrawn when a gap changes – before, a band full of holes redrew up to 160 cut
+  circles every frame and cost a lot of frame time.
 - Prairie: the fertiliser pellets are blue granules (*Blaukorn*) and the Giant Combine's grain is a pointed brown
   wheat kernel with a crease; both were yellow ovals that looked like the coins.
 
