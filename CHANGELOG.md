@@ -26,6 +26,9 @@
 - Cloud choice: every cloud (locked ones too) has an info button with its weapon, its special and what the special
   does, how it is unlocked and whether it has beaten this campaign's boss.
 - The back button's arrow is drawn (SVG) and sits in the middle of its square.
+- Fixed: in the Clear-Cutter's phase 1, hitting only one saw arm got stuck once that blade was at its floor, and phase
+  2 never came. Now further hits on a blade at its floor go to the other one, so both arms stay targets and every hit
+  counts; a hit that ends phase 1 stops at its end.
 
 - A section ends as soon as its last enemy is down: every coin still out flies to the cloud, and the shop opens at
   once – no more waiting for the section's time to run out.

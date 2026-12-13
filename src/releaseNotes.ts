@@ -26,6 +26,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'New look for the open-pit mine and the starry night with real constellations; the sea moves.',
       'What\'s new: after an update the game tells you what changed.',
       'Cloud choice: an info button shows each cloud\'s weapon and special.',
+      'Clear-Cutter: hitting only one saw arm no longer gets stuck in phase 1.',
     ],
     de: [
       'Neue Kampagne: die Prärie. Staubfronten steigen durchs Feld und verschlucken deine Schüsse – wasch Löcher hinein, um zu treffen, was dahinter steckt. Sieben neue Gegner und der Riesenmähdrescher als Boss.',
@@ -36,6 +37,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Tagebau und Sternennacht im neuen Look, mit echten Sternbildern; das Meer bewegt sich.',
       'Was ist neu: Nach einem Update zeigt das Spiel, was sich geändert hat.',
       'Wolkenwahl: Ein Info-Knopf zeigt Waffe und Spezial jeder Wolke.',
+      'Kahlschläger: Wer nur auf einen Sägearm schießt, bleibt in Phase 1 nicht mehr hängen.',
     ],
   },
   {

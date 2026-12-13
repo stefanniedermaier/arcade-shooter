@@ -525,11 +525,37 @@ describe('Clear-Cutter', () => {
     expect(ATTACK_GAP[0]).toBeLessThan(ATTACK_GAP[1]);
     run(w, 8);
     expect(b.cut!.blades).toHaveLength(0);
-    // a blade hit hard stops at its floor while the blades together still have more than half
+    // a blade hit hard stops at its floor; the rest of the hit goes to the other blade
     const saw = cutterZones(b).find((z) => (z.part as CutterPart).id === 'sawL')!;
-    damageBoss(b, saw, PART_HP * 2);
+    damageBoss(b, saw, PART_HP * 0.8);
     expect(cutPart(b, 'sawL').hp).toBe(SAW_FLOOR);
+    expect(cutPart(b, 'sawR').hp).toBe(PART_HP - (PART_HP * 0.8 - (PART_HP - SAW_FLOOR)));
+    step(w, 0.05, idle);
     expect(b.phase).toBe(0);
+  });
+
+  it('phase 1 ends however the blades are hit: hitting only one arm still brings phase 2, both stay targets', () => {
+    const w = boss();
+    const b = w.boss!;
+    const left = () => cutterZones(b).find((z) => (z.part as CutterPart).id === 'sawL')!;
+    for (let i = 0; i < 400 && b.phase === 0; i++) {
+      damageBoss(b, left(), 100);
+      step(w, 0.02, idle);
+      expect(cutterZones(b).map((z) => (z.part as CutterPart).id).sort()).toEqual(['sawL', 'sawR']);
+    }
+    expect(b.phase).toBe(1);
+    // the hit that ends phase 1 stops at its end: the blades together have half their hit points
+    expect(cutPart(b, 'sawL').hp + cutPart(b, 'sawR').hp).toBe(PART_HP);
+    expect(cutPart(b, 'sawL').hp).toBe(SAW_FLOOR);
+  });
+
+  it('a huge hit in phase 1 does not skip phase 2', () => {
+    const w = boss();
+    const b = w.boss!;
+    damageBoss(b, cutterZones(b)[0], PART_HP * 10);
+    step(w, 0.05, idle);
+    expect(b.phase).toBe(1);
+    expect(cutPart(b, 'sawL').hp + cutPart(b, 'sawR').hp).toBe(PART_HP);
   });
 
   it('phase 2 (Sägewurf): from half the blades\' hit points the arms also hurl their blades, which fly out and back', () => {
