@@ -45,9 +45,19 @@ export function coinPoints(kind: EnemyKind): number {
   return def.flower || ANIMALS.includes(kind) ? 0 : (def.points ?? def.hp);
 }
 
-/** Coins per point of a section: its budget spread over the points of every enemy in its script. */
+/**
+ * The points an enemy of the script brings in all: its own and those of the pieces it splits into (a fertiliser sack's
+ * three pellets, a big snowball's two halves). Before 2026-12-13 the pieces were left out of the budget, so the prairie's
+ * first section, full of sacks, paid about a third more coins than every other campaign's.
+ */
+export function coinWorth(kind: EnemyKind): number {
+  const split = ENEMY_DEFS[kind].splits;
+  return coinPoints(kind) + (split ? split.n * coinWorth(split.kind) : 0);
+}
+
+/** Coins per point of a section: its budget spread over the points of every enemy in its script, pieces included. */
 export function coinRate(script: Spawn[], section = 2): number {
-  const points = script.reduce((sum, s) => sum + coinPoints(s.kind), 0);
+  const points = script.reduce((sum, s) => sum + coinWorth(s.kind), 0);
   return points > 0 ? (section === 1 ? FIRST_SECTION_COINS : SECTION_COINS) / points : 0;
 }
 

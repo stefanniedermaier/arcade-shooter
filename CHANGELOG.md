@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: the prairie's first section paid about a third more coins than every other campaign's (107 instead of 80
+  when everything is shot down). A section's coin budget now counts the pieces an enemy splits into – a fertiliser
+  sack's three pellets, a big snowball's two halves – which used to come on top of it (`coinWorth`).
 - Prairie: a shot washes a gap into a dust front from its top to its bottom instead of a round hole. Gaps that touch
   merge, and the band's mask is only redrawn when a gap changes – before, a band full of holes redrew up to 160 cut
   circles every frame and cost a lot of frame time.

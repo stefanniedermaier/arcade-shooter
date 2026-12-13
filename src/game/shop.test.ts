@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, type Levels } from './cards';
-import { COIN_LIFE, COLLECT_R, ELITE_COINS, FIRST_SECTION_COINS, MAGNET_R, SECTION_COINS, coinPoints, coinRate } from './coins';
-import { createWorld, step } from './sim';
+import { COIN_LIFE, COLLECT_R, ELITE_COINS, FIRST_SECTION_COINS, MAGNET_R, SECTION_COINS, coinPoints, coinRate, coinWorth } from './coins';
+import { CAMPAIGNS } from './campaigns';
+import { ENEMY_DEFS } from './enemies';
+import { createWorld, step, type Enemy } from './sim';
 import { makeEnemy } from './spawn';
 import { PRICES, REROLL_BASE, SHOP_SIZE, buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type ShopContext } from './shop';
-import { buildSection } from './waves';
+import { SECTION_LENGTHS, buildSection } from './waves';
 
 const ctx: ShopContext = { avatar: 'rainCloud', campaign: 'city', section: 2, random: () => 0.37 };
 const idle = { dx: 0, dy: 0 };
@@ -116,18 +118,51 @@ describe('the shop (plan 02 §9)', () => {
 describe('coins (plan 02 §9)', () => {
   it('section 1 is worth FIRST_SECTION_COINS', () => {
     const script = buildSection(1);
-    const points = script.reduce((sum, x) => sum + coinPoints(x.kind), 0);
+    const points = script.reduce((sum, x) => sum + coinWorth(x.kind), 0);
     expect(points * coinRate(script, 1)).toBeCloseTo(FIRST_SECTION_COINS);
     expect(FIRST_SECTION_COINS).toBeGreaterThan(SECTION_COINS);
   });
 
   it('a section is worth SECTION_COINS whatever its enemies', () => {
-    for (const campaign of ['city', 'forest', 'ocean'] as const) for (const n of [1, 5]) {
+    for (const campaign of CAMPAIGNS) for (const n of [1, 5]) {
       const script = buildSection(n, campaign);
-      const points = script.reduce((sum, sp) => sum + coinPoints(sp.kind), 0);
+      const points = script.reduce((sum, sp) => sum + coinWorth(sp.kind), 0);
       expect(points * coinRate(script)).toBeCloseTo(SECTION_COINS);
     }
     expect(coinRate([])).toBe(0);
+  });
+
+  it('counts the pieces an enemy splits into: a fertiliser sack is worth its three pellets too', () => {
+    expect(coinWorth('fertiliserSack')).toBe(coinPoints('fertiliserSack') + 3 * coinPoints('pellet'));
+    expect(coinWorth('snowballBig')).toBe(coinPoints('snowballBig') + 2 * coinPoints('snowball'));
+    expect(coinWorth('smogPuff')).toBe(coinPoints('smogPuff'));
+  });
+
+  it('every campaign\'s first section pays the same when everything is shot down (the prairie paid a third more)', () => {
+    for (const c of CAMPAIGNS) {
+      const w = createWorld(buildSection(1, c), {}, 0, 1, 0, 'rainCloud', c);
+      w.invulnerable = 1e9;
+      w.stats.damage = 100;
+      w.stats.pierce = 20;
+      let s = 1;
+      w.rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const seen = new Set<object>();
+      let dropped = 0;
+      for (let i = 0; i < (SECTION_LENGTHS[0] + 30) * 60 && w.status === 'playing'; i++) {
+        // a bot that keeps under the nearest enemy, with drops strong enough to down everything
+        let t: Enemy | undefined;
+        for (const e of w.enemies) if (e.hp > 0 && e.y >= w.player.y && !ENEMY_DEFS[e.kind].flower && (!t || e.y < t.y)) t = e;
+        const dx = t ? Math.max(-4, Math.min(4, t.x - w.player.x)) : 0;
+        step(w, 1 / 60, { dx: dx / w.stats.move, dy: (110 - w.player.y) / w.stats.move });
+        for (const d of w.coinDrops) if (!seen.has(d)) {
+          seen.add(d);
+          dropped += d.value;
+        }
+      }
+      expect(w.status, c).toBe('cleared');
+      expect(dropped, c).toBeGreaterThanOrEqual(FIRST_SECTION_COINS - 6);
+      expect(dropped, c).toBeLessThanOrEqual(FIRST_SECTION_COINS + 1);
+    }
   });
 
   it('defeated enemies drop coins that drift up and fly to the cloud within the magnet radius', () => {
