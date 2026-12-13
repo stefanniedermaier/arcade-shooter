@@ -92,7 +92,7 @@ export function stepCoins(w: World, dt: number): void {
       collect(w, c);
       continue;
     }
-    if (w.status === 'playing' && d <= MAGNET_R) c.caught = true;
+    if (w.status === 'playing' && d <= MAGNET_R * (w.magnet ?? 1)) c.caught = true;
     if (c.caught) {
       // straight at the cloud, wherever it moves; a step that would pass it collects the coin
       const speed = Math.max(HOME_SPEED, Math.hypot(c.vx, c.vy)) + PULL * dt;

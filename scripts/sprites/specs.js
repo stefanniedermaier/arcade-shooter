@@ -216,6 +216,8 @@ window.SPECS = [
   { name: 'cutterSawR', seed: 55, variants: 2, box: [-70, -30, 100, 100], build: (A) => A.FOREST.CUT.saw(true) },
   // the burner: the flame's middle is at (30, 40) of its 60 x 90 box
   { name: 'cutterBurner', seed: 56, variants: 2, box: [-30, -40, 60, 90], build: (A) => A.FOREST.CUT.burner() },
+  // phase 3's flame cone, pointing up from the nozzle at (0, 0): 520 long, 133 half wide at its end (SWEEP_REACH, SWEEP_ARC)
+  { name: 'cutterFlame', seed: 195, variants: 2, box: [-150, -590, 300, 600], build: (A) => A.FOREST.CUT.cone() },
   {
     // clear sky on cream paper; the ochre haze (bgHaze) is faded out over it as the forest blooms
     name: 'bgMeadow', seed: 57, variants: 1, box: [0, 0, 360, 640],
@@ -350,4 +352,31 @@ window.SPECS = [
   { name: 'bgHill', seed: 136, variants: 1, box: [0, 440, 360, 200], build: (A) => A.NIGHT.hill(false) },
   // whirlwind with dark lines for the light paper of forest and mountains (the light one vanishes there)
   { name: 'whirlDark', seed: 137, variants: 2, build: (A) => A.whirl(0, 0, 0.9, true) },
+  // ---- Prairie (plan 11): appended again. Evil things have ember eyes, the chemicals are poison green.
+  { name: 'chaffSwirl', seed: 171, variants: 2, build: (A) => A.PRAIRIE.E.chaff(0, 0, 0.8) },
+  { name: 'fertiliserSack', seed: 172, variants: 2, build: (A) => A.PRAIRIE.E.sack(0, 0, 1.25) },
+  { name: 'pellet', seed: 173, variants: 2, build: (A) => A.PRAIRIE.E.pellet(0, 0, 2.6) },
+  { name: 'sprayCan', seed: 174, variants: 2, build: (A) => A.PRAIRIE.E.can(0, 0, 1.1) },
+  { name: 'fieldSprayer', seed: 175, variants: 2, build: (A) => A.PRAIRIE.E.sprayer(0, 12, 0.85) },
+  { name: 'cropDuster', seed: 176, variants: 2, build: (A) => A.PRAIRIE.E.duster(0, 0, 0.75) },
+  { name: 'stubbleFire', seed: 177, variants: 2, build: (A) => A.PRAIRIE.E.fire(0, 0, 0.85) },
+  { name: 'pivotArm', seed: 178, variants: 2, build: (A) => A.PRAIRIE.E.pivot(0, 0, 0.9) },
+  { name: 'bale', seed: 179, variants: 2, build: (A) => A.PRAIRIE.E.bale(0, 0, 1) },
+  { name: 'poisonShot', seed: 180, variants: 2, build: (A) => A.PRAIRIE.poison(0, 0, 1.6) },
+  { name: 'grainShot', seed: 181, variants: 2, build: (A) => A.PRAIRIE.grain(0, 0, 1.6) },
+  { name: 'dustBand', seed: 182, variants: 1, box: [0, -22, 360, 114], build: (A) => A.PRAIRIE.dustBand() },
+  { name: 'bgPrairie', seed: 183, variants: 1, box: [0, 0, 360, 640], build: (A) => A.PRAIRIE.sky(360, 640, A.PRAIRIE.SKY_SUMMER(360, 640)) },
+  { name: 'bgHazePrairie', seed: 184, variants: 1, box: [0, 0, 360, 640], build: (A) => A.PRAIRIE.sky(360, 640, A.PRAIRIE.SKY_DUSTY(360, 640), false) },
+  { name: 'bgFields', seed: 185, variants: 1, box: [0, 0, 360, 200], build: (A) => A.PRAIRIE.land(false) },
+  { name: 'bgFieldsHealed', seed: 186, variants: 1, box: [0, 0, 360, 200], build: (A) => A.PRAIRIE.land(true) },
+  // the Giant Combine: boxes centred on (0, 0), except the body (the header's line) and the auger (its foot)
+  { name: 'combBody', seed: 187, variants: 2, box: [-176, -160, 352, 200], build: (A) => A.PRAIRIE.combBody() },
+  { name: 'combReelHalf', seed: 188, variants: 2, box: [-82, -19, 164, 38], build: (A) => A.PRAIRIE.reelHalf() },
+  { name: 'combAuger', seed: 189, variants: 2, box: [-8, -11, 138, 22], build: (A) => A.PRAIRIE.auger() },
+  { name: 'combFlap', seed: 190, variants: 2, box: [-40, -25, 80, 50], build: (A) => A.PRAIRIE.flap() },
+  { name: 'combDrum', seed: 191, variants: 2, box: [-40, -25, 80, 50], build: (A) => A.PRAIRIE.drum() },
+  // ---- Tornado cloud (plan 10)
+  { name: 'tornadoCloud', seed: 192, variants: 2, build: (A) => A.TORNADO.cloud(0, 0, 0.9) },
+  { name: 'funnel', seed: 193, variants: 2, box: [-34, -2, 68, 206], build: (A) => A.TORNADO.funnel() },
+  { name: 'funnelFoot', seed: 194, variants: 2, box: [-30, -18, 60, 30], build: (A) => A.TORNADO.foot() },
 ];

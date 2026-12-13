@@ -21,7 +21,7 @@ const name = tip.kind === 'boss' ? t(`campaignBosses.${tip.campaign}`) : t(`foes
 const text = tip.kind === 'boss' ? t(`bossTips.${tip.campaign}`) : t(`foes.${tip.id}.tip`);
 
 const cloud = spriteUrl(cloudSprite(props.avatar, props.campaign));
-const light = props.campaign === 'forest' || props.campaign === 'mountains';
+const light = props.campaign === 'forest' || props.campaign === 'mountains' || props.campaign === 'prairie';
 const a11y = loadA11y();
 const calm = a11y.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const percent = computed(() => Math.round(Math.min(1, Math.max(0, props.progress)) * 100));
@@ -125,6 +125,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 .loading.ocean { background: var(--camp-ocean); }
 .loading.mine { background: var(--camp-mine); }
 .loading.night { background: var(--camp-night); }
+.loading.prairie { background: var(--camp-prairie); }
 .loading.light { color: var(--camp-paper-ink); }
 .rain { position: relative; width: 180px; height: 150px; }
 .rain-cloud { position: absolute; left: 50%; top: 0; width: 150px; transform: translateX(-50%); animation: bob 2.4s ease-in-out infinite; }

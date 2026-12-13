@@ -14,7 +14,9 @@ export type OceanEnemyKind = 'microplastic' | 'oilSlick' | 'jellyBag' | 'toxicDr
 export type MineEnemyKind = 'coalLump' | 'beltLump' | 'dustPlume' | 'briquette' | 'dumpTruck' | 'blastCharge' | 'smoulderingSeam' | 'conveyor';
 /** Starry night (plan 08 §5): every enemy carries a cold light; the moths are harmless. */
 export type NightEnemyKind = 'showDrone' | 'skyLantern' | 'adDrone' | 'flashCamera' | 'skyBeamer' | 'mirrorBall' | 'moth';
-export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind;
+/** Prairie (plan 11 §5): monoculture, chemicals and machines; `pellet`s are what a fertiliser sack bursts into, `bale`s what the combine throws. */
+export type PrairieEnemyKind = 'chaffSwirl' | 'fertiliserSack' | 'pellet' | 'sprayCan' | 'fieldSprayer' | 'cropDuster' | 'stubbleFire' | 'pivotArm' | 'bale';
+export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind | PrairieEnemyKind;
 
 /** How an enemy shoots: `count` shots over an `arc` (radians), aimed at the cloud or in a rotating ring. */
 export interface ShotPattern {
@@ -94,6 +96,14 @@ export interface EnemyDef {
   splits?: { kind: EnemyKind; n: number };
   /** Every `every`th volley is a thrown `kind` instead of nothing extra (soot yeti throws a snowball upward). */
   throws?: { kind: EnemyKind; every: number };
+  /** Coal lumps a blast charge scatters when it bursts. */
+  fuseLumps?: number;
+  /** Tongues of flame a stubble fire sends straight up when it flares (fast shots, a little apart). */
+  tongues?: number;
+  /** Every `every`th volley is followed by a ring of `count` shots (the pivot arm, plan 11 §5). */
+  ring?: { every: number; count: number; speed: number };
+  /** Crop duster: leaves a drop of poison mist every `every` s that rises slowly at `speed` and fades after `life` s. */
+  mist?: { every: number; speed: number; life: number };
 }
 
 /** Plastic bags and bottles come in three looks, picked from the spawn position. */
@@ -178,7 +188,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   dustPlume: { hp: 20, r: 18, speed: 40, swayAmp: 12, swaySpeed: 0.9, fireInterval: 0, light: true },
   briquette: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
   dumpTruck: { hp: 100, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 4, ground: true, lifetime: 18, drive: 40, lobs: { kind: 'coalLump', n: 3 } },
-  blastCharge: { hp: 30, r: 12, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, fuse: 2, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70 } },
+  blastCharge: { hp: 30, r: 12, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, fuse: 2, fuseLumps: 4, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70 } },
   conveyor: { hp: 0, r: 0, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, belt: { time: 8, every: 0.9, speed: 90, drop: 110 } },
   // a burning block of coal seam: ring of 8 slow embers every 3 s, every second time a volley of lumps
   smoulderingSeam: { hp: 300, r: 24, speed: 28, swayAmp: 16, swaySpeed: 0.7, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 50 }, elite: true, throws: { kind: 'coalLump', every: 2 } },
@@ -191,5 +201,20 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   skyBeamer: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 18, lamp: true, beam: { every: 4, half: 0.12, sweep: 0.9 } },
   mirrorBall: { hp: 300, r: 22, speed: 30, swayAmp: 16, swaySpeed: 0.7, fireInterval: 2.5, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, lamp: true, stars: 3 },
   moth: { hp: 10, r: 10, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, flower: { points: 30, charge: 0.03 }, moth: true },
+  // ---- Prairie (plan 11 §5). Plan hit points ×10.
+  chaffSwirl: { hp: 10, r: 9, speed: 125, swayAmp: 24, swaySpeed: 2.2, fireInterval: 0 },
+  fertiliserSack: { hp: 30, r: 17, speed: 40, swayAmp: 10, swaySpeed: 0.8, fireInterval: 0, splits: { kind: 'pellet', n: 3 } },
+  pellet: { hp: 10, r: 7, speed: 150, swayAmp: 10, swaySpeed: 2, fireInterval: 0 },
+  sprayCan: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.8, pattern: { count: 2, arc: 0.3, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
+  // a tractor with a long spray boom: drives along the field, a fan of 7 slow poison drops every 4 s
+  fieldSprayer: { hp: 100, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 4, pattern: { count: 7, arc: 1.5, aimed: true, speed: 60 }, ground: true, lifetime: 18, drive: 36 },
+  // crosses the field once at a fixed height (its flight line is announced like a cable) and leaves a trail of poison mist
+  cropDuster: { hp: 60, r: 16, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, cable: { speed: 80 }, mist: { every: 0.32, speed: 24, life: 3 } },
+  // glows for 1.2 s, then flares: a ring of 6 embers and two tongues of flame; put out before that, it is gone
+  stubbleFire: { hp: 30, r: 13, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, fuse: 1.2, tongues: 2, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70 } },
+  // the irrigation arm turns: a spiral of 10 slow drops every 3 s, every third time a ring of 8 after it
+  pivotArm: { hp: 300, r: 24, speed: 28, swayAmp: 14, swaySpeed: 0.6, fireInterval: 3, pattern: { count: 10, arc: 0, aimed: false, speed: 55, burst: 0.12, sweep: 0.62 }, elite: true, ring: { every: 3, count: 8, speed: 50 } },
+  // the combine's straw bales (plan 11 §7): a row rises as a wall; the boss sets their hit points
+  bale: { hp: 40, r: 14, speed: 60, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
   emberCone: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, sprouts: 3 },
 };

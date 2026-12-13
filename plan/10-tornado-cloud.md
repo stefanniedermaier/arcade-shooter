@@ -1,0 +1,137 @@
+# Plan 10 – Tornadowolke / Tornado Cloud (draft)
+
+Status: **implemented** (owner's idea of 2026-12-12; first choices made in the wizard the same day, §9; built into
+0.7.0 with the prairie campaign, plan 11). Numbers are
+proposals for playtests.
+
+## 1. Idea
+
+The cloud is the **top of a tornado**: a dark, slowly turning cloud with a funnel hanging from it. The funnel is the
+weapon. It hurts everything it touches, all the time, and it **grows the longer the cloud stands still**. Moving makes it
+shrink again.
+
+Every other cloud fires the same way wherever it flies. The Tornadowolke is the first one that pays for **holding a
+position**: it plays like a turret that the player places, rather than a gun that the player steers. One hit still ends the
+run (plan 01 §5), so standing still is the risk, and the cards of this cloud (§5) make it safer or longer.
+
+## 2. Fit with the other clouds
+
+| Cloud | Range | Shape | What it rewards |
+| --- | --- | --- | --- |
+| Regenwolke | full field | drop stream | aiming |
+| Gewitterzelle | jumps | chain | groups |
+| Hagelwolke | full field | piercing stones | lines of enemies |
+| Regenbogenwolke | full field | thin beam | aiming at one target |
+| Wirbelwolke | mid | sinking rings that pull | swarms |
+| Böenwolke | half field | fan with knockback | staying close |
+| Polarlichtwolke | 44 % of the field | wide curtain | staying close |
+| **Tornadowolke** | **grows from 15 % to the whole field** | **narrow column, widening** | **standing still** |
+
+- Nearest neighbour is the **Polarlichtwolke** (constant area damage below the cloud). The difference has to be clear:
+  the curtain is wide, short and always the same; the funnel is **narrow, grows downwards in stages** and is weak while
+  the cloud moves. The curtain rewards weaving between enemies, the funnel rewards picking a lane and holding it.
+- The **Wirbelwolke** already has a short funnel in its drawing and the *Wasserhose* special. The Tornadowolke needs a
+  look of its own (§3) so the two are never mixed up.
+- Tone: Cumulo's clouds heal the landscape. A tornado is the most destructive weather there is, so this one should
+  read as **tamed**: it destroys pollution and machines, never houses, trees or freed animals, and the unlock story
+  (§7) should explain why it is on the good side.
+
+## 3. Look
+
+A **dark, low, round cloud** (slate blue-grey, darker than the thundercell), seen from the side, with a **slowly
+turning underside** (a ring of streaks). From its middle hangs the **funnel**: wide under the cloud and tapering
+towards its foot, made of curved pencil streaks that turn, swaying a little and translucent. At the bottom of the funnel,
+dust and debris turn in a small cloud. Sketch: [sketches-tornado-cloud.html](../design/sketches/sketches-tornado-cloud.html).
+
+- At stage 0 the funnel is a stub. Each stage it reaches further down and gets a little wider; at stage 3 it touches
+  the ground line with a debris ring.
+- Moving bends the funnel against the direction of travel (as the curtain trails), and it shrinks visibly.
+- **The funnel shows the progress itself** (owner, 2026-12-12: no ring, it would cover the cloud): while the cloud stands
+  still, the funnel's tip creeps slowly downwards (the hit area stays at the current stage), and a dotted trail runs
+  from the tip to a faint dashed mark where the next stage will reach. When the time is up, the funnel snaps down to
+  that mark with a puff of dust.
+- No face, like the other unlocked clouds.
+
+## 4. Base weapon, special
+
+| | **Tornadowolke** |
+| - | ---------------- |
+| Base weapon | ***Rüssel* / Funnel**: a narrow column below the cloud. Every enemy inside takes damage every 0.25 s. **Stages by standing still:** stage 0 (moving) 15 % of the field long, ½ cloud width, 2 dps; stage 1 after 0.8 s still: 35 %, 0.6 widths, 4 dps; stage 2 after 2 s: 60 %, 0.8 widths, 6 dps; stage 3 after 3.5 s: down to the ground, 1 width, 9 dps, and **small enemies** (radius ≤ 14) inside are **lifted** (*Verweht*). |
+| Standing still | The cloud counts as still while it moves slower than **20 % of its top speed**, so a touch that rests on the screen or a small correction does not reset it. |
+| Moving | The funnel **loses one stage every 0.5 s** of movement (not all at once): a short dodge costs one stage, a crossing of the field costs all. |
+| Special | ***Superzelle* / Supercell**: 4 s; the funnel jumps to stage 3 at once and **keeps stage 3 while the cloud moves**; it is 1.5 widths wide. Afterwards the funnel keeps the stage the cloud had before the special. |
+| Cannot take as extra | #5 *Windhose* (it would be a second vortex) |
+| Role | **position and area**: the strongest steady damage in the game once it has grown, the weakest while moving. Strong against bosses and lanes of enemies, weak when the screen forces it to move all the time. |
+
+- Like the curtain, the funnel moves enemies (lift) but never enemy shots (plan 02 §1) – unless a card says so (§5, #52).
+- *Weapon* cards work as on the curtain: damage cards raise the funnel's damage, rate cards shorten the time per stage.
+- The rain cloud's drop-front cards do not apply.
+
+## 5. Avatar cards (numbering continues plan 08 §8)
+
+The owner asked for cards that let the cloud **stand still longer**. Chosen in the wizard (2026-12-12): grow faster,
+shrink slower, safer while still, and a stronger coin magnet – a cloud that stands still cannot fly to its coins.
+
+| # | Name (DE / EN) | R | Effect | Max | Direction |
+| - | -------------- | - | ------ | --- | --------- |
+| 50 | Bodenkontakt / Touchdown | C | the stages come 25 % sooner. L2: 40 % | 2 | grow faster |
+| 51 | Trägheit / Momentum | R | moving costs a stage only every 0.9 s (instead of 0.5 s); the funnel keeps at least stage 1 | 1 | shrink slower |
+| 52 | Mauerwolke / Wall Cloud | R | enemy shots inside the funnel fly 30 % slower; at stage 3 the funnel swallows one shot every 2 s | 1 | safer while still |
+| 53 | Aufwind / Updraft | C | the coin magnet reaches 30 % further for each stage of the funnel; coins that touch the funnel fly to the cloud at once. L2: 50 % per stage | 2 | stronger coin magnet |
+
+Not taken (wizard, 2026-12-12): *Ruhige Hand* (slow movement up to 40 % of top speed counts as still). Parked:
+*Windstille* / Dead Calm (risk, epic: stage 3 +50 %, each stage 1 s later); *Nachbeben* (a funnel that loses a stage
+leaves a small whirl behind that hurts for 1 s).
+
+## 6. Synergies (base weapon + card, as plan 02 §5)
+
+Four, like every cloud. Proposals:
+
+| Card | Synergy (DE / EN) | Bonus |
+| --- | --- | --- |
+| Wetterleuchten | Feuerwirbel / Fire Whirl | bolts that strike inside the funnel set the funnel alight: +30 % damage for 2 s |
+| Unterkühlt | Eisschlot / Ice Funnel | the funnel chills; an enemy that stays in it 1 s at stage 3 freezes for 1 s |
+| Nässe | Wasserrüssel / Water Funnel | the funnel makes wet; wet enemies in it are lifted whatever their size |
+| Schneegestöber | Schneeteufel / Snow Devil | snowflakes that cross the funnel are spun out sideways as 3 flakes |
+
+## 7. Unlock
+
+Every cloud so far is unlocked by a campaign boss (plan 01 §2), and all six campaigns already unlock one. Decided
+(wizard, 2026-12-12): **a new, seventh campaign** whose boss frees the tornado; its own plan follows. The options were:
+
+1. **A new campaign** whose boss frees the tornado, e.g. *Prärie / Prairie* (wide farmland, monoculture, crop dusters,
+   a giant combine harvester as boss; tornado country fits the setting).
+2. **A reward** from the backlog (plan/README: rewards for beaten bosses), e.g. after beating all six bosses with any
+   cloud.
+3. **Available from the start** as a second start cloud (simplest; no story).
+
+## 8. Risks
+
+- **Standing still against one-hit death:** in later sections and in boss phases with aimed fans, standing still may be
+  impossible for long. The stages must be short enough that stage 2 is reachable in most sections; the playtests settle
+  the numbers (§4).
+- **Touch control:** with the touchpad mode a resting finger already stands still – good. With the joystick the threshold
+  of 20 % must ignore a thumb that rests slightly off centre.
+- **Boss fights:** a boss that hardly moves could become trivial (park the cloud above the open weak spot at stage 3).
+  Each boss has moving attacks that force a dodge, so the stage cost of moving should hold it in check; check in playtests.
+- **Readability:** a funnel down to the ground covers a lane of the field. It must be drawn translucent so enemy shots
+  behind it stay visible.
+
+## 9. Decisions and open questions
+
+Wizard of 2026-12-12 (owner):
+
+| Question | Decision |
+| --- | --- |
+| Unlock | a new campaign (§7) |
+| Moving | the funnel loses one stage every 0.5 s (§4) |
+| Special | *Superzelle* (§4) |
+| Cards | grow faster (#50), shrink slower (#51), safer while still (#52), stronger coin magnet (#53) |
+
+Still open:
+
+1. The new campaign: setting (proposal *Prärie*: farmland, monoculture, crop dusters, combine-harvester boss), its
+   campaign mechanic, enemies and boss – drafted in [plan 11](11-prairie-campaign.md) with sketches (2026-12-12).
+2. The four synergies (§6) and the stage numbers (§4) – settled in playtests.
+3. ~~A design sketch of the cloud and its four funnel stages~~ – done 2026-12-12
+   ([sketches-tornado-cloud.html](../design/sketches/sketches-tornado-cloud.html)), waiting for the owner's review.

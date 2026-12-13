@@ -8,8 +8,8 @@ import type { Boss, BossPart, BossZone, World } from './sim';
  * control zone. Its fight runs in three phases (changed 2026-12-10):
  *
  * 1. **Sägen** – the two saw blades are the targets, and they do not break yet: a blade stops at `SAW_FLOOR` of its
- *    hit points. The arms take turns throwing fans of sawdust sparks, often. The phase ends when the blades together
- *    are down to half their hit points.
+ *    hit points, and further hits on it go to the other blade. The arms take turns throwing fans of sawdust sparks,
+ *    often. The phase ends when the blades together are down to half their hit points.
  * 2. **Sägewurf** – still the blades: sawdust, and every third attack an arm hurls its blade like a boomerang along
  *    a dashed line; the flying blade can be hit (the zone flies with it) and hurts the cloud. Now the blades break.
  * 3. **Brandrodung** – both saws down: the burner on the back lights up and is the target. After a long warning it
@@ -125,11 +125,24 @@ export function cutterPhase(b: Boss): number {
   return sawHp(b) > PART_HP ? 0 : up(b, 'sawL') || up(b, 'sawR') ? 1 : 2;
 }
 
-/** A hit on a part: in phase 1 a blade does not break, it stops at `SAW_FLOOR`. */
+/**
+ * A hit on a part. In phase 1 a blade does not break: it stops at `SAW_FLOOR`, and what is left of the hit goes to the
+ * other blade, so both stay targets and phase 2 comes however the blades are hit (owner 2026-12-13: hitting only one
+ * arm got stuck at its floor). A hit that ends phase 1 stops at its end, with the blades together at `PART_HP`.
+ */
 export function hurtCutterPart(b: Boss, p: CutterPart, dmg: number): void {
-  const before = cutterPhase(b);
-  p.hp -= dmg;
-  if (before === 0 && p.id !== 'burner') p.hp = Math.max(SAW_FLOOR, p.hp);
+  if (p.id === 'burner' || cutterPhase(b) !== 0) {
+    p.hp -= dmg;
+    syncCutter(b);
+    return;
+  }
+  let left = Math.min(dmg, sawHp(b) - PART_HP);
+  const other = b.cut!.parts.find((q) => q.id !== 'burner' && q !== p)!;
+  for (const saw of [p, other]) {
+    const take = Math.max(0, Math.min(left, saw.hp - SAW_FLOOR));
+    saw.hp -= take;
+    left -= take;
+  }
   syncCutter(b);
 }
 

@@ -38,11 +38,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '..', 'src', 'assets', 'bosses');
 mkdirSync(out, { recursive: true });
 const base = process.argv[2] ?? 'http://localhost:4173';
-const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night'];
+const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night', 'prairie'];
 /** Optional third argument: only these campaigns (comma-separated), e.g. `mine`. */
 const ONLY = process.argv[3]?.split(',');
 /** The part of the 360 × 640 field each boss fills (y from, y to). */
-const CROP = { city: [300, 600], forest: [380, 640], mountains: [330, 620], ocean: [250, 560], mine: [330, 620], night: [330, 600] };
+const CROP = { city: [300, 600], forest: [380, 640], mountains: [330, 620], ocean: [250, 560], mine: [330, 620], night: [330, 600], prairie: [290, 610] };
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const c of CAMPAIGNS) {

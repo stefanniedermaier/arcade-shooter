@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { CAMPAIGNS } from './campaigns';
+import { bossZones } from './boss';
+import { sectionPressure } from './balance';
+import { HARD, sectionTuning } from './difficulty';
+import { createBossWorld, createWorld, step } from './sim';
+import { SECTION_COUNT, SECTION_LENGTHS, buildSection, isSmall, withExtras } from './waves';
+
+/** Difficulty "Schwer" (2026-12-13): more enemy fire, more small enemies, a tougher and faster boss. */
+describe('difficulty "Schwer"', () => {
+  it('shortens the time between volleys in every section', () => {
+    for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT + 1; n++) {
+      expect(sectionTuning(c, n, true).fire).toBeCloseTo(sectionTuning(c, n).fire * HARD.fire);
+      expect(sectionTuning(c, n, true).hp).toBe(sectionTuning(c, n).hp);
+    }
+    expect(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, true).tune.fire).toBeLessThan(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest').tune.fire);
+  });
+
+  it('adds small enemies to every section and keeps everything else', () => {
+    for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT; n++) {
+      const normal = buildSection(n, c);
+      const hard = buildSection(n, c, true);
+      const small = (l: typeof normal) => l.filter((s) => isSmall(s.kind)).length;
+      expect(small(hard), `${c} ${n}`).toBeGreaterThan(small(normal));
+      expect(hard.length - small(hard)).toBe(normal.length - small(normal));
+      expect(hard.every((s, i) => i === 0 || hard[i - 1].t <= s.t)).toBe(true);
+      expect(Math.max(...hard.map((s) => s.t))).toBeLessThan(SECTION_LENGTHS[n - 1]);
+    }
+  });
+
+  it('brings a second small enemy from the other side, never a flower, elite or ground unit', () => {
+    const out = withExtras([
+      { t: 1, kind: 'smogPuff', x: 60 },
+      { t: 2, kind: 'smogPuff', x: 170 },
+      { t: 3, kind: 'sunflower', x: 100 },
+      { t: 4, kind: 'oilDrop', x: 100 },
+      { t: 5, kind: 'smokestack', x: 100 },
+    ]);
+    expect(out).toHaveLength(6);
+    expect(out[2]).toEqual({ t: 2 + HARD.extraDelay, kind: 'smogPuff', x: 230 });
+    expect((['sunflower', 'oilDrop', 'smokestack'] as const).map(isSmall)).toEqual([false, false, false]);
+  });
+
+  it('makes the enemies of a section fire clearly more', () => {
+    for (const c of ['city', 'forest', 'prairie'] as const) {
+      const normal = sectionPressure(c, 3);
+      const hard = sectionPressure(c, 3, true);
+      expect(hard.threat / normal.threat, c).toBeGreaterThan(1.3);
+      expect(hard.enemies).toBeGreaterThan(normal.enemies);
+    }
+  });
+
+  it('lets a boss take half as much damage again', () => {
+    const hit = (hard: boolean) => {
+      const w = createBossWorld({}, 0, 0, 'rainCloud', 'city', 0, hard);
+      w.rand = () => 0;
+      const z = bossZones(w.boss!)[0];
+      const before = w.boss!.core.hp;
+      w.shots.push({ x: z.x, y: z.y, vx: 0, vy: 0, r: 4, dmg: 300, pierce: 0, hit: new Set() });
+      w.fireCooldown = 1e9;
+      step(w, 1 / 60, { dx: 0, dy: 0 });
+      return before - w.boss!.core.hp;
+    };
+    expect(hit(false)).toBe(300);
+    expect(hit(true)).toBeCloseTo(300 / HARD.bossHp);
+  });
+
+  it('runs the boss clock faster', () => {
+    const normal = createBossWorld({}, 0, 0, 'rainCloud', 'mine');
+    const hard = createBossWorld({}, 0, 0, 'rainCloud', 'mine', 0, true);
+    for (const w of [normal, hard]) {
+      w.invulnerable = 1e9;
+      for (let i = 0; i < 60; i++) step(w, 1 / 60, { dx: 0, dy: 0 });
+    }
+    expect(hard.boss!.t).toBeCloseTo(normal.boss!.t * HARD.bossPace);
+  });
+});

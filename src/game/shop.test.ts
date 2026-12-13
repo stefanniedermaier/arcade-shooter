@@ -68,17 +68,44 @@ describe('the shop (plan 02 §9)', () => {
       expect(new Set(shop.offers.map((c) => c!.id)).size).toBe(SHOP_SIZE);
     }
     expect(reroll(shop, {}, rerollCost(3) - 1, ctx)).toBeNull();
-    // the next shop starts cheap again and opens with the locked card in its place
+    // the next shop starts cheap again and opens with the locked card in its old place (2026-12-12)
     const next = openShop({}, keptCards(shop), ctx);
     expect(next.rerolls).toBe(0);
-    expect(next.offers[0]).toBe(locked);
-    expect(next.locked[0]).toBe(true);
+    expect(next.offers[1]).toBe(locked);
+    expect(next.locked).toEqual([false, true, false, false]);
+    expect(new Set(next.offers.map((c) => c!.id)).size).toBe(SHOP_SIZE);
   });
 
   it('a locked card that reached its maximum is not kept', () => {
     const card = CARDS.find((c) => c.id === 'aftershower')!;
     const next = openShop({ aftershower: card.max }, ['aftershower'], ctx);
     expect(next.offers.some((c) => c?.id === 'aftershower')).toBe(false);
+  });
+
+  it('a new projectile type cannot be bought once the slots are full, even from the same shop (2026-12-12)', () => {
+    const card = (id: string) => CARDS.find((c) => c.id === id)!;
+    const shop = { offers: [card('snowFlurry'), card('hailShower'), card('whirlwind'), card('heavyRain')], locked: [false, false, false, false], rerolls: 0 };
+    const first = buy(shop, 0, {}, 999)!;
+    const second = buy(first.shop, 1, first.levels, first.coins)!;
+    expect(second).not.toBeNull();
+    // two types owned: the third one stays on offer but cannot be bought
+    expect(buy(second.shop, 2, second.levels, second.coins)).toBeNull();
+    expect(buy(second.shop, 3, second.levels, second.coins)).not.toBeNull();
+    // a level-up of an owned type still can, and Weather Front opens a third slot
+    expect(buy({ ...shop, offers: [card('snowFlurry'), null, null, null] }, 0, second.levels, 999)).not.toBeNull();
+    expect(buy(second.shop, 2, { ...second.levels, weatherFront: 1 }, second.coins)).not.toBeNull();
+  });
+
+  it('a locked projectile type does not outlast full slots: it loses its place and its lock (2026-12-12)', () => {
+    const full: Levels = { snowFlurry: 1, hailShower: 1 };
+    const next = openShop(full, ['whirlwind', 'snowFlurry'], ctx);
+    expect(next.offers.some((c) => c?.id === 'whirlwind')).toBe(false);
+    expect(next.offers.find((c) => c?.id === 'snowFlurry')).toBeDefined();
+    const shop = openShop({}, ['whirlwind'], ctx);
+    expect(shop.locked[0]).toBe(true);
+    const r = reroll(shop, full, 99, ctx)!;
+    expect(r.shop.offers.some((c) => c?.id === 'whirlwind')).toBe(false);
+    for (const c of r.shop.offers) if (c?.projectile) expect(full[c.id]).toBe(1);
   });
 
   it('before the boss the shop holds an epic card', () => {

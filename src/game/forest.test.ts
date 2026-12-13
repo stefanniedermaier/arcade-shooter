@@ -5,7 +5,7 @@ import { CARDS, computeStats, offerCards, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { ENEMY_DEFS, ENEMY_SHOT_SCALE, MATCH_GAPS, SPARK_RADIUS, type EnemyKind } from './enemies';
 import { GROUND_Y, FIELD_H } from './field';
-import { loadBest, loadCampaign, loadSelected, loadUnlocked, saveBest, saveCampaign, saveSelected, unlock } from './save';
+import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, unlock } from './save';
 import { BLOOM_TIME, MEADOW_CAP, MEADOW_EVERY, MEADOW_MAX, MEADOW_MIX, meadowCap, meadowSpot, WIN_BONUS, makeEnemy } from './spawn';
 import { createBossWorld, createWorld, step, type World } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth } from './boss';
@@ -435,7 +435,7 @@ describe('cards in the forest', () => {
   });
 
   it('every avatar may play every campaign (owner, 2026-12-09), the thundercell in the forest too', () => {
-    for (const c of CAMPAIGNS) expect(CAMPAIGN_DEFS[c].avatars).toEqual(['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud']);
+    for (const c of CAMPAIGNS) expect(CAMPAIGN_DEFS[c].avatars).toEqual(['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud']);
     expect(playableAvatar('forest', 'thundercell')).toBe('thundercell');
     expect(playableAvatar('night', 'rainbowCloud')).toBe('rainbowCloud');
     expect(playableAvatar('forest', 'rainbowCloud')).toBe('rainbowCloud');
@@ -525,11 +525,37 @@ describe('Clear-Cutter', () => {
     expect(ATTACK_GAP[0]).toBeLessThan(ATTACK_GAP[1]);
     run(w, 8);
     expect(b.cut!.blades).toHaveLength(0);
-    // a blade hit hard stops at its floor while the blades together still have more than half
+    // a blade hit hard stops at its floor; the rest of the hit goes to the other blade
     const saw = cutterZones(b).find((z) => (z.part as CutterPart).id === 'sawL')!;
-    damageBoss(b, saw, PART_HP * 2);
+    damageBoss(b, saw, PART_HP * 0.8);
     expect(cutPart(b, 'sawL').hp).toBe(SAW_FLOOR);
+    expect(cutPart(b, 'sawR').hp).toBe(PART_HP - (PART_HP * 0.8 - (PART_HP - SAW_FLOOR)));
+    step(w, 0.05, idle);
     expect(b.phase).toBe(0);
+  });
+
+  it('phase 1 ends however the blades are hit: hitting only one arm still brings phase 2, both stay targets', () => {
+    const w = boss();
+    const b = w.boss!;
+    const left = () => cutterZones(b).find((z) => (z.part as CutterPart).id === 'sawL')!;
+    for (let i = 0; i < 400 && b.phase === 0; i++) {
+      damageBoss(b, left(), 100);
+      step(w, 0.02, idle);
+      expect(cutterZones(b).map((z) => (z.part as CutterPart).id).sort()).toEqual(['sawL', 'sawR']);
+    }
+    expect(b.phase).toBe(1);
+    // the hit that ends phase 1 stops at its end: the blades together have half their hit points
+    expect(cutPart(b, 'sawL').hp + cutPart(b, 'sawR').hp).toBe(PART_HP);
+    expect(cutPart(b, 'sawL').hp).toBe(SAW_FLOOR);
+  });
+
+  it('a huge hit in phase 1 does not skip phase 2', () => {
+    const w = boss();
+    const b = w.boss!;
+    damageBoss(b, cutterZones(b)[0], PART_HP * 10);
+    step(w, 0.05, idle);
+    expect(b.phase).toBe(1);
+    expect(cutPart(b, 'sawL').hp + cutPart(b, 'sawR').hp).toBe(PART_HP);
   });
 
   it('phase 2 (Sägewurf): from half the blades\' hit points the arms also hurl their blades, which fly out and back', () => {
@@ -673,17 +699,12 @@ describe('save', () => {
     expect(loadSelected()).toBe('rainCloud');
   });
 
-  it('remembers the campaign and the best score of each', () => {
+  it('remembers the campaign', () => {
     expect(loadCampaign()).toBe('city');
     saveCampaign('forest');
     expect(loadCampaign()).toBe('forest');
-    expect(loadBest('forest')).toBe(0);
-    expect(saveBest('forest', 1200)).toBe(true);
-    expect(saveBest('forest', 900)).toBe(false);
-    expect(loadBest('forest')).toBe(1200);
-    expect(loadBest('city')).toBe(0);
     localStorage.setItem('cumulo.save', 'nope');
-    expect(loadBest('city')).toBe(0);
+    expect(loadCampaign()).toBe('city');
   });
 });
 

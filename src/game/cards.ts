@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal';
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
@@ -58,7 +58,8 @@ export const CARDS: CardDef[] = [
   // No card is barred for a cloud since 2026-12-10: every projectile card pairs with some base weapon (synergies)
   { id: 'sunBehind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
   { id: 'hailShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
-  { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true },
+  // the tornado cloud cannot take Whirlwind: it would be a second vortex (plan 10 §4)
+  { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'tornadoCloud' },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true },
   // Weather Front only once both slots are taken (2026-12-11): before, it was offered when it could not help yet
   { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1, requires: (levels) => projectileSlots(levels).used >= 2 },
@@ -91,6 +92,11 @@ export const CARDS: CardDef[] = [
   { id: 'catchRing', category: 'control', rarity: 'rare', max: 3, avatar: 'swirlCloud' },
   { id: 'stormLow', category: 'special', rarity: 'rare', max: 1, avatar: 'gustCloud', requires: hasSpecial },
   { id: 'lightVeil', category: 'weapon', rarity: 'rare', max: 1, avatar: 'auroraCloud' },
+  // Tornado cloud (plan 10 §5): the avatar cards #50 to #53, all about standing still longer
+  { id: 'touchdown', category: 'weapon', rarity: 'common', max: 2, avatar: 'tornadoCloud' },
+  { id: 'inertia', category: 'control', rarity: 'rare', max: 1, avatar: 'tornadoCloud' },
+  { id: 'wallCloud', category: 'control', rarity: 'rare', max: 1, avatar: 'tornadoCloud' },
+  { id: 'thermal', category: 'control', rarity: 'common', max: 2, avatar: 'tornadoCloud' },
 ];
 
 export type Levels = Partial<Record<CardId, number>>;
@@ -302,6 +308,19 @@ export function projectileSlots(levels: Levels): { used: number; max: number } {
 }
 
 /**
+ * Whether the card can still be taken: below its maximum, and a new projectile type only while a slot is free. The shop
+ * checks this on every buy, since several cards can be bought from one shop and a locked offer outlasts the shop it
+ * was rolled in (2026-12-12).
+ */
+export function canTake(card: CardDef, levels: Levels): boolean {
+  const level = levels[card.id] ?? 0;
+  if (level >= card.max) return false;
+  if (!card.projectile || level > 0) return true;
+  const slots = projectileSlots(levels);
+  return slots.used < slots.max;
+}
+
+/**
  * Synergies (concept of 2026-12-10): each pairs a cloud's base weapon with one upgrade card, four per cloud.
  * Thundershower and Hailstorm stand twice: the rain cloud with Heat Lightning and the thundercell with Drizzle Veil
  * meet in the same synergy, as do the hail cloud with Heat Lightning and the thundercell with Hail Shower.
@@ -333,6 +352,10 @@ export const SYNERGY_DEFS = {
   polarFrost: [['auroraCloud', 'chilled']],
   solarWind: [['auroraCloud', 'sunBehind']],
   diamondDust: [['auroraCloud', 'snowFlurry']],
+  fireWhirl: [['tornadoCloud', 'heatLightning']],
+  iceFunnel: [['tornadoCloud', 'chilled']],
+  waterFunnel: [['tornadoCloud', 'wetness']],
+  snowDevil: [['tornadoCloud', 'snowFlurry']],
 } satisfies Record<string, [AvatarId, CardId][]>;
 
 export type SynergyId = keyof typeof SYNERGY_DEFS;

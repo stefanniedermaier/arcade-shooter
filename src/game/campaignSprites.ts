@@ -15,7 +15,7 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
     'bgMeadow', 'bgHaze', 'bgTrees',
     'bud', 'budOpen', 'bellflower', 'bellflowerOpen', 'dandelion', 'dandelionOpen', 'sunflower', 'sunflowerOpen',
     'barkBeetle', 'emberSprite', 'matchstick', 'grill', 'glassShard', 'emberCone',
-    'cutterArmL', 'cutterArmR', 'cutterBlade', 'cutterBody', 'cutterRoof', 'cutterBurner', 'cutterSawL', 'cutterSawR',
+    'cutterArmL', 'cutterArmR', 'cutterBlade', 'cutterBody', 'cutterRoof', 'cutterBurner', 'cutterFlame', 'cutterSawL', 'cutterSawR',
   ],
   mountains: [
     'bgFrost', 'bgFoehn', 'bgRidge', 'bgRidgeClean',
@@ -36,6 +36,11 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
     'bgNight', 'bgDome', 'bgHill', 'conUrsaMinor', 'conCassiopeia', 'conCygnus', 'conOrion', 'conLyra',
     'showDrone', 'skyLantern', 'adDrone', 'flashCamera', 'skyBeamer', 'mirrorBall', 'moth', 'mothFree',
     'lightScreen', 'lightArm', 'lightArmBroken', 'lightStump', 'lightWreck', 'sparkShot',
+  ],
+  prairie: [
+    'bgPrairie', 'bgHazePrairie', 'bgFields', 'bgFieldsHealed', 'dustBand',
+    'chaffSwirl', 'fertiliserSack', 'pellet', 'sprayCan', 'fieldSprayer', 'cropDuster', 'stubbleFire', 'pivotArm', 'bale',
+    'poisonShot', 'grainShot', 'combBody', 'combReelHalf', 'combAuger', 'combFlap', 'combDrum',
   ],
 };
 

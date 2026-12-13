@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.7.0 – prairie campaign and tornado cloud, difficulty Schwer, What's new dialog, cloud info, shop fixes
+
+- New seventh campaign, **Prärie** / *Prairie* (plan 11): monoculture plains on straw-coloured paper, fields that green
+  up section by section. **Dust fronts** (from section 2) rise through the field after a warning at the bottom edge:
+  they swallow the cloud's shots, each shot washes a hole that stays open, and only through the holes can anything in
+  or behind the band be hit; enemy shots fly through. New enemies: chaff swirls, fertiliser sacks that split into three
+  pellets, spray cans, field sprayers with a wide fan, crop dusters that cross at a shown height and leave poison mist,
+  stubble fires that flare into a ring and two flames straight up unless put out first, and the irrigation pivot as the
+  elite with a turning spiral and rings.
+- **Der Riesenmähdrescher** / *The Giant Combine*, the prairie's boss, in a fixed order: the reel throws rows of straw
+  bales with one gap (marked just before), then the unloading auger swings out and sweeps a stream of grain across the
+  field while crop dusters cross, last the threshing drum behind its flap blows dust fronts in front of itself and
+  rings of chaff. New boss portrait.
+- **Tornadowolke** / *Tornado cloud* (plan 10), unlocked by beating the Giant Combine: its funnel is the weapon and hurts
+  everything it touches; standing still it grows in four stages down to the ground (a dotted line shows the next one),
+  every half second of moving costs a stage. Special *Superzelle* / *Supercell*: the full, wider funnel for its
+  duration. Four cards of its own (Touchdown, Momentum, Wall Cloud, Updraft) and four synergies (Fire Whirl, Ice Funnel,
+  Water Funnel, Snow Devil); the Whirlwind card is not offered to it.
+- New difficulty **Schwer** / *Hard*, open once every campaign's boss has been beaten with any cloud; a Normal/Schwer
+  switch at the top of the campaign choice, kept for the next runs (`selected.difficulty` in the save). On Schwer every
+  enemy fires a third more often (`HARD.fire` 0.75 on the time between volleys), every second small enemy of a wave
+  script (up to 30 hit points, no flower, animal, elite, ground unit, cable car or fuse) comes with a second one from the
+  other side half a second later, a boss takes 1.5 times the damage to fall (parts and shields included) and runs its
+  clock 15 % faster (`difficulty.ts` `HARD`).
+- The high-score lists are gone (save, campaign and cloud choice, end of run). Wins are kept per campaign, cloud and
+  difficulty (`cleared`, new `clearedHard`); a badge (one chevron for Normal, two for Schwer) shows the highest one on
+  the campaign choice, the cloud choice and the cloud's info sheet. Old saves keep their wins, also those only found in
+  their old high-score lists. The import preview counts beaten campaigns instead of the best score.
+- On Schwer the HUD says so next to the wave, with the difficulty's badge. The locked Schwer button shows the shop's
+  padlock (now one component, `LockIcon.vue`).
+- Background edges cleaned up.
+- **Was ist neu?** / *What's new?* as in Riddles: after an update a dialog lists short player-facing notes of every
+  version since the last one seen (`src/releaseNotes.ts`; a fresh install shows nothing); *About → What's new?* shows
+  all of them.
+- The playtest panel, switched on by seven taps on the version, lasts only until the app is opened next time.
+- Cloud choice: every cloud (locked ones too) has an info button with its weapon, its special and what the special
+  does, how it is unlocked and whether it has beaten this campaign's boss.
+- The back button's arrow is drawn (SVG) and sits in the middle of its square.
+- Fixed: in the Clear-Cutter's phase 1, hitting only one saw arm got stuck once that blade was at its floor, and phase
+  2 never came. Now further hits on a blade at its floor go to the other one, so both arms stay targets and every hit
+  counts; a hit that ends phase 1 stops at its end.
+- Clear-Cutter, phase 3: the flame cone is a coloured-pencil sprite now, like the forest's other flames (wavy sides,
+  licking tongues, an orange body with a dark-red outline, a yellow middle and a pale core), instead of hatching drawn
+  by code with straight edges. It flares up from the nozzle, flickers a little and dies down; its size is the hit area.
+
+- A section ends as soon as its last enemy is down: every coin still out flies to the cloud, and the shop opens at
+  once – no more waiting for the section's time to run out.
+- The shop's title says which section was cleared: *Abschnitt 3 von 5 geschafft* / *Section 3 of 5 cleared*.
+- **Meine Upgrades** / *My upgrades* in the shop and in the pause menu: every card of the run with its level and what
+  that level does, and the active synergies.
+- Fixed: the limit of 2 extra projectile types (3 with *Großwetterlage*) could be passed by buying two new types from
+  the same shop or by locking one until the slots were full. Such an offer now says *Geschoss-Plätze voll* and cannot be
+  bought; locked, it gives up its place at the next reroll or shop.
+- A locked card opens the next shop in its old place instead of always in the first one.
+
 ## 0.6.0 – bosses with three phases of their own, open-pit mine and starry night after the sketches, real constellations, moving sea
 
 - **Smoke Dragon** with three phases of its own (owner's draft), in a fixed order: the wings first – a smoke coat halves

@@ -445,7 +445,7 @@ describe('projectile cards', () => {
 });
 
 describe('section end and card pick grace', () => {
-  it('a section ends only when its time is up and no enemy is left', () => {
+  it('a section without a script ends only when its time is up and no enemy is left', () => {
     const w = createWorld([], {}, 0, 1);
     w.fireCooldown = 99;
     w.enemies.push({ kind: 'smogPuff', x: 20, y: 400, baseX: 20, hp: 20, r: 17, age: 0, phase: 0, fireCd: 0 });
@@ -456,6 +456,32 @@ describe('section end and card pick grace', () => {
     w.enemies = [];
     step(w, 0.01, idle);
     expect(w.status).toBe('cleared');
+  });
+
+  it('a section ends as soon as the last enemy is down: the coins left fly to the cloud, then it is over at once', () => {
+    const w = createWorld([{ t: 0, kind: 'smogPuff', x: 60 }], {}, 0, 1);
+    w.fireCooldown = 99;
+    step(w, 0.01, idle);
+    expect(w.enemies).toHaveLength(1);
+    // coins far from the cloud, out of the magnet's reach
+    w.coinDrops.push({ x: 20, y: 600, vx: 0, vy: 0, value: 3, age: 0 }, { x: 340, y: 500, vx: 0, vy: 0, value: 2, age: 0 });
+    w.enemies = [];
+    const coins = w.coins;
+    let t = 0;
+    for (; t < 3 && w.status === 'playing'; t += 0.02) step(w, 0.02, idle);
+    expect(w.status).toBe('cleared');
+    expect(w.coins).toBe(coins + 5);
+    expect(t).toBeLessThan(2);
+    expect(w.time).toBeLessThan(w.length);
+  });
+
+  it('a section does not end while its script still has enemies to send', () => {
+    const w = createWorld([{ t: 0, kind: 'smogPuff', x: 60 }, { t: 5, kind: 'smogPuff', x: 60 }], {}, 0, 1);
+    w.fireCooldown = 99;
+    step(w, 0.01, idle);
+    w.enemies = [];
+    step(w, 0.5, idle);
+    expect(w.status).toBe('playing');
   });
 
   it('after a card is taken the cloud cannot be hit for a moment', () => {

@@ -1,7 +1,7 @@
 import type { CampaignId } from './campaigns';
 import { FIELD_W } from './field';
-import type { EnemyKind } from './enemies';
-import { CITY_THIN, CITY_THINNED } from './difficulty';
+import { ENEMY_DEFS, type EnemyKind } from './enemies';
+import { CITY_THIN, CITY_THINNED, HARD } from './difficulty';
 
 export interface Spawn {
   /** Seconds since the section started. */
@@ -645,9 +645,123 @@ function night5(): Spawn[] {
 
 const NIGHT_BUILDERS = [night1, night2, night3, night4, night5];
 
+// ---- Prairie (plan 11 §6): the dust fronts come with the sim (none in section 1).
+
+/** A loose group of chaff swirls (5–7) around `centre`, drifting up in a slow wave. */
+function swarm(t: number, centre: number, n: number): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0; i < n; i++) out.push({ t: t + (i % 3) * 0.25 + Math.floor(i / 3) * 0.35, kind: 'chaffSwirl', x: Math.min(FIELD_W - 20, Math.max(20, centre + ((i * 37) % 90) - 45)) });
+  return out;
+}
+/** Chaff swarms every `every` seconds, the first `small` of them only 5 strong. */
+function swarms(from: number, to: number, every: number, seedStep = 97, small = 0): Spawn[] {
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) out.push(...swarm(t, 70 + ((i * seedStep) % 220), i < small ? 5 : 6 + (i % 2)));
+  return out;
+}
+/** A crop duster crossing at height `y` from the left (or right). */
+const duster = (t: number, y: number, fromLeft: boolean): Spawn => ({ t, kind: 'cropDuster', x: fromLeft ? 0 : FIELD_W, y });
+/** Stubble fires on the field rows, `every` seconds apart. */
+function fires(from: number, to: number, every: number, phase = 0): Spawn[] {
+  const rows = [500, 482, 512, 490, 506];
+  const out: Spawn[] = [];
+  for (let i = 0, t = from; t < to; i++, t += every) out.push({ t, kind: 'stubbleFire', x: lane(wrap(i * 3 + phase, 6), 6), y: rows[(i + phase) % rows.length] });
+  return out;
+}
+
+/** Section 1: morning over the fields – chaff swirls, fertiliser sacks, spray cans; no dust fronts yet. */
+function prairie1(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fertiliserSack', 1, 40, 3.2, 5, 2));
+  s.push(...swarms(4, 40, 4.5, 97, 4));
+  s.push(...stream('sprayCan', 3, 40, 3.2, 5, 3));
+  return sorted(s);
+}
+
+/** Section 2: the rows – field sprayers, crop dusters, the first dust fronts, one pivot arm (elite). */
+function prairie2(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fertiliserSack', 1, 44, 3, 5, 2));
+  s.push(...swarms(4, 44, 5, 131));
+  s.push(...stream('sprayCan', 2, 44, 2.8, 6, 5));
+  s.push(at(8, 'fieldSprayer', 80), at(28, 'fieldSprayer', 280));
+  s.push(duster(12, 230, true), duster(34, 270, false));
+  s.push(at(18, 'pivotArm', 180));
+  return sorted(s);
+}
+
+/** Section 3: midday haze – stubble fires. */
+function prairie3(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fertiliserSack', 1, 49, 3.2, 5, 2));
+  s.push(...swarms(6, 49, 5.5, 113));
+  s.push(...stream('sprayCan', 2, 49, 2.8, 6, 5));
+  s.push(...fires(5, 49, 4.2));
+  s.push(at(8, 'fieldSprayer', 270), at(30, 'fieldSprayer', 90));
+  s.push(duster(16, 250, false), duster(38, 220, true));
+  return sorted(s);
+}
+
+/** Section 4: dust storm – everything mixed, fronts more often, two pivot arms. */
+function prairie4(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fertiliserSack', 1, 54, 2.8, 5, 2));
+  s.push(...swarms(4, 54, 5, 89));
+  s.push(...stream('sprayCan', 2, 54, 2.4, 6, 5));
+  s.push(...fires(5, 54, 4, 1));
+  s.push(at(5, 'fieldSprayer', 90), at(28, 'fieldSprayer', 270), at(44, 'fieldSprayer', 180));
+  s.push(duster(10, 240, true), duster(30, 260, false), duster(46, 230, true));
+  s.push(at(16, 'pivotArm', 110), at(40, 'pivotArm', 250));
+  return sorted(s);
+}
+
+/** Section 5: harvest – denser mixes, two crop dusters crossing each other, no new enemy. */
+function prairie5(): Spawn[] {
+  const s: Spawn[] = [];
+  s.push(...stream('fertiliserSack', 1, 54, 2.4, 5, 2));
+  s.push(...swarms(3, 54, 4.6, 101));
+  s.push(...stream('sprayCan', 2, 54, 2, 6, 5));
+  s.push(...fires(4, 54, 3.6, 2));
+  for (let i = 0, t = 8; t < 54; i++, t += 14) s.push(duster(t, 220 + (i % 2) * 40, true), duster(t + 1.5, 270 - (i % 2) * 30, false));
+  s.push(at(4, 'fieldSprayer', 90), at(24, 'fieldSprayer', 270), at(40, 'fieldSprayer', 180));
+  s.push(at(20, 'pivotArm', 180));
+  return sorted(s);
+}
+
+const PRAIRIE_BUILDERS = [prairie1, prairie2, prairie3, prairie4, prairie5];
+
 /** The wave script of section `n` (1 to 5) of a campaign. */
-export function buildSection(n: number, campaign: CampaignId = 'city'): Spawn[] {
+/** A small enemy for "Schwer"'s extra ones: a plain flyer of up to 30 hit points – no flower, animal, elite, ground unit, cable car or fuse. */
+export function isSmall(kind: EnemyKind): boolean {
+  const d = ENEMY_DEFS[kind];
+  return d.hp > 0 && d.hp <= 30 && !d.flower && !d.ground && !d.elite && !d.fuse && !d.cable && !d.belt && !d.ballistic && !d.points && !d.splits;
+}
+
+/** "Schwer": every `HARD.extraEvery`th small enemy brings a second one, a moment later and from the other side of the field. */
+export function withExtras(spawns: Spawn[]): Spawn[] {
+  const out: Spawn[] = [];
+  let small = 0;
+  for (const s of spawns) {
+    out.push(s);
+    if (!isSmall(s.kind) || ++small % HARD.extraEvery) continue;
+    // mirrored; near the middle the mirror would land on the first one, so it moves aside
+    let x = FIELD_W - s.x;
+    if (Math.abs(x - s.x) < 60) x = s.x < FIELD_W / 2 ? s.x + 60 : s.x - 60;
+    out.push({ t: s.t + HARD.extraDelay, kind: s.kind, x, ...(s.ice ? { ice: true } : {}) });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+export function buildSection(n: number, campaign: CampaignId = 'city', hard = false): Spawn[] {
+  const spawns = scriptOf(n, campaign);
+  if (!hard) return spawns;
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  return withExtras(spawns).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
+}
+
+function scriptOf(n: number, campaign: CampaignId): Spawn[] {
+  const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  if (campaign === 'prairie') return PRAIRIE_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'night') return NIGHT_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'mine') return MINE_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'ocean') return OCEAN_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);

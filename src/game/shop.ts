@@ -1,4 +1,4 @@
-import { CARDS, offerCards, type CardDef, type CardId, type Levels, type Rarity } from './cards';
+import { CARDS, canTake, offerCards, type CardDef, type CardId, type Levels, type Rarity } from './cards';
 import type { CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 
@@ -6,7 +6,7 @@ import type { AvatarId } from './save';
  * The shop between the sections (plan 02 §9): defeated enemies drop coins, after every section the shop offers 4
  * cards for coins, the rarer the dearer. Any number can be bought; a reroll replaces every offer that is not locked,
  * for a fee that grows by half with every reroll in the same shop. A locked offer stays through rerolls and into the
- * next shop. Coins only count within a run. A shop bought empty fills itself again with new offers, for free (2026-12-09).
+ * next shop, in the same place. Coins only count within a run. A shop bought empty fills itself again with new offers, for free (2026-12-09).
  */
 
 export const SHOP_SIZE = 4;
@@ -37,17 +37,21 @@ export interface ShopContext {
   random?: () => number;
 }
 
-/** Fill the free (not locked) places with new cards, never one that is already on offer or at its maximum. */
+/**
+ * Fill the free (not locked) places with new cards, never one that is already on offer or can no longer be taken. A
+ * locked card that can no longer be taken (at its maximum, or a new projectile type once the slots are full) loses its
+ * place and its lock.
+ */
 function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
-  const keep = shop.offers.map((c, i) => (shop.locked[i] && c && (levels[c.id] ?? 0) < c.max ? c : null));
+  const keep = shop.offers.map((c, i) => (shop.locked[i] && c && canTake(c, levels) ? c : null));
   const free = keep.filter((c) => !c).length;
   const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, ctx.campaign, keep.filter((c): c is CardDef => !!c).map((c) => c.id));
   const offers = keep.map((c) => c ?? fresh.shift() ?? null);
   return { offers, locked: offers.map((c, i) => !!c && keep[i] === c), rerolls: shop.rerolls };
 }
 
-/** A new shop; `kept` are the cards locked in the last shop. */
-export function openShop(levels: Levels, kept: CardId[], ctx: ShopContext): Shop {
+/** A new shop; `kept` are the cards locked in the last shop, each in its old place (null where none was locked). */
+export function openShop(levels: Levels, kept: (CardId | null)[], ctx: ShopContext): Shop {
   const offers = Array.from({ length: SHOP_SIZE }, (_, i) => CARDS.find((c) => c.id === kept[i]) ?? null);
   return fill({ offers, locked: offers.map((c) => !!c), rerolls: 0 }, levels, ctx);
 }
@@ -64,13 +68,14 @@ export function reroll(shop: Shop, levels: Levels, coins: number, ctx: ShopConte
 export const soldOut = (shop: Shop) => shop.offers.every((c) => !c);
 
 /**
- * Buy offer `i`: the card goes up a level, its place is sold out. Null when it is gone or too dear. With `ctx`, a shop
+ * Buy offer `i`: the card goes up a level, its place is sold out. Null when it is gone, too dear or can no longer be
+ * taken (a new projectile type once the slots are full). With `ctx`, a shop
  * that is bought empty refills all its places with new cards at once, without a fee and without counting as a reroll
  * (`refilled`).
  */
 export function buy(shop: Shop, i: number, levels: Levels, coins: number, ctx?: ShopContext): { shop: Shop; levels: Levels; coins: number; refilled: boolean } | null {
   const card = shop.offers[i];
-  if (!card || coins < priceOf(card) || (levels[card.id] ?? 0) >= card.max) return null;
+  if (!card || coins < priceOf(card) || !canTake(card, levels)) return null;
   const offers = shop.offers.slice();
   offers[i] = null;
   const locked = shop.locked.slice();
@@ -89,5 +94,5 @@ export function toggleLock(shop: Shop, i: number): Shop {
   return { ...shop, locked };
 }
 
-/** The cards locked when the shop closes: they open the next shop. */
-export const keptCards = (shop: Shop): CardId[] => shop.offers.flatMap((c, i) => (c && shop.locked[i] ? [c.id] : []));
+/** The cards locked when the shop closes, by place: they open the next shop in the same places (2026-12-12). */
+export const keptCards = (shop: Shop): (CardId | null)[] => shop.offers.map((c, i) => (c && shop.locked[i] ? c.id : null));

@@ -6,7 +6,7 @@ import { buildSection, SECTION_COUNT } from './waves';
 export type Tip = { kind: 'enemy'; id: EnemyKind } | { kind: 'boss'; campaign: CampaignId };
 
 /** Kinds with no tip of their own: the stack's drones only come with the boss, the belt's lumps with the conveyor. */
-const NO_TIP: EnemyKind[] = ['pipeDrone', 'beltLump'];
+const NO_TIP: EnemyKind[] = ['pipeDrone', 'beltLump', 'pellet', 'bale'];
 
 /** The kinds that spawn in a section of a campaign (sorted, each once). */
 export function sectionKinds(campaign: CampaignId, section: number): EnemyKind[] {
@@ -22,5 +22,5 @@ export function pickTip(campaign: CampaignId, section: number, rand: () => numbe
 }
 
 /** The sprite that shows the tip's enemy (enemies with three looks show the first); bosses show their most telling part. */
-export const BOSS_PICTURES: Record<CampaignId, string> = { city: 'stackTower', forest: 'cutterBody', mountains: 'dragonHead', ocean: 'maelstromSpiral', mine: 'excWheel', night: 'lightScreen' };
+export const BOSS_PICTURES: Record<CampaignId, string> = { city: 'stackTower', forest: 'cutterBody', mountains: 'dragonHead', ocean: 'maelstromSpiral', mine: 'excWheel', night: 'lightScreen', prairie: 'combBody' };
 export const tipPicture = (tip: Tip): string[] => (tip.kind === 'boss' ? [BOSS_PICTURES[tip.campaign]] : [tip.id, `${tip.id}0`]);

@@ -1,6 +1,7 @@
 import type { CampaignId } from './campaigns';
 import { CUTTER_MARKS, hurtCutterPart, type CutterPart, cutterHazards, cutterShield, cutterZones, createCutter, setCutterHealth, stepCutter, syncCutter } from './cutter';
 import { LIGHT_EATER_MARKS, createLightEater, lightEaterBeams, lightEaterGlass, lightEaterZones, setLightEaterHealth, stepLightEater, syncLightEater } from './lighteater';
+import { COMBINE_MARKS, combineLid, combineZones, createCombine, setCombineHealth, stepCombine, syncCombine } from './combine';
 import { EXCAVATOR_MARKS, createExcavator, excavatorScreen, excavatorZones, setExcavatorHealth, stepExcavator, syncExcavator } from './excavator';
 import { createMaelstrom, MAELSTROM_MARKS, maelstromVeil, maelstromZones, setMaelstromHealth, stepMaelstrom, syncMaelstrom } from './maelstrom';
 import { DRAGON_MARKS, createDragon, dragonDamage, dragonVeil, dragonZones, setDragonHealth, stepDragon, syncDragon } from './dragon';
@@ -52,6 +53,7 @@ export function createBoss(campaign: CampaignId = 'city'): Boss {
   if (campaign === 'ocean') return createMaelstrom();
   if (campaign === 'mine') return createExcavator();
   if (campaign === 'night') return createLightEater();
+  if (campaign === 'prairie') return createCombine();
   const core: BossPart = { x: FIELD_W / 2, y: OPENING_Y, r: OPENING_R, hp: BOSS_HP, maxHp: BOSS_HP };
   return { kind: 'stack', x: FIELD_W / 2, t: 0, phase: 0, core, pipesOut: false, drones: [], fanCd: 1.2, pipeCd: 2, pipeTurn: 0, wallCd: 1.5, wallGap: 0, spiralCd: 0, spiralAngle: -Math.PI / 2, round: 0, roundT: 0 };
 }
@@ -72,6 +74,7 @@ export function bossZones(b: Boss): BossZone[] {
   if (b.kind === 'maelstrom') return b.core.hp > 0 ? maelstromZones(b) : [];
   if (b.kind === 'excavator') return b.core.hp > 0 ? excavatorZones(b) : [];
   if (b.kind === 'lighteater') return b.core.hp > 0 ? lightEaterZones(b) : [];
+  if (b.kind === 'combine') return b.core.hp > 0 ? combineZones(b) : [];
   if (b.core.hp <= 0 || b.phase === 1) return [];
   const zones = [{ x: b.x, y: OPENING_Y, r: OPENING_R }];
   if (b.phase === 0) for (const side of [-1, 1]) for (const [dy, r] of PIPE_ZONES) zones.push({ x: b.x + side * PIPE_DX, y: PIPE_Y + dy, r });
@@ -86,6 +89,7 @@ export function bossLid(b: Boss): { x: number; y: number; r: number } | null {
   if (b.kind === 'maelstrom') return maelstromVeil(b);
   if (b.kind === 'excavator') return excavatorScreen(b);
   if (b.kind === 'lighteater') return lightEaterGlass(b);
+  if (b.kind === 'combine') return b.core.hp > 0 ? combineLid(b) : null;
   return b.core.hp > 0 && b.phase === 1 ? { x: b.x, y: OPENING_Y, r: OPENING_R } : null;
 }
 
@@ -101,6 +105,7 @@ export function damageBoss(b: Boss, zone: BossZone, dmg: number): void {
     else if (b.kind === 'maelstrom') syncMaelstrom(b);
     else if (b.kind === 'excavator') syncExcavator(b);
     else if (b.kind === 'lighteater') syncLightEater(b);
+    else if (b.kind === 'combine') syncCombine(b);
   } else b.core.hp -= dmg;
 }
 
@@ -126,6 +131,10 @@ export function setBossHealth(b: Boss, share: number): void {
     setLightEaterHealth(b, share);
     return;
   }
+  if (b.kind === 'combine') {
+    setCombineHealth(b, share);
+    return;
+  }
   b.core.hp = b.core.maxHp * share;
   // at or below phase 3, skip the drones of phase 2
   if (share <= PHASE_AT[1]) Object.assign(b, { phase: 2, pipesOut: true });
@@ -135,7 +144,7 @@ export function setBossHealth(b: Boss, share: number): void {
 export const bossHazards = (b: Boss | null): { x: number; y: number; r: number }[] => (b && b.kind === 'cutter' && b.core.hp > 0 ? cutterHazards(b) : []);
 
 /** Where the boss bar shows its marks (the stack's phase 2 and 3, the Clear-Cutter's second and third part). */
-export const bossMarks = (b: Boss): number[] => (b.kind === 'cutter' ? CUTTER_MARKS : b.kind === 'dragon' ? DRAGON_MARKS : b.kind === 'maelstrom' ? MAELSTROM_MARKS : b.kind === 'excavator' ? EXCAVATOR_MARKS : b.kind === 'lighteater' ? LIGHT_EATER_MARKS : PHASE_AT);
+export const bossMarks = (b: Boss): number[] => (b.kind === 'cutter' ? CUTTER_MARKS : b.kind === 'dragon' ? DRAGON_MARKS : b.kind === 'maelstrom' ? MAELSTROM_MARKS : b.kind === 'excavator' ? EXCAVATOR_MARKS : b.kind === 'lighteater' ? LIGHT_EATER_MARKS : b.kind === 'combine' ? COMBINE_MARKS : PHASE_AT);
 
 const UP = -Math.PI / 2;
 
@@ -173,6 +182,7 @@ export function stepBoss(w: World, dt: number): void {
   if (b.kind === 'maelstrom') syncMaelstrom(b);
   if (b.kind === 'excavator') syncExcavator(b);
   if (b.kind === 'lighteater') syncLightEater(b);
+  if (b.kind === 'combine') syncCombine(b);
   if (b.core.hp <= 0) {
     // the boss collapses and the sky clears; nothing is left that could hit the cloud. In the forest
     // every flower on screen blooms at once (plan 04 §6) and the rainbow rises.
@@ -183,6 +193,7 @@ export function stepBoss(w: World, dt: number): void {
     b.down += dt;
     w.enemyShots = [];
     w.enemies = [];
+    w.dust = [];
     if (b.down >= COLLAPSE_TIME) {
       w.status = 'won';
       w.score += WIN_BONUS;
@@ -207,6 +218,10 @@ export function stepBoss(w: World, dt: number): void {
   }
   if (b.kind === 'lighteater') {
     stepLightEater(w, b, dt);
+    return;
+  }
+  if (b.kind === 'combine') {
+    stepCombine(w, b, dt);
     return;
   }
   const max = b.core.maxHp;

@@ -46,7 +46,9 @@ weapon.
   bolts), so the player learns one visual language.
 - **Slots:** at most **2 extra projectile types** per run (a third only with *Großwetterlage*), so base weapon + 2. Once
   both slots are full, no further projectile cards are offered, only their level-ups. This
-  keeps the screen readable.
+  keeps the screen readable. The cap holds on every buy (2026-12-12): a new type still on offer in the same shop, or
+  locked from an earlier one, cannot be bought once the slots are full (the tile says *Geschoss-Plätze voll* /
+  *Projectile slots full*), and a locked one loses its place and lock at the next reroll or shop.
 - **Drop front:** the rain cloud starts with **one drop** per volley; *Breite Front* (+1, max 2)
   and *Sprühregen* (+2, max 2) widen it to at most seven. The front may be wider than the cloud
   (decided after playtest 5): a flat, lighter and translucent **rain layer** is drawn behind and
@@ -278,13 +280,18 @@ reset in every shop, offers can be locked.
   (at most 6 per enemy, bigger ones carry more); they drift up to the cloud's height and hover there, blink out after
   9 s. A coin that comes within **80 units** is caught: from then on it flies straight to the cloud, ever faster,
   follows it wherever it moves and is always collected (owner, 2026-12-07). A section only ends once its coins are collected or gone.
+  Since 2026-12-12 a section ends as soon as its last enemy is down (it no longer waits for its time to run out): every
+  coin still out is caught at once and flies to the cloud, and the shop opens when the last one arrives.
 - **Shop** (`src/game/shop.ts`): 4 different cards. **Prices:** common 25, rare 40, epic 60. Any number can be bought;
   a bought place shows *Bought* until the next reroll. **Reroll** replaces every offer that is not locked: 8 coins, each
   further one in the same shop 1.5× the one before (8, 12, 18, 27 …), back to 8 in the next shop. A **locked** offer
-  stays through rerolls and opens the next shop (unless it reached its maximum level).
+  stays through rerolls and opens the next shop in its old place (2026-12-12; unless it reached its maximum level).
 - Measured with the balance bot, which chases enemies and never goes for coins: 25–64 coins per section (city, forest,
   ocean, mine). A player who collects on purpose gets more: 1–2 common cards or a rare one per shop, saving for an epic.
 - HUD: the coins under the score. The boss test level keeps its free picks.
+- The shop's title says *Abschnitt X von Y geschafft* / *Section X of Y cleared* (before the boss also *Der Boss wartet*).
+  **Meine Upgrades** / *My upgrades*, in the shop and in the pause menu, lists every card of the run with its level and what
+  that level does, and the active synergies as recipes (2026-12-12).
 
 ## 10. Card revision (2026-12-10)
 
