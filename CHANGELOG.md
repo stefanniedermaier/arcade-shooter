@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.7.1 – prairie hotfix: redrawn land, dust gaps instead of holes, coin budget, a little easier
+
+- Prairie a little easier (owner): its enemies fire about 10 % less than the City's in every section (was about the
+  same), and sections 2 and 4 send about 10 % fewer hit points; the dust fronts that shield the enemies come on top.
+- Prairie redrawn to match the other campaigns (owner: it looked worse than the older ones):
+  - a real horizon: far blue hills, a windbreak of poplars, a farmstead with a red barn and a silo, the pivot tower, and
+    power poles running into the distance;
+  - the field is drawn by hand: its rows run towards the horizon in two alternating tones, with ears of wheat in the
+    foreground;
+  - a clearer summer sky and a lighter dust haze;
+  - the land strip starts at y 400 like the forest's, so the horizon has room for its silhouette;
+  - the HUD uses the dark ink of the other light-paper campaigns – the wave and the score were white on light paper;
+  - new boss portrait.
+- The boss-portrait script keeps the "What's new?" dialog closed.
+- Fixed: the prairie's first section paid about a third more coins than every other campaign's (107 instead of 80
+  when everything is shot down). A section's coin budget now counts the pieces an enemy splits into – a fertiliser
+  sack's three pellets, a big snowball's two halves – which used to come on top of it (`coinWorth`).
+- Prairie: a shot washes a gap into a dust front from its top to its bottom instead of a round hole. Gaps that touch
+  merge, and the band's mask is only redrawn when a gap changes – before, a band full of holes redrew up to 160 cut
+  circles every frame and cost a lot of frame time.
+- Prairie: the fertiliser pellets are blue granules (*Blaukorn*) and the Giant Combine's grain is a pointed brown
+  wheat kernel with a crease; both were yellow ovals that looked like the coins.
+
 ## 0.7.0 – prairie campaign and tornado cloud, difficulty Schwer, What's new dialog, cloud info, shop fixes
 
 - New seventh campaign, **Prärie** / *Prairie* (plan 11): monoculture plains on straw-coloured paper, fields that green

@@ -38,12 +38,13 @@ The bare soil blows away in walls of dust that rise through the field:
 - A **dust front** is a horizontal band about 70 units high and the field's full width. It is announced **1.5 s before**
   by a brown wall on the horizon and dust streaks along the ground (telegraph), then it **rises from the bottom to the
   top** at about 70 units per second (≈ 8 s to cross).
-- **The dust swallows the cloud's shots:** every shot that flies into the band is caught and **washes a hole** into it:
-  a round gap of about 12 units per shot that stays open. Enemies inside or behind the band are hit only through holes.
-  Area weapons (curtain, rings, funnel) wash a hole wherever they touch the band, at about the same rate.
+- **The dust swallows the cloud's shots:** every shot that flies into the band is caught and **washes a gap** into it (since 2026-12-13 a gap from the band's top to its bottom; first drafted as round holes):
+  about 16 units wide per shot, from the band's top to its bottom, that stays open; gaps that touch merge. Enemies
+  inside or behind the band are hit only through the gaps. Area weapons (curtain, rings, funnel) wash a narrower gap
+  (12 units) wherever they touch the band, once per damage tick.
 - **Enemy shots fly through** the dust unchanged (the dust protects the enemies, it does not hurt the cloud). Enemies
   are drawn on top of the dust, so the player always sees them.
-- A hole closes when the band leaves the field. Where the band was washed away the ground below turns green for the
+- A gap closes when the band leaves the field. Where the band was washed away the ground below turns green for the
   rest of the section (visual only).
 - Frequency: none in section 1, one every ~15 s in S2–S3, one every ~10 s in S4–S5 (*proposal*).
 - Why: it is a wall that the player cuts through, and it changes the targets for a few seconds – what is behind the
@@ -96,7 +97,7 @@ and 1/3 of the health bar.
 | ----- | ------ | -------- |
 | 1: **Haspel / Reel** | the reel (2 halves, 2000 each) | The reel turns and throws **straw bales** up: every 2.5 s a **row of 5 bales** rises as a wall with **one gap**. A bale has 4 HP; shooting one opens a second gap. Between the rows the cutter bar flings chaff (3 shots aimed at the cloud). |
 | 2: **Abtankrohr / Unloading Auger** | the auger (4000) | The auger swings out and pours a **stream of grain** – a continuous line of pellets that **sweeps slowly across the field** like a garden hose (one full sweep in 5 s, back and forth). The player has to cross the stream through its thin moments, when the auger pauses for 0.6 s at each end. Every 8 s a crop duster crosses above the combine. |
-| 3: **Dreschwerk / Threshing Drum** | the drum, behind an open flap (4000) | The flap opens, the drum roars and blows the campaign's **dust front** out of its chute every 6 s – right in front of it, so the drum sits behind the dust: the cloud has to **wash a hole** first. From the chute: rings of 8 chaff shots. At 1/6 health the drum runs hot and fires every 4 s. |
+| 3: **Dreschwerk / Threshing Drum** | the drum, behind an open flap (4000) | The flap opens, the drum roars and blows the campaign's **dust front** out of its chute every 6 s – right in front of it, so the drum sits behind the dust: the cloud has to **wash a gap** first. From the chute: rings of 8 chaff shots. At 1/6 health the drum runs hot and fires every 4 s. |
 | End | – | The drum stops, the dust settles. The crop falls into tall grass, the combine stands still in a meadow. Warm air rises from the land into the cloud and starts it turning: the **Tornadowolke** is unlocked. |
 
 - **Fixed order** (like the Smoke Dragon): the auger is folded until the reel is down, the flap closed until the auger
@@ -122,4 +123,4 @@ The **Tornadowolke** – base weapon, special and cards in [plan 10](10-tornado-
 1. The campaign mechanic: dust fronts that swallow the cloud's shots (§3), or something else (*proposal*).
 2. The boss: the giant combine with reel, auger and drum (§7) (*proposal*).
 3. The bison on the horizon at the end: decoration only (*proposal*).
-4. Numbers (dust front speed and hole size, bale rows, the auger's sweep) – settled in playtests.
+4. Numbers (dust front speed and gap width, bale rows, the auger's sweep) – settled in playtests.

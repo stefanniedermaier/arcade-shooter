@@ -24,7 +24,7 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, unlock, type AvatarId } from './save';
-import { DUST_H } from './dust';
+import { DUST_H, type DustFront } from './dust';
 import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
@@ -231,7 +231,7 @@ const calm = still || a11y.reduceFlashing;
 /** Height of the skyline sprite: from 120 above the ground line down to the bottom edge. */
 const CITY_H = 230;
 /** Where the ground sprite starts (field y) and how tall it is: the skyline, or the trees and the forest floor. */
-const GROUND_TOP = forest ? 400 : flat ? 440 : GROUND_Y - 120;
+const GROUND_TOP = forest || prairie ? 400 : flat ? 440 : GROUND_Y - 120;
 const GROUND_H = forest ? 240 : flat ? 200 : CITY_H;
 /** The rainbow beam's colours (also those of Sun Behind). */
 const RAINBOW = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
@@ -963,7 +963,9 @@ async function startField(): Promise<void> {
   // prairie: the dust fronts (a band sprite each, masked so the washed holes are open) over the enemies, the warning
   // strip at the bottom while one is announced, and the rims of the holes
   const dustLayer = new Container();
-  const dustBands: { sp: Sprite; mask: Graphics }[] = [];
+  /** One per front: its sprite, the mask that leaves the gaps open and the gaps' damp edges, both drawn at the band's
+   * top edge and only rebuilt when its gaps change (`front`, `rev`); each frame they only move up with it. */
+  const dustBands: { sp: Sprite; mask: Graphics; rim: Graphics; front: DustFront | null; rev: number }[] = [];
   const dustFx = new Graphics();
   dustLayer.addChild(dustFx);
   // the tornado cloud's funnel below it, and its foot on the ground at full length
@@ -980,16 +982,22 @@ async function startField(): Promise<void> {
     while (dustBands.length < w.dust.length) {
       const sp = new Sprite(textures.dustBand?.[0]);
       const mask = new Graphics();
+      const rim = new Graphics();
       sp.mask = mask;
+      dustLayer.addChildAt(rim, 0);
       dustLayer.addChildAt(sp, 0);
       dustLayer.addChildAt(mask, 0);
-      dustBands.push({ sp, mask });
+      dustBands.push({ sp, mask, rim, front: null, rev: -1 });
     }
     dustBands.forEach((band, i) => {
       const d = w.dust[i];
-      band.sp.visible = !!d && d.tele <= 0;
-      band.mask.clear();
-      if (!d) return;
+      const shown = !!d && d.tele <= 0;
+      band.sp.visible = shown;
+      band.rim.visible = shown;
+      if (!d) {
+        band.front = null;
+        return;
+      }
       if (d.tele > 0) {
         // announced: a brown strip pulses along the bottom edge, stronger as the front comes closer
         const k = 1 - d.tele / 1.5;
@@ -1002,10 +1010,27 @@ async function startField(): Promise<void> {
       band.sp.texture = textures.dustBand[0];
       band.sp.position.set(0, d.y - 22);
       band.sp.alpha = 0.92;
-      band.mask.rect(0, d.y - 22, FIELD_W, DUST_H + 44).fill('#fff');
-      for (const h of d.holes) band.mask.circle(h.x, d.y + h.dy, h.r).cut();
-      // the washed holes keep a damp, darker rim
-      for (const h of d.holes) if (h.dy > -h.r && h.dy < DUST_H + h.r) dustFx.circle(h.x, d.y + h.dy, h.r).stroke({ width: 1.2, color: 0x6a5228, alpha: 0.3 });
+      band.mask.position.set(0, d.y);
+      band.rim.position.set(0, d.y);
+      if (band.front === d && band.rev === d.rev) return;
+      band.front = d;
+      band.rev = d.rev;
+      // the dust between the gaps, from above the band's puffy top edge to below its bottom one
+      band.mask.clear();
+      band.rim.clear();
+      let from = 0;
+      for (const [a, b] of d.gaps) {
+        if (a > from) band.mask.rect(from, -22, a - from, DUST_H + 44);
+        from = Math.max(from, b);
+      }
+      if (from < FIELD_W) band.mask.rect(from, -22, FIELD_W - from, DUST_H + 44);
+      band.mask.fill('#fff');
+      // the washed gaps keep damp, darker edges
+      for (const [a, b] of d.gaps) {
+        if (a > 0) band.rim.moveTo(a, 0).lineTo(a, DUST_H);
+        if (b < FIELD_W) band.rim.moveTo(b, 0).lineTo(b, DUST_H);
+      }
+      band.rim.stroke({ width: 1.4, color: 0x6a5228, alpha: 0.35 });
     });
   }
   /** Tornado cloud: the funnel hangs below the cloud, as long as its stage, bent back against the movement; standing
@@ -2333,7 +2358,7 @@ screen.orientation?.addEventListener('change', onBlur);
     </div>
     <div
       class="hud"
-      :class="{ forest, mountains }"
+      :class="{ forest: forest || prairie, mountains }"
     >
       <div class="hud-label">
         {{ section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT }) }}<span

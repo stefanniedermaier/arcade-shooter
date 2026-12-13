@@ -78,13 +78,15 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
     { hp: 1.45, fire: 1.15 },
   ],
   // prairie (2026-12-12): calibrated like the others; its shooters fire seldom (spray cans 1.8 s, sprayers 4 s), so the
-  // fire knob is below 1 – and the dust fronts shield the enemies on top of these numbers
+  // fire knob is below 1 – and the dust fronts shield the enemies on top of these numbers. Made a little easier on
+  // 2026-12-13 (owner), for the dust's extra work: about 10 % fewer enemy shots than the City in every section, and
+  // 10 % fewer hit points in sections 2 and 4 (hit points are rounded to tens, so the other sections cannot move by less).
   prairie: [
-    { hp: 1.05, fire: 0.6 },
-    { hp: 1.2, fire: 1 },
-    { hp: 1.55, fire: 0.9 },
-    { hp: 1.52, fire: 0.65 },
-    { hp: 1.6, fire: 0.55 },
+    { hp: 1, fire: 0.66 },
+    { hp: 1.1, fire: 1.1 },
+    { hp: 1.5, fire: 1.06 },
+    { hp: 1.46, fire: 0.72 },
+    { hp: 1.51, fire: 0.6 },
   ],
 };
 

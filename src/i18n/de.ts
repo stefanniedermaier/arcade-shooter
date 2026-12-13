@@ -579,7 +579,7 @@ const de: typeof en = {
       mountains: 'Schnee und Eis über den Pisten: Schwarzschnee, Rußschneebälle in Eispanzern, die nur durchdringende Schüsse und Blitze mit vollem Schaden knacken, Gondeln an ihren Seilen, Schneekanonen und der Rußyeti.',
       ocean: 'Das Meer von oben: Befreie Fische, Möwen, Schildkröten und Delfine aus dem Plastik, während Ölflecken, Quallentüten, Giftfässer und Bohrinseln auf dich feuern. Keine Blitze über einem Meer voller Tiere.',
       mine: 'Ein Tagebau in Terrassen: Böen wehen die gegnerischen Schüsse zur Seite (die Windfahne am Rand warnt dich), Kohlebrocken fliegen im Bogen, Sprengladungen platzen und Förderbänder werfen ihre Ladung am Ende ab.',
-      prairie: 'Eine endlose Monokultur unter weitem Himmel: Staubfronten steigen über das Feld und schlucken deine Schüsse – jeder Schuss wäscht ein Loch hinein. Feldspritzen, Sprühflugzeuge, Stoppelfeuer und Kreisberegner kämpfen für das Feld.',
+      prairie: 'Eine endlose Monokultur unter weitem Himmel: Staubfronten steigen über das Feld und schlucken deine Schüsse – jeder Schuss wäscht eine Lücke hinein, von oben bis unten. Feldspritzen, Sprühflugzeuge, Stoppelfeuer und Kreisberegner kämpfen für das Feld.',
       night: 'Lichtverschmutzung über einem Dorf am Hügel: Skybeamer färben die Wolke rot, bis sie entdeckt ist, Showdrohnen bilden Figuren, und jede gelöschte Lampe lässt einen Stern eines Sternbilds leuchten. Die Nachtfalter sind harmlos.',
     },
   },
@@ -589,7 +589,7 @@ const de: typeof en = {
     mountains: 'Der Rauchdrache: Erst die Flügel – triff sie beim Flügelschlag, wenn der Rauch aufreißt. Dann den Schwanz: Gewaschene Schneebälle rollen zurück in ihn. Zuletzt die Kehle: Wasch die Rußflocken weg, bevor er sie einatmet.',
     ocean: 'Der Müll-Mahlstrom: Erst alle drei Müllknoten – befreite Tiere rammen ihren Knoten. Dann tauchen neue Knoten dort auf, wo Blasen steigen. Zuletzt das Glutauge: Befreie die Tiere, bevor es sie einsaugt.',
     mine: 'Der Schaufelradbagger: Erst Schaufelrad und Ausleger, in beliebiger Reihenfolge – eine Warnlampe zeigt den nächsten Angriff. Dann die Kabine hinter dem Staub.',
-    prairie: 'Der Riesenmähdrescher: Zuerst die Haspel – sie wirft Reihen aus Strohballen, lies die Lücke. Dann das Abtankrohr, dessen Körnerstrahl über das Feld streicht. Zuletzt das Dreschwerk hinter seiner Staubfront: erst ein Loch waschen.',
+    prairie: 'Der Riesenmähdrescher: Zuerst die Haspel – sie wirft Reihen aus Strohballen, lies die Lücke. Dann das Abtankrohr, dessen Körnerstrahl über das Feld streicht. Zuletzt das Dreschwerk hinter seiner Staubfront: erst eine Lücke waschen.',
     night: 'Der Lichtfresser: Zuerst die beiden Scheinwerferarme. Kaputt sprühen sie Funken, bis sie abbrechen. Die Reklametafel zeigt jeden ihrer Angriffe kurz vorher als Bild.',
   },
 };

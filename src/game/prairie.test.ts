@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, offerCards } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { DUST_H, DUST_HOLE, DUST_TELE, addDustFront, catchShots, dustAt, dustTakes } from './dust';
+import { DUST_GAP, DUST_H, DUST_TELE, wash, addDustFront, catchShots, dustAt, dustTakes } from './dust';
 import { TWISTER_LEN, TWISTER_STAGE_AT, activateSpecial, createBossWorld, createWorld, step, twisterRect, twisterStage, type Shot, type World } from './sim';
 import { bossZones, damageBoss } from './boss';
 import { AUGER_FOLDED, BALE_EVERY, BALE_SLOTS, COMB_HP, type CombPart, augerLocked, combPart, combPhase, combineLid, drumLocked } from './combine';
@@ -90,21 +90,34 @@ describe('dust fronts (plan 11 §3)', () => {
     const kept = catchShots(w, [drop(100, mid), drop(300, d.y - 30)]);
     // the shot inside the band is gone, the one above it flies on
     expect(kept).toHaveLength(1);
-    expect(d.holes).toHaveLength(1);
-    expect(d.holes[0].r).toBe(DUST_HOLE);
-    // the hole moves with the band: the same spot of the band stays open
+    expect(d.gaps).toEqual([[100 - DUST_GAP, 100 + DUST_GAP]]);
+    // the gap runs from the band's top to its bottom and moves with it
     run(w, 0.5);
-    expect(dustAt(w, 100, d.y + d.holes[0].dy)).toBeUndefined();
-    expect(dustAt(w, 200, d.y + d.holes[0].dy)).toBe(d);
+    for (const y of [d.y + 1, d.y + DUST_H / 2, d.y + DUST_H - 1]) {
+      expect(dustAt(w, 100, y)).toBeUndefined();
+      expect(dustAt(w, 200, y)).toBe(d);
+    }
   });
 
-  it('shield enemies inside them from area damage, which washes a hole instead', () => {
+  it('merges gaps that touch, so a band holds few of them however much it is shot', () => {
+    const w = quiet();
+    addDustFront(w, 300, 70, 0);
+    const d = w.dust[0];
+    for (let i = 0; i < 500; i++) wash(d, 100 + (i % 20));
+    wash(d, 250);
+    expect(d.gaps).toEqual([[100 - DUST_GAP, 119 + DUST_GAP], [250 - DUST_GAP, 250 + DUST_GAP]]);
+    // a gap between two others joins all three
+    wash(d, 180, 70);
+    expect(d.gaps).toEqual([[100 - DUST_GAP, 250 + DUST_GAP]]);
+  });
+
+  it('shield enemies inside them from area damage, which washes a gap instead', () => {
     const w = quiet();
     addDustFront(w, 300, 70, 0);
     const y = 300 + DUST_H / 2;
     expect(dustTakes(w, 180, y)).toBe(true);
-    expect(w.dust[0].holes).toHaveLength(1);
-    // now that spot is open
+    expect(w.dust[0].gaps).toHaveLength(1);
+    // now that column is open
     expect(dustTakes(w, 180, y)).toBe(false);
   });
 

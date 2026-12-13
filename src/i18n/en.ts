@@ -577,7 +577,7 @@ export default {
       mountains: 'Snow and ice above the ski runs: black snow, soot snowballs frozen in ice shells that only piercing shots and lightning crack at full damage, gondolas on their cables, snow cannons and the soot yeti.',
       ocean: 'The sea seen from above: free the fish, gulls, turtles and dolphins trapped in plastic, while oil slicks, jelly bags, toxic drums and oil rigs fire at you. No lightning over a sea full of animals.',
       mine: 'An open-pit mine in terraces: gusts blow the enemy shots sideways (the windsock on the rim warns you), coal lumps fly in arcs, blast charges burst and conveyor belts drop their load at the end.',
-      prairie: 'An endless monoculture under a wide sky: dust fronts rise across the field and swallow your shots – every shot washes a hole into them. Field sprayers, crop dusters, stubble fires and pivot arms fight for the field.',
+      prairie: 'An endless monoculture under a wide sky: dust fronts rise across the field and swallow your shots – every shot washes a gap into them, from top to bottom. Field sprayers, crop dusters, stubble fires and pivot arms fight for the field.',
       night: 'Light pollution over a hill village: searchlights tint the cloud red until it is seen, show drones form shapes, and every lamp you put out lights a star of a constellation. The moths are harmless.',
     },
   },
@@ -587,7 +587,7 @@ export default {
     mountains: 'The Smoke Dragon: wings first – hit them on the wing beat, when the smoke tears open. Then the tail: washed snowballs roll back into it. Last the throat: wash away the soot flakes before it breathes them in.',
     ocean: 'The Garbage Maelstrom: first all three trash knots – freed animals ram their knot. Then new knots surface where bubbles rise. Last the ember eye: free the animals before it sucks them in.',
     mine: 'The Bucket-Wheel Excavator: wheel and boom first, in any order – a warning lamp shows the next attack. Then the cab behind the dust.',
-    prairie: 'The Giant Combine: the reel first – it throws rows of straw bales, read the gap. Then the unloading auger, whose grain stream sweeps across the field. Last the threshing drum behind its dust front: wash a hole first.',
+    prairie: 'The Giant Combine: the reel first – it throws rows of straw bales, read the gap. Then the unloading auger, whose grain stream sweeps across the field. Last the threshing drum behind its dust front: wash a gap first.',
     night: 'The Light Eater: the two floodlight arms first. Once broken they spray sparks until they fall off. The billboard shows each of its attacks as a picture just before it comes.',
   },
 };

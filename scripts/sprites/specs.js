@@ -367,8 +367,8 @@ window.SPECS = [
   { name: 'dustBand', seed: 182, variants: 1, box: [0, -22, 360, 114], build: (A) => A.PRAIRIE.dustBand() },
   { name: 'bgPrairie', seed: 183, variants: 1, box: [0, 0, 360, 640], build: (A) => A.PRAIRIE.sky(360, 640, A.PRAIRIE.SKY_SUMMER(360, 640)) },
   { name: 'bgHazePrairie', seed: 184, variants: 1, box: [0, 0, 360, 640], build: (A) => A.PRAIRIE.sky(360, 640, A.PRAIRIE.SKY_DUSTY(360, 640), false) },
-  { name: 'bgFields', seed: 185, variants: 1, box: [0, 0, 360, 200], build: (A) => A.PRAIRIE.land(false) },
-  { name: 'bgFieldsHealed', seed: 186, variants: 1, box: [0, 0, 360, 200], build: (A) => A.PRAIRIE.land(true) },
+  { name: 'bgFields', seed: 185, variants: 1, box: [0, 0, 360, 240], build: (A) => A.PRAIRIE.land(false) },
+  { name: 'bgFieldsHealed', seed: 186, variants: 1, box: [0, 0, 360, 240], build: (A) => A.PRAIRIE.land(true) },
   // the Giant Combine: boxes centred on (0, 0), except the body (the header's line) and the auger (its foot)
   { name: 'combBody', seed: 187, variants: 2, box: [-176, -160, 352, 200], build: (A) => A.PRAIRIE.combBody() },
   { name: 'combReelHalf', seed: 188, variants: 2, box: [-82, -19, 164, 38], build: (A) => A.PRAIRIE.reelHalf() },
