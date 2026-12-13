@@ -25,7 +25,7 @@ import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, unlock, type AvatarId } from './save';
 import { DUST_H, type DustFront } from './dust';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -2054,9 +2054,10 @@ async function startField(): Promise<void> {
       sp.position.set(m.x, m.y);
       sp.scale.set(MEADOW_SCALE);
     });
-    // mine: dust streaks blow with a gust; the windsock on the left rim turns and stiffens 1 s ahead of it
+    // mine: dust streaks blow with a gust; the windsock on the left rim turns and stiffens 1 s ahead of it, the gust
+    // swells from there to full strength and dies down to calm
     const gust = mine ? world.gust : null;
-    const strength = gust ? (gust.tele > 0 ? 0.35 * (1 - gust.tele / WIND_TELE) : 1) : 0;
+    const strength = gust ? (gust.tele > 0 ? 0.35 * (1 - gust.tele / WIND_TELE) : gust.left > WIND_LEN / 2 ? 0.35 + 0.65 * windStrength(gust.left) : windStrength(gust.left)) : 0;
     if (gust) {
       vaneDir = gust.dir;
       for (let i = 0; i < 18; i++) {

@@ -800,7 +800,10 @@ function stepTwister(w: World, dt: number, speed: number): void {
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
 export const WIND_TELE = 1;
-export const WIND_LEN = 2.5;
+/** A gust blows this long: it swells over the first WIND_RAMP seconds and dies down over the last (since 2026-12-13;
+ * it was 2.5 s at full strength from the first to the last moment). 3.3 s with 0.8 s ramps carries a shot as far. */
+export const WIND_LEN = 3.3;
+export const WIND_RAMP = 0.8;
 export const WIND_SPEED = 60;
 /** A lump that hits the side of the field bounces back with this share of its sideways speed. */
 export const PIT_WALL_BOUNCE = 0.5;
@@ -809,7 +812,12 @@ export const WIND_EVERY = [0, 12, 12, 8, 8];
 export const WIND_EVERY_BOSS = [10, 7, 7];
 const windEvery = (w: World) => (w.boss ? WIND_EVERY_BOSS[Math.min(2, w.boss.phase)] : (WIND_EVERY[w.section - 1] ?? 8));
 /** The sideways speed of the wind right now (0 while a gust is only announced). */
-export const windNow = (w: World) => (w.gust && w.gust.tele <= 0 ? w.gust.dir * WIND_SPEED : 0);
+export const windNow = (w: World) => (w.gust && w.gust.tele <= 0 ? w.gust.dir * WIND_SPEED * windStrength(w.gust.left) : 0);
+/** The share of full strength a gust has with `left` seconds to go: a smooth rise, a plateau, a smooth fall. */
+export function windStrength(left: number): number {
+  const k = clamp(Math.min(WIND_LEN - left, left) / WIND_RAMP, 0, 1);
+  return k * k * (3 - 2 * k);
+}
 
 function stepWind(w: World, dt: number): void {
   if (w.campaign !== 'mine') return;

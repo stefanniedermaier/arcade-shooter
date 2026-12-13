@@ -37,7 +37,9 @@ is free – it gathers into the new avatar, the **Böenwolke** (gust cloud).
 
 Hot air rises out of the pit and comes in **gusts**:
 
-- A gust lasts **2.5 s** and blows **left or right**. It is announced **1 s before** by dust
+- A gust lasts **2.5 s** and blows **left or right**. Since 2026-12-13 (owner) it **swells and dies down**: 3.3 s
+  long, rising smoothly to full strength over the first 0.8 s and falling back to calm over the last 0.8 s, so it
+  carries a shot about as far as before. It is announced **1 s before** by dust
   streaks and a windsock on the rim that turns and stiffens (telegraph).
 - During a gust **enemy shots drift sideways** by about 60 units per second (decided
   2026-12-04: **only enemy shots**). The player's shots fly straight, and the cloud itself is

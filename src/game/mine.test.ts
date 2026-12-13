@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_SPEED, WIND_TELE, activateSpecial, beltLanes, beltLampGreen, beltOnStep, BELT_BOX, BELT_BOX_FOOT, BELT_LAMP_LEAD, BELT_LOWER, createBossWorld, createWorld, step, windNow, type World } from './sim';
+import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_RAMP, WIND_SPEED, WIND_TELE, windStrength, activateSpecial, beltLanes, beltLampGreen, beltOnStep, BELT_BOX, BELT_BOX_FOOT, BELT_LAMP_LEAD, BELT_LOWER, createBossWorld, createWorld, step, windNow, type World } from './sim';
 import { BOSS_HP, PHASE_AT, bossLid, bossZones, damageBoss } from './boss';
 import { ZONE_HP, EXCAVATOR_HP, cabLocked, excPart, excavatorScreen, armsDown } from './excavator';
 import { ENEMY_DEFS } from './enemies';
@@ -43,7 +43,7 @@ describe('the mine campaign rules (plan 07 §4)', () => {
 });
 
 describe('gusts out of the pit (plan 07 §3)', () => {
-  it('none in section 1; later one is announced for 1 s, blows for 2.5 s and moves enemy shots, not the cloud', () => {
+  it('none in section 1; later one is announced for 1 s, swells, blows, dies down and moves enemy shots, not the cloud', () => {
     expect(WIND_EVERY[0]).toBe(0);
     const w1 = createWorld([], {}, 0, 1, 0, 'rainCloud', 'mine');
     w1.invulnerable = 999;
@@ -66,11 +66,25 @@ describe('gusts out of the pit (plan 07 §3)', () => {
     run(w, WIND_TELE - 0.1);
     expect(w.enemyShots[0].x).toBe(100);
     run(w, 0.3);
-    expect(windNow(w)).toBe(WIND_SPEED);
+    // it swells: still weak just after it starts, full strength in the middle, and it dies down at the end
+    const early = windNow(w);
+    expect(early).toBeGreaterThan(0);
+    expect(early).toBeLessThan(WIND_SPEED * 0.5);
     expect(w.enemyShots[0].x).toBeGreaterThan(100);
     expect(w.player.x).toBe(px);
-    run(w, WIND_LEN);
+    run(w, WIND_RAMP);
+    expect(windNow(w)).toBe(WIND_SPEED);
+    run(w, WIND_LEN - 2 * WIND_RAMP + 0.2);
+    const late = windNow(w);
+    expect(late).toBeGreaterThan(0);
+    expect(late).toBeLessThan(WIND_SPEED);
+    run(w, 1);
     expect(w.gust).toBeNull();
+    // over the whole gust a shot drifts about as far as with the old 2.5 s at full strength
+    let full = 0;
+    for (let t = 0; t < WIND_LEN; t += 0.001) full += windStrength(WIND_LEN - t) * 0.001;
+    expect(full).toBeGreaterThan(2.4);
+    expect(full).toBeLessThan(2.8);
     expect(w.gustCd).toBeGreaterThan(11);
   });
 

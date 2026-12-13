@@ -15,6 +15,9 @@
   half its sideways speed, a plume drifting in a gust stays at the edge.
   Mine section 1: its shooters fire a little more often again (`fire` 2.05 → 1.75); the lumps that now stay in the
   field draw the reference bot away from them, and the measured enemy shots had dropped below the City's band.
+- Mine: a gust swells and dies down instead of blowing at full strength from the first to the last moment (owner).
+  It now lasts 3.3 s, rising smoothly over the first 0.8 s and falling back to calm over the last 0.8 s – a shot
+  drifts about as far as before. The dust streaks and the windsock follow its strength.
 
 ## 0.7.1 – prairie hotfix: redrawn land, dust gaps instead of holes, coin budget, a little easier
 
