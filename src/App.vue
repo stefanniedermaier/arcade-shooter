@@ -4,7 +4,7 @@ import type { PlaytestOptions } from './game/playtest';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { playableAvatar, type CampaignId } from './game/campaigns';
-import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, load, type AvatarId } from './game/save';
+import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, type AvatarId } from './game/save';
 import { loadInputMode, type InputMode } from './game/settings';
 /** The renderer (PixiJS) is loaded only when a run starts, so the start screen paints first (plan 09 §1.2). */
 const PlayField = defineAsyncComponent({
@@ -67,10 +67,7 @@ const inputMode = ref<InputMode>(loadInputMode());
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
 const campaign = ref<CampaignId>(loadCampaign());
-const best = ref(0);
 const refreshSummary = () => {
-  const d = load();
-  best.value = Math.max(0, ...Object.values(d.highscores).flatMap((per) => Object.values(per ?? {}).map((l) => l?.[0]?.points ?? 0)));
   unlocked.value = loadUnlocked();
   avatar.value = loadSelected();
   campaign.value = loadCampaign();

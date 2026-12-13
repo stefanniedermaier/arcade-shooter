@@ -138,9 +138,9 @@ const harmless = (e: Enemy) => !!ENEMY_DEFS[e.kind].flower || ANIMALS.includes(e
  * they spit out too), and the shots its enemies fire, once while nothing is shot down (`threat`) and once while a bot
  * plays it with the reference rain cloud and no cards (`played`). The cloud cannot be hit. Deterministic.
  */
-export function sectionPressure(campaign: CampaignId, n: number): { enemies: number; hp: number; threat: number; played: number } {
+export function sectionPressure(campaign: CampaignId, n: number, hard = false): { enemies: number; hp: number; threat: number; played: number } {
   const run = (shoot: boolean) => {
-    const w = quiet(createWorld(buildSection(n, campaign), {}, 0, n, 0, 'rainCloud', campaign));
+    const w = quiet(createWorld(buildSection(n, campaign, hard), {}, 0, n, 0, 'rainCloud', campaign, 0, hard));
     w.player.y = 110;
     const seen = new Set<Enemy>();
     const shots = new Set<object>();

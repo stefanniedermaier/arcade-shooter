@@ -18,6 +18,16 @@
   every half second of moving costs a stage. Special *Superzelle* / *Supercell*: the full, wider funnel for its
   duration. Four cards of its own (Touchdown, Momentum, Wall Cloud, Updraft) and four synergies (Fire Whirl, Ice Funnel,
   Water Funnel, Snow Devil); the Whirlwind card is not offered to it.
+- New difficulty **Schwer** / *Hard*, open once every campaign's boss has been beaten with any cloud; a Normal/Schwer
+  switch at the top of the campaign choice, kept for the next runs (`selected.difficulty` in the save). On Schwer every
+  enemy fires a third more often (`HARD.fire` 0.75 on the time between volleys), every second small enemy of a wave
+  script (up to 30 hit points, no flower, animal, elite, ground unit, cable car or fuse) comes with a second one from the
+  other side half a second later, a boss takes 1.5 times the damage to fall (parts and shields included) and runs its
+  clock 15 % faster (`difficulty.ts` `HARD`).
+- The high-score lists are gone (save, campaign and cloud choice, end of run). Wins are kept per campaign, cloud and
+  difficulty (`cleared`, new `clearedHard`); a badge (one chevron for Normal, two for Schwer) shows the highest one on
+  the campaign choice, the cloud choice and the cloud's info sheet. Old saves keep their wins, also those only found in
+  their old high-score lists. The import preview counts beaten campaigns instead of the best score.
 - Background edges cleaned up.
 - **Was ist neu?** / *What's new?* as in Riddles: after an update a dialog lists short player-facing notes of every
   version since the last one seen (`src/releaseNotes.ts`; a fresh install shows nothing); *About → What's new?* shows

@@ -88,10 +88,23 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
   ],
 };
 
+/** The two difficulty levels (2026-12-13): "Schwer" opens once every campaign's boss has been beaten. */
+export type Difficulty = 'normal' | 'hard';
+export const DIFFICULTIES: Difficulty[] = ['normal', 'hard'];
+
+/**
+ * What "Schwer" changes (owner, 2026-12-13: more enemy fire, more boss hit points, more small enemies):
+ * - `fire`: time between the volleys of every enemy (×), so they fire a third more often;
+ * - `bossHp`: a boss takes this many times the damage to fall (parts and shields included);
+ * - `bossPace`: a boss runs its attacks this much faster (its whole clock: patterns, gaps, phase timers);
+ * - `extraEvery`: every `n`th small enemy of a wave script comes with a second one from the other side.
+ */
+export const HARD = { fire: 0.75, bossHp: 1.5, bossPace: 1.15, extraEvery: 2, extraDelay: 0.5 };
+
 /** The knobs of section `n` of a campaign, global ones included; the boss fight and anything past section 5 get the global ones. */
-export function sectionTuning(campaign: CampaignId, n: number): SectionTuning {
+export function sectionTuning(campaign: CampaignId, n: number, hard = false): SectionTuning {
   const s = SECTION_TUNING[campaign]?.[n - 1] ?? same;
-  return { hp: s.hp * DIFFICULTY.hp, fire: s.fire * DIFFICULTY.fire };
+  return { hp: s.hp * DIFFICULTY.hp, fire: s.fire * DIFFICULTY.fire * (hard ? HARD.fire : 1) };
 }
 
 /**

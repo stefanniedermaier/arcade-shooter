@@ -3,9 +3,10 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { applyImport, deleteAll, exportSave, hasBackup, parseImport, undoImport, type ImportResult } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
+import { CAMPAIGNS } from '../game/campaigns';
 
 const emit = defineEmits<{ (e: 'back'): void; (e: 'changed'): void }>();
-const { t, n: fmt, locale } = useI18n();
+const { t, locale } = useI18n();
 const persisted = ref<boolean | null>(null);
 const preview = ref<Extract<ImportResult, { ok: true }> | null>(null);
 const message = ref('');
@@ -165,9 +166,7 @@ function wipe() {
         <h2>{{ t('data.previewTitle') }}</h2>
         <ul class="plain">
           <li>{{ t('data.previewClouds', { list: preview.summary.clouds.map((a) => t(`avatars.${a}`)).join(', ') }) }}</li>
-          <li v-if="preview.summary.best">
-            {{ t('data.previewBest', { n: fmt(preview.summary.best.points), campaign: t(`campaigns.${preview.summary.best.campaign}`) }) }}
-          </li>
+          <li>{{ t('data.previewCleared', { n: preview.summary.cleared, total: CAMPAIGNS.length }) }}</li>
           <li>{{ t('data.previewRuns', { n: preview.summary.runs }) }}</li>
         </ul>
         <p>{{ t('data.previewWarn') }}</p>

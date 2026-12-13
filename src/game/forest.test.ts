@@ -5,7 +5,7 @@ import { CARDS, computeStats, offerCards, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { ENEMY_DEFS, ENEMY_SHOT_SCALE, MATCH_GAPS, SPARK_RADIUS, type EnemyKind } from './enemies';
 import { GROUND_Y, FIELD_H } from './field';
-import { loadBest, loadCampaign, loadSelected, loadUnlocked, saveBest, saveCampaign, saveSelected, unlock } from './save';
+import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, unlock } from './save';
 import { BLOOM_TIME, MEADOW_CAP, MEADOW_EVERY, MEADOW_MAX, MEADOW_MIX, meadowCap, meadowSpot, WIN_BONUS, makeEnemy } from './spawn';
 import { createBossWorld, createWorld, step, type World } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth } from './boss';
@@ -699,17 +699,12 @@ describe('save', () => {
     expect(loadSelected()).toBe('rainCloud');
   });
 
-  it('remembers the campaign and the best score of each', () => {
+  it('remembers the campaign', () => {
     expect(loadCampaign()).toBe('city');
     saveCampaign('forest');
     expect(loadCampaign()).toBe('forest');
-    expect(loadBest('forest')).toBe(0);
-    expect(saveBest('forest', 1200)).toBe(true);
-    expect(saveBest('forest', 900)).toBe(false);
-    expect(loadBest('forest')).toBe(1200);
-    expect(loadBest('city')).toBe(0);
     localStorage.setItem('cumulo.save', 'nope');
-    expect(loadBest('city')).toBe(0);
+    expect(loadCampaign()).toBe('city');
   });
 });
 

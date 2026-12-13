@@ -1,4 +1,5 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
+import type { Difficulty } from './difficulty';
 
 /** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
 export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud';
@@ -13,16 +14,6 @@ export const BACKUP_KEY = 'cumulo.save.backup';
 export const SAVE_VERSION = 1;
 /** Import size limit in characters (plan 09 §3.3). */
 export const MAX_IMPORT = 64 * 1024;
-const TOP = 10;
-
-export interface RunEntry {
-  points: number;
-  date: string;
-  /** `'boss'` when the boss was defeated, else the section reached. */
-  reached: 'boss' | number;
-  kills: number;
-  cards: string[];
-}
 
 export interface A11y {
   reduceFlashing: boolean;
@@ -36,11 +27,13 @@ export interface SaveData {
   version: number;
   /** Unlock dates; the rain cloud is implicit. */
   unlocked: Partial<Record<AvatarId, string>>;
-  selected: { avatar: AvatarId; campaign: CampaignId };
+  /** The difficulty last chosen in the campaign choice; "Schwer" only counts once it is open (`hardUnlocked`). */
+  selected: { avatar: AvatarId; campaign: CampaignId; difficulty: Difficulty };
   settings: { input: InputMode; locale: SaveLocale | null; a11y: A11y; theme: ThemeMode; controls: Controls };
-  highscores: Partial<Record<CampaignId, Partial<Record<AvatarId, RunEntry[]>>>>;
-  /** Bosses beaten, per campaign and cloud: the date of the first win (2026-12-10; older saves are filled from their runs). */
+  /** Bosses beaten, per campaign and cloud: the date of the first win on any difficulty (2026-12-10; older saves are filled from their runs). */
   cleared: Partial<Record<CampaignId, Partial<Record<AvatarId, string>>>>;
+  /** The same for wins on "Schwer" (2026-12-13); a hard win counts in `cleared` too. The high-score lists were dropped then. */
+  clearedHard: Partial<Record<CampaignId, Partial<Record<AvatarId, string>>>>;
   totals: { runs: number; bossesDefeated: number; points: number };
 }
 
@@ -61,10 +54,10 @@ export function emptySave(): SaveData {
     app: 'cumulo',
     version: SAVE_VERSION,
     unlocked: {},
-    selected: { avatar: 'rainCloud', campaign: 'city' },
+    selected: { avatar: 'rainCloud', campaign: 'city', difficulty: 'normal' },
     settings: { input: 'touchpad', locale: null, a11y: defaultA11y(), theme: 'system', controls: defaultControls() },
-    highscores: {},
     cleared: {},
+    clearedHard: {},
     totals: { runs: 0, bossesDefeated: 0, points: 0 },
   };
 }
@@ -82,7 +75,8 @@ export function validate(raw: unknown): SaveData {
     for (const a of UNLOCKABLE) if (a in raw.unlocked) out.unlocked[a] = date(raw.unlocked[a]);
   }
   if (isObj(raw.selected)) {
-    const { avatar, campaign } = raw.selected;
+    const { avatar, campaign, difficulty } = raw.selected;
+    if (difficulty === 'hard') out.selected.difficulty = 'hard';
     if (CAMPAIGNS.includes(campaign as CampaignId)) out.selected.campaign = campaign as CampaignId;
     if (avatar === 'rainCloud' || (UNLOCKABLE.includes(avatar as AvatarId) && (avatar as AvatarId) in out.unlocked)) out.selected.avatar = avatar as AvatarId;
   }
@@ -97,41 +91,28 @@ export function validate(raw: unknown): SaveData {
       out.settings.controls.haptics = s.controls.haptics !== false;
     }
   }
+  const readCleared = (src: unknown, into: SaveData['cleared']) => {
+    if (!isObj(src)) return;
+    for (const c of CAMPAIGNS) {
+      const per = src[c];
+      if (!isObj(per)) continue;
+      for (const a of ALL_AVATARS) if (a in per) (into[c] ??= {})[a] = date(per[a]);
+    }
+  };
+  readCleared(raw.cleared, out.cleared);
+  readCleared(raw.clearedHard, out.clearedHard);
+  for (const c of CAMPAIGNS) for (const a of ALL_AVATARS) if (out.clearedHard[c]?.[a] && !out.cleared[c]?.[a]) (out.cleared[c] ??= {})[a] = out.clearedHard[c]![a]!;
+  // saves from before 2026-12-10 kept only their high-score lists: a run there that reached the boss was a win
   if (isObj(raw.highscores)) {
     for (const c of CAMPAIGNS) {
       const perAvatar = raw.highscores[c];
       if (!isObj(perAvatar)) continue;
       for (const a of ALL_AVATARS) {
         const list = perAvatar[a];
-        if (!Array.isArray(list)) continue;
-        const entries: RunEntry[] = [];
-        for (const e of list) {
-          if (!isObj(e) || num(e.points) <= 0) continue;
-          entries.push({
-            points: num(e.points),
-            date: date(e.date),
-            reached: e.reached === 'boss' ? 'boss' : Math.min(6, Math.max(1, num(e.reached) || 1)),
-            kills: num(e.kills, 1e6),
-            cards: Array.isArray(e.cards) ? e.cards.filter((x): x is string => typeof x === 'string' && x.length < 40).slice(0, 40) : [],
-          });
-        }
-        entries.sort((x, y) => y.points - x.points);
-        if (entries.length) (out.highscores[c] ??= {})[a] = entries.slice(0, TOP);
+        if (!Array.isArray(list) || out.cleared[c]?.[a]) continue;
+        const won = list.filter((e) => isObj(e) && e.reached === 'boss').map((e) => date((e as Record<string, unknown>).date)).sort()[0];
+        if (won) (out.cleared[c] ??= {})[a] = won;
       }
-    }
-  }
-  if (isObj(raw.cleared)) {
-    for (const c of CAMPAIGNS) {
-      const per = raw.cleared[c];
-      if (!isObj(per)) continue;
-      for (const a of ALL_AVATARS) if (a in per) (out.cleared[c] ??= {})[a] = date(per[a]);
-    }
-  }
-  // saves from before 2026-12-10: a run that reached the boss and is still in the records was a win
-  for (const c of CAMPAIGNS) {
-    for (const a of ALL_AVATARS) {
-      const won = out.highscores[c]?.[a]?.filter((e) => e.reached === 'boss').map((e) => e.date).sort()[0];
-      if (won && !out.cleared[c]?.[a]) (out.cleared[c] ??= {})[a] = won;
     }
   }
   if (isObj(raw.totals)) out.totals = { runs: num(raw.totals.runs, 1e7), bossesDefeated: num(raw.totals.bossesDefeated, 1e7), points: num(raw.totals.points, 1e12) };
@@ -162,11 +143,6 @@ function readLegacy(): SaveData | null {
   const camp = get('cumulo.campaign') as CampaignId | null;
   if (camp && CAMPAIGNS.includes(camp)) d.selected.campaign = camp;
   if (get('cumulo.input') === 'joystick') d.settings.input = 'joystick';
-  for (const k of best) {
-    const c = k.slice('cumulo.best.'.length) as CampaignId;
-    const n = Number(get(k));
-    if (CAMPAIGNS.includes(c) && Number.isFinite(n) && n > 0) (d.highscores[c] ??= {}).rainCloud = [{ points: Math.floor(n), date: today(), reached: 1, kills: 0, cards: [] }];
-  }
   for (const k of [...keys, ...best]) localStorage.removeItem(k);
   return d;
 }
@@ -229,50 +205,50 @@ export const saveTheme = (m: ThemeMode): void => { update((d) => { d.settings.th
 export const loadControls = (): Controls => load().settings.controls;
 export const saveControls = (c: Controls): void => { update((d) => { d.settings.controls = { ...c }; }); };
 
-// ---- High scores and totals (plan 09 §2)
+// ---- Runs, wins and difficulty (plan 09 §2; the high-score lists were dropped on 2026-12-13)
 
-export function highscores(campaign: CampaignId, avatar: AvatarId): RunEntry[] {
-  return load().highscores[campaign]?.[avatar] ?? [];
-}
-
-/** The best score of a campaign on this device, over all clouds. */
-export function loadBest(campaign: CampaignId): number {
-  return Math.max(0, ...Object.values(load().highscores[campaign] ?? {}).map((l) => l?.[0]?.points ?? 0));
-}
-
-/** Store a finished run in the top 10 of its campaign and cloud; returns its rank (1 = best) or 0 when it did not make the list. */
-export function recordRun(campaign: CampaignId, avatar: AvatarId, entry: Omit<RunEntry, 'date'>, won: boolean): number {
-  let rank = 0;
+/** Count a finished run; a win marks the campaign as beaten with this cloud, on "Schwer" also as beaten on hard. */
+export function recordRun(campaign: CampaignId, avatar: AvatarId, points: number, won: boolean, difficulty: Difficulty = 'normal'): void {
   update((d) => {
     d.totals.runs++;
-    d.totals.points += Math.floor(entry.points);
-    if (won) {
-      d.totals.bossesDefeated++;
-      (d.cleared[campaign] ??= {})[avatar] ??= today();
-    }
-    if (!(entry.points > 0)) return;
-    const list = ((d.highscores[campaign] ??= {})[avatar] ??= []);
-    const e: RunEntry = { ...entry, points: Math.floor(entry.points), date: today() };
-    const i = list.findIndex((x) => e.points > x.points);
-    const at = i === -1 ? list.length : i;
-    list.splice(at, 0, e);
-    list.length = Math.min(list.length, TOP);
-    rank = at < TOP ? at + 1 : 0;
+    d.totals.points += Math.max(0, Math.floor(points));
+    if (!won) return;
+    d.totals.bossesDefeated++;
+    (d.cleared[campaign] ??= {})[avatar] ??= today();
+    if (difficulty === 'hard') (d.clearedHard[campaign] ??= {})[avatar] ??= today();
   });
-  return rank;
 }
 
-/** The clouds that have beaten a campaign's boss. */
+/** The clouds that have beaten a campaign's boss (any difficulty). */
 export const clearedWith = (campaign: CampaignId): AvatarId[] => ALL_AVATARS.filter((a) => load().cleared[campaign]?.[a]);
-/** The campaigns a cloud has beaten. */
+/** The campaigns a cloud has beaten (any difficulty). */
 export const clearedBy = (avatar: AvatarId): CampaignId[] => CAMPAIGNS.filter((c) => load().cleared[c]?.[avatar]);
-
-/** Remember a score if it beats the best one of the campaign; returns true if it does. */
-export function saveBest(campaign: CampaignId, score: number): boolean {
-  if (!(score > loadBest(campaign))) return false;
-  recordRun(campaign, 'rainCloud', { points: score, reached: 1, kills: 0, cards: [] }, false);
-  return true;
+/** The highest difficulty a cloud has beaten a campaign on, or null. */
+export function clearedLevel(campaign: CampaignId, avatar: AvatarId, d: SaveData = load()): Difficulty | null {
+  if (d.clearedHard[campaign]?.[avatar]) return 'hard';
+  return d.cleared[campaign]?.[avatar] ? 'normal' : null;
 }
+/** Per cloud, the highest difficulty it has beaten a campaign on (read once, for a screen). */
+export function clearedLevels(campaign: CampaignId): Partial<Record<AvatarId, Difficulty>> {
+  const d = load();
+  const out: Partial<Record<AvatarId, Difficulty>> = {};
+  for (const a of ALL_AVATARS) {
+    const l = clearedLevel(campaign, a, d);
+    if (l) out[a] = l;
+  }
+  return out;
+}
+
+/** "Schwer" opens once every campaign's boss has been beaten at least once, with any cloud. */
+export function hardUnlocked(d: SaveData = load()): boolean {
+  return CAMPAIGNS.every((c) => Object.keys(d.cleared[c] ?? {}).length > 0);
+}
+/** The difficulty of the next run: the one last chosen, "Schwer" only while it is open. */
+export function loadDifficulty(): Difficulty {
+  const d = load();
+  return d.selected.difficulty === 'hard' && hardUnlocked(d) ? 'hard' : 'normal';
+}
+export const saveDifficulty = (v: Difficulty): void => { update((d) => { d.selected.difficulty = v; }); };
 
 // ---- Export, import, delete (plan 09 §3.2 – §3.5)
 
@@ -282,7 +258,7 @@ export function exportSave(appVersion: string): string {
 }
 
 export type ImportResult =
-  | { ok: true; data: SaveData; summary: { clouds: AvatarId[]; best: { campaign: CampaignId; points: number } | null; runs: number; locale: SaveLocale | null } }
+  | { ok: true; data: SaveData; summary: { clouds: AvatarId[]; cleared: number; runs: number; locale: SaveLocale | null } }
   | { ok: false; reason: 'tooLarge' | 'notJson' | 'notCumulo' | 'tooNew' };
 
 /** Check an import before anything is replaced (size → JSON → app → version → whitelist). */
@@ -297,12 +273,8 @@ export function parseImport(text: string): ImportResult {
   if (!isObj(raw) || raw.app !== 'cumulo') return { ok: false, reason: 'notCumulo' };
   const data = migrate(raw);
   if (!data) return { ok: false, reason: 'tooNew' };
-  let best: { campaign: CampaignId; points: number } | null = null;
-  for (const c of CAMPAIGNS) {
-    const p = Math.max(0, ...Object.values(data.highscores[c] ?? {}).map((l) => l?.[0]?.points ?? 0));
-    if (p > 0 && (!best || p > best.points)) best = { campaign: c, points: p };
-  }
-  return { ok: true, data, summary: { clouds: ['rainCloud', ...UNLOCKABLE.filter((a) => a in data.unlocked)], best, runs: data.totals.runs, locale: data.settings.locale } };
+  const cleared = CAMPAIGNS.filter((c) => Object.keys(data.cleared[c] ?? {}).length > 0).length;
+  return { ok: true, data, summary: { clouds: ['rainCloud', ...UNLOCKABLE.filter((a) => a in data.unlocked)], cleared, runs: data.totals.runs, locale: data.settings.locale } };
 }
 
 /** Replace the whole save; the old one stays as a backup until the next run starts. */

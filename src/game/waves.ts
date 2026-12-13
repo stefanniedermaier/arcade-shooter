@@ -1,7 +1,7 @@
 import type { CampaignId } from './campaigns';
 import { FIELD_W } from './field';
-import type { EnemyKind } from './enemies';
-import { CITY_THIN, CITY_THINNED } from './difficulty';
+import { ENEMY_DEFS, type EnemyKind } from './enemies';
+import { CITY_THIN, CITY_THINNED, HARD } from './difficulty';
 
 export interface Spawn {
   /** Seconds since the section started. */
@@ -731,7 +731,35 @@ function prairie5(): Spawn[] {
 const PRAIRIE_BUILDERS = [prairie1, prairie2, prairie3, prairie4, prairie5];
 
 /** The wave script of section `n` (1 to 5) of a campaign. */
-export function buildSection(n: number, campaign: CampaignId = 'city'): Spawn[] {
+/** A small enemy for "Schwer"'s extra ones: a plain flyer of up to 30 hit points – no flower, animal, elite, ground unit, cable car or fuse. */
+export function isSmall(kind: EnemyKind): boolean {
+  const d = ENEMY_DEFS[kind];
+  return d.hp > 0 && d.hp <= 30 && !d.flower && !d.ground && !d.elite && !d.fuse && !d.cable && !d.belt && !d.ballistic && !d.points && !d.splits;
+}
+
+/** "Schwer": every `HARD.extraEvery`th small enemy brings a second one, a moment later and from the other side of the field. */
+export function withExtras(spawns: Spawn[]): Spawn[] {
+  const out: Spawn[] = [];
+  let small = 0;
+  for (const s of spawns) {
+    out.push(s);
+    if (!isSmall(s.kind) || ++small % HARD.extraEvery) continue;
+    // mirrored; near the middle the mirror would land on the first one, so it moves aside
+    let x = FIELD_W - s.x;
+    if (Math.abs(x - s.x) < 60) x = s.x < FIELD_W / 2 ? s.x + 60 : s.x - 60;
+    out.push({ t: s.t + HARD.extraDelay, kind: s.kind, x, ...(s.ice ? { ice: true } : {}) });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+export function buildSection(n: number, campaign: CampaignId = 'city', hard = false): Spawn[] {
+  const spawns = scriptOf(n, campaign);
+  if (!hard) return spawns;
+  const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  return withExtras(spawns).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
+}
+
+function scriptOf(n: number, campaign: CampaignId): Spawn[] {
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
   if (campaign === 'prairie') return PRAIRIE_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
   if (campaign === 'night') return NIGHT_BUILDERS[i]().filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);

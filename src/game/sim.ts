@@ -10,7 +10,7 @@ import type { LightEaterState } from './lighteater';
 import type { CombineState } from './combine';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { DUST_FIRST, catchShots, dustTakes, stepDust, washRect, type DustFront } from './dust';
-import { sectionTuning, type SectionTuning } from './difficulty';
+import { HARD, sectionTuning, type SectionTuning } from './difficulty';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
@@ -223,6 +223,8 @@ function hitZone(w: World, zone: BossZone, dmg: number): void {
     return;
   }
   dmg = momentum(w, zone.part ?? w.boss.core, dmg);
+  // "Schwer": the boss holds out longer – the same as more hit points for every part, without touching its phases
+  if (w.hard) dmg /= HARD.bossHp;
   if (w.log) logBoss(w, dmg);
   damageBoss(w.boss, zone, dmg);
   if (dmg > 0) markHit(w, zone.part ?? w.boss.core, 'zone', zone.x, zone.y, zone.r);
@@ -299,6 +301,8 @@ export interface World {
   campaign: CampaignId;
   /** The section's difficulty knobs (difficulty.ts): hit points of its script's enemies, time between volleys. */
   tune: SectionTuning;
+  /** Difficulty "Schwer" (difficulty.ts `HARD`): more enemy fire, a tougher and faster boss. */
+  hard: boolean;
   /** Points (plan 04 §3): enemies by their hit points, flowers by their bloom. */
   score: number;
   /** Flowers bloomed so far (drives the sky of the forest), the blooms being drawn, and the colour looks of the meadow spots at the field's edge. */
@@ -441,7 +445,7 @@ export function beltLampGreen(w: World, lane: BeltLane): boolean {
   return false;
 }
 
-export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
+export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false): World {
   const stats = computeStats(levels, baseDrops(avatar));
   return {
     time: 0,
@@ -475,7 +479,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     rand: Math.random,
     invulnerable: 0,
     campaign,
-    tune: sectionTuning(campaign, section),
+    tune: sectionTuning(campaign, section, hard),
+    hard,
     score,
     blooms: 0,
     coins: 0,
@@ -1056,8 +1061,8 @@ function fireHail(w: World): void {
 const shotUnit = (sh: Shot) => (!sh.kind || sh.kind === 'hail' ? BASE_DAMAGE : 1);
 
 /** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
-export function createBossWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0): World {
-  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge, avatar, campaign, score);
+export function createBossWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false): World {
+  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge, avatar, campaign, score, hard);
   w.length = Infinity;
   w.boss = createBoss(campaign);
   return w;
@@ -2228,7 +2233,7 @@ export function step(w: World, dt: number, input: Input): void {
       } else sh.r = -1;
     }
     viaShot = false;
-    stepBoss(w, dt);
+    stepBoss(w, w.hard ? dt * HARD.bossPace : dt);
   }
   viaShot = false;
 

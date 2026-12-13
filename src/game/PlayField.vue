@@ -21,7 +21,7 @@ import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, OIL_PIECES, OIL_W, SURFACE_WARN
 import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, dragonPart, dragonPhase, headLocked, mawAt, sweepAnnounced, SWEEP_ARC as DRAGON_SWEEP, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
-import { dropBackup, loadA11y, loadBest, loadControls, recordRun, unlock, type AvatarId } from './save';
+import { dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, unlock, type AvatarId } from './save';
 import { DUST_H } from './dust';
 import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
@@ -37,6 +37,8 @@ import { bossPortrait, share } from '../share';
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
 const campaign = props.campaign;
+/** Difficulty "Schwer" (difficulty.ts `HARD`), as chosen in the campaign choice and only once it is open. */
+const hard = loadDifficulty() === 'hard';
 /** The prairie: straw-coloured paper, wheat fields, dust fronts, the Giant Combine (plan 11). */
 const prairie = campaign === 'prairie';
 /** The forest: cream paper, flowers, sparks, the Clear-Cutter (plan 04). */
@@ -135,13 +137,11 @@ async function shareWin() {
   shareNote.value = result === 'copied' ? t('share.copied') : '';
   sharing.value = false;
 }
-/** Points of the run, and whether this run beat the best score of the campaign. */
+/** Points of the run. */
 const score = ref(0);
-const best = ref(loadBest(campaign));
-const newBest = ref(false);
-/** Rank of the finished run in this campaign's list for this cloud (0 = not in the top 10). */
-const rank = ref(0);
-/** Test aids (`?section`, `?cards`, the boss test level) mark a test run: it never enters the high scores (plan 09 §2.1). */
+/** Set when this run's win was the last campaign still missing: "Schwer" is open now. */
+const hardOpened = ref(false);
+/** Test aids (`?section`, `?cards`, the boss test level) mark a test run: it never counts as a win (plan 09 §2.1). */
 const testRun = !!props.bossTest || !!props.playtest || new URLSearchParams(location.search).has('section') || new URLSearchParams(location.search).has('cards');
 dropBackup();
 /** Balancing statistics of a test run (plan 09 §13): the finished run's log, and whether its panel is open. */
@@ -290,7 +290,7 @@ function emberNest(g: Graphics, x: number, y: number, r: number, n: number, time
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = props.bossTest ? testPickWorld() : withLog(startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign));
+let world = props.bossTest ? testPickWorld() : withLog(startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign, 0, hard) : createWorld(buildSection(startSection, campaign, hard), startLevels, 0, startSection, 0, avatar, campaign, 0, hard));
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
 if (world.boss && startBossHp > 0 && startBossHp < 1) setBossHealth(world.boss, startBossHp);
@@ -469,7 +469,7 @@ function readInput(dt: number): Input {
 function restart() {
   if (props.bossTest) {
     // the boss test level repeats the boss with the chosen cards
-    world = withLog(createBossWorld(testLevels, 0, 0, avatar, campaign));
+    world = withLog(createBossWorld(testLevels, 0, 0, avatar, campaign, 0, hard));
     status.value = 'playing';
     paused.value = false;
     kills.value = 0;
@@ -478,7 +478,7 @@ function restart() {
     charge.value = 0;
     return;
   }
-  world = withLog(startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign) : createWorld(buildSection(startSection, campaign), startLevels, 0, startSection, 0, avatar, campaign));
+  world = withLog(startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign, 0, hard) : createWorld(buildSection(startSection, campaign, hard), startLevels, 0, startSection, 0, avatar, campaign, 0, hard));
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
@@ -490,8 +490,7 @@ function restart() {
   kept = [];
   bossHp.value = null;
   newUnlock.value = null;
-  newBest.value = false;
-  rank.value = 0;
+  hardOpened.value = false;
   charge.value = 0;
 }
 
@@ -540,9 +539,9 @@ function leaveShop() {
 }
 function next(levels: Levels) {
   if (world.section >= SECTION_COUNT) {
-    world = carry(createBossWorld(levels, world.kills, world.special.charge, world.avatar, campaign, world.score), world);
+    world = carry(createBossWorld(levels, world.kills, world.special.charge, world.avatar, campaign, world.score, hard), world);
   } else {
-    world = carry(createWorld(buildSection(world.section + 1, campaign), levels, world.kills, world.section + 1, world.special.charge, world.avatar, campaign, world.score), world);
+    world = carry(createWorld(buildSection(world.section + 1, campaign, hard), levels, world.kills, world.section + 1, world.special.charge, world.avatar, campaign, world.score, hard), world);
   }
   section.value = world.section;
   // a short grace at the start of every section
@@ -583,7 +582,7 @@ watch([paused, status], () => {
 });
 const announce = computed(() => {
   if (status.value === 'dead') return t('runEnded');
-  if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${newBest.value ? ` – ${t('newBest')}` : ''}`;
+  if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${hardOpened.value ? ` – ${t('difficulty.opened')}` : ''}`;
   if (status.value === 'cleared') return t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
   return paused.value ? t('paused') : '';
 });
@@ -1254,14 +1253,11 @@ async function startField(): Promise<void> {
         const reward = CAMPAIGN_DEFS[campaign].unlocks;
         newUnlock.value = unlock(reward) ? reward : null;
       }
-      // a run that ends (dead or won) may set a new best score of the campaign (not in the boss test level)
-      if ((world.status === 'dead' || world.status === 'won') && !props.bossTest) {
-        if (!testRun) {
-          const before = loadBest(campaign);
-          rank.value = recordRun(campaign, world.avatar, { points: world.score, reached: world.status === 'won' ? 'boss' : Math.min(world.section, SECTION_COUNT), kills: world.kills, cards: Object.keys(world.levels) }, world.status === 'won');
-          newBest.value = world.score > before;
-          best.value = loadBest(campaign);
-        }
+      // a run that ends (dead or won) is counted; a win marks the campaign as beaten with this cloud on this difficulty
+      if ((world.status === 'dead' || world.status === 'won') && !testRun) {
+        const before = hardUnlocked();
+        recordRun(campaign, world.avatar, world.score, world.status === 'won', hard ? 'hard' : 'normal');
+        hardOpened.value = !before && hardUnlocked();
       }
     }
     if (world.kills !== kills.value) kills.value = world.kills;
@@ -2473,14 +2469,8 @@ screen.orientation?.addEventListener('change', onBlur);
     >
       <h2>{{ t('runEnded') }}</h2>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
-      <p v-if="rank > 0">
-        {{ t('rankLine', { n: rank }) }}
-      </p>
-      <p v-if="newBest">
-        {{ t('newBest') }}
-      </p>
-      <p v-else-if="best > 0">
-        {{ t('bestScore', { n: best }) }}
+      <p v-if="hard">
+        {{ t('difficulty.onHard') }}
       </p>
       <button
         class="primary"
@@ -2524,14 +2514,14 @@ screen.orientation?.addEventListener('change', onBlur);
         <figcaption>{{ t(`${newUnlock}Unlocked`) }}</figcaption>
       </figure>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
-      <p v-if="rank > 0">
-        {{ t('rankLine', { n: rank }) }}
+      <p v-if="hard">
+        {{ t('difficulty.onHard') }}
       </p>
-      <p v-if="newBest">
-        {{ t('newBest') }}
-      </p>
-      <p v-else-if="best > 0">
-        {{ t('bestScore', { n: best }) }}
+      <p
+        v-if="hardOpened"
+        class="opened"
+      >
+        {{ t('difficulty.opened') }}
       </p>
       <button
         class="primary"

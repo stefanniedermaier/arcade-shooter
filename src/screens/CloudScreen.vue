@@ -3,7 +3,8 @@ import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BASE_GLYPH } from '../game/cardIcons';
 import type { CampaignId } from '../game/campaigns';
-import { ALL_AVATARS, clearedWith, highscores, loadUnlocked, type AvatarId } from '../game/save';
+import { ALL_AVATARS, clearedLevels, loadUnlocked, type AvatarId } from '../game/save';
+import DifficultyBadge from './DifficultyBadge.vue';
 import ScreenHeader from './ScreenHeader.vue';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 
@@ -11,9 +12,8 @@ const props = defineProps<{ campaign: CampaignId; avatar: AvatarId }>();
 const emit = defineEmits<{ (e: 'back'): void; (e: 'pick', id: AvatarId): void }>();
 const { t } = useI18n();
 const unlocked = loadUnlocked();
-const cleared = clearedWith(props.campaign);
-/** A tap on a cloud starts the run at once; each card shows that cloud's best score in this campaign. */
-const best = (id: AvatarId) => highscores(props.campaign, id)[0]?.points ?? 0;
+/** A tap on a cloud starts the run at once; a badge shows the highest difficulty it has beaten this campaign on. */
+const cleared = clearedLevels(props.campaign);
 
 /** The line under a cloud: its special, or how it is unlocked. */
 const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id}`) : t(`locked.${id}`));
@@ -63,16 +63,8 @@ function closeInfo() {
             width="128"
             height="76"
           >
-          <strong>{{ t(`avatars.${a}`) }}<template v-if="cleared.includes(a)"><span
-            class="done"
-            aria-hidden="true"
-            :title="t('clearedHere')"
-          > ✓</span><span class="sr-only">{{ t('clearedHere') }}</span></template></strong>
+          <strong class="name">{{ t(`avatars.${a}`) }}<template v-if="cleared[a]"><span :title="t(`difficulty.cleared.${cleared[a]}`)"><DifficultyBadge :level="cleared[a]!" /></span><span class="sr-only">{{ t(`difficulty.cleared.${cleared[a]}`) }}</span></template></strong>
           <small>{{ note(a) }}</small>
-          <small
-            v-if="best(a) > 0"
-            class="best"
-          >{{ t('bestScore', { n: best(a) }) }}</small>
         </button>
         <button
           type="button"
@@ -107,10 +99,11 @@ function closeInfo() {
           {{ t(`avatars.${info}`) }}
         </h2>
         <p
-          v-if="cleared.includes(info)"
+          v-if="cleared[info]"
           class="done"
         >
-          ✓ {{ t('cloudInfo.cleared') }}
+          <DifficultyBadge :level="cleared[info]!" />
+          {{ t(`difficulty.clearedInfo.${cleared[info]}`) }}
         </p>
         <h3>{{ t('cloudInfo.weapon') }}</h3>
         <p>{{ upper(t(`glossary.weapons.${BASE_GLYPH[info]}`)) }}</p>
@@ -154,6 +147,7 @@ function closeInfo() {
 .pic { width: 128px; max-width: 100%; height: 76px; object-fit: cover; }
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
 .done { color: var(--success); }
-.best { font-weight: 600; }
+.name { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+p.done { display: flex; align-items: center; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
