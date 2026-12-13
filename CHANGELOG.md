@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Prairie: the fertiliser pellets are blue granules (*Blaukorn*) and the Giant Combine's grain is a pointed brown
+  wheat kernel with a crease; both were yellow ovals that looked like the coins.
+
 ## 0.7.0 – prairie campaign and tornado cloud, difficulty Schwer, What's new dialog, cloud info, shop fixes
 
 - New seventh campaign, **Prärie** / *Prairie* (plan 11): monoculture plains on straw-coloured paper, fields that green
@@ -28,8 +33,6 @@
   difficulty (`cleared`, new `clearedHard`); a badge (one chevron for Normal, two for Schwer) shows the highest one on
   the campaign choice, the cloud choice and the cloud's info sheet. Old saves keep their wins, also those only found in
   their old high-score lists. The import preview counts beaten campaigns instead of the best score.
-- Prairie: the fertiliser pellets are blue granules (*Blaukorn*) and the Giant Combine's grain is a pointed brown
-  wheat kernel with a crease; both were yellow ovals that looked like the coins.
 - On Schwer the HUD says so next to the wave, with the difficulty's badge. The locked Schwer button shows the shop's
   padlock (now one component, `LockIcon.vue`).
 - Background edges cleaned up.
