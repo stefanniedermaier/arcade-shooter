@@ -29,6 +29,9 @@
 - Fixed: in the Clear-Cutter's phase 1, hitting only one saw arm got stuck once that blade was at its floor, and phase
   2 never came. Now further hits on a blade at its floor go to the other one, so both arms stay targets and every hit
   counts; a hit that ends phase 1 stops at its end.
+- Clear-Cutter, phase 3: the flame cone is a coloured-pencil sprite now, like the forest's other flames (wavy sides,
+  licking tongues, an orange body with a dark-red outline, a yellow middle and a pale core), instead of hatching drawn
+  by code with straight edges. It flares up from the nozzle, flickers a little and dies down; its size is the hit area.
 
 - A section ends as soon as its last enemy is down: every coin still out flies to the cloud, and the shop opens at
   once – no more waiting for the section's time to run out.

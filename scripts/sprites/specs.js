@@ -216,6 +216,8 @@ window.SPECS = [
   { name: 'cutterSawR', seed: 55, variants: 2, box: [-70, -30, 100, 100], build: (A) => A.FOREST.CUT.saw(true) },
   // the burner: the flame's middle is at (30, 40) of its 60 x 90 box
   { name: 'cutterBurner', seed: 56, variants: 2, box: [-30, -40, 60, 90], build: (A) => A.FOREST.CUT.burner() },
+  // phase 3's flame cone, pointing up from the nozzle at (0, 0): 520 long, 133 half wide at its end (SWEEP_REACH, SWEEP_ARC)
+  { name: 'cutterFlame', seed: 195, variants: 2, box: [-150, -590, 300, 600], build: (A) => A.FOREST.CUT.cone() },
   {
     // clear sky on cream paper; the ochre haze (bgHaze) is faded out over it as the forest blooms
     name: 'bgMeadow', seed: 57, variants: 1, box: [0, 0, 360, 640],

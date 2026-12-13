@@ -147,6 +147,23 @@ const CUT={
  /* the same arm with its blade thrown: an empty hub at the origin, and the blade alone (it flies like a boomerang) */
  arm:(mirror)=>`<g transform="${mirror?'scale(-1 1)':''}">`+pencil(`<path d="M6 -4L58 56l-12 10L-6 6z"/>`,{c:'#5e7a3e',d:'#344a20',ol:'#1e2c0c',sh:[4,4],bg:'#b4c89a'})+`<circle cx="0" cy="0" r="7" fill="#3a4046" stroke="#8a9096" stroke-width="2"/></g>`,
  blade:()=>blade(0,0,24),
+ /* phase 3's stream of flames: a cone pointing up from the nozzle at the origin, `L` long and `W` half wide at its end
+    (the game's SWEEP_REACH and SWEEP_ARC); wavy sides, rounded tongues licking up at the far end, an orange body with a
+    dark-red pencil outline, a yellow middle and a pale core near the nozzle, like the small flames of the forest */
+ cone:(L=520,W=133)=>{
+  const smooth=(pts)=>{let d=`M${f(pts[0][0])} ${f(pts[0][1])}`;for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+   d+=`C${f(p1[0]+(p2[0]-p0[0])/6)} ${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)} ${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])} ${f(p2[1])}`}return `<path d="${d}Z"/>`};
+  /* one flame shape: half width k·W at the end, length m·L, n tongues; the sides wave a little more towards the end */
+  const shape=(k,m,n,ph)=>{const side=(sg)=>{const out=[];for(let i=1;i<=9;i++){const t=i/10;const y=-L*m*t*.9;const x=sg*(3+(W*k-3)*Math.pow(t,.85))+sg*Math.sin(t*9+ph+(sg>0?1.7:0))*W*k*.07*t;out.push([x,y])}return out};
+   const left=side(-1),right=side(1).reverse();const top=[];
+   for(let i=0;i<=n*2;i++){const u=i/(n*2);const x=-W*k*.98+u*2*W*k*.98;const tip=i%2===0;const lift=tip?(.1+.06*Math.sin(i*2.3+ph)):-.04;
+    const y=-L*m*(.9+lift)+Math.abs(x)/(W*k)*L*m*.04;top.push([x*(tip?1:.97),y])}
+   return smooth([[0,0],...left,...top,...right])};
+  const outer=shape(1,1,5,0),mid=shape(.62,.86,4,1.3),core=shape(.28,.55,3,2.1);
+  return halo(outer,0,-L/2,'#ff7a1a',.45,1.04)
+   +pencil(outer,{c:'#ff8a22',d:'#c8401a',ol:'#7a2206',ang:-60,gap:2.4,w:1.6,sh:[10,14],base:[.7,1],bg:'#ffb05a'})
+   +pencil(mid,{c:'#ffb42e',d:'#f07a1a',ang:-58,gap:2.1,w:1.4,sh:[6,10],base:[.7,1],bg:'#ffd068',over:0})
+   +pencil(core,{c:'#ffe27a',d:'#ffc23a',ang:-55,gap:1.8,w:1.2,sh:[0,0],base:[.6,.9],bg:'#fff2b8',over:0})},
  burner:()=>pencil(`<rect x="-11" y="12" width="22" height="28" rx="3"/>`,{c:'#8a8e92',d:'#4a4e52',ol:'#22262a',sh:[3,3],bg:'#d4d6d8'})+glow(0,0,20,'#ff7a1a',.55)+pencil(`<path d="M0 -28q10 14 8 26q-4 10 -8 12q-6 -2 -9 -12q-2 -12 9 -26z"/>`,{c:'#ffa83a',d:'#d4501a',ol:'#7a2206',gap:1.3,sh:[2,2],bg:'#ffe08a'})
 };
 return {eyes,sky,SKY_CLEAR,SKY_HAZE,flame,drop,cloud,rainbow,F,E,CUT,stem,halo};
