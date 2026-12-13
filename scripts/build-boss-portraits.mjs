@@ -49,7 +49,9 @@ for (const c of CAMPAIGNS) {
   if (ONLY && !ONLY.includes(c)) continue;
   const page = await browser.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
   await page.addInitScript((campaign) => {
-    localStorage.setItem('cumulo.save', JSON.stringify({ app: 'cumulo', version: 1, unlocked: {}, selected: { avatar: 'rainCloud', campaign }, settings: { input: 'touchpad', locale: 'en' }, highscores: {}, totals: {} }));
+    localStorage.setItem('cumulo.save', JSON.stringify({ app: 'cumulo', version: 1, unlocked: {}, selected: { avatar: 'rainCloud', campaign }, settings: { input: 'touchpad', locale: 'en' }, totals: {} }));
+    // no "What's new?" dialog over the campaign choice
+    localStorage.setItem('cumulo.seenVersion', '999.0.0');
   }, c);
   await page.goto(`${base}/?section=6`);
   await page.locator('button', { hasText: 'Play' }).first().click();

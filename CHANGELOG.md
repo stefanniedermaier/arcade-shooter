@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Prairie redrawn to match the other campaigns (owner: it looked worse than the older ones):
+  - a real horizon: far blue hills, a windbreak of poplars, a farmstead with a red barn and a silo, the pivot tower, and
+    power poles running into the distance;
+  - the field is drawn by hand: its rows run towards the horizon in two alternating tones, with ears of wheat in the
+    foreground;
+  - a clearer summer sky and a lighter dust haze;
+  - the land strip starts at y 400 like the forest's, so the horizon has room for its silhouette;
+  - the HUD uses the dark ink of the other light-paper campaigns – the wave and the score were white on light paper;
+  - new boss portrait.
+- The boss-portrait script keeps the "What's new?" dialog closed.
 - Fixed: the prairie's first section paid about a third more coins than every other campaign's (107 instead of 80
   when everything is shot down). A section's coin budget now counts the pieces an enemy splits into – a fertiliser
   sack's three pellets, a big snowball's two halves – which used to come on top of it (`coinWorth`).
