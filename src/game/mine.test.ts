@@ -74,6 +74,24 @@ describe('gusts out of the pit (plan 07 §3)', () => {
     expect(w.gustCd).toBeGreaterThan(11);
   });
 
+  it('keeps wind-blown and flung enemies inside the field: lumps bounce off the sides, plumes stay at the edge', () => {
+    const w = quiet();
+    const lump = makeEnemy('coalLump', FIELD_W - 30, 500);
+    lump.bvx = 200;
+    const plume = makeEnemy('dustPlume', 40, 500);
+    w.enemies.push(lump, plume);
+    w.gust = { dir: -1, tele: 0, left: 99 };
+    for (let t = 0; t < 1.5; t += 0.05) {
+      step(w, 0.05, idle);
+      for (const e of w.enemies) {
+        expect(e.x).toBeGreaterThanOrEqual(e.r);
+        expect(e.x).toBeLessThanOrEqual(FIELD_W - e.r);
+      }
+    }
+    expect(lump.bvx).toBeLessThan(0);
+    expect(w.enemies).toContain(plume);
+  });
+
   it('light enemies drift with the wind, heavy ones do not', () => {
     const w = quiet({}, 'rainCloud', 2);
     w.gust = { dir: -1, tele: 0, left: 2 };

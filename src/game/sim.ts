@@ -802,6 +802,8 @@ function stepTwister(w: World, dt: number, speed: number): void {
 export const WIND_TELE = 1;
 export const WIND_LEN = 2.5;
 export const WIND_SPEED = 60;
+/** A lump that hits the side of the field bounces back with this share of its sideways speed. */
+export const PIT_WALL_BOUNCE = 0.5;
 /** Seconds between gusts: by section (none in section 1), and by boss phase. */
 export const WIND_EVERY = [0, 12, 12, 8, 8];
 export const WIND_EVERY_BOSS = [10, 7, 7];
@@ -2033,6 +2035,17 @@ export function step(w: World, dt: number, input: Input): void {
     }
     // gusts: light enemies drift with the wind
     if (def.light) e.baseX += windNow(w) * dt;
+    // the pit's walls (2026-12-13): wind and flung lumps no longer carry enemies out at the sides – a lump bounces off,
+    // a drifting plume stays at the edge; a lump still rolling on a belt comes in from the edge and is left alone
+    if ((def.light || def.ballistic) && e.endX === undefined) {
+      const lo = e.r + def.swayAmp;
+      const hi = FIELD_W - e.r - def.swayAmp;
+      if (e.baseX < lo || e.baseX > hi) {
+        const inward = e.baseX < lo ? 1 : -1;
+        e.baseX = clamp(e.baseX, lo, hi);
+        if ((e.bvx ?? 0) * inward < 0) e.bvx = -(e.bvx ?? 0) * PIT_WALL_BOUNCE;
+      }
+    }
     // the current turns (plan 06 §5): from section 4 on everything drifts in a gentle curve
     if (w.campaign === 'ocean' && w.section >= 4 && !def.cable && !def.ground) e.baseX += Math.sin(w.time * 0.4) * OCEAN_DRIFT * dt;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;

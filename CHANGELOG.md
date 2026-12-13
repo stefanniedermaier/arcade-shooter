@@ -10,6 +10,11 @@
 - Fixed: on the touchpad the tornado's funnel hardly shrank while the cloud moved. The cloud moves only in frames that
   bring a pointer event, and every frame between them counted as standing still and reset the time spent moving. The
   speed that decides it is now smoothed over about 0.15 s.
+- Fixed: in the open-pit mine enemies regularly vanished out at the left and right (owner). About a third of the
+  flung coal lumps and many wind-blown dust plumes left the field. The sides are now walls: a lump bounces back at
+  half its sideways speed, a plume drifting in a gust stays at the edge.
+  Mine section 1: its shooters fire a little more often again (`fire` 2.05 → 1.75); the lumps that now stay in the
+  field draw the reference bot away from them, and the measured enemy shots had dropped below the City's band.
 
 ## 0.7.1 – prairie hotfix: redrawn land, dust gaps instead of holes, coin budget, a little easier
 

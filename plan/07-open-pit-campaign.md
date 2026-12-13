@@ -42,7 +42,9 @@ Hot air rises out of the pit and comes in **gusts**:
 - During a gust **enemy shots drift sideways** by about 60 units per second (decided
   2026-12-04: **only enemy shots**). The player's shots fly straight, and the cloud itself is
   **not** pushed – control and aim stay the player's.
-- Light enemies (dust, swarm lumps) drift too; heavy ones (machines) do not.
+- Light enemies (dust, swarm lumps) drift too; heavy ones (machines) do not. Since 2026-12-13 the field's sides are
+  walls for them (owner: enemies kept vanishing out at the sides): a drifting plume stays at the edge, a flung lump
+  bounces back at half its sideways speed. Before, about a third of the coal lumps and many plumes left the field.
 - Frequency: none in section 1, one every ~12 s in S2–S3, one every ~8 s in S4–S5 (*proposal*).
 - Why: it changes dodging without touching controls – a fan of embers bends while it flies, so
   the safe gap moves – and the windsock gives the player a second to read it.
