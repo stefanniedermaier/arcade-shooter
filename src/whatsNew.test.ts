@@ -36,28 +36,28 @@ describe('What\'s new after an update', () => {
 
   it('shows the current notes to a player from before this feature', async () => {
     localStorage.setItem(SAVE_KEY, '{}');
-    await initWhatsNew('0.6.0');
-    expect(pendingNotes.value.map((n) => n.version)).toEqual(['0.6.0']);
+    await initWhatsNew('0.7.0');
+    expect(pendingNotes.value.map((n) => n.version)).toEqual(['0.7.0']);
     // closed: seen, not shown again
-    dismissWhatsNew('0.6.0');
+    dismissWhatsNew('0.7.0');
     expect(pendingNotes.value).toHaveLength(0);
-    await initWhatsNew('0.6.0');
+    await initWhatsNew('0.7.0');
     expect(pendingNotes.value).toHaveLength(0);
   });
 
   it('shows every version since the one last seen; an app closed before the dialog shows it again', async () => {
     localStorage.setItem(SAVE_KEY, '{}');
-    localStorage.setItem(SEEN_KEY, '0.4.4');
-    await initWhatsNew('0.6.0');
-    expect(pendingNotes.value.map((n) => n.version)).toEqual(['0.6.0', '0.5.0']);
+    localStorage.setItem(SEEN_KEY, '0.5.0');
+    await initWhatsNew('0.7.0');
+    expect(pendingNotes.value.map((n) => n.version)).toEqual(['0.7.0', '0.6.0']);
     pendingNotes.value = [];
-    await initWhatsNew('0.6.0');
+    await initWhatsNew('0.7.0');
     expect(pendingNotes.value).toHaveLength(2);
   });
 
   it('shows nothing on the same or an older version', async () => {
     localStorage.setItem(SAVE_KEY, '{}');
-    localStorage.setItem(SEEN_KEY, '0.7.0');
+    localStorage.setItem(SEEN_KEY, '0.8.0');
     await initWhatsNew('0.6.0');
     expect(pendingNotes.value).toHaveLength(0);
     expect(localStorage.getItem(SEEN_KEY)).toBe('0.6.0');

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 – bosses with three phases of their own, open-pit mine and starry night after the sketches, real constellations, moving sea, prairie campaign and tornado cloud
+## 0.7.0 – prairie campaign and tornado cloud, difficulty Schwer, What's new dialog, cloud info, shop fixes
 
 - New seventh campaign, **Prärie** / *Prairie* (plan 11): monoculture plains on straw-coloured paper, fields that green
   up section by section. **Dust fronts** (from section 2) rise through the field after a warning at the bottom edge:
@@ -54,6 +54,9 @@
   the same shop or by locking one until the slots were full. Such an offer now says *Geschoss-Plätze voll* and cannot be
   bought; locked, it gives up its place at the next reroll or shop.
 - A locked card opens the next shop in its old place instead of always in the first one.
+
+## 0.6.0 – bosses with three phases of their own, open-pit mine and starry night after the sketches, real constellations, moving sea
+
 - **Smoke Dragon** with three phases of its own (owner's draft), in a fixed order: the wings first – a smoke coat halves
   the damage until a wing beat blows it off, and the beat's gust pushes the cloud and its drops sideways; then the tail –
   every third slam sweeps a fan of spikes, and soot snowballs washed white roll back into it; last the throat – every 7 s

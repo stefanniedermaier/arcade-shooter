@@ -1,7 +1,7 @@
 # Plan 10 – Tornadowolke / Tornado Cloud (draft)
 
 Status: **implemented** (owner's idea of 2026-12-12; first choices made in the wizard the same day, §9; built into
-0.6.0 with the prairie campaign, plan 11). Numbers are
+0.7.0 with the prairie campaign, plan 11). Numbers are
 proposals for playtests.
 
 ## 1. Idea

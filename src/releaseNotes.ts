@@ -15,15 +15,13 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
-    version: '0.6.0',
+    version: '0.7.0',
     date: '2026-12-13',
     en: [
       'New campaign: the Prairie. Dust fronts rise through the field and swallow your shots – wash holes into them to hit what hides behind. Seven new enemies and the Giant Combine as the boss.',
       'New cloud: the tornado cloud, for beating the Giant Combine. Its funnel grows the longer you stand still and shrinks when you move.',
-      'The Smoke Dragon, the Garbage Maelstrom and the Light Eater fight in three phases of their own.',
       'A section ends as soon as its last enemy is down; the shop opens at once.',
       'My upgrades: every card of the run and its synergies, from the shop and the pause menu.',
-      'New look for the open-pit mine and the starry night with real constellations; the sea moves.',
       'What\'s new: after an update the game tells you what changed.',
       'Cloud choice: an info button shows each cloud\'s weapon and special.',
       'Clear-Cutter: hitting only one saw arm no longer gets stuck in phase 1.',
@@ -33,15 +31,27 @@ export const releaseNotes: readonly ReleaseNote[] = [
     de: [
       'Neue Kampagne: die Prärie. Staubfronten steigen durchs Feld und verschlucken deine Schüsse – wasch Löcher hinein, um zu treffen, was dahinter steckt. Sieben neue Gegner und der Riesenmähdrescher als Boss.',
       'Neue Wolke: die Tornadowolke, für den Sieg über den Riesenmähdrescher. Ihr Rüssel wächst, je länger du stillstehst, und schrumpft, wenn du dich bewegst.',
-      'Rauchdrache, Müll-Mahlstrom und Lichtfresser kämpfen in drei eigenen Phasen.',
       'Ein Abschnitt endet, sobald sein letzter Gegner besiegt ist; der Shop öffnet sofort.',
       'Meine Upgrades: alle Karten des Laufs und ihre Synergien, im Shop und im Pausenmenü.',
-      'Tagebau und Sternennacht im neuen Look, mit echten Sternbildern; das Meer bewegt sich.',
       'Was ist neu: Nach einem Update zeigt das Spiel, was sich geändert hat.',
       'Wolkenwahl: Ein Info-Knopf zeigt Waffe und Spezial jeder Wolke.',
       'Kahlschläger: Wer nur auf einen Sägearm schießt, bleibt in Phase 1 nicht mehr hängen.',
       'Neuer Schwierigkeitsgrad „Schwer“, sobald jeder Boss besiegt ist: Gegner schießen öfter, mehr kleine Gegner, Bosse halten länger durch und greifen schneller an. Wählbar in der Kampagnenwahl.',
       'Die Bestenlisten sind weg; stattdessen zeigt ein Abzeichen den höchsten Schwierigkeitsgrad, auf dem eine Wolke eine Kampagne geschafft hat.',
+    ],
+  },
+  {
+    version: '0.6.0',
+    date: '2026-12-12',
+    en: [
+      'The Smoke Dragon, the Garbage Maelstrom and the Light Eater fight in three phases of their own.',
+      'New look for the open-pit mine and the starry night with real constellations; the sea moves.',
+      'New card Cloud Cover: a shell that takes one hit and grows back.',
+    ],
+    de: [
+      'Rauchdrache, Müll-Mahlstrom und Lichtfresser kämpfen in drei eigenen Phasen.',
+      'Tagebau und Sternennacht im neuen Look, mit echten Sternbildern; das Meer bewegt sich.',
+      'Neue Karte Wolkendecke: eine Hülle, die einen Treffer abfängt und nachwächst.',
     ],
   },
   {

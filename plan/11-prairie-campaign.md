@@ -1,6 +1,6 @@
 # Plan 11 – Prairie campaign (draft 1)
 
-Status: **implemented** (2026-12-12, in 0.6.0; drafted the same day). The owner chose a seventh campaign to unlock the Tornadowolke
+Status: **implemented** (2026-12-12, in 0.7.0; drafted the same day). The owner chose a seventh campaign to unlock the Tornadowolke
 ([plan 10](10-tornado-cloud.md) §7); the prairie was proposed with it. Everything marked *proposal* needs a decision
 ([§10](#10-open-items)). Numbers are starting values for playtests, in the units of [plan 03](03-city-campaign.md).
 Design sketches: [`design/sketches/sketches-prairie.html`](../design/sketches/sketches-prairie.html).
