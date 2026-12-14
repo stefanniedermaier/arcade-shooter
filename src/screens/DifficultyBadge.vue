@@ -45,5 +45,5 @@ defineProps<{ level: Difficulty; size?: number }>();
 .badge.normal circle { fill: var(--success); }
 .badge.hard circle { fill: var(--danger); }
 .badge.easy circle { fill: var(--band-rare); }
-.badge .dot { fill: var(--surface); stroke: none; }
+.badge.easy .dot { fill: var(--surface); stroke: none; }
 </style>

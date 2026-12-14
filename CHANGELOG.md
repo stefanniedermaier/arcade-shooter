@@ -9,6 +9,10 @@
   shop's locked cards; "Neuer Lauf" starts over. Such a run is counted only when it is left or started anew, not at the
   hit. Easy wins are saved apart (`clearedEasy`): the badge shows them, a higher difficulty replaces them, and they do
   not open "Schwer", which now needs every boss beaten on "Normal" (the hint says so).
+- Campaign choice: the difficulty is a horizontal slider (owner) – a track with a stop per level, the thumb shows the
+  level's badge and colours the track up to it, the names below can be tapped too. It can be dragged, tapped or moved
+  with the arrow keys (a range input underneath, read out as "Schwierigkeitsgrad: Normal"); dragged onto a locked
+  "Schwer" it springs back.
 - Resuming after a pause: the field stays frozen for 1.5 s (owner: time to find the cloud and the enemies again).
   A ring runs down around 3 · 2 · 1 in the middle of the field and lets every touch through; finger moves made
   meanwhile are dropped, the special waits, and screen readers hear "Resuming in 3". The countdown's clock is capped

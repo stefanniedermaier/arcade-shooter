@@ -26,6 +26,12 @@ function choose(d: Difficulty) {
   difficulty.value = d;
   saveDifficulty(d);
 }
+/** The slider (owner, 2026-12-14): dragged onto a locked "Schwer", it springs back to the level chosen. */
+function slide(e: Event) {
+  const el = e.target as HTMLInputElement;
+  choose(DIFFICULTIES[Number(el.value)]);
+  el.value = String(DIFFICULTIES.indexOf(difficulty.value));
+}
 </script>
 
 <template>
@@ -37,30 +43,57 @@ function choose(d: Difficulty) {
     <fieldset class="difficulty">
       <legend>{{ t('difficulty.title') }}</legend>
       <div
-        class="levels"
-        role="radiogroup"
-        :aria-label="t('difficulty.title')"
+        class="slider"
+        :class="difficulty"
+        :style="{ '--at': DIFFICULTIES.indexOf(difficulty) / (DIFFICULTIES.length - 1) }"
       >
-        <button
-          v-for="d in DIFFICULTIES"
-          :key="d"
-          type="button"
-          role="radio"
-          :aria-checked="difficulty === d"
-          :aria-disabled="d === 'hard' && !hardOpen"
-          :class="[d, { on: difficulty === d, locked: d === 'hard' && !hardOpen }]"
-          @click="choose(d)"
+        <div
+          class="track"
+          aria-hidden="true"
         >
-          <DifficultyBadge
-            :level="d"
-            :size="20"
+          <span class="fill" />
+          <span
+            v-for="d in DIFFICULTIES"
+            :key="d"
+            class="stop"
+            :class="d"
           />
-          {{ t(`difficulty.levels.${d}`) }}
-          <LockIcon
-            v-if="d === 'hard' && !hardOpen"
-            :shut="true"
-          />
-        </button>
+          <span class="thumb">
+            <DifficultyBadge
+              :level="difficulty"
+              :size="30"
+            />
+          </span>
+        </div>
+        <input
+          type="range"
+          min="0"
+          :max="DIFFICULTIES.length - 1"
+          step="1"
+          :value="DIFFICULTIES.indexOf(difficulty)"
+          :aria-label="t('difficulty.title')"
+          :aria-valuetext="t(`difficulty.levels.${difficulty}`)"
+          @input="slide"
+        >
+        <div
+          class="names"
+          aria-hidden="true"
+        >
+          <button
+            v-for="d in DIFFICULTIES"
+            :key="d"
+            type="button"
+            tabindex="-1"
+            :class="[d, { on: difficulty === d, locked: d === 'hard' && !hardOpen }]"
+            @click="choose(d)"
+          >
+            {{ t(`difficulty.levels.${d}`) }}
+            <LockIcon
+              v-if="d === 'hard' && !hardOpen"
+              :shut="true"
+            />
+          </button>
+        </div>
       </div>
       <small class="muted">{{ hardOpen || difficulty === 'easy' ? t(`difficulty.about.${difficulty}`) : t('difficulty.locked', { n: beaten, total: CAMPAIGNS.length }) }}</small>
     </fieldset>
@@ -138,13 +171,36 @@ function choose(d: Difficulty) {
 .cleared .done img { filter: none; }
 /* the badge of the highest difficulty beaten sits on the cloud's bottom right corner */
 .cleared .mark { position: absolute; right: -3px; bottom: -4px; }
-/* Normal / Schwer above the campaigns; Schwer stays locked until every boss has fallen once */
+/* Einfach / Normal / Schwer above the campaigns; Schwer stays locked until every boss has fallen once on Normal */
 .difficulty { margin: 0 0 var(--sp-3); padding: 0; border: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .difficulty legend { padding: 0; margin-bottom: var(--sp-1); font-weight: 600; }
-.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
-.levels button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: var(--sp-2) var(--sp-2); }
-.levels button.on.easy { background: var(--band-rare); border-color: var(--band-rare); color: var(--surface); }
-.levels button.on.normal { background: var(--success); border-color: var(--success); color: var(--surface); }
-.levels button.on.hard { background: var(--danger); border-color: var(--danger); color: var(--surface); }
-.levels button.locked { opacity: .55; cursor: not-allowed; }
+/* a horizontal slider: a track with a stop per level, the thumb (the level's badge) and the names below; an invisible
+   range input on top takes the pointer and the keys, so dragging, tapping and the arrow keys all work */
+.slider { position: relative; --thumb: 36px; --c: var(--success); }
+.slider.easy { --c: var(--band-rare); }
+.slider.hard { --c: var(--danger); }
+.track { position: relative; height: var(--thumb); margin: 0 calc(var(--thumb) / 2); }
+.track::before, .fill { content: ''; position: absolute; left: 0; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px; }
+.track::before { right: 0; background: var(--line); }
+.fill { width: calc(var(--at) * 100%); background: var(--c); transition: width .2s ease, background-color .2s; }
+.stop { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--line); }
+.stop.easy { left: 0; }
+.stop.normal { left: 50%; }
+.stop.hard { left: 100%; }
+.thumb { position: absolute; top: 50%; left: calc(var(--at) * 100%); width: var(--thumb); height: var(--thumb);
+  margin: calc(var(--thumb) / -2) 0 0 calc(var(--thumb) / -2); display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); transition: left .2s ease; }
+.slider input { position: absolute; inset: 0 0 auto; width: 100%; height: var(--thumb); margin: 0; opacity: 0; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.slider input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb); }
+.slider input::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border: 0; }
+.slider:has(input:focus-visible) .thumb { outline: 3px solid var(--focus); outline-offset: 2px; }
+.names { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 2px; }
+.names button { min-height: 32px; padding: 2px 4px; border: 0; background: none; box-shadow: none; color: var(--mute);
+  display: flex; align-items: center; gap: 4px; font-weight: 600; }
+.names button:nth-child(1) { justify-content: flex-start; }
+.names button:nth-child(2) { justify-content: center; }
+.names button:nth-child(3) { justify-content: flex-end; }
+.names button.on { color: var(--ink); }
+.names button.locked { opacity: .55; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .fill, .thumb { transition: none; } }
 </style>
