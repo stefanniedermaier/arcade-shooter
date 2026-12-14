@@ -63,7 +63,15 @@ function closeInfo() {
             width="128"
             height="76"
           >
-          <strong class="name">{{ t(`avatars.${a}`) }}<template v-if="cleared[a]"><span :title="t(`difficulty.cleared.${cleared[a]}`)"><DifficultyBadge :level="cleared[a]!" /></span><span class="sr-only">{{ t(`difficulty.cleared.${cleared[a]}`) }}</span></template></strong>
+          <span
+            v-if="cleared[a]"
+            class="badge"
+            :title="t(`difficulty.cleared.${cleared[a]}`)"
+          ><DifficultyBadge :level="cleared[a]!" /></span>
+          <strong class="name">{{ t(`avatars.${a}`) }}<span
+            v-if="cleared[a]"
+            class="sr-only"
+          >{{ t(`difficulty.cleared.${cleared[a]}`) }}</span></strong>
           <small>{{ note(a) }}</small>
         </button>
         <button
@@ -147,7 +155,8 @@ function closeInfo() {
 .pic { width: 128px; max-width: 100%; height: 76px; object-fit: cover; }
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
 .done { color: var(--success); }
-.name { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+/* the badge of the highest difficulty beaten sits in the top left corner, opposite the info button, so long names keep clear of the edge */
+.badge { position: absolute; top: 14px; left: 14px; display: flex; }
 p.done { display: flex; align-items: center; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
