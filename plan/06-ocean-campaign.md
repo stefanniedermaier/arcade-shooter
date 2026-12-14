@@ -204,7 +204,9 @@ spin with it and make every enemy inside *Nass*.
   places them. Oil rings are checked in the boss step (drops) and in `sim.ts` (`inOil`, cause `boss:maelstrom:oil`). The eye is
   covered (stops shots) until every knot is down. When it falls every animal on screen is freed, as in the forest.
 - **Wirbelwolke:** a ring every 0.6 s (`RING_INTERVAL_FACTOR` 4 × the drop rhythm; 0.54 s since 2026-12-09, 0.27 s since 2026-12-11), radius 10 → 30 over 1.4 s, sinking at 0.5× drop
-  speed; one hit per 0.25 s for everything inside any ring (rings do not stack), small enemies (radius ≤ 14) are pulled to the
+  speed; one hit per 0.25 s for everything inside any ring (rings do not stack; since 2026-12-14 every ring keeps its own
+  clock, hits the moment it appears and along the whole way it sank since its last tick, so nothing right below the cloud
+  is skipped), small enemies (radius ≤ 14) are pulled to the
   ring's centre (60 units/s, shots are never touched). *Wasserhose*: 4 s, a funnel of ±30 units from the cloud to the bottom,
   3 hits per second, small enemies are thrown out sideways and gusted, rings at double rate. Cards #41 *Strudel* (C, 2: rings
   +25 % per level, pull +50 % per level), #42 *Gischt* (R, 6 droplets when a ring ends), #43 *Auge des Sturms* (R, hitbox ×0.7

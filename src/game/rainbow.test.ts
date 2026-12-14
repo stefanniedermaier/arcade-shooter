@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botReference } from './balance';
-import { BEAM_DAMAGE, BEAM_TWIN_OFFSET, BEAM_TWIN_SHARE, PRISM_BEAMS, PRISM_BEAMS_SPECTRUM, REFRACT_SHARE, TRAIL_TIME, aimBeams, createBossWorld, createWorld, step, type World } from './sim';
+import { BEAM_DAMAGE, BEAM_TWIN_OFFSET, BEAM_TWIN_SHARE, PRISM_BEAMS, PRISM_BEAMS_SPECTRUM, PRISM_SHARE, SPRAY_BOW_BEAMS, SPRAY_BOW_SHARE, REFRACT_SHARE, TRAIL_TIME, aimBeams, createBossWorld, createWorld, step, type World } from './sim';
 import { cloudScale, computeStats, type Levels } from './cards';
 import { makeEnemy } from './spawn';
 import { bossZones } from './boss';
@@ -102,14 +102,52 @@ describe('rainbow cloud', () => {
     expect(BEAM_DAMAGE).toBe(0.5);
   });
 
-  it('Prisma fans out into 7 beams, Spectrum makes it 9', () => {
+  it('Prisma fans out from both feet of the rainbow: 4 beams each, Spectrum makes it 5', () => {
     const w = rainbow();
     expect(aimBeams(w, false)).toHaveLength(2);
-    expect(aimBeams(w, true)).toHaveLength(PRISM_BEAMS);
-    expect(PRISM_BEAMS).toBe(7);
+    const fan = aimBeams(w, true);
+    expect(fan).toHaveLength(2 * PRISM_BEAMS);
+    expect(PRISM_BEAMS).toBe(4);
+    const off = BEAM_TWIN_OFFSET * cloudScale(w.player.r);
+    fan.forEach((b, i) => {
+      const left = i < PRISM_BEAMS;
+      const [[x0], [x1]] = b.pts;
+      // every beam starts at its foot, none from the middle, and leans outwards (the first of each straight down)
+      expect(x0).toBeCloseTo(w.player.x + (left ? -off : off));
+      if (i % PRISM_BEAMS === 0) expect(x1).toBeCloseTo(x0);
+      else expect(left ? x1 < x0 : x1 > x0).toBe(true);
+    });
     const s = rainbow({ spectrum: 1 });
-    expect(aimBeams(s, true)).toHaveLength(PRISM_BEAMS_SPECTRUM);
-    expect(PRISM_BEAMS_SPECTRUM).toBe(9);
+    expect(aimBeams(s, true)).toHaveLength(2 * PRISM_BEAMS_SPECTRUM);
+    expect(PRISM_BEAMS_SPECTRUM).toBe(5);
+    // as much damage in all as the old 7 (9) beams from the middle at 40 %
+    expect(2 * PRISM_BEAMS * PRISM_SHARE).toBeCloseTo(7 * 0.4);
+  });
+
+  it('Spray Bow: each foot fans into 2 beams for a moment, from the feet too', () => {
+    const w = rainbow({ drizzleVeil: 1 });
+    w.fan = 0.2;
+    const fan = aimBeams(w, false);
+    expect(fan).toHaveLength(2 * SPRAY_BOW_BEAMS);
+    const off = BEAM_TWIN_OFFSET * cloudScale(w.player.r);
+    for (const b of fan) expect(Math.abs(Math.abs(b.pts[0][0] - w.player.x) - off)).toBeLessThan(1e-6);
+    expect(2 * SPRAY_BOW_BEAMS * SPRAY_BOW_SHARE).toBeCloseTo(3 * 0.7);
+  });
+
+  it('the drizzle of Drizzle Veil falls below the feet, not the middle', () => {
+    const w = rainbow({ drizzleVeil: 1 });
+    const xs: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      w.extraCd.drizzleVeil = 0;
+      w.shots = [];
+      step(w, 0.001, idle);
+      for (const m of w.shots.filter((sh) => sh.kind === 'mist')) xs.push(m.x - w.player.x);
+    }
+    expect(xs.length).toBe(40);
+    const off = BEAM_TWIN_OFFSET * cloudScale(w.player.r);
+    // each droplet within 12 units of a foot, and both feet get some
+    for (const x of xs) expect(Math.abs(Math.abs(x) - off)).toBeLessThanOrEqual(12.1);
+    expect(xs.some((x) => x < 0) && xs.some((x) => x > 0)).toBe(true);
   });
 
   it('the special (Prisma) shows the fan while it runs and the two beams afterwards', () => {
@@ -117,7 +155,7 @@ describe('rainbow cloud', () => {
     w.special.charge = 1;
     w.special.active = 4;
     step(w, 0.05, idle);
-    expect(w.rbeams).toHaveLength(7);
+    expect(w.rbeams).toHaveLength(2 * PRISM_BEAMS);
     step(w, 4.2, idle);
     step(w, 0.05, idle);
     expect(w.rbeams).toHaveLength(2);

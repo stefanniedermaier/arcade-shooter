@@ -39,8 +39,10 @@ import { bossPortrait, share } from '../share';
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
 const campaign = props.campaign;
-/** Difficulty "Schwer" (difficulty.ts `HARD`), as chosen in the campaign choice and only once it is open. */
-const hard = loadDifficulty() === 'hard';
+/** The difficulty as chosen in the campaign choice ("Schwer" only once it is open): difficulty.ts `HARD` and `EASY`. */
+const difficulty = loadDifficulty();
+const hard = difficulty === 'hard';
+const easy = difficulty === 'easy';
 /** The prairie: straw-coloured paper, wheat fields, dust fronts, the Giant Combine (plan 11). */
 const prairie = campaign === 'prairie';
 /** The forest: cream paper, flowers, sparks, the Clear-Cutter (plan 04). */
@@ -191,6 +193,18 @@ const paused = ref(false);
 function togglePause() {
   if (status.value === 'playing') paused.value = !paused.value;
 }
+/**
+ * After a pause the field stays frozen this long (2026-12-14, owner: time to find the cloud and the enemies again),
+ * counting 3 · 2 · 1 in the middle of the field; a finger may already rest on the touchpad, its moves are dropped.
+ */
+const RESUME_FREEZE = 1.5;
+const resumeLeft = ref(0);
+watch(paused, (now, was) => {
+  resumeLeft.value = was && !now && status.value === 'playing' ? RESUME_FREEZE : 0;
+});
+/** The number the countdown shows (3, 2, 1) and how full its ring is (1 to 0). */
+const resumeCount = computed(() => Math.max(1, Math.ceil((resumeLeft.value / RESUME_FREEZE) * 3)));
+const resumeRing = computed(() => resumeLeft.value / RESUME_FREEZE);
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
 /** Whirlwind: drawn at this scale and opacity, so it stays in the background of the cloud. */
@@ -292,7 +306,13 @@ function emberNest(g: Graphics, x: number, y: number, r: number, n: number, time
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-let world = props.bossTest ? testPickWorld() : withLog(startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign, 0, hard) : createWorld(buildSection(startSection, campaign, hard), startLevels, 0, startSection, 0, avatar, campaign, 0, hard));
+/** A section's world (after section 5 the boss's) on this run's difficulty. */
+function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number): World {
+  return n > SECTION_COUNT
+    ? createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy)
+    : createWorld(buildSection(n, campaign, hard), levels, kills, n, charge, avatar, campaign, points, hard, easy);
+}
+let world = props.bossTest ? testPickWorld() : withLog(freshWorld(startSection, startLevels, 0, 0, 0));
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
 if (world.boss && startBossHp > 0 && startBossHp < 1) setBossHealth(world.boss, startBossHp);
@@ -378,7 +398,7 @@ function tapsCloud(e: PointerEvent): boolean {
   return Math.abs(x - world.player.x) <= half && Math.abs(y - world.player.y) <= Math.max(24, half * 0.7);
 }
 function triggerSpecial() {
-  if (status.value === 'playing' && !paused.value && !props.hold) activateSpecial(world);
+  if (status.value === 'playing' && !paused.value && resumeLeft.value <= 0 && !props.hold) activateSpecial(world);
 }
 function onKeyDown(e: KeyboardEvent) {
   if (props.hold) return;
@@ -468,10 +488,58 @@ function readInput(dt: number): Input {
   return { dx, dy };
 }
 
+/**
+ * "Einfach" (owner, 2026-12-14): a hit may restart the section with what the run had at its start – cards, coins, points,
+ * the special's charge, the shop's locked cards. The checkpoint is taken whenever a section (or the boss) starts.
+ */
+interface Checkpoint { section: number; levels: Levels; kills: number; charge: number; score: number; coins: number; blooms: number; meadow: number[]; lit: number; constellations: number; kept: (CardId | null)[] }
+let checkpoint: Checkpoint | null = null;
+const canRetryWave = ref(false);
+function saveCheckpoint() {
+  if (!easy || props.bossTest) return;
+  const w = world;
+  checkpoint = { section: w.section, levels: { ...w.levels }, kills: w.kills, charge: w.special.charge, score: w.score, coins: w.coins, blooms: w.blooms, meadow: [...w.meadow], lit: w.lit, constellations: w.constellations, kept: [...kept] };
+  canRetryWave.value = true;
+}
+saveCheckpoint();
+/** On "Einfach" a hit does not count the run yet: it is counted once the player leaves it or starts a new one, not when they retry the section. */
+let unrecorded = false;
+function recordPending() {
+  if (!unrecorded) return;
+  unrecorded = false;
+  recordRun(campaign, world.avatar, world.score, false, difficulty);
+}
+function retryWave() {
+  const c = checkpoint;
+  if (!c) return;
+  const log = world.log;
+  world = freshWorld(c.section, c.levels, c.kills, c.charge, c.score);
+  world.log = log;
+  world.coins = c.coins;
+  world.blooms = c.blooms;
+  world.meadow = [...c.meadow];
+  world.lit = c.lit;
+  world.constellations = c.constellations;
+  world.invulnerable = PICK_GRACE;
+  kept = [...c.kept];
+  unrecorded = false;
+  status.value = 'playing';
+  paused.value = false;
+  kills.value = world.kills;
+  score.value = world.score;
+  coins.value = world.coins;
+  section.value = world.section;
+  offer.value = [];
+  shop.value = null;
+  bossHp.value = null;
+  charge.value = Math.round(world.special.charge * 100) / 100;
+}
+
 function restart() {
+  recordPending();
   if (props.bossTest) {
     // the boss test level repeats the boss with the chosen cards
-    world = withLog(createBossWorld(testLevels, 0, 0, avatar, campaign, 0, hard));
+    world = withLog(createBossWorld(testLevels, 0, 0, avatar, campaign, 0, hard, easy));
     status.value = 'playing';
     paused.value = false;
     kills.value = 0;
@@ -480,7 +548,7 @@ function restart() {
     charge.value = 0;
     return;
   }
-  world = withLog(startSection > SECTION_COUNT ? createBossWorld(startLevels, 0, 0, avatar, campaign, 0, hard) : createWorld(buildSection(startSection, campaign, hard), startLevels, 0, startSection, 0, avatar, campaign, 0, hard));
+  world = withLog(freshWorld(startSection, startLevels, 0, 0, 0));
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
@@ -494,6 +562,7 @@ function restart() {
   newUnlock.value = null;
   hardOpened.value = false;
   charge.value = 0;
+  saveCheckpoint();
 }
 
 /** The next section's world keeps what the run has gathered so far: the score and the blooms that drive the forest's sky. */
@@ -540,15 +609,12 @@ function leaveShop() {
   next(world.levels);
 }
 function next(levels: Levels) {
-  if (world.section >= SECTION_COUNT) {
-    world = carry(createBossWorld(levels, world.kills, world.special.charge, world.avatar, campaign, world.score, hard), world);
-  } else {
-    world = carry(createWorld(buildSection(world.section + 1, campaign, hard), levels, world.kills, world.section + 1, world.special.charge, world.avatar, campaign, world.score, hard), world);
-  }
+  world = carry(freshWorld(world.section + 1, levels, world.kills, world.special.charge, world.score), world);
   section.value = world.section;
   // a short grace at the start of every section
   world.invulnerable = PICK_GRACE;
   status.value = world.status;
+  saveCheckpoint();
 }
 
 /** The boss test level: a free pick of 1 of 3, then the next pick or the boss. */
@@ -583,9 +649,10 @@ watch([paused, status], () => {
   showUpgrades.value = false;
 });
 const announce = computed(() => {
-  if (status.value === 'dead') return t('runEnded');
+  if (status.value === 'dead') return canRetryWave.value ? t('hitTaken') : t('runEnded');
   if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${hardOpened.value ? ` – ${t('difficulty.opened')}` : ''}`;
   if (status.value === 'cleared') return t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
+  if (resumeLeft.value > 0) return t('resumeIn', { n: resumeCount.value });
   return paused.value ? t('paused') : '';
 });
 
@@ -1257,6 +1324,13 @@ async function startField(): Promise<void> {
   app.ticker.add((ticker) => {
     padMove = props.hold ? { dx: 0, dy: 0 } : pollGamepad();
     if (paused.value || props.hold) return;
+    if (resumeLeft.value > 0) {
+      // frozen after a pause: nothing moves, and finger moves made meanwhile do not carry over
+      // capped like the game's own step: the first tick after a pause can span the whole pause
+      resumeLeft.value = Math.max(0, resumeLeft.value - Math.min(ticker.deltaMS / 1000, 0.05));
+      pendingDx = pendingDy = 0;
+      return;
+    }
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
     lowerResolutionIfSlow(ticker.deltaMS);
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
@@ -1281,9 +1355,10 @@ async function startField(): Promise<void> {
         newUnlock.value = unlock(reward) ? reward : null;
       }
       // a run that ends (dead or won) is counted; a win marks the campaign as beaten with this cloud on this difficulty
-      if ((world.status === 'dead' || world.status === 'won') && !testRun) {
+      if (world.status === 'dead' && !testRun && canRetryWave.value) unrecorded = true;
+      else if ((world.status === 'dead' || world.status === 'won') && !testRun) {
         const before = hardUnlocked();
-        recordRun(campaign, world.avatar, world.score, world.status === 'won', hard ? 'hard' : 'normal');
+        recordRun(campaign, world.avatar, world.score, world.status === 'won', difficulty);
         hardOpened.value = !before && hardUnlocked();
       }
     }
@@ -2336,6 +2411,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   destroyed = true;
+  // "Einfach": a run left after a hit counts as ended there
+  recordPending();
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('blur', onBlur);
@@ -2471,6 +2548,33 @@ screen.orientation?.addEventListener('change', onBlur);
         >×2</span>
       </button>
     </template>
+    <!-- after a pause: the field stays frozen for a moment, a ring runs down around 3 · 2 · 1 -->
+    <div
+      v-if="resumeLeft > 0 && status === 'playing' && !paused"
+      class="resume"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 100 100">
+        <circle
+          class="resume-track"
+          cx="50"
+          cy="50"
+          r="44"
+        />
+        <circle
+          class="resume-ring"
+          cx="50"
+          cy="50"
+          r="44"
+          pathLength="1"
+          :stroke-dashoffset="1 - resumeRing"
+        />
+      </svg>
+      <span
+        :key="resumeCount"
+        class="resume-count"
+      >{{ resumeCount }}</span>
+    </div>
     <UpgradesPanel
       v-if="showUpgrades && ((paused && status === 'playing') || (status === 'cleared' && shop))"
       :levels="world.levels"
@@ -2517,17 +2621,28 @@ screen.orientation?.addEventListener('change', onBlur);
       aria-modal="true"
       @pointerdown.stop
     >
-      <h2>{{ t('runEnded') }}</h2>
+      <h2>{{ canRetryWave ? t('hitTaken') : t('runEnded') }}</h2>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
       <p v-if="hard">
         {{ t('difficulty.onHard') }}
       </p>
+      <p v-if="easy">
+        {{ t('difficulty.onEasy') }}
+      </p>
       <button
+        v-if="canRetryWave"
         class="primary"
+        type="button"
+        @click="retryWave"
+      >
+        {{ section > SECTION_COUNT ? t('retryBoss') : t('retryWave', { n: section }) }}
+      </button>
+      <button
+        :class="{ primary: !canRetryWave }"
         type="button"
         @click="restart"
       >
-        {{ t('retry') }}
+        {{ canRetryWave ? t('newRun') : t('retry') }}
       </button>
       <button
         v-if="runLog"
@@ -2917,6 +3032,17 @@ screen.orientation?.addEventListener('change', onBlur);
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: var(--sp-3); background: var(--scrim); color: var(--ink); animation: fade-in var(--t-overlay) ease-out; }
 .overlay h2 { font-size: var(--fs-title); }
+/* the countdown after a pause: over the field, it lets every touch through */
+.resume { position: absolute; left: 50%; top: 50%; z-index: 1; width: 128px; height: 128px; margin: -64px 0 0 -64px;
+  display: grid; place-items: center; pointer-events: none; border-radius: 50%; background: var(--scrim); }
+.resume svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.resume circle { fill: none; stroke-width: 7; }
+.resume-track { stroke: var(--hud-shade); }
+.resume-ring { stroke: var(--hud-fill); stroke-linecap: round; stroke-dasharray: 1; }
+.resume-count { position: relative; font-size: 3.4rem; font-weight: bold; color: var(--ink); font-variant-numeric: tabular-nums;
+  animation: resume-pop .5s ease-out; }
+@keyframes resume-pop { from { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .resume-count { animation: none; } }
 .overlay h2, .overlay p { margin: 0; }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .overlay { animation: none; } }

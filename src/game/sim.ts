@@ -10,7 +10,7 @@ import type { LightEaterState } from './lighteater';
 import type { CombineState } from './combine';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { DUST_FIRST, catchShots, dustTakes, stepDust, washRect, type DustFront } from './dust';
-import { HARD, sectionTuning, type SectionTuning } from './difficulty';
+import { EASY, HARD, sectionTuning, type SectionTuning } from './difficulty';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
@@ -88,6 +88,8 @@ export interface Enemy {
   nass?: number;
   chill?: number;
   gust?: number;
+  /** Swirl cloud: world time of the last ring hit (overlapping rings hurt once per tick). */
+  ringAt?: number;
   /** Seconds of hovering left (drone); undefined until it reached its hover height. */
   hoverLeft?: number;
   /** The height it hovers at; pushed below it (Orkan, gusts) it flies back up. */
@@ -225,6 +227,8 @@ function hitZone(w: World, zone: BossZone, dmg: number): void {
   dmg = momentum(w, zone.part ?? w.boss.core, dmg);
   // "Schwer": the boss holds out longer – the same as more hit points for every part, without touching its phases
   if (w.hard) dmg /= HARD.bossHp;
+  // "Einfach": it falls a little sooner
+  else if (w.easy) dmg /= EASY.bossHp;
   if (w.log) logBoss(w, dmg);
   damageBoss(w.boss, zone, dmg);
   if (dmg > 0) markHit(w, zone.part ?? w.boss.core, 'zone', zone.x, zone.y, zone.r);
@@ -305,6 +309,8 @@ export interface World {
   tune: SectionTuning;
   /** Difficulty "Schwer" (difficulty.ts `HARD`): more enemy fire, a tougher and faster boss. */
   hard: boolean;
+  /** Difficulty "Einfach" (difficulty.ts `EASY`): less enemy fire, a boss that falls sooner, more coins. */
+  easy: boolean;
   /** Points (plan 04 §3): enemies by their hit points, flowers by their bloom. */
   score: number;
   /** Flowers bloomed so far (drives the sky of the forest), the blooms being drawn, and the colour looks of the meadow spots at the field's edge. */
@@ -323,9 +329,11 @@ export interface World {
   blockAt: number;
   /** Hailstones fired so far (every 4th shatters with Graupel). */
   hailCount: number;
-  /** Swirl cloud (plan 06 §8): the rings in the water (age in seconds) and the time to the next damage tick. */
-  rings: { x: number; y: number; age: number }[];
+  /** Swirl cloud (plan 06 §8): the rings in the water (age in seconds, seconds to their next damage tick; a new ring hits at once),
+   * the time to Wasserhose's next tick, and when each boss zone was last hit by a ring. */
+  rings: { x: number; y: number; age: number; tick?: number; py?: number }[];
   ringTick: number;
+  bossRingAt: number[];
   /** Open-pit mine (plan 07 §3): the gust that is announced (`tele` > 0) or blowing now, and the seconds to the next one. */
   gust: { dir: number; tele: number; left: number } | null;
   gustCd: number;
@@ -447,7 +455,7 @@ export function beltLampGreen(w: World, lane: BeltLane): boolean {
   return false;
 }
 
-export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false): World {
+export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false): World {
   const stats = computeStats(levels, baseDrops(avatar));
   return {
     time: 0,
@@ -482,14 +490,15 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     rand: Math.random,
     invulnerable: 0,
     campaign,
-    tune: sectionTuning(campaign, section, hard),
+    tune: sectionTuning(campaign, section, hard, easy && !hard),
     hard,
+    easy: easy && !hard,
     score,
     blooms: 0,
     coins: 0,
     coinDrops: [],
     coinFrac: 0,
-    coinRate: coinRate(script, section),
+    coinRate: coinRate(script, section) * (easy && !hard ? EASY.coins : 1),
     bloomFx: [],
     meadow: [],
     rbeams: [],
@@ -501,6 +510,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     hailCount: 0,
     rings: [],
     ringTick: 0,
+    bossRingAt: [],
     gust: null,
     gustCd: 6,
     belts: [],
@@ -1004,21 +1014,34 @@ function stepRings(w: World, dt: number): void {
       markBlock(w, es.x, es.y);
     }
   }
-  w.ringTick -= dt;
-  if (w.ringTick > 0) return;
-  w.ringTick = Math.max(-dt, w.ringTick) + RING_TICK * rateFactor(w) ** 0.4;
-  // the rings wash holes into a dust front they touch
+  // every ring keeps its own clock and hurts the moment it appears: with one clock for all of them a new ring had often sunk
+  // 45 units before its first tick, so enemies right below the cloud were hardly hit (owner, 2026-12-14)
+  const every = RING_TICK * rateFactor(w) ** 0.4;
+  // a tick hurts along the whole way the ring sank since its last one (it sinks farther than it is wide, and would skip enemies)
+  const due: { x: number; y0: number; y1: number; rad: number }[] = [];
   for (const r of w.rings) {
-    const rad = ringRadius(w, r.age);
-    washRect(w, r.x - rad, r.x + rad, r.y - rad * 0.4, r.y + rad * 0.4, w.rand);
+    r.tick = (r.tick ?? 0) - dt;
+    if (r.tick > 0) continue;
+    r.tick = Math.max(-dt, r.tick) + every;
+    due.push({ x: r.x, y0: r.py ?? r.y, y1: r.y, rad: ringRadius(w, r.age) });
+    r.py = r.y;
   }
-  const inRing = (x: number, y: number, rad: number) => w.rings.some((r) => (r.x - x) ** 2 + (r.y - y) ** 2 <= (ringRadius(w, r.age) + rad) ** 2);
-  const inFunnel = (x: number, y: number, rad: number) => funnel && y >= w.player.y && Math.abs(x - w.player.x) <= FUNNEL_HALF + rad;
+  w.ringTick -= dt;
+  const funnelDue = funnel && w.ringTick <= 0;
+  if (w.ringTick <= 0) w.ringTick = Math.max(-dt, w.ringTick) + every;
+  if (!due.length && !funnelDue) return;
+  // the rings wash holes into a dust front they touch
+  for (const r of due) washRect(w, r.x - r.rad, r.x + r.rad, r.y1 - r.rad * 0.4, r.y1 + r.rad * 0.4, w.rand);
+  // rings that overlap (a high fire rate, Whirlpool) still hurt an enemy at most once per tick
+  const inRing = (x: number, y: number, rad: number) => due.some((r) => (r.x - x) ** 2 + (Math.max(r.y0, Math.min(r.y1, y)) - y) ** 2 <= (r.rad + rad) ** 2);
+  const inFunnel = (x: number, y: number, rad: number) => funnelDue && y >= w.player.y && Math.abs(x - w.player.x) <= FUNNEL_HALF + rad;
+  const fresh = (at: number | undefined) => at === undefined || w.time - at >= every * 0.5;
   for (const e of w.enemies) {
     if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
-    const ring = inRing(e.x, e.y, e.r);
+    const ring = fresh(e.ringAt) && inRing(e.x, e.y, e.r);
     const fun = inFunnel(e.x, e.y, e.r);
     if (!ring && !fun) continue;
+    if (ring) e.ringAt = w.time;
     // the funnel hits with the whole of its damage per second; the rings with one hit per tick
     const dmg = (ring ? RING_DAMAGE * st.damage : 0) + (fun ? (FUNNEL_DPS * RING_TICK * st.damage) : 0);
     if (fun && e.r <= RING_SMALL) {
@@ -1028,10 +1051,12 @@ function stepRings(w: World, dt: number): void {
     hurt(w, e, dmg, false);
   }
   if (w.boss) {
-    for (const z of bossZones(w.boss)) {
-      const dmg = (inRing(z.x, z.y, z.r) ? RING_DAMAGE * st.damage : 0) + (inFunnel(z.x, z.y, z.r) ? FUNNEL_DPS * RING_TICK * st.damage : 0);
+    bossZones(w.boss).forEach((z, i) => {
+      const ring = fresh(w.bossRingAt[i]) && inRing(z.x, z.y, z.r);
+      if (ring) w.bossRingAt[i] = w.time;
+      const dmg = (ring ? RING_DAMAGE * st.damage : 0) + (inFunnel(z.x, z.y, z.r) ? FUNNEL_DPS * RING_TICK * st.damage : 0);
       if (dmg > 0) hitZone(w, z, rollDamage(dmg, w.rand));
-    }
+    });
   }
 }
 
@@ -1079,8 +1104,8 @@ function fireHail(w: World): void {
 const shotUnit = (sh: Shot) => (!sh.kind || sh.kind === 'hail' ? BASE_DAMAGE : 1);
 
 /** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
-export function createBossWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false): World {
-  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge, avatar, campaign, score, hard);
+export function createBossWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false): World {
+  const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge, avatar, campaign, score, hard, easy);
   w.length = Infinity;
   w.boss = createBoss(campaign);
   return w;
@@ -1226,21 +1251,27 @@ export function twinFoot(w: World, i: number): { x: number; y: number } {
   return { x: w.player.x + (i ? 1 : -1) * BEAM_TWIN_OFFSET * scale, y: w.player.y + BEAM_TWIN_DROP * scale };
 }
 
-/** Prisma: the beam fans out into this many beams (Spectrum: 9), each with this share of the damage. */
-export const PRISM_BEAMS = 7;
-export const PRISM_BEAMS_SPECTRUM = 9;
+/**
+ * Prisma: each foot of the rainbow fans out into this many beams (Spectrum: 5), from straight down outwards over half
+ * the spread, each beam with this share of the damage. Since 2026-12-14 (two beams): it was 7 (9) beams from the
+ * middle of the cloud at 40 % each; 8 at 35 % deal the same.
+ */
+export const PRISM_BEAMS = 4;
+export const PRISM_BEAMS_SPECTRUM = 5;
 export const PRISM_SPREAD = 1.3;
-export const PRISM_SHARE = 0.4;
+export const PRISM_SHARE = 0.35;
 /** Refraction: the beam bends on to the next enemy within this distance of its first target, for this share of the damage. */
 export const REFRACT_RANGE = 110;
 export const REFRACT_SHARE = 0.6;
 /** Afterimage: seconds the colour trail keeps hurting. */
 export const TRAIL_TIME = 0.5;
-/** Spray Bow: every this many seconds the beam fans into 3 for SPRAY_BOW_TIME s, this wide, each beam with this share. */
+/** Spray Bow: every this many seconds each foot's beam fans into this many for SPRAY_BOW_TIME s, outwards over half of
+ * this spread, each beam with this share (since 2026-12-14; it was 3 beams from the middle at 70 %, 4 at 52.5 % match). */
 export const SPRAY_BOW_EVERY = 1;
 export const SPRAY_BOW_TIME = 0.25;
+export const SPRAY_BOW_BEAMS = 2;
 export const SPRAY_BOW_SPREAD = 0.5;
-export const SPRAY_BOW_SHARE = 0.7;
+export const SPRAY_BOW_SHARE = 0.525;
 /** Halo, Black Ice: chilled enemies take this much more from the beam or the hail. */
 export const CHILL_BONUS = 1.25;
 
@@ -1262,17 +1293,19 @@ interface Beam {
  * each stopping at the nearest target. */
 export function aimBeams(w: World, prism: boolean): Beam[] {
   const fan = !prism && w.fan > 0;
-  const twin = !prism && !fan;
-  const n = prism ? (lv(w, 'spectrum') > 0 ? PRISM_BEAMS_SPECTRUM : PRISM_BEAMS) : fan ? 3 : 2;
+  // beams per foot: one, or a fan from straight down outwards (Prisma, Spray Bow)
+  const m = prism ? (lv(w, 'spectrum') > 0 ? PRISM_BEAMS_SPECTRUM : PRISM_BEAMS) : fan ? SPRAY_BOW_BEAMS : 1;
   const spread = fan ? SPRAY_BOW_SPREAD : PRISM_SPREAD;
-  const scale = cloudScale(w.player.r);
   const half = Math.max(2.5, w.stats.dropRadius * 0.6) * BEAM_WIDTH;
   const zones = w.boss ? bossZones(w.boss) : [];
   const shield = w.boss ? bossLid(w.boss) : null;
   const out: Beam[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = Math.PI / 2 + (twin ? 0 : (i / (n - 1) - 0.5) * spread);
-    const foot = twin ? twinFoot(w, i) : { x: w.player.x, y: w.player.y + SHELF_OFFSET * scale - 4 };
+  for (let i = 0; i < 2 * m; i++) {
+    const side = i < m ? 0 : 1;
+    const j = i % m;
+    // the left foot fans to the left (angles above pi/2), the right foot to the right
+    const a = Math.PI / 2 + (m > 1 ? (side ? -1 : 1) * (j / (m - 1)) * (spread / 2) : 0);
+    const foot = twinFoot(w, side);
     const sx = foot.x;
     const sy = foot.y;
     const dx = Math.cos(a);
@@ -1499,7 +1532,7 @@ function stepExtras(w: World, dt: number): void {
   const px = w.player.x;
   const py = w.player.y;
 
-  // Spray Bow: where the beam meets the drizzle it fans into 3 beams for a moment
+  // Spray Bow: where the beams meet the drizzle each fans out for a moment
   if (synergy(w, 'sprayBow')) {
     w.fan = Math.max(0, w.fan - dt);
     w.fanCd -= dt;
@@ -1532,7 +1565,9 @@ function stepExtras(w: World, dt: number): void {
 
   const dv = lv(w, 'drizzleVeil');
   if (dv > 0 && due('drizzleVeil', 0.05)) {
-    w.shots.push({ x: px + (Math.random() - 0.5) * 40, y: py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower') });
+    // the rainbow cloud's drizzle falls below the feet of its rainbow, where its beams start, by turns
+    const foot = w.avatar === 'rainbowCloud' ? twinFoot(w, Math.random() < 0.5 ? 0 : 1) : null;
+    w.shots.push({ x: foot ? foot.x + (Math.random() - 0.5) * 24 : px + (Math.random() - 0.5) * 40, y: foot ? foot.y + 4 : py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower') });
   }
 
   // Sun Behind: a rainbow beam sweeps left and right below the cloud and hurts whatever it crosses
@@ -2135,9 +2170,12 @@ export function step(w: World, dt: number, input: Input): void {
       } else {
         e.fireCd -= dt * slowF;
         if (e.fireCd <= 0) {
-          e.fireCd = fireGap(def, w.tune.fire);
+          const gap = fireGap(def, w.tune.fire);
+          e.fireCd = gap;
           if (def.telegraph) e.tele = def.telegraph;
           else fireVolley(w, e, def.pattern);
+          // by turns: the others of its kind wait at least half a gap, so their volleys never come together
+          if (def.alternate) for (const o of w.enemies) if (o !== e && o.kind === e.kind && o.hp > 0) o.fireCd = Math.max(o.fireCd, gap / 2);
         }
       }
     }

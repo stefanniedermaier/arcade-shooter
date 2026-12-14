@@ -15,6 +15,28 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.7.3',
+    date: '2026-12-14',
+    en: [
+      'New difficulty "Easy": enemies fire a little less often, bosses fall a little sooner and you get more coins. After a hit you can retry the wave with everything you had when it began.',
+      'The difficulty is now chosen with a slider in the campaign choice.',
+      'After a pause the field stays frozen for a moment and counts down 3 · 2 · 1, so you can find your bearings.',
+      'The swirl cloud\'s rings now hit enemies right below the cloud, too.',
+      'Rainbow cloud: Prisma, Spray Bow and Drizzle Veil start at the feet of the rainbow.',
+      'Factory Stack: the two drones fire by turns instead of together.',
+      'Cloud choice: the badge for the difficulty beaten sits in the card\'s top left corner.',
+    ],
+    de: [
+      'Neuer Schwierigkeitsgrad „Einfach“: Gegner schießen etwas seltener, Bosse fallen etwas früher und es gibt mehr Münzen. Nach einem Treffer kannst du die Welle mit allem wiederholen, was du zu ihrem Beginn hattest.',
+      'Den Schwierigkeitsgrad wählst du jetzt mit einem Schieberegler in der Kampagnenwahl.',
+      'Nach einer Pause bleibt das Spielfeld kurz eingefroren und zählt 3 · 2 · 1 herunter, damit du dich orientieren kannst.',
+      'Die Ringe der Wirbelwolke treffen jetzt auch Gegner direkt unter der Wolke.',
+      'Regenbogenwolke: Prisma, Sprühbogen und Nieselschleier starten an den Füßen des Regenbogens.',
+      'Fabrikschlot: Die beiden Drohnen schießen abwechselnd statt gleichzeitig.',
+      'Wolkenwahl: Das Abzeichen für den geschafften Schwierigkeitsgrad sitzt oben links in der Kachel.',
+    ],
+  },
+  {
     version: '0.7.2',
     date: '2026-12-14',
     en: [

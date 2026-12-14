@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns
+
+- New difficulty "Einfach" / "Easy" (owner), always open, first in the campaign choice (blue, a dot as its badge):
+  enemies fire about an eighth less often (`EASY.fire` 1.15), a boss falls after 90 % of its damage, every section
+  pays 20 % more coins (elite piles too). A hit no longer ends the run at once: "Welle n wiederholen" restarts the
+  section (or the boss fight) with what the run had at its start – cards, coins, points, the special's charge and the
+  shop's locked cards; "Neuer Lauf" starts over. Such a run is counted only when it is left or started anew, not at the
+  hit. Easy wins are saved apart (`clearedEasy`): the badge shows them, a higher difficulty replaces them, and they do
+  not open "Schwer", which now needs every boss beaten on "Normal" (the hint says so).
+- Campaign choice: the difficulty is a horizontal slider (owner) – a track with a stop per level, the thumb shows the
+  level's badge and colours the track up to it, the names below can be tapped too. It can be dragged, tapped or moved
+  with the arrow keys (a range input underneath, read out as "Schwierigkeitsgrad: Normal"); dragged onto a locked
+  "Schwer" it springs back.
+- Resuming after a pause: the field stays frozen for 1.5 s (owner: time to find the cloud and the enemies again).
+  A ring runs down around 3 · 2 · 1 in the middle of the field and lets every touch through; finger moves made
+  meanwhile are dropped, the special waits, and screen readers hear "Resuming in 3". The countdown's clock is capped
+  per frame, so the first tick after the pause cannot use it up.
+- Rainbow cloud: Prisma, Spray Bow and Drizzle Veil now start at the feet of the rainbow instead of the middle of the
+  cloud (owner). Prisma fans out from each foot into 4 beams (Spectrum: 5), from straight down outwards, 35 % each
+  (was 7 / 9 from the middle at 40 %: the same in all); Spray Bow fans each foot's beam into 2 at 52.5 % (was 3 at
+  70 %); Drizzle Veil's droplets fall below the feet by turns.
+- Factory Stack, phase 2: the two pipe drones fire by turns instead of together (owner). After one fires, the other
+  waits at least half its interval, so their fans come about 1.4 s apart (hard: 1.1 s) and never at once, even when one
+  of them is chilled or iced and its own clock runs slower.
+- Cloud choice: the badge of the highest difficulty beaten moved from behind the name to the card's top left corner,
+  opposite the info button and as big as it, so long names such as "Regenbogenwolke" no longer touch the card's edge
+  (owner).
+- Swirl cloud: the rings now hit up close too (owner: "no effect in melee"). All rings shared one 0.25 s clock, so a new
+  ring had often sunk 45 units before its first hit, and a ring sank farther between two ticks than it is wide: an enemy
+  right below the cloud took about half, one 35 units down could be skipped entirely. Now every ring hits the moment it
+  appears and then along the whole way it sank since its last tick, at most once per tick per enemy; every distance
+  takes the same. Balance index 1.44 → 1.46 (single target −7 %, waves +5 %).
+
 ## 0.7.2 – hotfix: two hailstones, twin rainbow beams, Lightning Rod cap, wider tornado funnel, mine fixes
 
 - Lightning Rod (thundercell): destroys at most one enemy shot every 0.8 s (owner: at a high fire rate every bolt took
