@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- Ocean: the waves in the bottom third no longer fade out through a sprite mask (owner: background broken and
-  pixelated). A mask is an extra filter pass over the whole sea in every frame; on phones that slowed the ocean enough
-  for the game to lower its resolution (everything pixelated), and some GPUs drew the masked layer broken. The fade is
-  now a stack of 10 strips with rising alpha whose tiles run on seamlessly – the same look, no filter.
+- Ocean: fixed the waves in the bottom third falling apart into coarse blocks on phones (owner's screenshot). Their
+  tile offsets grew with the page's clock without end; after some minutes they were too large for the shader's
+  precision on phone GPUs. The offsets now stay within one tile (the motion is the same), and the two wave tiles get
+  textures of their own instead of being tiled out of an atlas page. The fade at the top of the sea no longer uses a
+  sprite mask (an extra filter pass over the whole sea every frame) but 10 strips with rising alpha – the same look.
 
 ## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns
 

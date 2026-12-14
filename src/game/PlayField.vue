@@ -829,7 +829,7 @@ async function startField(): Promise<void> {
       for (const t of [swell, ripple]) {
         t.position.set(0, y);
         t.alpha = alpha;
-        t.tilePosition.set(0, -y);
+        t.tilePosition.set(0, (((-y) % t.texture.height) + t.texture.height) % t.texture.height);
       }
       seaLayer.addChild(swell, ripple);
       seaRows.push({ y, swell, ripple });
@@ -1420,9 +1420,14 @@ async function startField(): Promise<void> {
     if (ocean) seaLayer.alpha = 1 - 0.5 * smog.alpha;
     if (ocean && !still) {
       const t = performance.now() / 1000;
+      // the offsets stay within one tile: growing without end, after some minutes they were too large for the
+      // shader's precision on phones and the waves fell apart into blocks (owner's screenshot, 2026-12-14)
+      const wrap = (v: number, size: number) => ((v % size) + size) % size;
       for (const r of seaRows) {
-        r.swell.tilePosition.set(Math.sin(t * 0.35) * 10, t * 9 - r.y);
-        r.ripple.tilePosition.set(-t * 5 + Math.sin(t * 0.6) * 6, t * 15 - r.y);
+        const { width: sw, height: sh } = r.swell.texture;
+        const { width: rw, height: rh } = r.ripple.texture;
+        r.swell.tilePosition.set(wrap(Math.sin(t * 0.35) * 10, sw), wrap(t * 9 - r.y, sh));
+        r.ripple.tilePosition.set(wrap(-t * 5 + Math.sin(t * 0.6) * 6, rw), wrap(t * 15 - r.y, rh));
       }
     }
     // night: the dome of light is a thin veil (it thins with every light that goes out)
