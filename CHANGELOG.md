@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Garbage Maelstrom, phase 2: a deep knot no longer surfaces on a place that is taken (owner). Its place was drawn at
+  random round the whole orbit, so it could come up on the other knot or its bubbles (a test run found them 22° apart,
+  overlapping). It now comes up at least 70° from the other knot while that one is up or bubbling
+  (`SURFACE_APART`).
 - Garbage Maelstrom, phase 2: fixed an oil-wide dark streak from the field's top left corner down to the first oil ring
   (owner's screenshot). The ring's pieces were drawn as arcs without a `moveTo`: when nothing else had been drawn on that
   layer before in the frame, the path started at (0, 0) and ran straight to the arc.
