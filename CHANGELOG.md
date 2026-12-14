@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Light Eater: the sparks of a broken floodlight arm fly clearly farther (owner): 95–160 units/s fast (was 70–120)
+  and 3.6 s long (was 2.5 s), so they reach up to about 320 units high instead of 175 – well above the middle of the
+  field – and up to about 330 units out to the side.
 - Garbage Maelstrom, phase 2: a deep knot no longer surfaces on a place that is taken (owner). Its place was drawn at
   random round the whole orbit, so it could come up on the other knot or its bubbles (a test run found them 22° apart,
   overlapping). It now comes up at least 70° from the other knot while that one is up or bubbling
