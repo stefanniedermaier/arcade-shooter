@@ -65,7 +65,7 @@ function closeInfo() {
           >
           <span
             v-if="cleared[a]"
-            class="badge"
+            class="won"
             :title="t(`difficulty.cleared.${cleared[a]}`)"
           ><DifficultyBadge
             :level="cleared[a]!"
@@ -158,9 +158,9 @@ function closeInfo() {
 .pic { width: 128px; max-width: 100%; height: 76px; object-fit: cover; }
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
 .done { color: var(--success); }
-/* the badge of the highest difficulty beaten sits in the top left corner, opposite the info button, so long names keep clear of the edge */
-/* as big as the info button: the badge's circle fills 21 of its 24 units, so 37 px draw a 32 px circle centred like it */
-.badge { position: absolute; top: 4px; left: 4px; display: flex; }
+/* the badge of the highest difficulty beaten sits in the top left corner, opposite the info button, so long names keep clear of the edge;
+   as big as the info button and as far from the corner: the badge draws its circle in 21 of its 24 units, so 37 px make a 32 px circle 6 px from the edges. Not called "badge": the scoped class would land on the badge component too */
+.won { position: absolute; top: 3.7px; left: 3.7px; display: flex; }
 p.done { display: flex; align-items: center; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
