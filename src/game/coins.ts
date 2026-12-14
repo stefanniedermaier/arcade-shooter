@@ -2,6 +2,7 @@ import { ANIMALS, ENEMY_DEFS, type EnemyKind } from './enemies';
 import type { Spawn } from './waves';
 import type { Enemy, World } from './sim';
 import { logCoins } from './runStats';
+import { EASY } from './difficulty';
 
 /**
  * Coins (plan 02 §9): a defeated enemy drops coins in proportion to its points, so every section is worth about the
@@ -82,7 +83,7 @@ export function dropCoins(w: World, e: Enemy): void {
     scatter(w, e.x, e.y, Math.floor(n / value), value);
     if (n % value) scatter(w, e.x, e.y, 1, n % value);
   }
-  if (def.elite) scatter(w, e.x, e.y, 5, ELITE_COINS / 5);
+  if (def.elite) scatter(w, e.x, e.y, 5, (ELITE_COINS / 5) * (w.easy ? EASY.coins : 1));
 }
 
 function collect(w: World, c: Coin): void {

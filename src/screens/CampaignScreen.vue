@@ -4,7 +4,7 @@ import { bossPortrait } from '../share';
 import { useI18n } from 'vue-i18n';
 import { CAMPAIGNS, type CampaignId } from '../game/campaigns';
 import { DIFFICULTIES, type Difficulty } from '../game/difficulty';
-import { ALL_AVATARS, clearedLevels, hardUnlocked, loadDifficulty, saveDifficulty, type AvatarId } from '../game/save';
+import { ALL_AVATARS, beatenOnNormal, clearedLevels, hardUnlocked, loadDifficulty, saveDifficulty, type AvatarId } from '../game/save';
 import DifficultyBadge from './DifficultyBadge.vue';
 import LockIcon from '../game/LockIcon.vue';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
@@ -17,9 +17,9 @@ const portrait = bossPortrait;
 /** Which clouds have beaten each campaign and on which difficulty at most, read once when the screen opens. */
 const cleared = Object.fromEntries(CAMPAIGNS.map((c) => [c, clearedLevels(c)])) as Record<CampaignId, Partial<Record<AvatarId, Difficulty>>>;
 const count = (c: CampaignId) => Object.keys(cleared[c]).length;
-/** "Schwer" opens once every campaign's boss has been beaten with any cloud; the choice is kept for the next runs. */
+/** "Schwer" opens once every campaign's boss has been beaten on "Normal" with any cloud; the choice is kept for the next runs. */
 const hardOpen = hardUnlocked();
-const beaten = CAMPAIGNS.filter((c) => count(c) > 0).length;
+const beaten = beatenOnNormal();
 const difficulty = ref<Difficulty>(loadDifficulty());
 function choose(d: Difficulty) {
   if (d === 'hard' && !hardOpen) return;
@@ -62,7 +62,7 @@ function choose(d: Difficulty) {
           />
         </button>
       </div>
-      <small class="muted">{{ hardOpen ? t(`difficulty.about.${difficulty}`) : t('difficulty.locked', { n: beaten, total: CAMPAIGNS.length }) }}</small>
+      <small class="muted">{{ hardOpen || difficulty === 'easy' ? t(`difficulty.about.${difficulty}`) : t('difficulty.locked', { n: beaten, total: CAMPAIGNS.length }) }}</small>
     </fieldset>
     <ul class="cards">
       <li
@@ -141,8 +141,9 @@ function choose(d: Difficulty) {
 /* Normal / Schwer above the campaigns; Schwer stays locked until every boss has fallen once */
 .difficulty { margin: 0 0 var(--sp-3); padding: 0; border: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .difficulty legend { padding: 0; margin-bottom: var(--sp-1); font-weight: 600; }
-.levels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
-.levels button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: var(--sp-2) var(--sp-3); }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.levels button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: var(--sp-2) var(--sp-2); }
+.levels button.on.easy { background: var(--band-rare); border-color: var(--band-rare); color: var(--surface); }
 .levels button.on.normal { background: var(--success); border-color: var(--success); color: var(--surface); }
 .levels button.on.hard { background: var(--danger); border-color: var(--danger); color: var(--surface); }
 .levels button.locked { opacity: .55; cursor: not-allowed; }

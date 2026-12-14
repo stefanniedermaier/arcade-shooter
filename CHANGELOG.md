@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- New difficulty "Einfach" / "Easy" (owner), always open, first in the campaign choice (blue, a dot as its badge):
+  enemies fire about an eighth less often (`EASY.fire` 1.15), a boss falls after 90 % of its damage, every section
+  pays 20 % more coins (elite piles too). A hit no longer ends the run at once: "Welle n wiederholen" restarts the
+  section (or the boss fight) with what the run had at its start – cards, coins, points, the special's charge and the
+  shop's locked cards; "Neuer Lauf" starts over. Such a run is counted only when it is left or started anew, not at the
+  hit. Easy wins are saved apart (`clearedEasy`): the badge shows them, a higher difficulty replaces them, and they do
+  not open "Schwer", which now needs every boss beaten on "Normal" (the hint says so).
 - Resuming after a pause: the field stays frozen for 1.5 s (owner: time to find the cloud and the enemies again).
   A ring runs down around 3 · 2 · 1 in the middle of the field and lets every touch through; finger moves made
   meanwhile are dropped, the special waits, and screen readers hear "Resuming in 3". The countdown's clock is capped

@@ -122,6 +122,31 @@ describe('difficulty "Schwer" (2026-12-13)', () => {
   });
 });
 
+describe('difficulty "Einfach" (2026-12-14)', () => {
+  const CAMPS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night', 'prairie'] as const;
+
+  it('is always open and kept as chosen', () => {
+    saveDifficulty('easy');
+    expect(loadDifficulty()).toBe('easy');
+    expect(validate({ selected: { difficulty: 'easy' } }).selected.difficulty).toBe('easy');
+  });
+
+  it('records its wins apart: shown as beaten on easy, a higher difficulty wins over it, and they never open "Schwer"', () => {
+    for (const c of CAMPS) recordRun(c, 'rainCloud', 100, true, 'easy');
+    expect(hardUnlocked()).toBe(false);
+    expect(clearedLevel('city', 'rainCloud')).toBe('easy');
+    expect(clearedWith('city')).toEqual(['rainCloud']);
+    expect(clearedBy('rainCloud')).toHaveLength(CAMPS.length);
+    recordRun('city', 'rainCloud', 100, true);
+    expect(clearedLevel('city', 'rainCloud')).toBe('normal');
+    recordRun('city', 'rainCloud', 100, true, 'easy');
+    expect(clearedLevel('city', 'rainCloud')).toBe('normal');
+    const d = validate({ clearedEasy: { forest: { hailCloud: '2026-12-14', evil: 'x' }, nope: {} } });
+    expect(d.clearedEasy).toEqual({ forest: { hailCloud: '2026-12-14' } });
+    expect(d.cleared.forest).toBeUndefined();
+  });
+});
+
 describe('export, import, delete (plan 09 §3.2 – §3.5)', () => {
   it('round-trips through export and import, replacing everything and offering an undo', () => {
     unlock('hailCloud');

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
 import { bossZones } from './boss';
 import { sectionPressure } from './balance';
-import { HARD, sectionTuning } from './difficulty';
+import { EASY, HARD, sectionTuning } from './difficulty';
 import { createBossWorld, createWorld, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, buildSection, isSmall, withExtras } from './waves';
 
@@ -73,5 +73,35 @@ describe('difficulty "Schwer"', () => {
       for (let i = 0; i < 60; i++) step(w, 1 / 60, { dx: 0, dy: 0 });
     }
     expect(hard.boss!.t).toBeCloseTo(normal.boss!.t * HARD.bossPace);
+  });
+});
+
+/** Difficulty "Einfach" (2026-12-14): a little less enemy fire, a boss that falls sooner, more coins. */
+describe('difficulty "Einfach"', () => {
+  it('lengthens the time between volleys a little and keeps the enemies', () => {
+    for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT + 1; n++) {
+      expect(sectionTuning(c, n, false, true).fire).toBeCloseTo(sectionTuning(c, n).fire * EASY.fire);
+      expect(sectionTuning(c, n, false, true).hp).toBe(sectionTuning(c, n).hp);
+    }
+    expect(EASY.fire).toBeGreaterThan(1);
+    expect(EASY.fire).toBeLessThan(1.25);
+    const easy = createWorld(buildSection(2, 'forest'), {}, 0, 2, 0, 'rainCloud', 'forest', 0, false, true);
+    const normal = createWorld(buildSection(2, 'forest'), {}, 0, 2, 0, 'rainCloud', 'forest');
+    expect(easy.easy).toBe(true);
+    expect(easy.tune.fire).toBeGreaterThan(normal.tune.fire);
+    expect(easy.coinRate).toBeCloseTo(normal.coinRate * EASY.coins);
+    // "Schwer" wins if both are asked for
+    expect(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, true, true).easy).toBe(false);
+  });
+
+  it('lets a boss fall a little sooner', () => {
+    const w = createBossWorld({}, 0, 0, 'rainCloud', 'city', 0, false, true);
+    w.rand = () => 0;
+    const z = bossZones(w.boss!)[0];
+    const before = w.boss!.core.hp;
+    w.shots.push({ x: z.x, y: z.y, vx: 0, vy: 0, r: 4, dmg: 300, pierce: 0, hit: new Set() });
+    w.fireCooldown = 1e9;
+    step(w, 1 / 60, { dx: 0, dy: 0 });
+    expect(before - w.boss!.core.hp).toBeCloseTo(300 / EASY.bossHp);
   });
 });

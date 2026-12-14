@@ -90,9 +90,12 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
   ],
 };
 
-/** The two difficulty levels (2026-12-13): "Schwer" opens once every campaign's boss has been beaten. */
-export type Difficulty = 'normal' | 'hard';
-export const DIFFICULTIES: Difficulty[] = ['normal', 'hard'];
+/**
+ * The difficulty levels (2026-12-13; "Einfach" since 2026-12-14): "Schwer" opens once every campaign's boss has been
+ * beaten on "Normal" or "Schwer", "Einfach" is always open.
+ */
+export type Difficulty = 'easy' | 'normal' | 'hard';
+export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 
 /**
  * What "Schwer" changes (owner, 2026-12-13: more enemy fire, more boss hit points, more small enemies):
@@ -103,10 +106,19 @@ export const DIFFICULTIES: Difficulty[] = ['normal', 'hard'];
  */
 export const HARD = { fire: 0.75, bossHp: 1.5, bossPace: 1.15, extraEvery: 2, extraDelay: 0.5 };
 
+/**
+ * What "Einfach" changes (owner, 2026-12-14: a little easier than "Normal", a few more coins, and a hit may restart
+ * the section with what the run had at its start – PlayField's checkpoint):
+ * - `fire`: time between the volleys of every enemy (×), so they fire about an eighth less often;
+ * - `bossHp`: a boss falls after this share of its damage;
+ * - `coins`: every section pays this many times its coins (elites' piles too).
+ */
+export const EASY = { fire: 1.15, bossHp: 0.9, coins: 1.2 };
+
 /** The knobs of section `n` of a campaign, global ones included; the boss fight and anything past section 5 get the global ones. */
-export function sectionTuning(campaign: CampaignId, n: number, hard = false): SectionTuning {
+export function sectionTuning(campaign: CampaignId, n: number, hard = false, easy = false): SectionTuning {
   const s = SECTION_TUNING[campaign]?.[n - 1] ?? same;
-  return { hp: s.hp * DIFFICULTY.hp, fire: s.fire * DIFFICULTY.fire * (hard ? HARD.fire : 1) };
+  return { hp: s.hp * DIFFICULTY.hp, fire: s.fire * DIFFICULTY.fire * (hard ? HARD.fire : easy ? EASY.fire : 1) };
 }
 
 /**
