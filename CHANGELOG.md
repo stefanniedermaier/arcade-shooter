@@ -19,6 +19,13 @@
   It now lasts 3.3 s, rising smoothly over the first 0.8 s and falling back to calm over the last 0.8 s – a shot
   drifts about as far as before. The dust streaks and the windsock follow its strength.
 - Mine: the terraces no longer draw the inner edge of the step above down through the step below (owner).
+- Hail cloud: starts with two hailstones side by side a volley instead of one (owner: too weak). Like the rain cloud's
+  two drops the second counts 25 % (the volley is worth 1.25 stones), it doubles the front and Graupel's splinters;
+  the bots measure the cloud with one stone, as they do the rain cloud with one drop.
+- Rainbow cloud: two beams (owner). A bigger rainbow arcs over the cloud; from each of its feet, left and right, a beam
+  swings up to 20° onto the enemy below it (2.5 rad/s, straight down with none in reach), each for half the damage –
+  one enemy in the middle takes both, as much as the old single beam. The left beam's colours are mirrored, red on
+  the outside like the arc. Prisma and Spray Bow still fan out from the middle.
 
 ## 0.7.1 – prairie hotfix: redrawn land, dust gaps instead of holes, coin budget, a little easier
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { botReference } from './balance';
 import { ELITE_COINS } from './coins';
-import { CARDS, offerCards, type Levels } from './cards';
+import { CARDS, DROP_SPACING, HAIL_BASE_STONES, dropShare, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { createBossWorld, createWorld, activateSpecial, step, type Enemy, type World, WHITEOUT_STUN, BLIZZARD_SLOW, HAIL_INTERVAL_FACTOR, CABLE_TELEGRAPH, HAIL_DAMAGE, HAIL_PIERCE, SPLINTER_DAMAGE } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth } from './boss';
@@ -544,23 +544,25 @@ describe('Smoke Dragon (plan 05 §7)', () => {
 describe('hail cloud (plan 05 §8)', () => {
   beforeEach(() => localStorage.clear());
 
-  it('fires one piercing hailstone every 0.45 s with a little scatter', () => {
+  it('fires two piercing hailstones side by side every 0.45 s with a little scatter', () => {
     const w = quiet({}, 'hailCloud');
     w.fireCooldown = 0;
     w.rand = () => 0.5;
     step(w, 0.001, idle);
-    expect(w.shots).toHaveLength(1);
+    expect(w.shots).toHaveLength(HAIL_BASE_STONES);
+    expect(w.shots[1].x - w.shots[0].x).toBeCloseTo(DROP_SPACING);
     const s = w.shots[0];
     expect(s.kind).toBe('hail');
     expect(s.pierce).toBe(HAIL_PIERCE);
-    expect(s.dmg).toBeCloseTo(HAIL_DAMAGE * 10);
+    // like the rain cloud's two drops: the volley is worth 1.25 stones (dropShare)
+    expect(s.dmg).toBeCloseTo(HAIL_DAMAGE * 10 * dropShare(HAIL_BASE_STONES));
     expect(s.vy).toBeCloseTo(420);
     expect(w.fireCooldown).toBeCloseTo(0.15 * HAIL_INTERVAL_FACTOR, 1);
     w.fireCooldown = 0;
     w.rand = () => 1;
     step(w, 0.001, idle);
-    expect(Math.abs(w.shots[1].vx)).toBeGreaterThan(0);
-    expect(Math.abs(w.shots[1].vx)).toBeLessThan(420 * 0.06);
+    expect(Math.abs(w.shots[2].vx)).toBeGreaterThan(0);
+    expect(Math.abs(w.shots[2].vx)).toBeLessThan(420 * 0.06);
   });
 
   it('trades single-target damage for piercing: 60 to 85 % of the rain cloud on one target (plan 02 §8)', () => {
@@ -591,7 +593,7 @@ describe('hail cloud (plan 05 §8)', () => {
     const w = quiet({ broadFront: 1 }, 'hailCloud');
     w.fireCooldown = 0;
     step(w, 0.001, idle);
-    expect(w.shots).toHaveLength(2);
+    expect(w.shots).toHaveLength(HAIL_BASE_STONES + 1);
     const seen = new Set<string>();
     for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'hailCloud', 3, 'mountains')) seen.add(c.id);
     expect(seen.has('broadFront')).toBe(true);
@@ -651,14 +653,15 @@ describe('hail cloud (plan 05 §8)', () => {
       step(w, 0.001, idle);
     }
     const marked = w.shots.filter((s) => s.shatter);
-    expect(marked).toHaveLength(2);
-    expect(marked.map((m) => w.shots.indexOf(m))).toEqual([1, 3]);
+    // two stones a volley since 2026-12-14: every 2nd stone is one of each volley
+    expect(marked).toHaveLength(4);
+    expect(marked.map((m) => w.shots.indexOf(m))).toEqual([1, 3, 5, 7]);
     const l2 = quiet({ graupel: 2 }, 'hailCloud');
     for (let i = 0; i < 6; i++) {
       l2.fireCooldown = 0;
       step(l2, 0.001, idle);
     }
-    expect(l2.shots.filter((s) => s.shatter)).toHaveLength(6);
+    expect(l2.shots.filter((s) => s.shatter)).toHaveLength(12);
     // on its last hit: splinters of SPLINTER_DAMAGE drops each
     const e = makeEnemy('yeti', 180, 300);
     w.enemies = [e];
@@ -666,7 +669,7 @@ describe('hail cloud (plan 05 §8)', () => {
     step(w, 0.001, idle);
     const splinters = w.shots.filter((s) => s.kind === 'mist');
     expect(splinters).toHaveLength(4);
-    expect(splinters.every((s) => s.dmg === SPLINTER_DAMAGE * 10)).toBe(true);
+    expect(splinters.every((s) => s.dmg === SPLINTER_DAMAGE * w.stats.damage)).toBe(true);
   });
 
   it('Graupel does not shatter while the hailstone can still pierce', () => {

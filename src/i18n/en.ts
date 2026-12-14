@@ -341,8 +341,8 @@ export default {
     weapons: {
       drop: 'volleys of drops straight down.',
       bolt: 'chain lightning that jumps from enemy to enemy.',
-      beam: 'a steady beam straight down.',
-      hail: 'heavy hailstones that pierce.',
+      beam: 'a rainbow over the cloud that casts a steady beam from each foot, left and right, onto the enemies below.',
+      hail: 'two heavy hailstones a volley that pierce.',
       ring: 'swirl rings that pull small enemies in.',
       gust: 'a fan of gusts that pushes small enemies away.',
       curtain: 'a curtain of light below the cloud.',

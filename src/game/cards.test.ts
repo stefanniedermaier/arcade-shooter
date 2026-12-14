@@ -164,9 +164,10 @@ describe('cards in the simulation', () => {
     }
   });
 
-  it('the rain cloud fires two base drops, every other cloud one; the bolt comes 2.5 drop rhythms apart', () => {
+  it('the rain cloud fires two base drops, the hail cloud two stones, every other cloud one; the bolt comes 2.5 drop rhythms apart', () => {
     expect(computeStats({}, baseDrops('rainCloud')).drops).toBe(2);
-    expect(computeStats({}, baseDrops('hailCloud')).drops).toBe(1);
+    expect(computeStats({}, baseDrops('hailCloud')).drops).toBe(2);
+    expect(computeStats({}, baseDrops('auroraCloud')).drops).toBe(1);
     expect(computeStats({ spray: 1 }, baseDrops('rainCloud')).drops).toBe(4);
     expect(BOLT_INTERVAL_FACTOR).toBe(2.5);
   });

@@ -191,7 +191,7 @@ The hail cloud already has its frame in [plan 01 §5](01-concept.md#5-runs-and-p
 
 | | Rain cloud (for comparison) | **Hail cloud** |
 | - | -------------------------- | -------------- |
-| Base weapon | 1 drop every 0.15 s, damage 1, speed 520 (`cards.ts`) | **1 hailstone every 0.45 s, damage 3, pierces 2 enemies**, speed ≈ 420, ±3° scatter |
+| Base weapon | 1 drop every 0.15 s, damage 1, speed 520 (`cards.ts`) | **1 hailstone every 0.45 s, damage 3, pierces 2 enemies**, speed ≈ 420, ±3° scatter. Since 2026-12-14 (owner: too weak) **2 hailstones** side by side a volley; like the rain cloud's two drops the second counts 25 % (`dropShare`), and the bots measure the cloud with one stone (`botReference`) |
 | Drop front cards | *Breite Front*, *Sprühregen* | *Breite Front* adds +1 hailstone (as plan 02 #10 says); *Sprühregen* is **not** offered |
 | Special | *Wolkenbruch* | ***Blizzard***: 4 s; all non-boss enemies and **all enemy shots** move 40 % slower, hail fire rate ×2, white snow drives across the field |
 | Look | light blue-grey cloud | heavy, cold **white-grey cloud with a slate-blue underside**, hailstones hanging in its lower edge like a fringe; no face |

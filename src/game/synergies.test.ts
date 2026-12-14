@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARDS, SPECIAL_BASE_DURATION, SYNERGIES, SYNERGY_IDS, computeStats, newSynergies, synergiesOf, synergyRecipes, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
 import { FIELD_H } from './field';
-import { createWorld, step, type Enemy, type World } from './sim';
+import { createWorld, step, twinTarget, type Enemy, type World } from './sim';
 import de from '../i18n/de';
 import en from '../i18n/en';
 
@@ -87,6 +87,7 @@ describe('synergies: base weapon + one card (2026-12-10)', () => {
       const e = enemy(w.player.x, 300);
       if (chill) e.chill = 2;
       w.enemies.push(e);
+      w.twinAim = [twinTarget(w, 0), twinTarget(w, 1)]; // the beams have swung onto it
       w.fireCooldown = 0;
       step(w, 0.001, idle);
       return 1000 - e.hp;
@@ -173,6 +174,7 @@ describe('the new cards (2026-12-10)', () => {
     const w = quiet({ glare: 1 }, 'rainbowCloud');
     const e = enemy(w.player.x, 300);
     w.enemies.push(e);
+    w.twinAim = [twinTarget(w, 0), twinTarget(w, 1)];
     w.fireCooldown = 0;
     step(w, 0.001, idle);
     expect(e.gust).toBeGreaterThan(0);

@@ -1950,8 +1950,10 @@ async function startField(): Promise<void> {
       beamLayer.circle(sh.x, sh.y, 4.5).fill({ color: sh.color, alpha: 0.3 * k });
       beamLayer.circle(sh.x, sh.y, 2.2).fill({ color: sh.color, alpha: k });
     }
-    // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits
+    // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits; red runs on the
+    // outside of both feet like the arc above the cloud, so the left beam's bands are mirrored
     for (const pts of world.rbeams) {
+      const mirror = pts[0][0] < world.player.x - 1 ? -1 : 1;
       for (let i = 1; i < pts.length; i++) {
         const [ax, ay] = pts[i - 1];
         const [bx, by] = pts[i];
@@ -1960,7 +1962,7 @@ async function startField(): Promise<void> {
         const ny = (bx - ax) / len;
         beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14, cap: 'round' });
         RAINBOW.forEach((c, k) => {
-          const o = (k - 2.5) * 1.7 * BEAM_WIDTH;
+          const o = mirror * (k - 2.5) * 1.7 * BEAM_WIDTH;
           beamLayer.moveTo(ax + nx * o, ay + ny * o).lineTo(bx + nx * o, by + ny * o).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
         });
         beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });

@@ -110,7 +110,8 @@ describe('step', () => {
       for (const sh of w.shots.filter((s) => s.kind === 'hail')) xs.push(sh.x - w.player.x);
     }
     expect(new Set(xs.map((x) => x.toFixed(3))).size).toBeGreaterThan(5);
-    for (const x of xs) expect(Math.abs(x)).toBeLessThanOrEqual(DROP_JITTER_X + 1);
+    // two stones side by side since 2026-12-14, each off its own place
+    for (const x of xs) expect(Math.abs(x)).toBeLessThanOrEqual(DROP_SPACING / 2 + DROP_JITTER_X + 1);
   });
 
   it('spawns enemies just below the field edge at their scheduled time', () => {

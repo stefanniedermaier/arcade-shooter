@@ -25,10 +25,11 @@ function seeded(seed = 12345): () => number {
 /**
  * The rain cloud as the bots measure it: one base drop. Its second base drop (RAIN_BASE_DROPS, 2026-12-09) makes up for
  * human aim (62 % of a player's drops missed, while bolts never miss); the bots aim perfectly and need no such help, so
- * every cloud is balanced against this reference.
+ * every cloud is balanced against this reference. The hail cloud's second base stone (HAIL_BASE_STONES, 2026-12-14) is
+ * the same help, and the bots measure it with one stone too.
  */
 export function botReference(w: World): World {
-  if (w.avatar === 'rainCloud') w.stats = computeStats(w.levels, 1);
+  if (w.avatar === 'rainCloud' || w.avatar === 'hailCloud') w.stats = computeStats(w.levels, 1);
   return w;
 }
 
