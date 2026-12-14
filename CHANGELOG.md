@@ -16,6 +16,11 @@
 - Cloud choice: the badge of the highest difficulty beaten moved from behind the name to the card's top left corner,
   opposite the info button and as big as it, so long names such as "Regenbogenwolke" no longer touch the card's edge
   (owner).
+- Swirl cloud: the rings now hit up close too (owner: "no effect in melee"). All rings shared one 0.25 s clock, so a new
+  ring had often sunk 45 units before its first hit, and a ring sank farther between two ticks than it is wide: an enemy
+  right below the cloud took about half, one 35 units down could be skipped entirely. Now every ring hits the moment it
+  appears and then along the whole way it sank since its last tick, at most once per tick per enemy; every distance
+  takes the same. Balance index 1.44 → 1.46 (single target −7 %, waves +5 %).
 
 ## 0.7.2 – hotfix: two hailstones, twin rainbow beams, Lightning Rod cap, wider tornado funnel, mine fixes
 

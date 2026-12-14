@@ -395,6 +395,33 @@ describe('Wirbelwolke (plan 06 §8)', () => {
     expect(w.rings.every((x) => x.age < RING_LIFE)).toBe(true);
   });
 
+  it('a new ring hurts at once, and no distance below the cloud is skipped (owner, 2026-12-14: no effect up close)', () => {
+    const w = swirl();
+    w.fireCooldown = 99;
+    w.rings.push({ x: w.player.x, y: w.player.y + 12, age: 0 });
+    const e = makeEnemy('microplastic', w.player.x, w.player.y + 20);
+    e.hp = 1e6;
+    w.enemies.push(e);
+    step(w, 0.02, idle);
+    expect(e.hp).toBeLessThan(1e6);
+    // a small enemy that stands still, anywhere from right below the cloud down to 120 units, takes as much from the rings
+    const taken: number[] = [];
+    for (let dy = 15; dy <= 120; dy += 5) {
+      const v = swirl();
+      const t = makeEnemy('microplastic', v.player.x, v.player.y + dy);
+      t.r = 9;
+      t.hp = 1e6;
+      v.enemies.push(t);
+      for (let s = 0; s < 4; s += 0.02) {
+        t.x = t.baseX = v.player.x;
+        t.y = v.player.y + dy;
+        step(v, 0.02, idle);
+      }
+      taken.push(1e6 - t.hp);
+    }
+    expect(Math.min(...taken)).toBeGreaterThan(0.85 * Math.max(...taken));
+  });
+
   it('hurts what is inside a ring every 0.25 s and herds small enemies to its centre', () => {
     const w = swirl();
     w.fireCooldown = 99;

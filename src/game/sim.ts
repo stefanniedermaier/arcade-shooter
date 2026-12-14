@@ -88,6 +88,8 @@ export interface Enemy {
   nass?: number;
   chill?: number;
   gust?: number;
+  /** Swirl cloud: world time of the last ring hit (overlapping rings hurt once per tick). */
+  ringAt?: number;
   /** Seconds of hovering left (drone); undefined until it reached its hover height. */
   hoverLeft?: number;
   /** The height it hovers at; pushed below it (Orkan, gusts) it flies back up. */
@@ -323,9 +325,11 @@ export interface World {
   blockAt: number;
   /** Hailstones fired so far (every 4th shatters with Graupel). */
   hailCount: number;
-  /** Swirl cloud (plan 06 §8): the rings in the water (age in seconds) and the time to the next damage tick. */
-  rings: { x: number; y: number; age: number }[];
+  /** Swirl cloud (plan 06 §8): the rings in the water (age in seconds, seconds to their next damage tick; a new ring hits at once),
+   * the time to Wasserhose's next tick, and when each boss zone was last hit by a ring. */
+  rings: { x: number; y: number; age: number; tick?: number; py?: number }[];
   ringTick: number;
+  bossRingAt: number[];
   /** Open-pit mine (plan 07 §3): the gust that is announced (`tele` > 0) or blowing now, and the seconds to the next one. */
   gust: { dir: number; tele: number; left: number } | null;
   gustCd: number;
@@ -501,6 +505,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     hailCount: 0,
     rings: [],
     ringTick: 0,
+    bossRingAt: [],
     gust: null,
     gustCd: 6,
     belts: [],
@@ -1004,21 +1009,34 @@ function stepRings(w: World, dt: number): void {
       markBlock(w, es.x, es.y);
     }
   }
-  w.ringTick -= dt;
-  if (w.ringTick > 0) return;
-  w.ringTick = Math.max(-dt, w.ringTick) + RING_TICK * rateFactor(w) ** 0.4;
-  // the rings wash holes into a dust front they touch
+  // every ring keeps its own clock and hurts the moment it appears: with one clock for all of them a new ring had often sunk
+  // 45 units before its first tick, so enemies right below the cloud were hardly hit (owner, 2026-12-14)
+  const every = RING_TICK * rateFactor(w) ** 0.4;
+  // a tick hurts along the whole way the ring sank since its last one (it sinks farther than it is wide, and would skip enemies)
+  const due: { x: number; y0: number; y1: number; rad: number }[] = [];
   for (const r of w.rings) {
-    const rad = ringRadius(w, r.age);
-    washRect(w, r.x - rad, r.x + rad, r.y - rad * 0.4, r.y + rad * 0.4, w.rand);
+    r.tick = (r.tick ?? 0) - dt;
+    if (r.tick > 0) continue;
+    r.tick = Math.max(-dt, r.tick) + every;
+    due.push({ x: r.x, y0: r.py ?? r.y, y1: r.y, rad: ringRadius(w, r.age) });
+    r.py = r.y;
   }
-  const inRing = (x: number, y: number, rad: number) => w.rings.some((r) => (r.x - x) ** 2 + (r.y - y) ** 2 <= (ringRadius(w, r.age) + rad) ** 2);
-  const inFunnel = (x: number, y: number, rad: number) => funnel && y >= w.player.y && Math.abs(x - w.player.x) <= FUNNEL_HALF + rad;
+  w.ringTick -= dt;
+  const funnelDue = funnel && w.ringTick <= 0;
+  if (w.ringTick <= 0) w.ringTick = Math.max(-dt, w.ringTick) + every;
+  if (!due.length && !funnelDue) return;
+  // the rings wash holes into a dust front they touch
+  for (const r of due) washRect(w, r.x - r.rad, r.x + r.rad, r.y1 - r.rad * 0.4, r.y1 + r.rad * 0.4, w.rand);
+  // rings that overlap (a high fire rate, Whirlpool) still hurt an enemy at most once per tick
+  const inRing = (x: number, y: number, rad: number) => due.some((r) => (r.x - x) ** 2 + (Math.max(r.y0, Math.min(r.y1, y)) - y) ** 2 <= (r.rad + rad) ** 2);
+  const inFunnel = (x: number, y: number, rad: number) => funnelDue && y >= w.player.y && Math.abs(x - w.player.x) <= FUNNEL_HALF + rad;
+  const fresh = (at: number | undefined) => at === undefined || w.time - at >= every * 0.5;
   for (const e of w.enemies) {
     if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
-    const ring = inRing(e.x, e.y, e.r);
+    const ring = fresh(e.ringAt) && inRing(e.x, e.y, e.r);
     const fun = inFunnel(e.x, e.y, e.r);
     if (!ring && !fun) continue;
+    if (ring) e.ringAt = w.time;
     // the funnel hits with the whole of its damage per second; the rings with one hit per tick
     const dmg = (ring ? RING_DAMAGE * st.damage : 0) + (fun ? (FUNNEL_DPS * RING_TICK * st.damage) : 0);
     if (fun && e.r <= RING_SMALL) {
@@ -1028,10 +1046,12 @@ function stepRings(w: World, dt: number): void {
     hurt(w, e, dmg, false);
   }
   if (w.boss) {
-    for (const z of bossZones(w.boss)) {
-      const dmg = (inRing(z.x, z.y, z.r) ? RING_DAMAGE * st.damage : 0) + (inFunnel(z.x, z.y, z.r) ? FUNNEL_DPS * RING_TICK * st.damage : 0);
+    bossZones(w.boss).forEach((z, i) => {
+      const ring = fresh(w.bossRingAt[i]) && inRing(z.x, z.y, z.r);
+      if (ring) w.bossRingAt[i] = w.time;
+      const dmg = (ring ? RING_DAMAGE * st.damage : 0) + (inFunnel(z.x, z.y, z.r) ? FUNNEL_DPS * RING_TICK * st.damage : 0);
       if (dmg > 0) hitZone(w, z, rollDamage(dmg, w.rand));
-    }
+    });
   }
 }
 
