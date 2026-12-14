@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Ocean: the waves in the bottom third no longer fade out through a sprite mask (owner: background broken and
+  pixelated). A mask is an extra filter pass over the whole sea in every frame; on phones that slowed the ocean enough
+  for the game to lower its resolution (everything pixelated), and some GPUs drew the masked layer broken. The fade is
+  now a stack of 10 strips with rising alpha whose tiles run on seamlessly – the same look, no filter.
+
 ## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns
 
 - New difficulty "Einfach" / "Easy" (owner), always open, first in the campaign choice (blue, a dot as its badge):
