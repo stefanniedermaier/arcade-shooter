@@ -281,6 +281,8 @@ export interface World {
   /** Cloud Cover: seconds until the shell stands again (0 = it stands), and the burst after it took a hit. */
   coverCd: number;
   coverFx: number;
+  /** Lightning Rod: seconds until a bolt may destroy an enemy shot again. */
+  rodCd: number;
   /** Quench: soot balls left in the tank (fractions refill); undefined = full. */
   tank?: number;
   /** Catch Ring: enemy shots its tank can still catch (fractions refill); undefined = full. */
@@ -344,7 +346,7 @@ export interface World {
   curtainTick: number;
   /** Tornado cloud (plan 10): the funnel's stage, seconds stood still and moved, the next damage tick, Fire Whirl's
    * seconds left and Wall Cloud's time to its next swallowed shot. */
-  twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number };
+  twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number; speed: number };
   /** The coin magnet's reach relative to its normal one (Updraft). */
   magnet: number;
   /** Prairie (plan 11 §3): the dust fronts on the field and the seconds to the next one. */
@@ -469,6 +471,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     avatar,
     extraCd: {},
     coverCd: 0,
+    rodCd: 0,
     coverFx: 0,
     beam: null,
     beamTick: 0,
@@ -513,7 +516,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     curtainTick: 0,
     dust: [],
     dustCd: DUST_FIRST,
-    twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0 },
+    twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0, speed: 0 },
     magnet: 1,
   };
 }
@@ -673,19 +676,23 @@ function stepCurtain(w: World, dt: number): void {
 export const isTornado = (w: World) => w.avatar === 'tornadoCloud';
 /** Seconds of standing still until stages 1, 2 and 3 (stage 0 is there at once). */
 export const TWISTER_STAGE_AT = [0, 0.8, 2, 3.5];
-/** Per stage: reach below the cloud as a share of the field (stage 3 goes to the ground), width in cloud widths, damage per second in drops. */
-export const TWISTER_LEN = [0.15, 0.35, 0.6, 1];
-export const TWISTER_WIDTH = [0.5, 0.6, 0.8, 1];
+/** Per stage: reach below the cloud as a share of the field, width in cloud widths, damage per second in drops.
+ * Since 2026-12-13 wider and shorter (was 0.15/0.35/0.6/to the ground and 0.5/0.6/0.8/1 widths): only Supercell reaches the ground. */
+export const TWISTER_LEN = [0.1, 0.2, 0.32, 0.45];
+export const TWISTER_WIDTH = [0.75, 0.95, 1.2, 1.45];
 export const TWISTER_DPS = [2, 4, 6, 9];
 export const TWISTER_TICK = 0.25;
 /** The cloud stands still below this speed (20 % of the top speed of keys and joystick). */
 export const TWISTER_TOP_SPEED = 260;
 export const TWISTER_STILL = 0.2;
+/** The speed is smoothed over about this many seconds: a finger on the touchpad moves the cloud only in the frames
+ * that bring a pointer event, and the frames between them must not count as standing still. */
+export const TWISTER_SMOOTH = 0.15;
 /** Moving costs one stage per this many seconds (Momentum: 0.9 s and never below stage 1). */
 export const TWISTER_LOSE = 0.5;
 export const INERTIA_LOSE = 0.9;
-/** Supercell: the funnel's width during the special, in cloud widths. */
-export const SUPERCELL_WIDTH = 1.5;
+/** Supercell: the funnel's width during the special, in cloud widths; it reaches the ground. */
+export const SUPERCELL_WIDTH = 1.8;
 /** Touchdown: the stages come this much sooner per level. */
 export const TOUCHDOWN_SOONER = [0, 0.25, 0.4];
 /** Wall Cloud: enemy shots inside the funnel fly this much slower; at stage 3 it swallows one every this many seconds. */
@@ -713,7 +720,7 @@ export function twisterRect(w: World): { x0: number; x1: number; y0: number; y1:
   const cw = CLOUD_WIDTH * cloudScale(w.player.r);
   const half = (cw * (w.special.active > 0 ? SUPERCELL_WIDTH : TWISTER_WIDTH[st])) / 2;
   const y0 = w.player.y + 6;
-  const y1 = st >= 3 ? FIELD_H : Math.min(FIELD_H, y0 + FIELD_H * TWISTER_LEN[st]);
+  const y1 = w.special.active > 0 ? FIELD_H : Math.min(FIELD_H, y0 + FIELD_H * TWISTER_LEN[st]);
   return { x0: w.player.x - half, x1: w.player.x + half, y0, y1 };
 }
 
@@ -725,7 +732,8 @@ export function twisterStageTime(w: World, n: number): number {
 function stepTwister(w: World, dt: number, speed: number): void {
   w.src = 'funnel';
   const t = w.twister;
-  const still = speed < TWISTER_TOP_SPEED * TWISTER_STILL;
+  t.speed += (speed - t.speed) * Math.min(1, dt / TWISTER_SMOOTH);
+  const still = t.speed < TWISTER_TOP_SPEED * TWISTER_STILL;
   const inertia = lv(w, 'inertia') > 0;
   if (w.special.active > 0) {
     // Supercell: stage 3 whatever the cloud does; afterwards the stage it had before
@@ -792,14 +800,24 @@ function stepTwister(w: World, dt: number, speed: number): void {
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
 export const WIND_TELE = 1;
-export const WIND_LEN = 2.5;
+/** A gust blows this long: it swells over the first WIND_RAMP seconds and dies down over the last (since 2026-12-13;
+ * it was 2.5 s at full strength from the first to the last moment). 3.3 s with 0.8 s ramps carries a shot as far. */
+export const WIND_LEN = 3.3;
+export const WIND_RAMP = 0.8;
 export const WIND_SPEED = 60;
+/** A lump that hits the side of the field bounces back with this share of its sideways speed. */
+export const PIT_WALL_BOUNCE = 0.5;
 /** Seconds between gusts: by section (none in section 1), and by boss phase. */
 export const WIND_EVERY = [0, 12, 12, 8, 8];
 export const WIND_EVERY_BOSS = [10, 7, 7];
 const windEvery = (w: World) => (w.boss ? WIND_EVERY_BOSS[Math.min(2, w.boss.phase)] : (WIND_EVERY[w.section - 1] ?? 8));
 /** The sideways speed of the wind right now (0 while a gust is only announced). */
-export const windNow = (w: World) => (w.gust && w.gust.tele <= 0 ? w.gust.dir * WIND_SPEED : 0);
+export const windNow = (w: World) => (w.gust && w.gust.tele <= 0 ? w.gust.dir * WIND_SPEED * windStrength(w.gust.left) : 0);
+/** The share of full strength a gust has with `left` seconds to go: a smooth rise, a plateau, a smooth fall. */
+export function windStrength(left: number): number {
+  const k = clamp(Math.min(WIND_LEN - left, left) / WIND_RAMP, 0, 1);
+  return k * k * (3 - 2 * k);
+}
 
 function stepWind(w: World, dt: number): void {
   if (w.campaign !== 'mine') return;
@@ -1113,6 +1131,8 @@ export function activateSpecial(w: World): boolean {
 interface Target { x: number; y: number; r: number; hp: number; e?: Enemy; zone?: BossZone }
 /** Lightning Rod: how far from the bolt's first target an enemy shot is drawn in. */
 export const LIGHTNING_ROD_RANGE = 90;
+/** Lightning Rod: at most one enemy shot every this many seconds (since 2026-12-13: at a high fire rate it cleared the field). */
+export const LIGHTNING_ROD_COOLDOWN = 0.8;
 
 /** Chain lightning (thundercell): hits the nearest visible target, then jumps on to the nearest unhit one. */
 function fireBolt(w: World, jumps: number, baseDmg: number): void {
@@ -1154,7 +1174,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   if (hits.length === 0) return;
   w.arcs.push({ pts, life: 0.12, seed: Math.floor(w.time * 1000) });
   // Lightning Rod: the bolt draws in the enemy shot nearest to its first target
-  if (lv(w, 'lightningRod') > 0) {
+  if (lv(w, 'lightningRod') > 0 && w.rodCd <= 0) {
     const [first] = hits[0];
     let near: Shot | undefined;
     let nd = LIGHTNING_ROD_RANGE ** 2;
@@ -1166,6 +1186,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
     if (near) {
       near.r = -1;
       markBlock(w, near.x, near.y);
+      w.rodCd = LIGHTNING_ROD_COOLDOWN;
     }
   }
   // Fire Whirl: a bolt that strikes inside the tornado's funnel sets it alight
@@ -1190,6 +1211,21 @@ export const BEAM_INTERVAL_FACTOR = 0.5;
 export const BEAM_DAMAGE = 0.5;
 /** The beam's width (hit and drawing) relative to its first version; 1.5 since 2026-12-11: it missed too easily. */
 export const BEAM_WIDTH = 1.5;
+/**
+ * Two beams since 2026-12-14 (owner): the rainbow arcs over the cloud and casts a beam straight down from each of its
+ * feet (they do not swing onto enemies: owner, the same day). In
+ * cloud-sprite units (scaled with the cloud, a third at the start): the feet sit this far left and right of the
+ * cloud's middle (the middle of the arc's bands, radius 96 to 54) and this far below it; each beam deals this share.
+ */
+export const BEAM_TWIN_OFFSET = 75;
+export const BEAM_TWIN_DROP = 12;
+export const BEAM_TWIN_SHARE = 0.55;
+/** Where the rainbow's feet are: left (0) and right (1) of the cloud. */
+export function twinFoot(w: World, i: number): { x: number; y: number } {
+  const scale = cloudScale(w.player.r);
+  return { x: w.player.x + (i ? 1 : -1) * BEAM_TWIN_OFFSET * scale, y: w.player.y + BEAM_TWIN_DROP * scale };
+}
+
 /** Prisma: the beam fans out into this many beams (Spectrum: 9), each with this share of the damage. */
 export const PRISM_BEAMS = 7;
 export const PRISM_BEAMS_SPECTRUM = 9;
@@ -1222,19 +1258,23 @@ interface Beam {
   blocked?: boolean;
 }
 
-/** Where the beams of this frame go: one straight down, or a fan during Prisma, each stopping at the nearest target. */
+/** Where the beams of this frame go: two straight down from the rainbow's feet, or a fan during Prisma and Spray Bow,
+ * each stopping at the nearest target. */
 export function aimBeams(w: World, prism: boolean): Beam[] {
   const fan = !prism && w.fan > 0;
-  const n = prism ? (lv(w, 'spectrum') > 0 ? PRISM_BEAMS_SPECTRUM : PRISM_BEAMS) : fan ? 3 : 1;
+  const twin = !prism && !fan;
+  const n = prism ? (lv(w, 'spectrum') > 0 ? PRISM_BEAMS_SPECTRUM : PRISM_BEAMS) : fan ? 3 : 2;
   const spread = fan ? SPRAY_BOW_SPREAD : PRISM_SPREAD;
-  const sx = w.player.x;
-  const sy = w.player.y + SHELF_OFFSET * cloudScale(w.player.r) - 4;
+  const scale = cloudScale(w.player.r);
   const half = Math.max(2.5, w.stats.dropRadius * 0.6) * BEAM_WIDTH;
   const zones = w.boss ? bossZones(w.boss) : [];
   const shield = w.boss ? bossLid(w.boss) : null;
   const out: Beam[] = [];
   for (let i = 0; i < n; i++) {
-    const a = Math.PI / 2 + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0);
+    const a = Math.PI / 2 + (twin ? 0 : (i / (n - 1) - 0.5) * spread);
+    const foot = twin ? twinFoot(w, i) : { x: w.player.x, y: w.player.y + SHELF_OFFSET * scale - 4 };
+    const sx = foot.x;
+    const sy = foot.y;
     const dx = Math.cos(a);
     const dy = Math.sin(a);
     // distance along the beam to the first thing it touches
@@ -1302,7 +1342,7 @@ function hitBeams(w: World, prism: boolean): void {
   for (const beam of aimBeams(w, prism)) {
     if (beam.blocked) markBlock(w, beam.pts[1][0], beam.pts[1][1]);
     for (const h of beam.hits) {
-      const dmg = BEAM_DAMAGE * st.damage * h.share * (prism ? PRISM_SHARE : fan ? SPRAY_BOW_SHARE : 1);
+      const dmg = BEAM_DAMAGE * st.damage * h.share * (prism ? PRISM_SHARE : fan ? SPRAY_BOW_SHARE : BEAM_TWIN_SHARE);
       if (h.e) {
         if (h.e.hp <= 0) continue;
         hurt(w, h.e, halo && (h.e.chill ?? 0) > 0 ? dmg * CHILL_BONUS : dmg, false);
@@ -1769,6 +1809,7 @@ export function step(w: World, dt: number, input: Input): void {
   w.time += dt;
   w.invulnerable = Math.max(0, w.invulnerable - dt);
   w.coverCd = Math.max(0, w.coverCd - dt);
+  w.rodCd = Math.max(0, w.rodCd - dt);
   w.coverFx = Math.max(0, w.coverFx - dt);
 
   const px = w.player.x;
@@ -2021,6 +2062,17 @@ export function step(w: World, dt: number, input: Input): void {
     }
     // gusts: light enemies drift with the wind
     if (def.light) e.baseX += windNow(w) * dt;
+    // the pit's walls (2026-12-13): wind and flung lumps no longer carry enemies out at the sides – a lump bounces off,
+    // a drifting plume stays at the edge; a lump still rolling on a belt comes in from the edge and is left alone
+    if ((def.light || def.ballistic) && e.endX === undefined) {
+      const lo = e.r + def.swayAmp;
+      const hi = FIELD_W - e.r - def.swayAmp;
+      if (e.baseX < lo || e.baseX > hi) {
+        const inward = e.baseX < lo ? 1 : -1;
+        e.baseX = clamp(e.baseX, lo, hi);
+        if ((e.bvx ?? 0) * inward < 0) e.bvx = -(e.bvx ?? 0) * PIT_WALL_BOUNCE;
+      }
+    }
     // the current turns (plan 06 §5): from section 4 on everything drifts in a gentle curve
     if (w.campaign === 'ocean' && w.section >= 4 && !def.cable && !def.ground) e.baseX += Math.sin(w.time * 0.4) * OCEAN_DRIFT * dt;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;

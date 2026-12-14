@@ -111,7 +111,7 @@ analysis endpoints deprecated since Nov 2024, login and network required).
   | Rain cloud        | single drop stream (cards widen it) | downpour           |
   | Thundercell       | lightning chains to next target | thunderstorm |
   | Hail cloud        | hailstones pierce        | blizzard (slows)   |
-  | Rainbow cloud     | continuous beam          | prism burst        |
+  | Rainbow cloud     | continuous beam; since 2026-12-14 two: the rainbow arcs over the cloud (drawn in the beams' own colour bands) and each foot casts a beam straight down, each for 55 % of the damage | prism burst        |
   | Wirbelwolke (proposal, [plan 06](06-ocean-campaign.md)) | swirl rings that pull small enemies | waterspout |
   | Böenwolke (proposal, [plan 07](07-open-pit-campaign.md)) | short-range gust fan with knockback | hurricane |
   | Polarlichtwolke (proposal, [plan 08](08-starry-night-campaign.md)) | light curtain: area damage around the cloud | solar storm |

@@ -415,8 +415,7 @@ const PIT={top:170,seam:505,steps:5,sw:27};
 const terraces=(green)=>{const {top,seam,steps,sw}=PIT;const sh=(seam-top)/steps;let t='';
  if(!green){let L='';for(let i=0;i<steps;i++){const y=top+i*sh;L+=`<rect x="0" y="${f(y)}" width="${f(sw*(i+1))}" height="${f(sh+2)}"/><rect x="${f(360-sw*(i+1))}" y="${f(y)}" width="${f(sw*(i+1))}" height="${f(sh+2)}"/>`}
   t+=pencil(L,EARTH);
-  for(let i=0;i<steps;i++){const y=top+i*sh;t+=`<path d="M0 ${f(y)}h${f(sw*(i+1))}M360 ${f(y)}h${f(-sw*(i+1))}" stroke="#e8d4a8" stroke-width="1.4" opacity=".9"/>`;
-   if(i>0)t+=`<path d="M${f(sw*i)} ${f(y)}v${f(sh)}M${f(360-sw*i)} ${f(y)}v${f(sh)}" stroke="#f0e2c8" stroke-width="1" opacity=".55"/>`}
+  for(let i=0;i<steps;i++){const y=top+i*sh;t+=`<path d="M0 ${f(y)}h${f(sw*(i+1))}M360 ${f(y)}h${f(-sw*(i+1))}" stroke="#e8d4a8" stroke-width="1.4" opacity=".9"/>`}
   return t}
  /* the green version only adds what grows: a hatched strip of grass on every step and young birches (it fades in) */
  let G='';for(let i=0;i<steps;i++){const y=top+i*sh;G+=`<rect x="0" y="${f(y-1)}" width="${f(sw*(i+1))}" height="7"/><rect x="${f(360-sw*(i+1))}" y="${f(y-1)}" width="${f(sw*(i+1))}" height="7"/>`}

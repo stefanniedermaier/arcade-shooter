@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.7.2 – hotfix: two hailstones, twin rainbow beams, Lightning Rod cap, wider tornado funnel, mine fixes
+
+- Lightning Rod (thundercell): destroys at most one enemy shot every 0.8 s (owner: at a high fire rate every bolt took
+  one and it cleared the field).
+- Tornado cloud: the funnel is wider and shorter (owner). Stages: 10/20/32/45 % of the field long (was 15/35/60 % and
+  down to the ground), 0.75/0.95/1.2/1.45 cloud widths (was ½/0.6/0.8/1). Only Supercell still reaches the ground; it
+  is 1.8 widths wide (was 1.5).
+- Fixed: on the touchpad the tornado's funnel hardly shrank while the cloud moved. The cloud moves only in frames that
+  bring a pointer event, and every frame between them counted as standing still and reset the time spent moving. The
+  speed that decides it is now smoothed over about 0.15 s.
+- Fixed: in the open-pit mine enemies regularly vanished out at the left and right (owner). About a third of the
+  flung coal lumps and many wind-blown dust plumes left the field. The sides are now walls: a lump bounces back at
+  half its sideways speed, a plume drifting in a gust stays at the edge.
+  Mine section 1: its shooters fire a little more often again (`fire` 2.05 → 1.75); the lumps that now stay in the
+  field draw the reference bot away from them, and the measured enemy shots had dropped below the City's band.
+- Mine: a gust swells and dies down instead of blowing at full strength from the first to the last moment (owner).
+  It now lasts 3.3 s, rising smoothly over the first 0.8 s and falling back to calm over the last 0.8 s – a shot
+  drifts about as far as before. The dust streaks and the windsock follow its strength.
+- Mine: the terraces no longer draw the inner edge of the step above down through the step below (owner).
+- Hail cloud: starts with two hailstones side by side a volley instead of one (owner: too weak). Like the rain cloud's
+  two drops the second counts 25 % (the volley is worth 1.25 stones), it doubles the front and Graupel's splinters;
+  the bots measure the cloud with one stone, as they do the rain cloud with one drop.
+- Rainbow cloud: two beams (owner). A rainbow arcs over the cloud, drawn in the beams' own colour bands, and runs on
+  seamlessly into a beam straight down from each of its feet, left and right, red on the outside. Each beam deals
+  55 % of the old single beam: a big enemy in the middle takes both, a small one sits below one foot (or slips between
+  them) – the bots measure it as strong as before. Prisma and Spray Bow still fan out from the middle. In menus the
+  cloud keeps its hatched arc.
+
 ## 0.7.1 – prairie hotfix: redrawn land, dust gaps instead of holes, coin budget, a little easier
 
 - Prairie a little easier (owner): its enemies fire about 10 % less than the City's in every section (was about the

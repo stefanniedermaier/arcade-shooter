@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botReference } from './balance';
-import { BEAM_DAMAGE, PRISM_BEAMS, PRISM_BEAMS_SPECTRUM, REFRACT_SHARE, TRAIL_TIME, aimBeams, createBossWorld, createWorld, step, type World } from './sim';
-import { computeStats, type Levels } from './cards';
+import { BEAM_DAMAGE, BEAM_TWIN_OFFSET, BEAM_TWIN_SHARE, PRISM_BEAMS, PRISM_BEAMS_SPECTRUM, REFRACT_SHARE, TRAIL_TIME, aimBeams, createBossWorld, createWorld, step, type World } from './sim';
+import { cloudScale, computeStats, type Levels } from './cards';
 import { makeEnemy } from './spawn';
 import { bossZones } from './boss';
 
@@ -24,18 +24,42 @@ const target = (w: World, dx: number, y: number, hp = 100000) => {
 };
 
 describe('rainbow cloud', () => {
-  it('fires a continuous beam straight down that hurts what it touches', () => {
+  it('casts two beams from the feet of the rainbow, left and right of the cloud, straight down when nothing is in reach', () => {
     const w = rainbow();
-    const e = target(w, 0, 300);
     step(w, 0.05, idle);
-    expect(w.rbeams).toHaveLength(1);
-    const [from, to] = w.rbeams[0];
-    expect(from[0]).toBeCloseTo(w.player.x);
-    expect(to[0]).toBeCloseTo(w.player.x);
-    expect(to[1]).toBeLessThan(300);
-    expect(to[1]).toBeGreaterThan(from[1]);
-    expect(e.hp).toBeLessThan(100000);
+    expect(w.rbeams).toHaveLength(2);
+    const off = BEAM_TWIN_OFFSET * cloudScale(w.player.r);
+    w.rbeams.forEach(([from, to], i) => {
+      expect(from[0]).toBeCloseTo(w.player.x + (i ? off : -off));
+      expect(to[0]).toBeCloseTo(from[0]);
+      expect(to[1]).toBeGreaterThan(600);
+    });
     expect(w.shots).toHaveLength(0); // no drops
+  });
+
+  it('each beam goes straight down from its foot: a small enemy below one foot takes one beam, one between them none', () => {
+    const hit = (dx: number, kind: 'sootFlake' | 'sunflower' = 'sootFlake') => {
+      const w = rainbow();
+      const e = makeEnemy(kind, w.player.x + dx, 300);
+      e.hp = 1e6;
+      w.enemies.push(e);
+      for (let t = 0; t < 1; t += 0.05) {
+        step(w, 0.05, idle);
+        e.x = e.baseX = w.player.x + dx; // hold it in place
+        e.y = 300;
+      }
+      for (const [from, to] of w.rbeams) expect(to[0]).toBeCloseTo(from[0]); // never leaning
+      return 1e6 - e.hp;
+    };
+    const off = BEAM_TWIN_OFFSET * cloudScale(rainbow().player.r);
+    const left = hit(-off);
+    const right = hit(off);
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBeCloseTo(left, -1);
+    expect(hit(0)).toBe(0); // a small flake right below the middle slips between the beams
+    // a big enemy in the middle touches both
+    expect(hit(0, 'sunflower')).toBeGreaterThan(left * 1.5);
+    expect(BEAM_TWIN_SHARE).toBe(0.55);
   });
 
   it('the beam stops at the first target: what stands behind it is untouched', () => {
@@ -49,11 +73,11 @@ describe('rainbow cloud', () => {
 
   it('misses what is off to the side', () => {
     const w = rainbow();
-    const e = target(w, 90, 300);
+    const e = target(w, 150, 300);
     run(w, 1);
     expect(e.hp).toBe(100000);
     // it reaches the bottom edge of the field
-    expect(w.rbeams[0][1][1]).toBeGreaterThan(600);
+    for (const b of w.rbeams) expect(b[1][1]).toBeGreaterThan(600);
   });
 
   it('does as much damage to one target as the rain cloud', () => {
@@ -80,7 +104,7 @@ describe('rainbow cloud', () => {
 
   it('Prisma fans out into 7 beams, Spectrum makes it 9', () => {
     const w = rainbow();
-    expect(aimBeams(w, false)).toHaveLength(1);
+    expect(aimBeams(w, false)).toHaveLength(2);
     expect(aimBeams(w, true)).toHaveLength(PRISM_BEAMS);
     expect(PRISM_BEAMS).toBe(7);
     const s = rainbow({ spectrum: 1 });
@@ -88,7 +112,7 @@ describe('rainbow cloud', () => {
     expect(PRISM_BEAMS_SPECTRUM).toBe(9);
   });
 
-  it('the special (Prisma) shows the fan while it runs and the single beam afterwards', () => {
+  it('the special (Prisma) shows the fan while it runs and the two beams afterwards', () => {
     const w = rainbow();
     w.special.charge = 1;
     w.special.active = 4;
@@ -96,7 +120,7 @@ describe('rainbow cloud', () => {
     expect(w.rbeams).toHaveLength(7);
     step(w, 4.2, idle);
     step(w, 0.05, idle);
-    expect(w.rbeams).toHaveLength(1);
+    expect(w.rbeams).toHaveLength(2);
   });
 
   it('Prisma hits several enemies side by side', () => {
@@ -127,7 +151,9 @@ describe('rainbow cloud', () => {
     target(two, 0, 300);
     target(two, 60, 330);
     const third = target(two, 100, 380);
-    step(two, 0.05, idle);
+    // each of the two beams deals half: on the third target that is 0.9 hit points a tick, which rolls in whole hits
+    two.rand = () => 0.5;
+    run(two, 0.5);
     expect(third.hp).toBeLessThan(100000);
     expect(two.rbeams[0]).toHaveLength(4);
   });
@@ -183,11 +209,14 @@ describe('rainbow cloud', () => {
   it('the cab / lid stops the beam without damage', () => {
     const w = createBossWorld({}, 0, 0, 'rainbowCloud', 'forest');
     w.invulnerable = 999;
-    w.player.x = w.boss!.x; // between the saw arms, above the cab, and clear of the burner
-    w.player.x -= 20;
-    const hp = w.boss!.core.hp;
-    run(w, 1);
-    expect(w.boss!.core.hp).toBe(hp);
+    // both feet above the cab: the cab stops both beams, nothing behind it is hit
+    w.player.x = w.boss!.x;
+    const beams = aimBeams(w, false);
+    expect(beams).toHaveLength(2);
+    for (const b of beams) {
+      expect(b.blocked).toBe(true);
+      expect(b.hits).toHaveLength(0);
+    }
   });
 
   it('is unaffected by the drop cards', () => {

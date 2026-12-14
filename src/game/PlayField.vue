@@ -25,7 +25,7 @@ import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, unlock, type AvatarId } from './save';
 import { DUST_H, type DustFront } from './dust';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -938,7 +938,7 @@ async function startField(): Promise<void> {
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
   // contrast for the player cloud on every paper: a soft halo behind it (light on dark paper, a shadow on light paper)
@@ -1052,7 +1052,7 @@ async function startField(): Promise<void> {
     const stage = twisterStage(w);
     const storm = w.special.active > 0;
     funnelSprite.alpha = storm ? 0.9 : 0.55 + 0.1 * stage;
-    if (stage >= 3) {
+    if (r.y1 >= FIELD_H) {
       funnelFoot.visible = true;
       funnelFoot.texture = textures.funnelFoot[boil];
       funnelFoot.position.set(w.player.x - Math.tan(funnelSprite.skew.x) * len, FIELD_H - 10);
@@ -1060,13 +1060,13 @@ async function startField(): Promise<void> {
       funnelFoot.alpha = funnelSprite.alpha;
       return;
     }
-    if (storm) return;
+    if (storm || stage >= 3) return;
     // the next stage: a dashed mark at its length, and a dotted trail from the tip that grows towards it
     const next = stage + 1;
     const at = twisterStageTime(w, next);
     const from = twisterStageTime(w, stage);
     const k = at > from ? Math.max(0, Math.min(1, (w.twister.still - from) / (at - from))) : 0;
-    const nextY = next >= 3 ? FIELD_H - 6 : Math.min(FIELD_H - 6, r.y0 + FIELD_H * TWISTER_LEN[next]);
+    const nextY = Math.min(FIELD_H - 6, r.y0 + FIELD_H * TWISTER_LEN[next]);
     const ink = 0x4a5268;
     teleLayer.moveTo(w.player.x - 10, nextY).lineTo(w.player.x - 3, nextY).moveTo(w.player.x + 3, nextY).lineTo(w.player.x + 10, nextY).stroke({ width: 2, color: ink, alpha: 0.5, cap: 'round' });
     const tipY = r.y1 + (nextY - r.y1) * k;
@@ -1950,17 +1950,33 @@ async function startField(): Promise<void> {
       beamLayer.circle(sh.x, sh.y, 4.5).fill({ color: sh.color, alpha: 0.3 * k });
       beamLayer.circle(sh.x, sh.y, 2.2).fill({ color: sh.color, alpha: k });
     }
-    // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits
+    // rainbow cloud: the arc over the cloud in the beams' own bands, red outside, running into the two beams at its feet
+    if (world.avatar === 'rainbowCloud' && world.status !== 'dead') {
+      const s = cloudScale(world.player.r);
+      const cx = world.player.x;
+      const cy = world.player.y + BEAM_TWIN_DROP * s;
+      const rr = BEAM_TWIN_OFFSET * s;
+      beamLayer.moveTo(cx - rr, cy).arc(cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14 });
+      RAINBOW.forEach((c, k) => {
+        const r = rr + (2.5 - k) * 1.7 * BEAM_WIDTH;
+        // a hair past the feet, so no seam shows where the beams start
+        beamLayer.moveTo(cx - r, cy).arc(cx, cy, r, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
+      });
+      beamLayer.moveTo(cx - rr, cy).arc(cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
+    }
+    // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits; red runs on the
+    // outside of both feet like the arc above the cloud, so the left beam's bands are mirrored
     for (const pts of world.rbeams) {
+      const mirror = pts[0][0] < world.player.x - 1 ? -1 : 1;
       for (let i = 1; i < pts.length; i++) {
         const [ax, ay] = pts[i - 1];
         const [bx, by] = pts[i];
         const len = Math.hypot(bx - ax, by - ay) || 1;
         const nx = -(by - ay) / len;
         const ny = (bx - ax) / len;
-        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14, cap: 'round' });
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14, cap: 'butt' });
         RAINBOW.forEach((c, k) => {
-          const o = (k - 2.5) * 1.7 * BEAM_WIDTH;
+          const o = mirror * (k - 2.5) * 1.7 * BEAM_WIDTH;
           beamLayer.moveTo(ax + nx * o, ay + ny * o).lineTo(bx + nx * o, by + ny * o).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
         });
         beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
@@ -2054,9 +2070,10 @@ async function startField(): Promise<void> {
       sp.position.set(m.x, m.y);
       sp.scale.set(MEADOW_SCALE);
     });
-    // mine: dust streaks blow with a gust; the windsock on the left rim turns and stiffens 1 s ahead of it
+    // mine: dust streaks blow with a gust; the windsock on the left rim turns and stiffens 1 s ahead of it, the gust
+    // swells from there to full strength and dies down to calm
     const gust = mine ? world.gust : null;
-    const strength = gust ? (gust.tele > 0 ? 0.35 * (1 - gust.tele / WIND_TELE) : 1) : 0;
+    const strength = gust ? (gust.tele > 0 ? 0.35 * (1 - gust.tele / WIND_TELE) : gust.left > WIND_LEN / 2 ? 0.35 + 0.65 * windStrength(gust.left) : windStrength(gust.left)) : 0;
     if (gust) {
       vaneDir = gust.dir;
       for (let i = 0; i < 18; i++) {

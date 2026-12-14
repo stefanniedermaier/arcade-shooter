@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARDS, SPECIAL_BASE_DURATION, SYNERGIES, SYNERGY_IDS, computeStats, newSynergies, synergiesOf, synergyRecipes, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
 import { FIELD_H } from './field';
-import { createWorld, step, type Enemy, type World } from './sim';
+import { createWorld, step, twinFoot, type Enemy, type World } from './sim';
 import de from '../i18n/de';
 import en from '../i18n/en';
 
@@ -84,7 +84,7 @@ describe('synergies: base weapon + one card (2026-12-10)', () => {
   it('Halo: the beam hits chilled enemies harder', () => {
     const lost = (chill: boolean) => {
       const w = quiet({ chilled: 1 }, 'rainbowCloud');
-      const e = enemy(w.player.x, 300);
+      const e = enemy(twinFoot(w, 1).x, 300); // below the right foot of the rainbow
       if (chill) e.chill = 2;
       w.enemies.push(e);
       w.fireCooldown = 0;
@@ -150,9 +150,28 @@ describe('the new cards (2026-12-10)', () => {
     expect(w.enemyShots).toHaveLength(1);
   });
 
+  it('Lightning Rod: at most one shot per cooldown, however fast the bolts come', () => {
+    const w = quiet({ lightningRod: 1 }, 'thundercell');
+    w.enemies.push(enemy(180, 300));
+    for (let i = 0; i < 6; i++) w.enemyShots.push({ x: 190 + i, y: 300, vx: 0, vy: 0, r: 5 });
+    w.fireCooldown = 0;
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(5);
+    // more bolts inside the cooldown take no further shot
+    for (let i = 0; i < 3; i++) {
+      w.fireCooldown = 0;
+      step(w, 0.001, idle);
+    }
+    expect(w.enemyShots).toHaveLength(5);
+    w.rodCd = 0;
+    w.fireCooldown = 0;
+    step(w, 0.001, idle);
+    expect(w.enemyShots).toHaveLength(4);
+  });
+
   it('Glare: an enemy hit by the beam aims badly', () => {
     const w = quiet({ glare: 1 }, 'rainbowCloud');
-    const e = enemy(w.player.x, 300);
+    const e = enemy(twinFoot(w, 1).x, 300);
     w.enemies.push(e);
     w.fireCooldown = 0;
     step(w, 0.001, idle);

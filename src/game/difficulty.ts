@@ -64,7 +64,7 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
     { hp: 1.15, fire: 1.35 },
   ],
   mine: [
-    { hp: 1.05, fire: 2.05 },
+    { hp: 1.05, fire: 1.75 },
     { hp: 1.15, fire: 1.35 },
     { hp: 1.3, fire: 1.35 },
     { hp: 1.2, fire: 0.9 },

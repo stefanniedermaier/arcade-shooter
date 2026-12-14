@@ -303,7 +303,7 @@ reset in every shop, offers can be locked.
   Old runs that hold `puddles` still show its name in the statistics.
 - No card is barred from a cloud any more (the `not` rule is gone): every projectile card pairs with some base weapon.
   The Night's campaign exclusion stays.
-- New, rare, max 1: **Blitzableiter** (Gewitterzelle: each bolt destroys one enemy shot near its first target),
+- New, rare, max 1: **Blitzableiter** (Gewitterzelle: each bolt destroys one enemy shot near its first target; since 2026-12-13 at most one every 0.8 s, at a high fire rate it cleared the field),
   **Blendung** (Regenbogenwolke: beam-hit enemies aim badly for 1 s), **Fangring** (Wirbelwolke: rings catch small
   enemy shots), **Sturmtief** (Böenwolke: Orkan 30 % longer), **Lichtschleier** (Polarlichtwolke: the curtain keeps
   hurting an enemy 1 s after it left). Each cloud now has 4 own cards.

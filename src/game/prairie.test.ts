@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS, offerCards } from './cards';
+import { CARDS, CLOUD_WIDTH, cloudScale, offerCards } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { DUST_GAP, DUST_H, DUST_TELE, wash, addDustFront, catchShots, dustAt, dustTakes } from './dust';
-import { TWISTER_LEN, TWISTER_STAGE_AT, activateSpecial, createBossWorld, createWorld, step, twisterRect, twisterStage, type Shot, type World } from './sim';
+import { SUPERCELL_WIDTH, TWISTER_LEN, TWISTER_STAGE_AT, activateSpecial, createBossWorld, createWorld, step, twisterRect, twisterStage, type Shot, type World } from './sim';
 import { bossZones, damageBoss } from './boss';
 import { AUGER_FOLDED, BALE_EVERY, BALE_SLOTS, COMB_HP, type CombPart, augerLocked, combPart, combPhase, combineLid, drumLocked } from './combine';
 import { ENEMY_DEFS } from './enemies';
@@ -251,8 +251,10 @@ describe('the tornado cloud (plan 10)', () => {
     run(w, TWISTER_STAGE_AT[3] - TWISTER_STAGE_AT[1]);
     expect(twisterStage(w)).toBe(3);
     const r = twisterRect(w);
-    expect(r.y1).toBe(FIELD_H);
-    expect(r.x1 - r.x0).toBeGreaterThan(20);
+    // wide and short: the full funnel is wider than the cloud and no longer reaches the ground
+    expect(r.y1).toBeLessThan(FIELD_H);
+    expect(r.y1 - r.y0).toBeCloseTo(FIELD_H * TWISTER_LEN[3]);
+    expect(r.x1 - r.x0).toBeGreaterThan(CLOUD_WIDTH * cloudScale(w.player.r));
   });
 
   it('loses a stage for each half second of moving; Momentum keeps stage 1', () => {
@@ -272,7 +274,21 @@ describe('the tornado cloud (plan 10)', () => {
     expect(twisterStage(m)).toBe(1);
   });
 
-  it('a short funnel hurts only what is close below the cloud; the full one reaches the ground', () => {
+  it('counts touchpad movement as moving: frames without a pointer event in between do not reset it', () => {
+    const w = quiet('tornadoCloud');
+    run(w, TWISTER_STAGE_AT[3] + 0.1);
+    expect(twisterStage(w)).toBe(3);
+    // 120 Hz frames, a pointer event every other frame, the finger at about 150 px/s
+    let dir = 1;
+    for (let i = 0; i < 140; i++) {
+      if (w.player.x > FIELD_W - 60) dir = -1;
+      if (w.player.x < 60) dir = 1;
+      step(w, 1 / 120, { dx: i % 2 ? 0 : (dir * 2.5) / w.stats.move, dy: 0 });
+    }
+    expect(twisterStage(w)).toBe(1);
+  });
+
+  it('a short funnel hurts only what is close below the cloud; Supercell reaches the ground', () => {
     const w = quiet('tornadoCloud');
     const near = makeEnemy('chaffSwirl', w.player.x, w.player.y + 40);
     const far = makeEnemy('fertiliserSack', w.player.x, w.player.y + FIELD_H * TWISTER_LEN[1] + 80);
@@ -290,6 +306,7 @@ describe('the tornado cloud (plan 10)', () => {
     expect(twisterStage(w)).toBe(3);
     const wide = twisterRect(w);
     expect(wide.y1).toBe(FIELD_H);
+    expect(wide.x1 - wide.x0).toBeCloseTo(CLOUD_WIDTH * cloudScale(w.player.r) * SUPERCELL_WIDTH);
   });
 
   it('has its own cards, and the whirlwind is never offered to it', () => {

@@ -248,8 +248,13 @@ export const dropShare = (n: number) => (1 + EXTRA_DROP_VALUE * (n - 1)) / n;
  * thundercell's bolts never miss). Like a free Broad Front: a wider front, the volley worth 1.25 drops.
  */
 export const RAIN_BASE_DROPS = 2;
-/** Base drops of a volley for this avatar (the hail cloud's stones and Drizzle Veil keep one). */
-export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' ? RAIN_BASE_DROPS : 1);
+/**
+ * Hailstones of the hail cloud's volley without cards: 2 since 2026-12-14 (owner: it felt too weak). Like the rain
+ * cloud's second drop it makes up for human aim, so the bots measure it with one (botReference).
+ */
+export const HAIL_BASE_STONES = 2;
+/** Base drops of a volley for this avatar (Drizzle Veil keeps one). */
+export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' ? RAIN_BASE_DROPS : avatar === 'hailCloud' ? HAIL_BASE_STONES : 1);
 
 /** Derive all numbers from the owned cards; the formulas follow plan 02. */
 export function computeStats(levels: Levels, base = 1): Stats {
