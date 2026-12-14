@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Tornado cloud much stronger (owner): the funnel reaches far further down and is far wider again – 20/36/52/70 % of
+  the field (was 10/20/32/45 %) and 1–1.95 cloud widths (was 0.75–1.45) – and hits harder (3/5/8/11 drops per second,
+  was 2/4/6/9). Supercell is 2.4 cloud widths wide (was 1.8). Balance index 0.74 → 1.26; the balance test now holds
+  the tornado cloud at about a quarter above the rain cloud, as it has to stand still to grow.
+
 ## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns
 
 - New difficulty "Einfach" / "Easy" (owner), always open, first in the campaign choice (blue, a dot as its badge):

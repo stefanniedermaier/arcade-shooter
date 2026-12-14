@@ -687,10 +687,11 @@ export const isTornado = (w: World) => w.avatar === 'tornadoCloud';
 /** Seconds of standing still until stages 1, 2 and 3 (stage 0 is there at once). */
 export const TWISTER_STAGE_AT = [0, 0.8, 2, 3.5];
 /** Per stage: reach below the cloud as a share of the field, width in cloud widths, damage per second in drops.
- * Since 2026-12-13 wider and shorter (was 0.15/0.35/0.6/to the ground and 0.5/0.6/0.8/1 widths): only Supercell reaches the ground. */
-export const TWISTER_LEN = [0.1, 0.2, 0.32, 0.45];
-export const TWISTER_WIDTH = [0.75, 0.95, 1.2, 1.45];
-export const TWISTER_DPS = [2, 4, 6, 9];
+ * 2026-12-13 wider and shorter (was 0.15/0.35/0.6/to the ground and 0.5/0.6/0.8/1 widths); since 2026-12-14 much longer,
+ * wider and stronger again (was 0.1/0.2/0.32/0.45, 0.75/0.95/1.2/1.45 widths and 2/4/6/9 drops): only Supercell reaches the ground. */
+export const TWISTER_LEN = [0.2, 0.36, 0.52, 0.7];
+export const TWISTER_WIDTH = [1, 1.3, 1.6, 1.95];
+export const TWISTER_DPS = [3, 5, 8, 11];
 export const TWISTER_TICK = 0.25;
 /** The cloud stands still below this speed (20 % of the top speed of keys and joystick). */
 export const TWISTER_TOP_SPEED = 260;
@@ -702,7 +703,7 @@ export const TWISTER_SMOOTH = 0.15;
 export const TWISTER_LOSE = 0.5;
 export const INERTIA_LOSE = 0.9;
 /** Supercell: the funnel's width during the special, in cloud widths; it reaches the ground. */
-export const SUPERCELL_WIDTH = 1.8;
+export const SUPERCELL_WIDTH = 2.4;
 /** Touchdown: the stages come this much sooner per level. */
 export const TOUCHDOWN_SOONER = [0, 0.25, 0.4];
 /** Wall Cloud: enemy shots inside the funnel fly this much slower; at stage 3 it swallows one every this many seconds. */
