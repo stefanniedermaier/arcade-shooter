@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botReference } from './balance';
-import { twinTarget, BEAM_DAMAGE, BEAM_TWIN_OFFSET, BEAM_TWIN_REACH, BEAM_TWIN_SHARE, PRISM_BEAMS, PRISM_BEAMS_SPECTRUM, REFRACT_SHARE, TRAIL_TIME, aimBeams, createBossWorld, createWorld, step, type World } from './sim';
+import { BEAM_DAMAGE, BEAM_TWIN_OFFSET, BEAM_TWIN_SHARE, PRISM_BEAMS, PRISM_BEAMS_SPECTRUM, REFRACT_SHARE, TRAIL_TIME, aimBeams, createBossWorld, createWorld, step, type World } from './sim';
 import { cloudScale, computeStats, type Levels } from './cards';
 import { makeEnemy } from './spawn';
 import { bossZones } from './boss';
@@ -37,42 +37,29 @@ describe('rainbow cloud', () => {
     expect(w.shots).toHaveLength(0); // no drops
   });
 
-  it('each beam swings onto the enemy below it: one in the middle takes both, each with half the damage', () => {
-    const hold = (w: World, e: ReturnType<typeof target>, x: number, y: number) => {
+  it('each beam goes straight down from its foot: a small enemy below one foot takes one beam, one between them none', () => {
+    const hit = (dx: number, kind: 'sootFlake' | 'sunflower' = 'sootFlake') => {
+      const w = rainbow();
+      const e = makeEnemy(kind, w.player.x + dx, 300);
+      e.hp = 1e6;
+      w.enemies.push(e);
       for (let t = 0; t < 1; t += 0.05) {
         step(w, 0.05, idle);
-        e.x = e.baseX = x;
-        e.y = y;
+        e.x = e.baseX = w.player.x + dx; // hold it in place
+        e.y = 300;
       }
+      for (const [from, to] of w.rbeams) expect(to[0]).toBeCloseTo(from[0]); // never leaning
+      return 1e6 - e.hp;
     };
-    const w = rainbow();
-    const mid = makeEnemy('sootFlake', w.player.x, 300);
-    mid.hp = 1e6;
-    w.enemies.push(mid);
-    hold(w, mid, w.player.x, 300);
-    // both beams lean inwards onto it and end at it
-    expect(w.twinAim[0]).toBeLessThan(Math.PI / 2);
-    expect(w.twinAim[1]).toBeGreaterThan(Math.PI / 2);
-    for (const b of w.rbeams) expect(b[1][1]).toBeLessThan(300);
-    const both = 1e6 - mid.hp;
-    expect(both).toBeGreaterThan(0);
-    // one enemy far out on the right: only the right beam reaches it, for half as much
-    const r = rainbow();
-    const side = makeEnemy('sootFlake', r.player.x + 90, 300);
-    side.hp = 1e6;
-    r.enemies.push(side);
-    hold(r, side, r.player.x + 90, 300);
-    expect(r.twinAim[0]).toBeCloseTo(Math.PI / 2);
-    expect(1e6 - side.hp).toBeGreaterThan(both * 0.35);
-    expect(1e6 - side.hp).toBeLessThan(both * 0.65);
-    expect(BEAM_TWIN_SHARE).toBe(0.5);
-  });
-
-  it('a beam turns at most BEAM_TWIN_REACH from straight down', () => {
-    const w = rainbow();
-    target(w, -120, 200);
-    run(w, 2);
-    expect(Math.abs(w.twinAim[0] - Math.PI / 2)).toBeLessThanOrEqual(BEAM_TWIN_REACH + 1e-9);
+    const off = BEAM_TWIN_OFFSET * cloudScale(rainbow().player.r);
+    const left = hit(-off);
+    const right = hit(off);
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBeCloseTo(left, -1);
+    expect(hit(0)).toBe(0); // a small flake right below the middle slips between the beams
+    // a big enemy in the middle touches both
+    expect(hit(0, 'sunflower')).toBeGreaterThan(left * 1.5);
+    expect(BEAM_TWIN_SHARE).toBe(0.55);
   });
 
   it('the beam stops at the first target: what stands behind it is untouched', () => {
@@ -153,7 +140,6 @@ describe('rainbow cloud', () => {
     const a = target(one, 0, 300);
     const b = target(one, 60, 330);
     const c = target(one, 100, 380);
-    one.twinAim = [twinTarget(one, 0), twinTarget(one, 1)];
     step(one, 0.05, idle);
     expect(a.hp).toBeLessThan(100000);
     expect(b.hp).toBeLessThan(100000);
@@ -165,7 +151,6 @@ describe('rainbow cloud', () => {
     target(two, 0, 300);
     target(two, 60, 330);
     const third = target(two, 100, 380);
-    two.twinAim = [twinTarget(two, 0), twinTarget(two, 1)];
     // each of the two beams deals half: on the third target that is 0.9 hit points a tick, which rolls in whole hits
     two.rand = () => 0.5;
     run(two, 0.5);
@@ -224,9 +209,8 @@ describe('rainbow cloud', () => {
   it('the cab / lid stops the beam without damage', () => {
     const w = createBossWorld({}, 0, 0, 'rainbowCloud', 'forest');
     w.invulnerable = 999;
-    // both feet above the cab, the beams straight down: the cab stops them, nothing behind it is hit
+    // both feet above the cab: the cab stops both beams, nothing behind it is hit
     w.player.x = w.boss!.x;
-    w.twinAim = [Math.PI / 2, Math.PI / 2];
     const beams = aimBeams(w, false);
     expect(beams).toHaveLength(2);
     for (const b of beams) {

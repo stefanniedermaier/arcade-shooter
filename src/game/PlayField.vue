@@ -25,7 +25,7 @@ import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, unlock, type AvatarId } from './save';
 import { DUST_H, type DustFront } from './dust';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -938,7 +938,7 @@ async function startField(): Promise<void> {
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloud' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
   // contrast for the player cloud on every paper: a soft halo behind it (light on dark paper, a shadow on light paper)
@@ -1950,6 +1950,20 @@ async function startField(): Promise<void> {
       beamLayer.circle(sh.x, sh.y, 4.5).fill({ color: sh.color, alpha: 0.3 * k });
       beamLayer.circle(sh.x, sh.y, 2.2).fill({ color: sh.color, alpha: k });
     }
+    // rainbow cloud: the arc over the cloud in the beams' own bands, red outside, running into the two beams at its feet
+    if (world.avatar === 'rainbowCloud' && world.status !== 'dead') {
+      const s = cloudScale(world.player.r);
+      const cx = world.player.x;
+      const cy = world.player.y + BEAM_TWIN_DROP * s;
+      const rr = BEAM_TWIN_OFFSET * s;
+      beamLayer.moveTo(cx - rr, cy).arc(cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14 });
+      RAINBOW.forEach((c, k) => {
+        const r = rr + (2.5 - k) * 1.7 * BEAM_WIDTH;
+        // a hair past the feet, so no seam shows where the beams start
+        beamLayer.moveTo(cx - r, cy).arc(cx, cy, r, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
+      });
+      beamLayer.moveTo(cx - rr, cy).arc(cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
+    }
     // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits; red runs on the
     // outside of both feet like the arc above the cloud, so the left beam's bands are mirrored
     for (const pts of world.rbeams) {
@@ -1960,7 +1974,7 @@ async function startField(): Promise<void> {
         const len = Math.hypot(bx - ax, by - ay) || 1;
         const nx = -(by - ay) / len;
         const ny = (bx - ax) / len;
-        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14, cap: 'round' });
+        beamLayer.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14, cap: 'butt' });
         RAINBOW.forEach((c, k) => {
           const o = mirror * (k - 2.5) * 1.7 * BEAM_WIDTH;
           beamLayer.moveTo(ax + nx * o, ay + ny * o).lineTo(bx + nx * o, by + ny * o).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });

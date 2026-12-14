@@ -22,10 +22,11 @@
 - Hail cloud: starts with two hailstones side by side a volley instead of one (owner: too weak). Like the rain cloud's
   two drops the second counts 25 % (the volley is worth 1.25 stones), it doubles the front and Graupel's splinters;
   the bots measure the cloud with one stone, as they do the rain cloud with one drop.
-- Rainbow cloud: two beams (owner). A bigger rainbow arcs over the cloud; from each of its feet, left and right, a beam
-  swings up to 20° onto the enemy below it (2.5 rad/s, straight down with none in reach), each for half the damage –
-  one enemy in the middle takes both, as much as the old single beam. The left beam's colours are mirrored, red on
-  the outside like the arc. Prisma and Spray Bow still fan out from the middle.
+- Rainbow cloud: two beams (owner). A rainbow arcs over the cloud, drawn in the beams' own colour bands, and runs on
+  seamlessly into a beam straight down from each of its feet, left and right, red on the outside. Each beam deals
+  55 % of the old single beam: a big enemy in the middle takes both, a small one sits below one foot (or slips between
+  them) – the bots measure it as strong as before. Prisma and Spray Bow still fan out from the middle. In menus the
+  cloud keeps its hatched arc.
 
 ## 0.7.1 – prairie hotfix: redrawn land, dust gaps instead of holes, coin budget, a little easier
 

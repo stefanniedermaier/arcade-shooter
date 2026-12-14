@@ -313,8 +313,6 @@ export interface World {
   meadow: number[];
   /** Rainbow cloud: the beams of this frame as polylines from the cloud to what they hit. */
   rbeams: [number, number][][];
-  /** Rainbow cloud: the angle of the beam from the rainbow's left and right foot (pi/2 = straight down). */
-  twinAim: [number, number];
   /** Gondola cables being telegraphed: height, direction, seconds until the gondola appears and which kind. */
   cables: { y: number; dir: number; left: number; kind: EnemyKind; ice?: boolean }[];
   /** Ice shells that just broke, drawn briefly as flying splinters. */
@@ -495,7 +493,6 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     bloomFx: [],
     meadow: [],
     rbeams: [],
-    twinAim: [Math.PI / 2, Math.PI / 2],
     cables: [],
     shatters: [],
     hitFx: [],
@@ -1215,49 +1212,20 @@ export const BEAM_DAMAGE = 0.5;
 /** The beam's width (hit and drawing) relative to its first version; 1.5 since 2026-12-11: it missed too easily. */
 export const BEAM_WIDTH = 1.5;
 /**
- * Two beams since 2026-12-14 (owner): the rainbow arcs over the cloud and casts a beam from each of its feet. In
+ * Two beams since 2026-12-14 (owner): the rainbow arcs over the cloud and casts a beam straight down from each of its
+ * feet (they do not swing onto enemies: owner, the same day). In
  * cloud-sprite units (scaled with the cloud, a third at the start): the feet sit this far left and right of the
  * cloud's middle (the middle of the arc's bands, radius 96 to 54) and this far below it; each beam deals this share.
  */
 export const BEAM_TWIN_OFFSET = 75;
 export const BEAM_TWIN_DROP = 12;
-export const BEAM_TWIN_SHARE = 0.5;
-/** Each beam swings from its foot towards the enemy below that lies nearest to straight down, at most this far
- * (radians) to either side, turning this fast (radians per second); with none in reach it swings back down. */
-export const BEAM_TWIN_REACH = 0.35;
-export const BEAM_TWIN_TURN = 2.5;
-
+export const BEAM_TWIN_SHARE = 0.55;
 /** Where the rainbow's feet are: left (0) and right (1) of the cloud. */
 export function twinFoot(w: World, i: number): { x: number; y: number } {
   const scale = cloudScale(w.player.r);
   return { x: w.player.x + (i ? 1 : -1) * BEAM_TWIN_OFFSET * scale, y: w.player.y + BEAM_TWIN_DROP * scale };
 }
 
-/** The angle the beam from foot `i` wants: towards the enemy (or boss part) nearest to straight down within reach. */
-export function twinTarget(w: World, i: number): number {
-  const f = twinFoot(w, i);
-  let best = Math.PI / 2;
-  let bestDev = Infinity;
-  const consider = (x: number, y: number) => {
-    if (y <= f.y) return;
-    const dev = Math.atan2(y - f.y, x - f.x) - Math.PI / 2;
-    if (Math.abs(dev) <= BEAM_TWIN_REACH && Math.abs(dev) < Math.abs(bestDev)) {
-      bestDev = dev;
-      best = Math.PI / 2 + dev;
-    }
-  };
-  for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H) consider(e.x, e.y);
-  if (w.boss) for (const z of bossZones(w.boss)) consider(z.x, z.y);
-  return best;
-}
-
-function stepTwinAim(w: World, dt: number): void {
-  for (let i = 0; i < 2; i++) {
-    const want = twinTarget(w, i);
-    const cur = w.twinAim[i];
-    w.twinAim[i] = cur + Math.min(BEAM_TWIN_TURN * dt, Math.max(-BEAM_TWIN_TURN * dt, want - cur));
-  }
-}
 /** Prisma: the beam fans out into this many beams (Spectrum: 9), each with this share of the damage. */
 export const PRISM_BEAMS = 7;
 export const PRISM_BEAMS_SPECTRUM = 9;
@@ -1303,7 +1271,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
   const shield = w.boss ? bossLid(w.boss) : null;
   const out: Beam[] = [];
   for (let i = 0; i < n; i++) {
-    const a = twin ? w.twinAim[i] : Math.PI / 2 + (i / (n - 1) - 0.5) * spread;
+    const a = Math.PI / 2 + (twin ? 0 : (i / (n - 1) - 0.5) * spread);
     const foot = twin ? twinFoot(w, i) : { x: w.player.x, y: w.player.y + SHELF_OFFSET * scale - 4 };
     const sx = foot.x;
     const sy = foot.y;
@@ -1858,7 +1826,6 @@ export function step(w: World, dt: number, input: Input): void {
     if (sp.active === 0) sp.afterglow = w.stats.afterglow; // Afterglow: faster fire after the special
   } else sp.charge = Math.min(w.stats.specialCharges, sp.charge + (dt / (SPECIAL_CHARGE_TIME * chargeSlowdown(w.avatar))) * w.stats.chargeRate);
 
-  if (w.avatar === 'rainbowCloud') stepTwinAim(w, dt);
   // The cloud fires continuously, no button or finger needed.
   w.fireCooldown -= dt;
   if (w.fireCooldown <= 0) {

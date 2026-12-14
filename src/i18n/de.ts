@@ -343,7 +343,7 @@ const de: typeof en = {
     weapons: {
       drop: 'Tropfen in Salven nach unten.',
       bolt: 'Kettenblitz, der von Gegner zu Gegner springt.',
-      beam: 'Regenbogen über der Wolke, der von seinen Füßen links und rechts je einen Dauerstrahl auf die Gegner darunter wirft.',
+      beam: 'Regenbogen über der Wolke, der von seinen Füßen links und rechts je einen Dauerstrahl senkrecht nach unten wirft.',
       hail: 'zwei schwere Hagelkörner je Salve, die durchschlagen.',
       ring: 'Wirbelringe, die kleine Gegner anziehen.',
       gust: 'Böen im Fächer, die kleine Gegner wegstoßen.',

@@ -196,8 +196,10 @@ window.SPECS = [
   },
   { name: 'cloudF', seed: 51, variants: 2, build: (A) => A.FOREST.cloud(0, 0, 0.9) },
   // the rainbow cloud: the cloud under a rainbow arc (dark-paper look, it plays in the City too)
-  // the arc spans the cloud; its feet (bands 96 to 54, drawn at a third: 25 field units out) cast the two beams
+  // the arc spans the cloud; its feet (bands 96 to 54, drawn at a third: 25 field units out) cast the two beams.
+  // In play the arc is drawn with the beams' own colour bands (PlayField), so the field shows the bare cloud.
   { name: 'rainbowCloud', seed: 52, variants: 2, build: (A) => A.FOREST.rainbow(0, 12, 96, 7, 12, 2.4) + A.cloud(0, 0, 0.9, '#e6d8ec', '#a08aae', '#f4eefa') },
+  { name: 'rainbowCloudBare', seed: 196, variants: 2, build: (A) => A.cloud(0, 0, 0.9, '#e6d8ec', '#a08aae', '#f4eefa') },
   {
     // the Clear-Cutter: tracks, hull and cab (the cab's top is local y -30); its centre is x 100
     name: 'cutterBody', seed: 53, variants: 2, box: [0, -34, 200, 140],
