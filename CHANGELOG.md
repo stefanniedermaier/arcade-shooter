@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.2 – hotfix: two hailstones, twin rainbow beams, Lightning Rod cap, wider tornado funnel, mine fixes
 
 - Lightning Rod (thundercell): destroys at most one enemy shot every 0.8 s (owner: at a high fire rate every bolt took
   one and it cleared the field).

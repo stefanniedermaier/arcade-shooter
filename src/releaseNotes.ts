@@ -15,6 +15,24 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.7.2',
+    date: '2026-12-14',
+    en: [
+      'The hail cloud starts with two hailstones per volley.',
+      'The rainbow cloud has two beams: its rainbow arcs over the cloud and shines straight down from both feet.',
+      'The tornado cloud\'s funnel is wider and shorter, and it now shrinks properly when you move on the touchscreen.',
+      'The Lightning Rod destroys at most one enemy shot every 0.8 s.',
+      'Open-pit mine: enemies no longer vanish out at the sides, gusts swell and die down, and the terraces are drawn cleanly.',
+    ],
+    de: [
+      'Die Hagelwolke startet mit zwei Hagelkörnern pro Salve.',
+      'Die Regenbogenwolke hat zwei Strahlen: Ihr Regenbogen spannt sich über die Wolke und leuchtet von beiden Füßen senkrecht nach unten.',
+      'Der Rüssel der Tornadowolke ist breiter und kürzer und schrumpft jetzt auch auf dem Touchscreen richtig, wenn du dich bewegst.',
+      'Der Blitzableiter zerstört höchstens alle 0,8 s einen gegnerischen Schuss.',
+      'Tagebau: Gegner verschwinden nicht mehr seitlich aus dem Bild, Böen frischen langsam auf und flauen wieder ab, und die Terrassen sind sauber gezeichnet.',
+    ],
+  },
+  {
     version: '0.7.1',
     date: '2026-12-13',
     en: [
