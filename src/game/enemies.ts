@@ -53,6 +53,8 @@ export interface EnemyDef {
   elite?: boolean;
   /** Rises to this height, then hovers there for `time` seconds once (exhaust drone, plan 03 §3). */
   hover?: { y: number; time: number };
+  /** Fires by turns with the others of its kind: after one fires, the others wait at least half its interval (the Factory Stack's pipe drones, 2026-12-14). */
+  alternate?: boolean;
   /** Points for the score; defaults to the hit points (the ×10 scale makes a 2-hit enemy worth 20). */
   points?: number;
   /** Harmless flower (plan 04 §3): no contact damage, soaks up drops, and when its hit points are gone it blooms instead of bursting. */
@@ -146,7 +148,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   smokestack: { hp: 120, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'smogPuff' },
   // the boss's side pipes after they broke off (phase 2); spawned by the boss only, which sets their hit
   // points (half of phase 2's share of the stack's health each); they hover and sway for good
-  pipeDrone: { hp: 2000, r: 16, speed: 50, swayAmp: 34, swaySpeed: 0.9, fireInterval: 2.4, pattern: { count: 3, arc: 0.4, aimed: true, speed: 95 }, hover: { y: 380, time: Infinity } },
+  pipeDrone: { hp: 2000, r: 16, speed: 50, swayAmp: 34, swaySpeed: 0.9, fireInterval: 2.4, pattern: { count: 3, arc: 0.4, aimed: true, speed: 95 }, hover: { y: 380, time: Infinity }, alternate: true },
   oilDrop: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true },
   // ---- Forest (plan 04 §3, §4). Flower hit points are in hits of the base drop, ×10.
   bud: { hp: 20, r: 12, speed: 38, swayAmp: 8, swaySpeed: 0.9, fireInterval: 0, flower: { points: 50, charge: 0.04 } },

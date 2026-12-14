@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BODY_ZONES, BOSS_HP, COLLAPSE_TIME, OPENING_Y, PHASE_AT, PIPE_DX, PIPE_Y, bossHealth, bossLid, bossZones } from './boss';
 import { CARDS, offerCards, type Levels } from './cards';
+import { ENEMY_DEFS, fireGap } from './enemies';
 import { loadUnlocked, unlock } from './save';
 import { createBossWorld, step } from './sim';
 
@@ -86,6 +87,30 @@ describe('Factory Stack', () => {
     expect(b.phase).toBe(2);
     expect(bossHealth(b)).toBeCloseTo(PHASE_AT[1]);
     expect(bossLid(b)).toBeNull();
+  });
+
+  it('phase 2: the drones fire by turns, never together, even when one of them is slowed', () => {
+    const w = quietBoss();
+    const b = w.boss!;
+    b.core.hp = BOSS_HP * PHASE_AT[0];
+    step(w, 0.01, idle);
+    const drones = w.enemies.filter((e) => e.kind === 'pipeDrone');
+    const gap = fireGap(ENEMY_DEFS.pipeDrone, w.tune.fire);
+    const volleys: [number, number][] = [];
+    for (let t = 0; t < 15; t += 0.01) {
+      w.invulnerable = 1; // the player stands still and must not die of it
+      drones[0].chill = 1; // the left one is slowed the whole time: alone its rhythm would drift onto the other's
+      const before = drones.map((d) => d.fireCd);
+      step(w, 0.01, idle);
+      drones.forEach((d, i) => {
+        if (d.fireCd > before[i] + gap / 4 && d.fireCd >= gap - 0.02) volleys.push([i, w.time]);
+      });
+    }
+    expect(volleys.length).toBeGreaterThan(6);
+    for (let k = 1; k < volleys.length; k++) {
+      expect(volleys[k][0]).not.toBe(volleys[k - 1][0]); // by turns
+      expect(volleys[k][1] - volleys[k - 1][1]).toBeGreaterThan(gap / 2 - 0.05); // never together
+    }
   });
 
   it('a huge hit in phase 1 never skips the drones', () => {

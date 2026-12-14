@@ -2145,9 +2145,12 @@ export function step(w: World, dt: number, input: Input): void {
       } else {
         e.fireCd -= dt * slowF;
         if (e.fireCd <= 0) {
-          e.fireCd = fireGap(def, w.tune.fire);
+          const gap = fireGap(def, w.tune.fire);
+          e.fireCd = gap;
           if (def.telegraph) e.tele = def.telegraph;
           else fireVolley(w, e, def.pattern);
+          // by turns: the others of its kind wait at least half a gap, so their volleys never come together
+          if (def.alternate) for (const o of w.enemies) if (o !== e && o.kind === e.kind && o.hp > 0) o.fireCd = Math.max(o.fireCd, gap / 2);
         }
       }
     }

@@ -10,6 +10,9 @@
   cloud (owner). Prisma fans out from each foot into 4 beams (Spectrum: 5), from straight down outwards, 35 % each
   (was 7 / 9 from the middle at 40 %: the same in all); Spray Bow fans each foot's beam into 2 at 52.5 % (was 3 at
   70 %); Drizzle Veil's droplets fall below the feet by turns.
+- Factory Stack, phase 2: the two pipe drones fire by turns instead of together (owner). After one fires, the other
+  waits at least half its interval, so their fans come about 1.4 s apart (hard: 1.1 s) and never at once, even when one
+  of them is chilled or iced and its own clock runs slower.
 
 ## 0.7.2 – hotfix: two hailstones, twin rainbow beams, Lightning Rod cap, wider tornado funnel, mine fixes
 
