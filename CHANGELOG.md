@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Garbage Maelstrom, phase 2: fixed an oil-wide dark streak from the field's top left corner down to the first oil ring
+  (owner's screenshot). The ring's pieces were drawn as arcs without a `moveTo`: when nothing else had been drawn on that
+  layer before in the frame, the path started at (0, 0) and ran straight to the arc.
 - Ocean: fixed the waves in the bottom third falling apart into coarse blocks on phones (owner's screenshot). Their
   tile offsets grew with the page's clock without end; after some minutes they were too large for the shader's
   precision on phone GPUs. The offsets now stay within one tile (the motion is the same), and the two wave tiles get

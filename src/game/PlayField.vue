@@ -1750,8 +1750,11 @@ async function startField(): Promise<void> {
           if (o.pieces[j] <= 0) continue;
           const a0 = Math.PI + (j * Math.PI) / OIL_PIECES;
           const a1 = a0 + Math.PI / OIL_PIECES;
-          maelFx.arc(CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
-          maelFx.arc(CENTRE.x, CENTRE.y, o.r - OIL_W * 0.2, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
+          // each arc starts with a moveTo: without it the path ran on from the last point drawn, a straight oil-wide
+          // streak across the field (owner's screenshot, 2026-12-14)
+          const r1 = o.r - OIL_W * 0.2;
+          maelFx.moveTo(CENTRE.x + Math.cos(a0) * o.r, CENTRE.y + Math.sin(a0) * o.r).arc(CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
+          maelFx.moveTo(CENTRE.x + Math.cos(a0 + 0.02) * r1, CENTRE.y + Math.sin(a0 + 0.02) * r1).arc(CENTRE.x, CENTRE.y, r1, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
         }
       }
       // the pull: arrows towards the eye while it warns, then swirl lines while it pulls
