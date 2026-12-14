@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns
 
 - New difficulty "Einfach" / "Easy" (owner), always open, first in the campaign choice (blue, a dot as its badge):
   enemies fire about an eighth less often (`EASY.fire` 1.15), a boss falls after 90 % of its damage, every section
