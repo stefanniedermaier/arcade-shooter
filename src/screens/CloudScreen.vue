@@ -67,7 +67,10 @@ function closeInfo() {
             v-if="cleared[a]"
             class="badge"
             :title="t(`difficulty.cleared.${cleared[a]}`)"
-          ><DifficultyBadge :level="cleared[a]!" /></span>
+          ><DifficultyBadge
+            :level="cleared[a]!"
+            :size="37"
+          /></span>
           <strong class="name">{{ t(`avatars.${a}`) }}<span
             v-if="cleared[a]"
             class="sr-only"
@@ -156,7 +159,8 @@ function closeInfo() {
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
 .done { color: var(--success); }
 /* the badge of the highest difficulty beaten sits in the top left corner, opposite the info button, so long names keep clear of the edge */
-.badge { position: absolute; top: 14px; left: 14px; display: flex; }
+/* as big as the info button: the badge's circle fills 21 of its 24 units, so 37 px draw a 32 px circle centred like it */
+.badge { position: absolute; top: 4px; left: 4px; display: flex; }
 p.done { display: flex; align-items: center; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

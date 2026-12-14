@@ -14,7 +14,8 @@
   waits at least half its interval, so their fans come about 1.4 s apart (hard: 1.1 s) and never at once, even when one
   of them is chilled or iced and its own clock runs slower.
 - Cloud choice: the badge of the highest difficulty beaten moved from behind the name to the card's top left corner,
-  opposite the info button, so long names such as "Regenbogenwolke" no longer touch the card's edge (owner).
+  opposite the info button and as big as it, so long names such as "Regenbogenwolke" no longer touch the card's edge
+  (owner).
 
 ## 0.7.2 – hotfix: two hailstones, twin rainbow beams, Lightning Rod cap, wider tornado funnel, mine fixes
 
