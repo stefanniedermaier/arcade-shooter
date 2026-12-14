@@ -25,6 +25,9 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Rainbow cloud: Prisma, Spray Bow and Drizzle Veil start at the feet of the rainbow.',
       'Factory Stack: the two drones fire by turns instead of together.',
       'Cloud choice: the badge for the difficulty beaten sits in the card\'s top left corner.',
+      'Ocean: the waves no longer fall apart into blocks on phones.',
+      'Garbage Maelstrom: no more dark streak across the field in phase 2, and its knots never surface on top of each other.',
+      'Light Eater: the sparks of a broken floodlight arm fly much farther.',
     ],
     de: [
       'Neuer Schwierigkeitsgrad „Einfach“: Gegner schießen etwas seltener, Bosse fallen etwas früher und es gibt mehr Münzen. Nach einem Treffer kannst du die Welle mit allem wiederholen, was du zu ihrem Beginn hattest.',
@@ -34,6 +37,9 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Regenbogenwolke: Prisma, Sprühbogen und Nieselschleier starten an den Füßen des Regenbogens.',
       'Fabrikschlot: Die beiden Drohnen schießen abwechselnd statt gleichzeitig.',
       'Wolkenwahl: Das Abzeichen für den geschafften Schwierigkeitsgrad sitzt oben links in der Kachel.',
+      'Meer: Die Wellen zerfallen auf dem Handy nicht mehr in Blöcke.',
+      'Müll-Mahlstrom: Kein dunkler Streifen mehr quer übers Feld in Phase 2, und seine Knoten tauchen nie mehr übereinander auf.',
+      'Lichtfresser: Die Funken eines kaputten Scheinwerferarms fliegen deutlich weiter.',
     ],
   },
   {

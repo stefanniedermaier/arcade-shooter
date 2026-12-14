@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns, ocean and boss fixes
 
 - Light Eater: the sparks of a broken floodlight arm fly clearly farther (owner): 95–160 units/s fast (was 70–120)
   and 3.6 s long (was 2.5 s), so they reach up to about 320 units high instead of 175 – well above the middle of the
@@ -17,8 +17,6 @@
   precision on phone GPUs. The offsets now stay within one tile (the motion is the same), and the two wave tiles get
   textures of their own instead of being tiled out of an atlas page. The fade at the top of the sea no longer uses a
   sprite mask (an extra filter pass over the whole sea every frame) but 10 strips with rising alpha – the same look.
-
-## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns
 
 - New difficulty "Einfach" / "Easy" (owner), always open, first in the campaign choice (blue, a dot as its badge):
   enemies fire about an eighth less often (`EASY.fire` 1.15), a boss falls after 90 % of its damage, every section
