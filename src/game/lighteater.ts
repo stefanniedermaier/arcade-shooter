@@ -32,9 +32,11 @@ export const SPARK_GAP = 1.6;
 export const SPARK_WARN = 0.4;
 export const SPARKS = 6;
 export const SPARK_ARC = (35 * Math.PI) / 180;
-export const SPARK_SPEED: [number, number] = [70, 120];
+/** Since 2026-12-14 they fly clearly farther (owner): up to about 320 units high and well out to the sides (was 70–120
+ * fast for 2.5 s: up to about 175 units, the lower half of the field only). */
+export const SPARK_SPEED: [number, number] = [95, 160];
 export const SPARK_GRAVITY = 40;
-export const SPARK_LIFE = 2.5;
+export const SPARK_LIFE = 3.6;
 export const BEAM_HALF = 0.13;
 
 export type LightId = 'wingL' | 'wingR' | 'screen';

@@ -4,7 +4,7 @@ import { CARDS, SYNERGIES, offerCards, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, NO_LIGHTNING, playableAvatar } from './campaigns';
 import { FUNNEL_HALF, RING_INTERVAL_FACTOR, RING_LIFE, OCEAN_DRIFT, activateSpecial, applyCard, createBossWorld, createWorld, hitsPlayer, ringRadius, step, type World } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth, stepBoss } from './boss';
-import { DEEP_HP, EYE_HP, HEAL, KNOT_HP, MAELSTROM_HP, CENTRE, OIL_PIECES, OIL_PIECE_HP, PULL_EVERY, PULL_FLOOR, PULL_TIME, RAM, RIDE_DY, SUCK_GAP, SURFACE_WARN, deepKnots, eyeOpen, eyePart, inOil, knots, knotsDown, maelstromPhase, maelstromVeil, pullState } from './maelstrom';
+import { DEEP_HP, EYE_HP, HEAL, KNOT_HP, MAELSTROM_HP, CENTRE, OIL_PIECES, OIL_PIECE_HP, PULL_EVERY, PULL_FLOOR, PULL_TIME, RAM, RIDE_DY, SUCK_GAP, SURFACE_APART, SURFACE_WARN, deepKnots, eyeOpen, eyePart, inOil, knots, knotsDown, maelstromPhase, maelstromVeil, pullState } from './maelstrom';
 import { ANIMALS, ENEMY_DEFS, shotRadius } from './enemies';
 import { loadUnlocked, unlock } from './save';
 import { makeEnemy } from './spawn';
@@ -274,6 +274,26 @@ describe('Garbage Maelstrom (plan 06 §6)', () => {
     run(w, 6);
     expect(deepKnots(b).filter((k) => k.up).length).toBeGreaterThanOrEqual(1);
     expect(bossZones(b).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('phase 2: a knot never comes up where the other one is up or its bubbles show', () => {
+    for (const r of [0, 0.25, 0.5, 0.75, 0.99]) {
+      const w = boss();
+      let seed = r;
+      w.rand = () => (seed = (seed * 9301 + 0.4927) % 1);
+      const b = w.boss!;
+      for (const k of knots(b)) k.hp = 0;
+      let checked = 0;
+      for (let t = 0; t < 40; t += 0.05) {
+        step(w, 0.05, idle);
+        const shown = deepKnots(b).filter((k) => k.hp > 0 && (k.up || (k.under ?? Infinity) <= SURFACE_WARN));
+        if (shown.length < 2) continue;
+        const d = Math.abs(Math.atan2(Math.sin(shown[0].off - shown[1].off), Math.cos(shown[0].off - shown[1].off)));
+        expect(d).toBeGreaterThanOrEqual(SURFACE_APART - 1e-9);
+        checked++;
+      }
+      expect(checked).toBeGreaterThan(0);
+    }
   });
 
   it('phase 3: the eye opens, fires a double spiral, pulls the cloud and breathes out a ring', () => {

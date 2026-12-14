@@ -126,8 +126,8 @@ attacker.
   until both arms have fallen.
 - **An arm breaks at half its hit points:** the lamps shatter, the beam goes out, the arm kinks and the box hangs
   from its cable, a little lower. It stays a target. Every 1.6 s the torn cable sprays a **fan of 6 sparks**
-  upward (the cable end flashes white 0.4 s before); the sparks slow down, fall back and burn out after 2.5 s, so
-  they cover the lower half of the field. Sparks are small, yellow-white with a short trail – unlike the orange
+  upward (the cable end flashes white 0.4 s before); the sparks slow down, fall back and burn out after 3.6 s
+  (2.5 s and slower before 2026-12-14), so they reach up to about 320 units, well above the middle of the field. Sparks are small, yellow-white with a short trail – unlike the orange
   embers. They do not aim: without its beam the arm does not see the cloud.
 - Each arm switches on its own: a broken arm already sprays sparks while the other still shines.
 - **Stars:** 3 above an arm when it breaks, 3 more when it falls, 6 above the billboard.

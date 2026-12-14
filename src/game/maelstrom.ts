@@ -44,6 +44,9 @@ export const SURFACE_WARN = 1;
 export const DIVE_TIME = 2.5;
 export const DIVE_GAP = 4;
 export const SURFACE_RING = 6;
+/** Phase 2: a knot comes up at least this far round the orbit (radians) from the other one, up or with its bubbles
+ * showing, so it never surfaces on a place that is taken (owner, 2026-12-14; about 70°, well over two knot widths). */
+export const SURFACE_APART = 1.2;
 /** Phase 2: an oil ring every OIL_GAP s, rising at OIL_SPEED, OIL_W thick, OIL_PIECES pieces over its upper half that
  * take OIL_PIECE_HP drops each; two gaps of two pieces are open from the start. */
 export const OIL_GAP = 6;
@@ -265,7 +268,13 @@ export function stepMaelstrom(w: World, b: Boss, dt: number): void {
       const before = k.under ?? 0;
       k.under = before - dt;
       // the bubbles mark the place: it is fixed when they appear
-      if (before > SURFACE_WARN && k.under <= SURFACE_WARN) k.off = w.rand() * Math.PI * 2 - m.angle;
+      if (before > SURFACE_WARN && k.under <= SURFACE_WARN) {
+        // never where the other knot is up or its bubbles show: pick a place in the free part of the orbit
+        const other = deepKnots(b).find((o) => o !== k && o.hp > 0 && (o.up || (o.under ?? Infinity) <= SURFACE_WARN));
+        k.off = other
+          ? other.off + SURFACE_APART + w.rand() * (Math.PI * 2 - 2 * SURFACE_APART)
+          : w.rand() * Math.PI * 2 - m.angle;
+      }
       Object.assign(k, onOrbit(m, k.off));
       if (k.under <= 0) {
         k.up = true;

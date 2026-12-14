@@ -812,27 +812,28 @@ async function startField(): Promise<void> {
   // ocean (2026-12-12): the sea's surface in the bottom third of the field (owner's wish), a swell of long crests and finer
   // ripples that drift steadily at two speeds and fade out upwards; they take the place of the wave strip at the bottom
   // (still used in the side margins)
+  // The fade is a stack of strips with rising alpha, not a mask (2026-12-14): a sprite mask is a filter pass over the
+  // whole sea every frame, which on phones slowed the ocean enough to lower the resolution (pixelated) and drew it
+  // broken on some GPUs. Each strip's tiles are shifted by its own top, so the pattern runs on seamlessly.
   const seaLayer = new Container();
-  const seaSwell = ocean ? new TilingSprite({ texture: textures.seaSwell[0], width: FIELD_W, height: FIELD_H - SEA_TOP }) : null;
-  const seaRipple = ocean ? new TilingSprite({ texture: textures.seaRipple[0], width: FIELD_W, height: FIELD_H - SEA_TOP }) : null;
-  if (seaSwell && seaRipple) {
-    const fade = document.createElement('canvas');
-    fade.width = 4;
-    fade.height = FIELD_H - SEA_TOP;
-    const g = fade.getContext('2d')!;
-    const grad = g.createLinearGradient(0, 0, 0, SEA_FADE);
-    grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(1, 'rgba(255,255,255,1)');
-    g.fillStyle = '#fff';
-    g.fillRect(0, 0, 4, fade.height);
-    g.clearRect(0, 0, 4, SEA_FADE);
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 4, SEA_FADE);
-    const mask = new Sprite(Texture.from(fade));
-    mask.width = FIELD_W;
-    mask.height = FIELD_H - SEA_TOP;
-    seaLayer.addChild(seaSwell, seaRipple, mask);
-    seaLayer.mask = mask;
+  const SEA_STRIPS = 10;
+  const seaRows: { y: number; swell: TilingSprite; ripple: TilingSprite }[] = [];
+  if (ocean) {
+    const strip = SEA_FADE / SEA_STRIPS;
+    for (let i = 0; i <= SEA_STRIPS; i++) {
+      const y = i * strip;
+      const h = i < SEA_STRIPS ? strip : FIELD_H - SEA_TOP - SEA_FADE;
+      const alpha = i < SEA_STRIPS ? (i + 0.5) / SEA_STRIPS : 1;
+      const swell = new TilingSprite({ texture: textures.seaSwell[0], width: FIELD_W, height: h });
+      const ripple = new TilingSprite({ texture: textures.seaRipple[0], width: FIELD_W, height: h });
+      for (const t of [swell, ripple]) {
+        t.position.set(0, y);
+        t.alpha = alpha;
+        t.tilePosition.set(0, (((-y) % t.texture.height) + t.texture.height) % t.texture.height);
+      }
+      seaLayer.addChild(swell, ripple);
+      seaRows.push({ y, swell, ripple });
+    }
     seaLayer.position.set(0, SEA_TOP);
     city.visible = false;
   }
@@ -1416,11 +1417,18 @@ async function startField(): Promise<void> {
     // ocean: the swell rolls on steadily towards the bottom and sways a little, the ripples drift faster and sideways
     // (standing still with reduced motion)
     // the oil lies over the sea: there the waves are dulled; they come out as it clears
-    if (seaSwell && seaRipple) seaLayer.alpha = 1 - 0.5 * smog.alpha;
-    if (seaSwell && seaRipple && !still) {
+    if (ocean) seaLayer.alpha = 1 - 0.5 * smog.alpha;
+    if (ocean && !still) {
       const t = performance.now() / 1000;
-      seaSwell.tilePosition.set(Math.sin(t * 0.35) * 10, t * 9);
-      seaRipple.tilePosition.set(-t * 5 + Math.sin(t * 0.6) * 6, t * 15);
+      // the offsets stay within one tile: growing without end, after some minutes they were too large for the
+      // shader's precision on phones and the waves fell apart into blocks (owner's screenshot, 2026-12-14)
+      const wrap = (v: number, size: number) => ((v % size) + size) % size;
+      for (const r of seaRows) {
+        const { width: sw, height: sh } = r.swell.texture;
+        const { width: rw, height: rh } = r.ripple.texture;
+        r.swell.tilePosition.set(wrap(Math.sin(t * 0.35) * 10, sw), wrap(t * 9 - r.y, sh));
+        r.ripple.tilePosition.set(wrap(-t * 5 + Math.sin(t * 0.6) * 6, rw), wrap(t * 15 - r.y, rh));
+      }
     }
     // night: the dome of light is a thin veil (it thins with every light that goes out)
     if (night) smog.alpha = world.boss ? 0.12 * (1 - collapse) : 0.5 * (1 - 0.8 * clearing);
@@ -1742,8 +1750,11 @@ async function startField(): Promise<void> {
           if (o.pieces[j] <= 0) continue;
           const a0 = Math.PI + (j * Math.PI) / OIL_PIECES;
           const a1 = a0 + Math.PI / OIL_PIECES;
-          maelFx.arc(CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
-          maelFx.arc(CENTRE.x, CENTRE.y, o.r - OIL_W * 0.2, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
+          // each arc starts with a moveTo: without it the path ran on from the last point drawn, a straight oil-wide
+          // streak across the field (owner's screenshot, 2026-12-14)
+          const r1 = o.r - OIL_W * 0.2;
+          maelFx.moveTo(CENTRE.x + Math.cos(a0) * o.r, CENTRE.y + Math.sin(a0) * o.r).arc(CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
+          maelFx.moveTo(CENTRE.x + Math.cos(a0 + 0.02) * r1, CENTRE.y + Math.sin(a0 + 0.02) * r1).arc(CENTRE.x, CENTRE.y, r1, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
         }
       }
       // the pull: arrows towards the eye while it warns, then swirl lines while it pulls
