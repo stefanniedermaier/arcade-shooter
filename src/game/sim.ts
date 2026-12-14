@@ -1226,21 +1226,27 @@ export function twinFoot(w: World, i: number): { x: number; y: number } {
   return { x: w.player.x + (i ? 1 : -1) * BEAM_TWIN_OFFSET * scale, y: w.player.y + BEAM_TWIN_DROP * scale };
 }
 
-/** Prisma: the beam fans out into this many beams (Spectrum: 9), each with this share of the damage. */
-export const PRISM_BEAMS = 7;
-export const PRISM_BEAMS_SPECTRUM = 9;
+/**
+ * Prisma: each foot of the rainbow fans out into this many beams (Spectrum: 5), from straight down outwards over half
+ * the spread, each beam with this share of the damage. Since 2026-12-14 (two beams): it was 7 (9) beams from the
+ * middle of the cloud at 40 % each; 8 at 35 % deal the same.
+ */
+export const PRISM_BEAMS = 4;
+export const PRISM_BEAMS_SPECTRUM = 5;
 export const PRISM_SPREAD = 1.3;
-export const PRISM_SHARE = 0.4;
+export const PRISM_SHARE = 0.35;
 /** Refraction: the beam bends on to the next enemy within this distance of its first target, for this share of the damage. */
 export const REFRACT_RANGE = 110;
 export const REFRACT_SHARE = 0.6;
 /** Afterimage: seconds the colour trail keeps hurting. */
 export const TRAIL_TIME = 0.5;
-/** Spray Bow: every this many seconds the beam fans into 3 for SPRAY_BOW_TIME s, this wide, each beam with this share. */
+/** Spray Bow: every this many seconds each foot's beam fans into this many for SPRAY_BOW_TIME s, outwards over half of
+ * this spread, each beam with this share (since 2026-12-14; it was 3 beams from the middle at 70 %, 4 at 52.5 % match). */
 export const SPRAY_BOW_EVERY = 1;
 export const SPRAY_BOW_TIME = 0.25;
+export const SPRAY_BOW_BEAMS = 2;
 export const SPRAY_BOW_SPREAD = 0.5;
-export const SPRAY_BOW_SHARE = 0.7;
+export const SPRAY_BOW_SHARE = 0.525;
 /** Halo, Black Ice: chilled enemies take this much more from the beam or the hail. */
 export const CHILL_BONUS = 1.25;
 
@@ -1262,17 +1268,19 @@ interface Beam {
  * each stopping at the nearest target. */
 export function aimBeams(w: World, prism: boolean): Beam[] {
   const fan = !prism && w.fan > 0;
-  const twin = !prism && !fan;
-  const n = prism ? (lv(w, 'spectrum') > 0 ? PRISM_BEAMS_SPECTRUM : PRISM_BEAMS) : fan ? 3 : 2;
+  // beams per foot: one, or a fan from straight down outwards (Prisma, Spray Bow)
+  const m = prism ? (lv(w, 'spectrum') > 0 ? PRISM_BEAMS_SPECTRUM : PRISM_BEAMS) : fan ? SPRAY_BOW_BEAMS : 1;
   const spread = fan ? SPRAY_BOW_SPREAD : PRISM_SPREAD;
-  const scale = cloudScale(w.player.r);
   const half = Math.max(2.5, w.stats.dropRadius * 0.6) * BEAM_WIDTH;
   const zones = w.boss ? bossZones(w.boss) : [];
   const shield = w.boss ? bossLid(w.boss) : null;
   const out: Beam[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = Math.PI / 2 + (twin ? 0 : (i / (n - 1) - 0.5) * spread);
-    const foot = twin ? twinFoot(w, i) : { x: w.player.x, y: w.player.y + SHELF_OFFSET * scale - 4 };
+  for (let i = 0; i < 2 * m; i++) {
+    const side = i < m ? 0 : 1;
+    const j = i % m;
+    // the left foot fans to the left (angles above pi/2), the right foot to the right
+    const a = Math.PI / 2 + (m > 1 ? (side ? -1 : 1) * (j / (m - 1)) * (spread / 2) : 0);
+    const foot = twinFoot(w, side);
     const sx = foot.x;
     const sy = foot.y;
     const dx = Math.cos(a);
@@ -1499,7 +1507,7 @@ function stepExtras(w: World, dt: number): void {
   const px = w.player.x;
   const py = w.player.y;
 
-  // Spray Bow: where the beam meets the drizzle it fans into 3 beams for a moment
+  // Spray Bow: where the beams meet the drizzle each fans out for a moment
   if (synergy(w, 'sprayBow')) {
     w.fan = Math.max(0, w.fan - dt);
     w.fanCd -= dt;
@@ -1532,7 +1540,9 @@ function stepExtras(w: World, dt: number): void {
 
   const dv = lv(w, 'drizzleVeil');
   if (dv > 0 && due('drizzleVeil', 0.05)) {
-    w.shots.push({ x: px + (Math.random() - 0.5) * 40, y: py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower') });
+    // the rainbow cloud's drizzle falls below the feet of its rainbow, where its beams start, by turns
+    const foot = w.avatar === 'rainbowCloud' ? twinFoot(w, Math.random() < 0.5 ? 0 : 1) : null;
+    w.shots.push({ x: foot ? foot.x + (Math.random() - 0.5) * 24 : px + (Math.random() - 0.5) * 40, y: foot ? foot.y + 4 : py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower') });
   }
 
   // Sun Behind: a rainbow beam sweeps left and right below the cloud and hurts whatever it crosses

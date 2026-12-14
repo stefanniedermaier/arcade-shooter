@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Resuming after a pause: the field stays frozen for 1.5 s (owner: time to find the cloud and the enemies again).
+  A ring runs down around 3 · 2 · 1 in the middle of the field and lets every touch through; finger moves made
+  meanwhile are dropped, the special waits, and screen readers hear "Resuming in 3". The countdown's clock is capped
+  per frame, so the first tick after the pause cannot use it up.
+- Rainbow cloud: Prisma, Spray Bow and Drizzle Veil now start at the feet of the rainbow instead of the middle of the
+  cloud (owner). Prisma fans out from each foot into 4 beams (Spectrum: 5), from straight down outwards, 35 % each
+  (was 7 / 9 from the middle at 40 %: the same in all); Spray Bow fans each foot's beam into 2 at 52.5 % (was 3 at
+  70 %); Drizzle Veil's droplets fall below the feet by turns.
+
 ## 0.7.2 – hotfix: two hailstones, twin rainbow beams, Lightning Rod cap, wider tornado funnel, mine fixes
 
 - Lightning Rod (thundercell): destroys at most one enemy shot every 0.8 s (owner: at a high fire rate every bolt took

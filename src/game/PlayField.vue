@@ -191,6 +191,18 @@ const paused = ref(false);
 function togglePause() {
   if (status.value === 'playing') paused.value = !paused.value;
 }
+/**
+ * After a pause the field stays frozen this long (2026-12-14, owner: time to find the cloud and the enemies again),
+ * counting 3 · 2 · 1 in the middle of the field; a finger may already rest on the touchpad, its moves are dropped.
+ */
+const RESUME_FREEZE = 1.5;
+const resumeLeft = ref(0);
+watch(paused, (now, was) => {
+  resumeLeft.value = was && !now && status.value === 'playing' ? RESUME_FREEZE : 0;
+});
+/** The number the countdown shows (3, 2, 1) and how full its ring is (1 to 0). */
+const resumeCount = computed(() => Math.max(1, Math.ceil((resumeLeft.value / RESUME_FREEZE) * 3)));
+const resumeRing = computed(() => resumeLeft.value / RESUME_FREEZE);
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
 /** Whirlwind: drawn at this scale and opacity, so it stays in the background of the cloud. */
@@ -378,7 +390,7 @@ function tapsCloud(e: PointerEvent): boolean {
   return Math.abs(x - world.player.x) <= half && Math.abs(y - world.player.y) <= Math.max(24, half * 0.7);
 }
 function triggerSpecial() {
-  if (status.value === 'playing' && !paused.value && !props.hold) activateSpecial(world);
+  if (status.value === 'playing' && !paused.value && resumeLeft.value <= 0 && !props.hold) activateSpecial(world);
 }
 function onKeyDown(e: KeyboardEvent) {
   if (props.hold) return;
@@ -586,6 +598,7 @@ const announce = computed(() => {
   if (status.value === 'dead') return t('runEnded');
   if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${hardOpened.value ? ` – ${t('difficulty.opened')}` : ''}`;
   if (status.value === 'cleared') return t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
+  if (resumeLeft.value > 0) return t('resumeIn', { n: resumeCount.value });
   return paused.value ? t('paused') : '';
 });
 
@@ -1257,6 +1270,13 @@ async function startField(): Promise<void> {
   app.ticker.add((ticker) => {
     padMove = props.hold ? { dx: 0, dy: 0 } : pollGamepad();
     if (paused.value || props.hold) return;
+    if (resumeLeft.value > 0) {
+      // frozen after a pause: nothing moves, and finger moves made meanwhile do not carry over
+      // capped like the game's own step: the first tick after a pause can span the whole pause
+      resumeLeft.value = Math.max(0, resumeLeft.value - Math.min(ticker.deltaMS / 1000, 0.05));
+      pendingDx = pendingDy = 0;
+      return;
+    }
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
     lowerResolutionIfSlow(ticker.deltaMS);
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
@@ -2471,6 +2491,33 @@ screen.orientation?.addEventListener('change', onBlur);
         >×2</span>
       </button>
     </template>
+    <!-- after a pause: the field stays frozen for a moment, a ring runs down around 3 · 2 · 1 -->
+    <div
+      v-if="resumeLeft > 0 && status === 'playing' && !paused"
+      class="resume"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 100 100">
+        <circle
+          class="resume-track"
+          cx="50"
+          cy="50"
+          r="44"
+        />
+        <circle
+          class="resume-ring"
+          cx="50"
+          cy="50"
+          r="44"
+          pathLength="1"
+          :stroke-dashoffset="1 - resumeRing"
+        />
+      </svg>
+      <span
+        :key="resumeCount"
+        class="resume-count"
+      >{{ resumeCount }}</span>
+    </div>
     <UpgradesPanel
       v-if="showUpgrades && ((paused && status === 'playing') || (status === 'cleared' && shop))"
       :levels="world.levels"
@@ -2917,6 +2964,17 @@ screen.orientation?.addEventListener('change', onBlur);
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: var(--sp-3); background: var(--scrim); color: var(--ink); animation: fade-in var(--t-overlay) ease-out; }
 .overlay h2 { font-size: var(--fs-title); }
+/* the countdown after a pause: over the field, it lets every touch through */
+.resume { position: absolute; left: 50%; top: 50%; z-index: 1; width: 128px; height: 128px; margin: -64px 0 0 -64px;
+  display: grid; place-items: center; pointer-events: none; border-radius: 50%; background: var(--scrim); }
+.resume svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.resume circle { fill: none; stroke-width: 7; }
+.resume-track { stroke: var(--hud-shade); }
+.resume-ring { stroke: var(--hud-fill); stroke-linecap: round; stroke-dasharray: 1; }
+.resume-count { position: relative; font-size: 3.4rem; font-weight: bold; color: var(--ink); font-variant-numeric: tabular-nums;
+  animation: resume-pop .5s ease-out; }
+@keyframes resume-pop { from { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .resume-count { animation: none; } }
 .overlay h2, .overlay p { margin: 0; }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .overlay { animation: none; } }
