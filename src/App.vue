@@ -24,6 +24,7 @@ import { share } from './share';
 import SettingsScreen from './screens/SettingsScreen.vue';
 import LoadingScreen from './screens/LoadingScreen.vue';
 import ShareIcon from './game/ShareIcon.vue';
+import MenuIcon from './game/MenuIcon.vue';
 import WeatherGuideScreen from './screens/WeatherGuideScreen.vue';
 import WhatsNewDialog from './WhatsNewDialog.vue';
 
@@ -202,6 +203,24 @@ function exit() {
         v-if="screen === 'start'"
         class="start"
       >
+        <!-- sharing the game: an icon in the top right corner, no text (owner, 2026-12-15) -->
+        <button
+          type="button"
+          class="share-corner"
+          :aria-label="t('share.button')"
+          :title="t('share.button')"
+          :disabled="sharing"
+          @click="shareGame"
+        >
+          <ShareIcon />
+        </button>
+        <p
+          v-if="shareNote"
+          class="share-note"
+          role="status"
+        >
+          {{ shareNote }}
+        </p>
         <img
           class="logo"
           src="/icon-192.png"
@@ -225,38 +244,20 @@ function exit() {
         </button>
         <button
           type="button"
+          class="icon-btn"
           @click="go('guide')"
         >
+          <MenuIcon name="weather" />
           {{ t('glossary.title') }}
         </button>
         <button
           type="button"
+          class="icon-btn"
           @click="go('settings')"
         >
+          <MenuIcon name="settings" />
           {{ t('settings') }}
         </button>
-        <button
-          type="button"
-          @click="go('about')"
-        >
-          {{ t('about') }}
-        </button>
-        <button
-          type="button"
-          class="share-btn"
-          :disabled="sharing"
-          @click="shareGame"
-        >
-          <ShareIcon />
-          {{ t('share.button') }}
-        </button>
-        <p
-          v-if="shareNote"
-          class="share-note"
-          role="status"
-        >
-          {{ shareNote }}
-        </p>
         <button
           v-if="debug"
           type="button"
@@ -303,6 +304,10 @@ function exit() {
           </button>
         </div>
         <footer class="home-foot">
+          <a
+            href="#about"
+            @click.prevent="go('about')"
+          >{{ t('about') }}</a> ·
           <a
             href="#imprint"
             @click.prevent="go('imprint')"
@@ -401,8 +406,12 @@ button:disabled { opacity: .45; }
 .muted { color: var(--mute); margin: 0; }
 .toast { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-button); padding: 6px 12px; }
 .home-foot { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); font-size: var(--fs-small); color: var(--mute); }
-.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.share-corner { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 2;
+  display: inline-flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); min-height: 0; padding: 0; border-radius: 50%; }
+.start .share-corner .share-ic { width: 22px; height: 22px; }
+.share-note { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + var(--tap) + 6px); right: max(10px, env(safe-area-inset-right)); z-index: 2;
+  margin: 0; font-size: var(--fs-small); color: var(--accent-ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-chip); padding: 4px 10px; }
 .version { font-variant-numeric: tabular-nums; }
 .install { display: flex; flex-direction: column; gap: 6px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 10px 12px; }
 .install p { margin: 0; color: var(--mute); }
