@@ -1,6 +1,6 @@
 # Plan 01 – Concept
 
-Status: draft – the decisions below were taken in a question round with the project owner on
+Status: implemented (the game follows it; later changes are in the other plans and the CHANGELOG) – the decisions below were taken in a question round with the project owner on
 2026-12-03. Items marked *proposal* are suggestions that still need a decision (see
 [§9 Open items](#9-open-items)).
 

@@ -1,6 +1,6 @@
 # Cumulo – Plans
 
-**Cumulo** (subtitle open) – <https://cumulo.niedermaier.bayern/>. Repository: `arcade-shooter`.
+**Cumulo – Clear Skies** – <https://cumulo.niedermaier.bayern/>. Repository: `arcade-shooter`.
 
 A free, installable, offline-capable Progressive Web App: a vertical arcade shooter with
 roguelike runs. No ads, no account, no tracking – progress is stored on the device only.
@@ -9,9 +9,9 @@ link to each other, nothing more.
 
 | #  | Plan                        | Status | Scope                                                        |
 | -- | --------------------------- | ------ | ------------------------------------------------------------ |
-| 01 | [Concept](01-concept.md)    | draft  | Setting, art style, controls, run structure, tech stack, open items |
-| 02 | [Upgrade cards](02-upgrade-cards.md) | draft | Card rules, status effects, 27-card pool, synergies |
-| 03 | [City campaign](03-city-campaign.md) | draft | Enemy roster, Factory Stack boss, section length and difficulty, projectile budget |
+| 01 | [Concept](01-concept.md)    | implemented | Setting, art style, controls, run structure, tech stack, open items |
+| 02 | [Upgrade cards](02-upgrade-cards.md) | implemented | Card rules, status effects, card pool, shop, synergies |
+| 03 | [City campaign](03-city-campaign.md) | implemented | Enemy roster, Factory Stack boss, section length and difficulty, projectile budget |
 | 04 | [Forest campaign](04-forest-campaign.md) | implemented | No thundercell, bright palette, blooming flowers and evil enemies, Clear-Cutter boss, rainbow cloud unlock |
 | 05 | [Mountain campaign](05-mountain-campaign.md) | implemented | Snow and ice, cold pale palette, soot and après-ski enemies, ice shells, Smoke Dragon boss, hail cloud unlock and its numbers and cards |
 | 06 | [Ocean campaign](06-ocean-campaign.md) | implemented | No lightning, top-down sea on dark paper, animals to free and oil / plastic enemies, Garbage Maelstrom boss, Wirbelwolke unlock with its skills and cards |
@@ -25,7 +25,7 @@ link to each other, nothing more.
 
 - **Rewards for beaten bosses** (owner, 2026-12-10: not decided yet, later brainstorming and concept). The save keeps
   the first win per campaign and cloud since 2026-12-10 (`cleared`, also filled from older high scores), so rewards can be
-  given retroactively. Ideas from the first draft: a sticker album of 6 campaigns × 7 clouds; a full column (one cloud
+  given retroactively. Ideas from the first draft (written for 6 campaigns × 7 clouds; now 7 × 8): a sticker album of campaigns × clouds; a full column (one cloud
   beats every campaign) could give a golden frame, a second look of the cloud, a chosen starting card or a harder
   master trial; a full row (one campaign with every cloud) could show the healed landscape in the menu, a boss
-  sticker, a boss rush or a coin bonus; all 42 a further cloud, an endless mode or a closing sequence.
+  sticker, a boss rush or a coin bonus; all of them a further cloud, an endless mode or a closing sequence.

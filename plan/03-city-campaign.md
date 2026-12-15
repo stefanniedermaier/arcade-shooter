@@ -1,6 +1,6 @@
 # Plan 03 – City campaign (draft 1)
 
-Status: draft; decisions of 2026-12-03 applied (see §6). Covers open items 4 and 5 of [plan 01](01-concept.md#9-open-items):
+Status: implemented; decisions of 2026-12-03 applied (see §6). Covers open items 4 and 5 of [plan 01](01-concept.md#9-open-items):
 the enemy roster of the City campaign, the Factory Stack boss and section length / difficulty.
 All numbers are starting values for playtests. Everything marked *proposal* needs a decision.
 

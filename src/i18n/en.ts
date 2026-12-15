@@ -37,7 +37,6 @@ export default {
     onEasy: 'Difficulty: Easy',
     opened: 'Every boss has fallen – Hard is open now!',
   },
-  restrictedRain: 'Rain cloud only',
 
   settingsPage: {
     controls: 'Controls',
@@ -407,7 +406,6 @@ export default {
     synergiesIntro: 'A synergy comes from your cloud\'s base weapon and one card. As soon as you own the card, it works.',
   },
   completesSynergy: 'Synergy: {name}',
-  controlsHint: 'Drag anywhere to move the cloud – it fires continuously on its own.',
   stats: {
     open: 'Statistics',
     title: 'Run statistics',
@@ -559,6 +557,8 @@ export default {
     controls: 'Drag anywhere on the screen to move the cloud, or use the virtual joystick. The cloud fires on its own. Tap the special button, the cloud, or the field with two fingers once the special is charged. With a keyboard use the arrow keys or WASD and the space bar, with a gamepad the stick and the A button. Left-handed players can mirror the buttons.',
     runTitle: 'A run',
     run: 'Every campaign has five sections and a boss. After each section you spend the coins you collected in the shop: four upgrades per visit, which you can lock or reroll. A cloud’s base weapon and a matching upgrade complete a synergy.',
+    difficultyTitle: 'Three difficulties',
+    difficulty: 'Choose the difficulty in the campaign choice. Easy: enemies fire a little less often, bosses fall a little sooner, more coins, and after a hit you can retry the wave as it stood when it began. Normal: the game as it is meant to be. Hard opens once every boss has fallen on Normal: tougher enemies that fire more often, more small enemies, bosses that last longer and attack faster.',
     campaignsTitle: 'The seven campaigns and their bosses',
     cloudsTitle: 'The clouds',
     clouds: 'You start with the rain cloud. Every boss you beat unlocks a new cloud with its own weapon and special. Every cloud may play every campaign.',
