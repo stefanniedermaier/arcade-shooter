@@ -541,9 +541,9 @@ export default {
   },
   share: {
     button: 'Share',
-    boss: 'I beat {boss} in Cumulo with the {cloud}: {points} points!',
+    boss: 'I beat {boss} in Cumulo with the {cloud} on "{level}"!',
     headline: '{boss} defeated!',
-    points: '{n} points with the {cloud}',
+    line: 'With the {cloud} on "{level}"',
     start: 'Cumulo – Clear Skies: a small cloud fights smog with weather. Free, no ads, works offline.',
     startHeadline: 'A small cloud fights smog with weather',
     startLine: 'Seven campaigns, eight clouds – free, no ads',

@@ -23,6 +23,7 @@ import PlaytestScreen from './screens/PlaytestScreen.vue';
 import { share } from './share';
 import SettingsScreen from './screens/SettingsScreen.vue';
 import LoadingScreen from './screens/LoadingScreen.vue';
+import ShareIcon from './game/ShareIcon.vue';
 import WeatherGuideScreen from './screens/WeatherGuideScreen.vue';
 import WhatsNewDialog from './WhatsNewDialog.vue';
 
@@ -242,9 +243,11 @@ function exit() {
         </button>
         <button
           type="button"
+          class="share-btn"
           :disabled="sharing"
           @click="shareGame"
         >
+          <ShareIcon />
           {{ t('share.button') }}
         </button>
         <p
@@ -398,6 +401,7 @@ button:disabled { opacity: .45; }
 .muted { color: var(--mute); margin: 0; }
 .toast { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-button); padding: 6px 12px; }
 .home-foot { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); font-size: var(--fs-small); color: var(--mute); }
+.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
 .version { font-variant-numeric: tabular-nums; }
 .install { display: flex; flex-direction: column; gap: 6px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 10px 12px; }

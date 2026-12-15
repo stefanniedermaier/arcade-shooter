@@ -11,6 +11,7 @@ import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import DifficultyBadge from '../screens/DifficultyBadge.vue';
 import LockIcon from './LockIcon.vue';
+import ShareIcon from './ShareIcon.vue';
 import IconDefs from './IconDefs.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
@@ -64,7 +65,7 @@ const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = prairie ? COMBINE_MARKS : night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
 const status = ref<Status>(props.bossTest ? 'cleared' : 'playing');
@@ -124,17 +125,18 @@ if (props.bossTest) testOffer();
 const bossHp = ref<number | null>(null);
 /** The avatar this run's boss unlocked for the first time, for the message after the win. */
 const newUnlock = ref<AvatarId | null>(null);
-/** Sharing a won run: a picture card with the boss, the cloud and the points (src/share.ts). */
+/** Sharing a won run: a picture card with the boss, the cloud and the difficulty (src/share.ts; owner, 2026-12-15: the
+ * difficulty instead of the points). */
 const sharing = ref(false);
 const shareNote = ref('');
 async function shareWin() {
   sharing.value = true;
   const boss = t(`campaignBosses.${campaign}`);
   const cloud = t(`avatars.${world.avatar}`);
-  const points = score.value.toLocaleString(locale.value);
-  const result = await share(t('share.boss', { boss, cloud, points }), {
+  const level = t(`difficulty.levels.${difficulty}`);
+  const result = await share(t('share.boss', { boss, cloud, level }), {
     headline: t('share.headline', { boss }),
-    lines: [t('share.points', { n: points, cloud })],
+    lines: [t('share.line', { cloud, level })],
     picture: bossPortrait(campaign),
     badge: spriteUrl(cloudSprite(world.avatar, campaign)),
   }, `cumulo-${campaign}.png`);
@@ -2715,9 +2717,11 @@ screen.orientation?.addEventListener('change', onBlur);
       </button>
       <button
         type="button"
+        class="share-btn"
         :disabled="sharing"
         @click="shareWin"
       >
+        <ShareIcon />
         {{ t('share.button') }}
       </button>
       <p
@@ -3067,6 +3071,7 @@ screen.orientation?.addEventListener('change', onBlur);
 .unlock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
 .unlock img { width: min(264px, 70vw); height: auto; aspect-ratio: 132 / 96; object-fit: contain; filter: drop-shadow(0 0 12px var(--glow)); }
 .unlock figcaption { font-weight: 600; color: var(--accent-ink); }
+.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
 
 /* the shop: four tiles of one size; a long text is cut off and the info button shows it whole */
