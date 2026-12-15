@@ -39,7 +39,6 @@ const de: typeof en = {
     onEasy: 'Schwierigkeitsgrad: Einfach',
     opened: 'Jeder Boss ist besiegt – Schwer ist jetzt offen!',
   },
-  restrictedRain: 'Nur Regenwolke',
 
   settingsPage: {
     controls: 'Steuerung',
@@ -409,7 +408,6 @@ const de: typeof en = {
     synergiesIntro: 'Eine Synergie entsteht aus der Grundwaffe deiner Wolke und einer Karte. Sobald du die Karte hast, wirkt sie.',
   },
   completesSynergy: 'Synergie: {name}',
-  controlsHint: 'Irgendwo ziehen, um die Wolke zu bewegen – sie feuert dauerhaft von selbst.',
   stats: {
     open: 'Statistik',
     title: 'Statistik des Laufs',
@@ -561,6 +559,8 @@ const de: typeof en = {
     controls: 'Zieh irgendwo auf dem Bildschirm, um die Wolke zu bewegen, oder nutze den virtuellen Joystick. Die Wolke schießt von selbst. Tippe auf die Spezial-Taste, auf die Wolke oder mit zwei Fingern aufs Feld, sobald der Spezial geladen ist. Mit Tastatur steuerst du mit Pfeiltasten oder WASD und der Leertaste, mit dem Gamepad per Stick und A-Taste. Für Linkshänder lassen sich die Tasten spiegeln.',
     runTitle: 'Ein Lauf',
     run: 'Jede Kampagne hat fünf Abschnitte und einen Boss. Nach jedem Abschnitt gibst du die gesammelten Münzen im Shop aus: vier Upgrades pro Besuch, die du sperren oder neu würfeln kannst. Die Grundwaffe einer Wolke und ein passendes Upgrade ergeben eine Synergie.',
+    difficultyTitle: 'Drei Schwierigkeitsgrade',
+    difficulty: 'Den Schwierigkeitsgrad wählst du bei der Kampagnenwahl. Einfach: Gegner schießen etwas seltener, Bosse fallen etwas früher, mehr Münzen, und nach einem Treffer kannst du die Welle mit dem Stand von ihrem Anfang wiederholen. Normal: das Spiel, wie es gedacht ist. Schwer öffnet sich, sobald jeder Boss auf Normal gefallen ist: zähere Gegner, die öfter schießen, mehr kleine Gegner, Bosse, die länger durchhalten und schneller angreifen.',
     campaignsTitle: 'Die sieben Kampagnen und ihre Bosse',
     cloudsTitle: 'Die Wolken',
     clouds: 'Du startest mit der Regenwolke. Jeder besiegte Boss schaltet eine neue Wolke mit eigener Waffe und eigenem Spezial frei. Jede Wolke darf jede Kampagne spielen.',

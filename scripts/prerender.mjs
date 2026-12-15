@@ -124,6 +124,7 @@ ul{list-style:none;padding:0}li{display:flex;gap:14px;align-items:center;margin:
 <p><a class="play" href="${up}">${esc(G.play)}</a></p>
 <h2>${esc(G.controlsTitle)}</h2><p>${esc(G.controls)}</p>
 <h2>${esc(G.runTitle)}</h2><p>${esc(G.run)}</p>
+<h2>${esc(G.difficultyTitle)}</h2><p>${esc(G.difficulty)}</p>
 <h2>${esc(G.campaignsTitle)}</h2><ul>
 ${camps}
 </ul>

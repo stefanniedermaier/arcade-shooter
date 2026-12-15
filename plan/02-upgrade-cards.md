@@ -1,6 +1,6 @@
 # Plan 02 – Upgrade cards (draft 2)
 
-Status: draft for review. All numbers are starting values for playtests, not final balancing.
+Status: implemented; the cards were rebuilt on 2026-12-10 (names, merges, synergies of base weapon + card). All numbers are starting values for playtests, not final balancing.
 German card names are the in-game names; English names are for the code and the English UI.
 
 ## 1. Rules

@@ -1,7 +1,12 @@
 # Changelog
 
-## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down, harder Schwer, Factory Stack phase 3, sharing with the difficulty, whole coins on Einfach, icons in the menus, a tidier start page
+## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down, harder Schwer, Factory Stack phase 3, sharing with the difficulty, whole coins on Einfach, icons in the menus, a tidier start page, docs and SEO brought up to date
 
+- Docs and SEO check: the README rewritten (it still listed the hail cloud and the later campaigns as missing and the
+  old Schwer numbers; now a campaign table, the three difficulties, test aids, checks); `plan/README.md` with the
+  subtitle and plans 01–03 marked implemented; the static game guide (`/guide/`, `/de/guide/`) and the start page's
+  static text name the three difficulties. Two unused texts removed, `@vue/test-utils` (unused) dropped, `esbuild`
+  (used by `scripts/prerender.mjs`) listed as a dev dependency.
 - Start page tidied (owner): sharing is a round icon button in the top right corner without text (`aria-label`
   "Teilen"), "Über" moved into the footer before Impressum, Wetterkunde (a cloud with a bolt) and Einstellungen
   (sliders) have icons; Spielen stays the plain primary button.
