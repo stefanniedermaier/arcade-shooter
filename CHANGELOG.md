@@ -9,6 +9,8 @@
   near its foot to the tip) and the Excavator's discharge boom (was r 26 in the middle of the slanting bar; now 6
   circles of r 11 along it). Curtain, funnel and swirl rings hit such a part once, however many of its circles they
   touch (`onePerPart`); the swirl's ring guard is kept per part.
+- Giant Combine, phase 1: the folded auger no longer stops shots (owner); they fly past it. Only the closed flap over
+  the drum still does, until the auger is down.
 - Campaign choice: a try for the locked "Schwer" (a tap on it, or the slider dragged there) now shows why (owner): the
   thumb shakes towards it, the lock pops and turns red with the last stop, and the hint below turns red for 3 s and says
   what opens it – also when "Einfach" is chosen, whose own text it replaces meanwhile. The hint is a status for screen

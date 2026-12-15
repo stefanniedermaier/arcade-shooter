@@ -193,10 +193,16 @@ describe('the Giant Combine (plan 11 §7)', () => {
     expect(combPhase(b)).toBe(0);
     expect(augerLocked(b)).toBe(true);
     expect(drumLocked(b)).toBe(true);
-    // only the reel halves can be hit; the folded auger stops shots
+    // only the reel halves can be hit; the closed flap stops shots, the folded auger does not (2026-12-15)
     const ids = (b2: typeof b) => [...new Set(bossZones(b2).map((z) => (z.part as CombPart).id))].sort();
     expect(ids(b)).toEqual(['reelL', 'reelR']);
     expect(combineLid(b)).not.toBeNull();
+    const folded = combPart(b, 'auger');
+    expect((combineLid(b)!.x - folded.x) ** 2 + (combineLid(b)!.y - folded.y) ** 2).toBeGreaterThan(folded.r ** 2);
+    const shot = { x: folded.x, y: folded.y, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set<object>() };
+    w.shots.push(shot);
+    step(w, 0.001, idle);
+    expect(shot.r).toBeGreaterThan(0); // flies on past the folded auger
     damageBoss(b, { x: 0, y: 0, r: 1, part: combPart(b, 'reelL') }, COMB_HP[0]);
     expect(combPhase(b)).toBe(0);
     damageBoss(b, { x: 0, y: 0, r: 1, part: combPart(b, 'reelR') }, COMB_HP[1]);

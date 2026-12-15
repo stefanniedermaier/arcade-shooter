@@ -135,10 +135,9 @@ export function combineZones(b: Boss): BossZone[] {
     });
 }
 
-/** The next closed part stops shots without damage (a dull grey ring, plan 01 §4): the folded auger, then the flap. */
+/** The closed flap stops shots without damage (a dull grey ring, plan 01 §4) until the auger is down. The folded auger
+ * does not (owner, 2026-12-15): shots fly past it in phase 1 and hit nothing there. */
 export function combineLid(b: Boss): { x: number; y: number; r: number } | null {
-  const auger = combPart(b, 'auger');
-  if (augerLocked(b) && auger.hp > 0) return { x: auger.x, y: auger.y, r: auger.r };
   const drum = combPart(b, 'drum');
   if (drumLocked(b) && drum.hp > 0) return { x: drum.x, y: drum.y, r: drum.r + 2 };
   return null;
