@@ -18,6 +18,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
     version: '0.7.4',
     date: '2026-12-15',
     en: [
+      'Sharing a win now names the difficulty instead of the points, and the share buttons show the usual share sign.',
       '"Hard" is clearly harder: enemies have more hit points and fire more often, bosses attack faster.',
       'Factory Stack: in its last phase it also fires aimed embers at you and a burst in every pause between the spirals.',
       'While your special runs, its button is filled and empties from the top down as the time runs out.',
@@ -28,6 +29,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Bucket-Wheel Excavator: the discharge boom can be hit along its whole length.',
     ],
     de: [
+      'Beim Teilen eines Siegs steht jetzt der Schwierigkeitsgrad statt der Punkte, und die Teilen-Buttons zeigen das gewohnte Teilen-Symbol.',
       '„Schwer“ ist deutlich schwerer: Gegner haben mehr Lebenspunkte und schießen öfter, Bosse greifen schneller an.',
       'Fabrikschlot: In der letzten Phase schießt er zusätzlich gezielte Glutbrocken auf dich und in jeder Pause zwischen den Spiralen eine Salve.',
       'Während dein Spezialangriff läuft, ist sein Button gefüllt und leert sich von oben nach unten, bis die Zeit abgelaufen ist.',

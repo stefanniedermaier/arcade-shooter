@@ -543,9 +543,9 @@ const de: typeof en = {
   },
   share: {
     button: 'Teilen',
-    boss: 'Ich habe {boss} in Cumulo mit der {cloud} besiegt: {points} Punkte!',
+    boss: 'Ich habe {boss} in Cumulo mit der {cloud} auf „{level}“ besiegt!',
     headline: '{boss} besiegt!',
-    points: '{n} Punkte mit der {cloud}',
+    line: 'Mit der {cloud} auf „{level}“',
     start: 'Cumulo – Clear Skies: Eine kleine Wolke bekämpft Smog mit Wetter. Kostenlos, ohne Werbung, offline spielbar.',
     startHeadline: 'Eine kleine Wolke bekämpft Smog mit Wetter',
     startLine: 'Sieben Kampagnen, acht Wolken – kostenlos, ohne Werbung',
