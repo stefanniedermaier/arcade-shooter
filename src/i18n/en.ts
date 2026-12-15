@@ -188,7 +188,7 @@ export default {
     swirlCloud: 'For 4 s a waterspout reaches from the cloud to the ground: it hurts everything in it and throws small enemies out; the rings come twice as fast.',
     gustCloud: 'For 4 s the fan widens to 7 gusts and reaches across the whole field; every enemy is slowly pushed down.',
     auroraCloud: 'For 4 s the curtain reaches the ground and widens; enemies in it are dazzled and miss their aim.',
-    tornadoCloud: 'For 4 s the funnel reaches the ground at once, even while moving, and is almost two and a half times as wide as the cloud.',
+    tornadoCloud: 'For 4 s the funnel reaches the ground at once, even while moving, and is almost two and a half times as wide as the cloud. Afterwards it stays at full size until you move.',
   },
   cloudInfo: { details: 'Details of the {cloud}', weapon: 'Weapon', special: 'Special: {name}', unlock: 'Unlock', close: 'Close' },
   locked: { thundercell: 'Beat the Factory Stack to unlock', rainbowCloud: 'Beat the Clear-Cutter to unlock', hailCloud: 'Beat the Smoke Dragon to unlock', swirlCloud: 'Beat the Garbage Maelstrom to unlock', gustCloud: 'Beat the Bucket-Wheel Excavator to unlock', auroraCloud: 'Beat the Light Eater to unlock', tornadoCloud: 'Beat the Giant Combine to unlock' },

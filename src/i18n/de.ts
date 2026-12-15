@@ -190,7 +190,7 @@ const de: typeof en = {
     swirlCloud: '4 s lang reicht eine Wasserhose von der Wolke bis zum Boden: Sie schadet allem darin und schleudert kleine Gegner hinaus; die Ringe kommen doppelt so schnell.',
     gustCloud: '4 s lang wird der Böenfächer 7 Böen breit und reicht übers ganze Feld; alle Gegner werden langsam nach unten gedrückt.',
     auroraCloud: '4 s lang reicht der Vorhang bis zum Boden und wird breiter; Gegner darin sind geblendet und zielen daneben.',
-    tornadoCloud: '4 s lang reicht der Rüssel sofort bis zum Boden, auch in Bewegung, und ist fast zweieinhalbmal so breit wie die Wolke.',
+    tornadoCloud: '4 s lang reicht der Rüssel sofort bis zum Boden, auch in Bewegung, und ist fast zweieinhalbmal so breit wie die Wolke. Danach bleibt er voll ausgebildet, bis du dich bewegst.',
   },
   cloudInfo: { details: 'Details zur {cloud}', weapon: 'Waffe', special: 'Spezial: {name}', unlock: 'Freischalten', close: 'Schließen' },
   locked: { thundercell: 'Besiege den Fabrikschlot zum Freischalten', rainbowCloud: 'Besiege den Kahlschläger zum Freischalten', hailCloud: 'Besiege den Rauchdrachen zum Freischalten', swirlCloud: 'Besiege den Müll-Mahlstrom zum Freischalten', gustCloud: 'Besiege den Schaufelradbagger zum Freischalten', auroraCloud: 'Besiege den Lichtfresser zum Freischalten', tornadoCloud: 'Besiege den Riesenmähdrescher zum Freischalten' },

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Tornado cloud (owner): the funnel grows about 30 % sooner (stages after 0.55 / 1.4 / 2.4 s of standing still, was
+  0.8 / 2 / 3.5 s), and after Supercell it stays at stage 3 until the cloud moves (before, it fell back to the stage it
+  had before the special). Balance index 1.26 → 1.35; the balance test holds it at 1.35.
+- Camera cutouts (owner: the shop was cut by the punch hole of a Galaxy S21 FE): the app runs full screen, so the
+  overlays (pause, shop, hit, win), the upgrades and statistics panels, the HUD, the pause and the special button keep
+  clear of `env(safe-area-inset-*)`.
+
 ## 0.7.5 – hotfix: harder Schwer, Factory Stack phase 3, special button runs down, sharing with the difficulty, whole coins on Einfach, icons in the menus, a tidier start page, docs, SEO, licences and privacy checked
 
 - Licence and privacy check: the repository had no `LICENSE` although app and `package.json` say MIT – added

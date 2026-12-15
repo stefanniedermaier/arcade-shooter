@@ -110,7 +110,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.upgrades { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: var(--scrim); color: var(--ink); }
+.upgrades { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  padding: calc(var(--sp-4) + env(safe-area-inset-top)) calc(var(--sp-4) + env(safe-area-inset-right)) calc(var(--sp-4) + env(safe-area-inset-bottom)) calc(var(--sp-4) + env(safe-area-inset-left)); background: var(--scrim); color: var(--ink); }
 .sheet { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--sp-2); width: min(380px, 94vw); max-height: 92%; overflow-y: auto; padding: var(--sp-3) var(--sp-4);
   background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); text-align: left; }
 h2 { margin: 0; font-size: var(--fs-title); text-align: center; }

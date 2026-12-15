@@ -12,8 +12,9 @@ describe('cloud balance', () => {
   // soot flakes slip between its rings in play (the bots stay right above them), and testers found it far too weak:
   // twice as many rings since 2026-12-11, about 40 % above the bots' reference. Player feel outranks the bots here.
   // The tornado cloud must stand still to grow its funnel, which the bots do far more than players: testers found it
-  // far too weak, so since 2026-12-14 its funnel is longer, wider and stronger, about a quarter above the reference.
-  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 1.25 : 1);
+  // far too weak, so since 2026-12-14 its funnel is longer, wider and stronger, and since 2026-12-15 it grows about 30 %
+  // sooner and stays full after Supercell: about a third above the reference (1.35, was 1.25).
+  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 1.35 : 1);
   it.each(avatars)('%s stays within 8 % of the rain cloud', (a) => {
     expect(Math.abs(balanceIndex(cloudDps(a), rain) / target(a) - 1)).toBeLessThan(0.08);
   }, 30000);
