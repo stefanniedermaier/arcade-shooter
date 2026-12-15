@@ -31,7 +31,7 @@ const de: typeof en = {
   difficulty: {
     title: 'Schwierigkeitsgrad',
     levels: { easy: 'Einfach', normal: 'Normal', hard: 'Schwer' },
-    about: { easy: 'Gegner schießen etwas seltener, Bosse fallen etwas früher, mehr Münzen. Nach einem Treffer kannst du die Welle mit dem Stand von ihrem Anfang wiederholen.', normal: 'Das Spiel, wie es gedacht ist.', hard: 'Gegner schießen öfter, mehr kleine Gegner, Bosse halten länger durch und greifen schneller an.' },
+    about: { easy: 'Gegner schießen etwas seltener, Bosse fallen etwas früher, mehr Münzen. Nach einem Treffer kannst du die Welle mit dem Stand von ihrem Anfang wiederholen.', normal: 'Das Spiel, wie es gedacht ist.', hard: 'Gegner halten mehr aus und schießen öfter, mehr kleine Gegner, Bosse halten länger durch und greifen schneller an.' },
     locked: 'Schwer öffnet sich, wenn jeder Boss einmal auf Normal besiegt ist ({n} von {total}).',
     cleared: { easy: 'Auf Einfach geschafft', normal: 'Auf Normal geschafft', hard: 'Auf Schwer geschafft' },
     clearedInfo: { easy: 'Boss dieser Kampagne mit ihr auf Einfach besiegt', normal: 'Boss dieser Kampagne mit ihr auf Normal besiegt', hard: 'Boss dieser Kampagne mit ihr auf Schwer besiegt' },

@@ -158,6 +158,30 @@ describe('Factory Stack', () => {
     expect(w.enemyShots.length).toBeGreaterThan(first);
   });
 
+  it('phase 3 also fires aimed embers at the cloud and a burst in every breather (2026-12-15)', () => {
+    const w = quietBoss();
+    const b = w.boss!;
+    b.core.hp = BOSS_HP * PHASE_AT[1] * 0.9;
+    Object.assign(b, { phase: 2, pipesOut: true, fanCd: 0 });
+    w.enemies = [];
+    w.enemyShots = [];
+    step(w, 0.01, idle);
+    // three embers at the cloud: their mean heading points at it
+    const aimed = w.enemyShots.slice(0, 3);
+    const mx = aimed.reduce((s, e) => s + e.vx, 0) / 3;
+    const my = aimed.reduce((s, e) => s + e.vy, 0) / 3;
+    const top = b.core.y - 6;
+    expect(Math.atan2(my, mx)).toBeCloseTo(Math.atan2(w.player.y - top, w.player.x - b.x), 1);
+    // the breather: one burst of 9, only once
+    b.roundT = 4.05;
+    b.fanCd = 99;
+    w.enemyShots = [];
+    step(w, 0.01, idle);
+    expect(w.enemyShots).toHaveLength(9);
+    step(w, 0.3, idle);
+    expect(w.enemyShots).toHaveLength(9);
+  });
+
   it('collapses when its hit points are gone: the field is cleared, the run is won after the collapse', () => {
     const w = quietBoss();
     w.boss!.core.hp = 0;

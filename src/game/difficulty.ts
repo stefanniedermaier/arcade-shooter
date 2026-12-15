@@ -99,12 +99,14 @@ export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 
 /**
  * What "Schwer" changes (owner, 2026-12-13: more enemy fire, more boss hit points, more small enemies):
- * - `fire`: time between the volleys of every enemy (×), so they fire a third more often;
+ * - `fire`: time between the volleys of every enemy (×), so they fire half again as often (was 0.75 until 2026-12-15);
+ * - `hp`: hit points of the enemies a section's script sends (×; owner, 2026-12-15: with the thundercell the City's
+ *   sections fell far too fast and easily – before, "Schwer" did not touch the enemies' hit points);
  * - `bossHp`: a boss takes this many times the damage to fall (parts and shields included);
- * - `bossPace`: a boss runs its attacks this much faster (its whole clock: patterns, gaps, phase timers);
+ * - `bossPace`: a boss runs its attacks this much faster (its whole clock: patterns, gaps, phase timers; was 1.15);
  * - `extraEvery`: every `n`th small enemy of a wave script comes with a second one from the other side.
  */
-export const HARD = { fire: 0.75, bossHp: 1.5, bossPace: 1.15, extraEvery: 2, extraDelay: 0.5 };
+export const HARD = { fire: 0.65, hp: 1.4, bossHp: 1.5, bossPace: 1.2, extraEvery: 2, extraDelay: 0.5 };
 
 /**
  * What "Einfach" changes (owner, 2026-12-14: a little easier than "Normal", a few more coins, and a hit may restart
@@ -118,7 +120,7 @@ export const EASY = { fire: 1.15, bossHp: 0.9, coins: 1.2 };
 /** The knobs of section `n` of a campaign, global ones included; the boss fight and anything past section 5 get the global ones. */
 export function sectionTuning(campaign: CampaignId, n: number, hard = false, easy = false): SectionTuning {
   const s = SECTION_TUNING[campaign]?.[n - 1] ?? same;
-  return { hp: s.hp * DIFFICULTY.hp, fire: s.fire * DIFFICULTY.fire * (hard ? HARD.fire : easy ? EASY.fire : 1) };
+  return { hp: s.hp * DIFFICULTY.hp * (hard ? HARD.hp : 1), fire: s.fire * DIFFICULTY.fire * (hard ? HARD.fire : easy ? EASY.fire : 1) };
 }
 
 /**
