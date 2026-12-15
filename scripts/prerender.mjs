@@ -36,7 +36,7 @@ function body(t, kind) {
   }
   const sec = (title, text) => `<h2>${esc(L[title])}</h2><p>${esc(L[text])}</p>`;
   return `<div class="box"><strong>${esc(L.inShort)}</strong><p>${esc(L.short)}</p></div>
-${sec('storedTitle', 'stored')}${sec('hostingTitle', 'hosting')}${sec('backupTitle', 'backup')}${sec('controlTitle', 'control')}${sec('rightsTitle', 'rights')}
+${sec('storedTitle', 'stored')}${sec('hostingTitle', 'hosting')}${sec('backupTitle', 'backup')}${sec('shareTitle', 'share')}${sec('controlTitle', 'control')}${sec('rightsTitle', 'rights')}
 <div class="box"><h2>${esc(L.objectTitle)}</h2><p>${esc(L.object)}</p></div>
 <h2>${esc(L.responsibleTitle)}</h2><p>${esc(L.responsible)}</p><address>${address}<br>${esc(LEGAL.email)}</address>`;
 }

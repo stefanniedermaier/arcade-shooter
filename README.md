@@ -6,6 +6,8 @@ offline-capable PWA – no ads, no account, no tracking. Live at <https://cumulo
 - Concept and plans: [`plan/`](plan/README.md) · design sketches: [`design/sketches/`](design/sketches/README.md)
 - Changes per release: [`CHANGELOG.md`](CHANGELOG.md) (the in-app *What's new?* lines live in `src/releaseNotes.ts`)
 - What the app stores on the device: [`docs/privacy.md`](docs/privacy.md)
+- Licence: MIT ([`LICENSE`](LICENSE)). The build writes `licences.txt` with the licence texts of every package and
+  font that ships with the app (`scripts/licences.mjs`); the in-app licence page links to it.
 
 ## The game
 
