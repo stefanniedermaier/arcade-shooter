@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Loading bar moves again on phones (owner: it stood at 0 for seconds and jumped to 100): drawing the sprites held the
+  main thread without a break – the awaits between them were only microtasks – so no frame was painted until all were
+  drawn. It now lets the browser paint after every 40 ms of drawing, and fetching the sprite files moves the bar too
+  (its first quarter). Measured at 6× CPU slowdown: before one frame in 18 s, now steps of 0.3–4 s (the large
+  backgrounds are drawn in one piece each).
 - Tornado cloud much stronger (owner): the funnel reaches far further down and is far wider again – 20/36/52/70 % of
   the field (was 10/20/32/45 %) and 1–1.95 cloud widths (was 0.75–1.45) – and hits harder (3/5/8/11 drops per second,
   was 2/4/6/9). Supercell is 2.4 cloud widths wide (was 1.8). Balance index 0.74 → 1.26; the balance test now holds
