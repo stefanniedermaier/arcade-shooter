@@ -12,6 +12,7 @@ import CardIcon from './CardIcon.vue';
 import DifficultyBadge from '../screens/DifficultyBadge.vue';
 import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
+import MenuIcon from './MenuIcon.vue';
 import IconDefs from './IconDefs.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
@@ -2614,18 +2615,21 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="paused = false"
       >
+        <MenuIcon name="play" />
         {{ t('resume') }}
       </button>
       <button
         type="button"
         @click="showUpgrades = true"
       >
+        <MenuIcon name="cards" />
         {{ t('upgrades.open') }}
       </button>
       <button
         type="button"
         @click="emit('exit')"
       >
+        <MenuIcon name="home" />
         {{ t('back') }}
       </button>
     </div>
@@ -2655,6 +2659,7 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="retryWave"
       >
+        <MenuIcon name="retry" />
         {{ section > SECTION_COUNT ? t('retryBoss') : t('retryWave', { n: section }) }}
       </button>
       <button
@@ -2662,6 +2667,7 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="restart"
       >
+        <MenuIcon :name="canRetryWave ? 'restart' : 'retry'" />
         {{ canRetryWave ? t('newRun') : t('retry') }}
       </button>
       <button
@@ -2669,12 +2675,14 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="showStats = true"
       >
+        <MenuIcon name="stats" />
         {{ t('stats.open') }}
       </button>
       <button
         type="button"
         @click="emit('exit')"
       >
+        <MenuIcon name="home" />
         {{ t('back') }}
       </button>
     </div>
@@ -2713,6 +2721,7 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="restart"
       >
+        <MenuIcon name="retry" />
         {{ t('retry') }}
       </button>
       <button
@@ -2736,12 +2745,14 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="showStats = true"
       >
+        <MenuIcon name="stats" />
         {{ t('stats.open') }}
       </button>
       <button
         type="button"
         @click="emit('exit')"
       >
+        <MenuIcon name="home" />
         {{ t('back') }}
       </button>
     </div>
@@ -2784,6 +2795,7 @@ screen.orientation?.addEventListener('change', onBlur);
         class="owned-btn"
         @click="showUpgrades = true"
       >
+        <MenuIcon name="cards" />
         {{ t('upgrades.open') }}
       </button>
       <!-- four tiles of one size (2026-12-09): name, a short text, level and price; the whole text and the synergies in an overlay -->
@@ -2981,6 +2993,7 @@ screen.orientation?.addEventListener('change', onBlur);
           type="button"
           @click="leaveShop"
         >
+          <MenuIcon :name="section >= SECTION_COUNT ? 'boss' : 'next'" />
           {{ section >= SECTION_COUNT ? t('shop.toBoss') : t('shop.next') }}
         </button>
       </div>
@@ -3071,7 +3084,8 @@ screen.orientation?.addEventListener('change', onBlur);
 .unlock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
 .unlock img { width: min(264px, 70vw); height: auto; aspect-ratio: 132 / 96; object-fit: contain; filter: drop-shadow(0 0 12px var(--glow)); }
 .unlock figcaption { font-weight: 600; color: var(--accent-ink); }
-.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+/* menu buttons with a sign before their text (MenuIcon, ShareIcon) */
+button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
 
 /* the shop: four tiles of one size; a long text is cut off and the info button shows it whole */
