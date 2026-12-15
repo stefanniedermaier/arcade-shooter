@@ -25,7 +25,23 @@
   was 2/4/6/9). Supercell is 2.4 cloud widths wide (was 1.8). Balance index 0.74 → 1.26; the balance test now holds
   the tornado cloud at about a quarter above the rain cloud, as it has to stand still to grow.
 
-## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns
+## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns, ocean and boss fixes
+
+- Light Eater: the sparks of a broken floodlight arm fly clearly farther (owner): 95–160 units/s fast (was 70–120)
+  and 3.6 s long (was 2.5 s), so they reach up to about 320 units high instead of 175 – well above the middle of the
+  field – and up to about 330 units out to the side.
+- Garbage Maelstrom, phase 2: a deep knot no longer surfaces on a place that is taken (owner). Its place was drawn at
+  random round the whole orbit, so it could come up on the other knot or its bubbles (a test run found them 22° apart,
+  overlapping). It now comes up at least 70° from the other knot while that one is up or bubbling
+  (`SURFACE_APART`).
+- Garbage Maelstrom, phase 2: fixed an oil-wide dark streak from the field's top left corner down to the first oil ring
+  (owner's screenshot). The ring's pieces were drawn as arcs without a `moveTo`: when nothing else had been drawn on that
+  layer before in the frame, the path started at (0, 0) and ran straight to the arc.
+- Ocean: fixed the waves in the bottom third falling apart into coarse blocks on phones (owner's screenshot). Their
+  tile offsets grew with the page's clock without end; after some minutes they were too large for the shader's
+  precision on phone GPUs. The offsets now stay within one tile (the motion is the same), and the two wave tiles get
+  textures of their own instead of being tiled out of an atlas page. The fade at the top of the sea no longer uses a
+  sprite mask (an extra filter pass over the whole sea every frame) but 10 strips with rising alpha – the same look.
 
 - New difficulty "Einfach" / "Easy" (owner), always open, first in the campaign choice (blue, a dot as its badge):
   enemies fire about an eighth less often (`EASY.fire` 1.15), a boss falls after 90 % of its damage, every section

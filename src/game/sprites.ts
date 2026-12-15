@@ -8,6 +8,9 @@ export { spriteUrl } from './spriteUrls';
 /** Hatching variants swap about every 150 ms: the lines "boil" like a hand-drawn animation (design sketches). */
 export const BOIL_MS = 150;
 
+/** Sprites drawn as repeating tiles (TilingSprite): kept out of the atlas. */
+const TILES = ['seaSwell', 'seaRipple'];
+
 /** Highest pixels per field unit for the full-screen backgrounds. */
 const BG_RES = 1.25;
 
@@ -200,7 +203,9 @@ export async function loadSprites(res: number, campaign: CampaignId, onProgress?
         // keeps the textures small (very large canvas textures were not shown on some GPUs).
         const r = scale(f);
         cv = await rasterise(f.img, Math.ceil(f.img.naturalWidth * r), Math.ceil(f.img.naturalHeight * r));
-        if (cv && f.name.startsWith('bg')) (out[f.name] ??= [])[f.variant] = new Texture({ source: canvasSource(cv, r) });
+        // tiling patterns (the ocean's waves) need a texture of their own: tiled from an atlas page, phone GPUs
+        // sampled them as coarse blocks (owner's screenshot, 2026-12-14)
+        if (cv && (f.name.startsWith('bg') || TILES.includes(f.name))) (out[f.name] ??= [])[f.variant] = new Texture({ source: canvasSource(cv, r) });
         else if (cv) packer.add(f.name, f.variant, cv);
       }
     } catch {
