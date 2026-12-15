@@ -1,7 +1,14 @@
 # Changelog
 
-## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down, harder Schwer, Factory Stack phase 3, sharing with the difficulty, whole coins on Einfach, icons in the menus, a tidier start page, docs and SEO brought up to date
+## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down, harder Schwer, Factory Stack phase 3, sharing with the difficulty, whole coins on Einfach, icons in the menus, a tidier start page, docs and SEO brought up to date, licences and privacy checked
 
+- Licence and privacy check: the repository had no `LICENSE` although app and `package.json` say MIT – added
+  (© 2026 Stefan Niedermaier). The bundle drops the packages' licence comments, so the build now writes
+  `licences.txt` (`scripts/licences.mjs`, fed by a small plugin in `vite.config.ts` that lists the bundled packages,
+  plus the Workbox runtime and the Fredoka font): 24 packages with their full texts (MIT, ISC, BSD-3-Clause, SIL OFL
+  1.1); `check-dist` checks it. The licence page names copyright, the shipped libraries and the font and links to
+  the file. The privacy notice (app and static pages) now also covers sharing (drawn on the device, handed to the
+  device's share menu, nothing sent by Cumulo) and the two short-lived session-storage notes.
 - Docs and SEO check: the README rewritten (it still listed the hail cloud and the later campaigns as missing and the
   old Schwer numbers; now a campaign table, the three difficulties, test aids, checks); `plan/README.md` with the
   subtitle and plans 01–03 marked implemented; the static game guide (`/guide/`, `/de/guide/`) and the start page's
