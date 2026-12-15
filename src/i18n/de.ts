@@ -544,6 +544,8 @@ const de: typeof en = {
   share: {
     button: 'Teilen',
     boss: 'Ich habe {boss} in Cumulo mit der {cloud} auf „{level}“ besiegt!',
+    /** The boss inside the sentence above: accusative, article in lower case. */
+    bossIn: { city: 'den Fabrikschlot', forest: 'den Kahlschläger', mountains: 'den Rauchdrachen', ocean: 'den Müll-Mahlstrom', mine: 'den Schaufelradbagger', night: 'den Lichtfresser', prairie: 'den Riesenmähdrescher' },
     headline: '{boss} besiegt!',
     line: 'Mit der {cloud} auf „{level}“',
     start: 'Cumulo – Clear Skies: Eine kleine Wolke bekämpft Smog mit Wetter. Kostenlos, ohne Werbung, offline spielbar.',
