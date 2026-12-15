@@ -542,6 +542,8 @@ export default {
   share: {
     button: 'Share',
     boss: 'I beat {boss} in Cumulo with the {cloud} on "{level}"!',
+    /** The boss inside the sentence above, article in lower case. */
+    bossIn: { city: 'the Factory Stack', forest: 'the Clear-Cutter', mountains: 'the Smoke Dragon', ocean: 'the Garbage Maelstrom', mine: 'the Bucket-Wheel Excavator', night: 'the Light Eater', prairie: 'the Giant Combine' },
     headline: '{boss} defeated!',
     line: 'With the {cloud} on "{level}"',
     start: 'Cumulo – Clear Skies: a small cloud fights smog with weather. Free, no ads, works offline.',

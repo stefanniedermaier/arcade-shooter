@@ -134,7 +134,7 @@ async function shareWin() {
   const boss = t(`campaignBosses.${campaign}`);
   const cloud = t(`avatars.${world.avatar}`);
   const level = t(`difficulty.levels.${difficulty}`);
-  const result = await share(t('share.boss', { boss, cloud, level }), {
+  const result = await share(t('share.boss', { boss: t(`share.bossIn.${campaign}`), cloud, level }), {
     headline: t('share.headline', { boss }),
     lines: [t('share.line', { cloud, level })],
     picture: bossPortrait(campaign),

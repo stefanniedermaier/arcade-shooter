@@ -4,7 +4,9 @@
 
 - Sharing a won run (owner): the text and the picture card name the difficulty instead of the points ("… with the
   Thundercell on "Hard"). Both share buttons (start page, win screen) show the platform's usual share sign
-  (`ShareIcon.vue`): the box with an arrow on Apple devices, the three linked dots elsewhere.
+  (`ShareIcon.vue`): the box with an arrow on Apple devices, the three linked dots elsewhere. Inside the share text the boss
+  is named in lower case and, in German, in the accusative (`share.bossIn`: "Ich habe den Rauchdrachen … besiegt"; it
+  was "Ich habe Der Rauchdrache …").
 - Difficulty "Schwer" harder (owner: with the thundercell the City fell far too fast and easily, all but section 1):
   the enemies a section sends have 40 % more hit points (`HARD.hp` 1.4; before, "Schwer" did not touch them), enemies
   fire half again as often (`HARD.fire` 0.65, was 0.75) and bosses run 20 % faster (`HARD.bossPace` 1.2, was 1.15).
