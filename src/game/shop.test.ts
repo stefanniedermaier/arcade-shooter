@@ -98,16 +98,21 @@ describe('the shop (plan 02 §9)', () => {
     expect(buy(second.shop, 2, { ...second.levels, weatherFront: 1 }, second.coins)).not.toBeNull();
   });
 
-  it('a locked projectile type does not outlast full slots: it loses its place and its lock (2026-12-12)', () => {
+  it('a locked projectile type stays while the slots are full: on offer and locked, but not for sale (2026-12-15)', () => {
     const full: Levels = { snowFlurry: 1, hailShower: 1 };
     const next = openShop(full, ['whirlwind', 'snowFlurry'], ctx);
-    expect(next.offers.some((c) => c?.id === 'whirlwind')).toBe(false);
+    expect(next.offers[0]?.id).toBe('whirlwind');
+    expect(next.locked[0]).toBe(true);
     expect(next.offers.find((c) => c?.id === 'snowFlurry')).toBeDefined();
+    expect(buy(next, 0, full, 999)).toBeNull();
+    // Weather Front opens a third slot: now it can be bought
+    expect(buy(next, 0, { ...full, weatherFront: 1 }, 999)).not.toBeNull();
     const shop = openShop({}, ['whirlwind'], ctx);
     expect(shop.locked[0]).toBe(true);
     const r = reroll(shop, full, 99, ctx)!;
-    expect(r.shop.offers.some((c) => c?.id === 'whirlwind')).toBe(false);
-    for (const c of r.shop.offers) if (c?.projectile) expect(full[c.id]).toBe(1);
+    expect(r.shop.offers[0]?.id).toBe('whirlwind');
+    // the rerolled places still bring no new projectile type
+    for (const c of r.shop.offers.slice(1)) if (c?.projectile) expect(full[c.id]).toBe(1);
   });
 
   it('before the boss the shop holds an epic card', () => {

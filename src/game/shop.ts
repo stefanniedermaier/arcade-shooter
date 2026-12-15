@@ -39,11 +39,13 @@ export interface ShopContext {
 
 /**
  * Fill the free (not locked) places with new cards, never one that is already on offer or can no longer be taken. A
- * locked card that can no longer be taken (at its maximum, or a new projectile type once the slots are full) loses its
- * place and its lock.
+ * locked card at its maximum loses its place and its lock. A locked new projectile type stays while the slots are full
+ * (owner, 2026-12-15; until then it was dropped): it cannot be bought then, but Weather Front may still open a slot.
  */
+const atMax = (c: CardDef, levels: Levels) => (levels[c.id] ?? 0) >= c.max;
+
 function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
-  const keep = shop.offers.map((c, i) => (shop.locked[i] && c && canTake(c, levels) ? c : null));
+  const keep = shop.offers.map((c, i) => (shop.locked[i] && c && !atMax(c, levels) ? c : null));
   const free = keep.filter((c) => !c).length;
   const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, ctx.campaign, keep.filter((c): c is CardDef => !!c).map((c) => c.id));
   const offers = keep.map((c) => c ?? fresh.shift() ?? null);

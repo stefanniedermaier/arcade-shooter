@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Cloud choice (owner): the difficulty slider stands above the clouds too, so the level can still be changed after
+  the campaign is picked. The slider is its own component now (`DifficultySlider.vue`), shared by both screens.
+- Shop (owner): a locked new projectile type is no longer dropped when the projectile slots are full. It keeps its
+  place and lock and says *Geschoss-Plätze voll*; once Weather Front opens a slot it can be bought (until now it
+  vanished at the next reroll or shop).
 - Tornado cloud (owner): the funnel grows about 30 % sooner (stages after 0.55 / 1.4 / 2.4 s of standing still, was
   0.8 / 2 / 3.5 s), and after Supercell it stays at stage 3 until the cloud moves (before, it fell back to the stage it
   had before the special). Balance index 1.26 → 1.35; the balance test holds it at 1.35.
