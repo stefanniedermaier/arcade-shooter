@@ -18,6 +18,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
     version: '0.7.4',
     date: '2026-12-15',
     en: [
+      'While your special runs, its button is filled and empties from the top down as the time runs out.',
       'Tornado cloud: the funnel reaches much further down, is much wider and hits harder. Supercell is wider, too.',
       'The loading bar now fills steadily on phones instead of jumping from 0 to 100.',
       'Trying to pick the locked "Hard" now shows why: the slider shakes and the hint says what opens it.',
@@ -25,6 +26,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Bucket-Wheel Excavator: the discharge boom can be hit along its whole length.',
     ],
     de: [
+      'Während dein Spezialangriff läuft, ist sein Button gefüllt und leert sich von oben nach unten, bis die Zeit abgelaufen ist.',
       'Tornadowolke: Der Rüssel reicht viel weiter nach unten, ist deutlich breiter und trifft härter. Auch die Superzelle ist breiter.',
       'Der Ladebalken füllt sich auf dem Handy jetzt gleichmäßig, statt von 0 auf 100 zu springen.',
       'Wer das gesperrte „Schwer“ wählen will, sieht jetzt warum: Der Regler wackelt und der Hinweis sagt, was es freischaltet.',

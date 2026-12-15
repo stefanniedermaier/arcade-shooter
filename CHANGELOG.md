@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts
+## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down
 
+- Special button (owner): while the special runs, the button is filled completely, and the fill sinks from the top
+  down as its time runs out (`--left`, measured against the longest time left seen in this special, so an extended
+  special fills up again).
 - Boss hit zones checked against the drawings with `?hitboxes=1` (owner). Most fit; three long parts were one circle
   each and now are a row of circles along their drawing (`zoneChain`): the Giant Combine's reel halves (was r 30 in
   the middle of each 164-wide half, so 50 units at each end took no hits and the circle stood 11 above the reel; now 5
