@@ -1,7 +1,7 @@
 {
   "name": "cumulo",
   "private": true,
-  "version": "0.7.4",
+  "version": "0.7.5",
   "type": "module",
   "description": "Cumulo – a weather-powered vertical arcade shooter (PWA)",
   "license": "MIT",
