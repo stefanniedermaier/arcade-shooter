@@ -184,6 +184,10 @@ const knob = computed(() => {
   return { x: dx * k, y: dy * k };
 });
 const stormActive = ref(false);
+/** While the special runs: the share of its time left, 1 to 0 (owner, 2026-12-15: the button is filled and empties from
+ * the top down). Measured against the longest time left seen in this special, so a special that is extended refills. */
+const specialLeft = ref(0);
+let specialFrom = 0;
 /** Progress through the current wave, 0 to 1, for the bar at the top left. */
 const wave = ref(0);
 /** The avatar's cloud as the special icon (the rain cloud in its campaign's look). */
@@ -1372,6 +1376,9 @@ async function startField(): Promise<void> {
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
     const on = world.special.active > 0;
     if (on !== stormActive.value) stormActive.value = on;
+    specialFrom = on ? Math.max(specialFrom, world.special.active) : 0;
+    const left = on ? Math.round((world.special.active / specialFrom) * 100) / 100 : 0;
+    if (left !== specialLeft.value) specialLeft.value = left;
     const wv = world.boss ? 1 : Math.round(Math.min(1, world.time / world.length) * 100) / 100;
     if (wv !== wave.value) wave.value = wv;
 
@@ -2544,7 +2551,7 @@ screen.orientation?.addEventListener('change', onBlur);
         :disabled="charge < 1"
         :aria-label="t(`specials.${avatar}`)"
         :title="t(`specials.${avatar}`)"
-        :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%` }"
+        :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%`, '--left': `${Math.round(specialLeft * 100)}%` }"
         @pointerdown.stop
         @click="triggerSpecial"
       >
@@ -3169,6 +3176,8 @@ screen.orientation?.addEventListener('change', onBlur);
 .special-btn.ready img, .special-btn.active img { opacity: 1; }
 .special-btn.ready::before { background: var(--hud-button-ready); }
 .special-btn.active { background: var(--hud-active); }
+/* while the special runs the button is filled, and the fill sinks from the top as its time runs out */
+.special-btn.active::before { background: linear-gradient(to top, var(--hud-active) var(--left), var(--hud-button) var(--left)); }
 .special-btn .charges { position: absolute; right: -4px; bottom: -2px; padding: 0 4px; border-radius: var(--r-chip); background: var(--hud-button); color: var(--hud-ink); font-size: .75em; font-weight: bold; }
 /* the big special button bottom left, easy to reach with the thumb; above the safe zone of the home indicator */
 .special-btn.big { top: auto; right: auto; bottom: calc(30px + env(safe-area-inset-bottom)); left: 14px; width: 84px; height: 84px; opacity: .75; }
