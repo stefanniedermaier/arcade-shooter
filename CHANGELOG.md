@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Campaign choice: a try for the locked "Schwer" (a tap on it, or the slider dragged there) now shows why (owner): the
+  thumb shakes towards it, the lock pops and turns red with the last stop, and the hint below turns red for 3 s and says
+  what opens it – also when "Einfach" is chosen, whose own text it replaces meanwhile. The hint is a status for screen
+  readers; with reduced motion nothing shakes.
 - Loading bar moves again on phones (owner: it stood at 0 for seconds and jumped to 100): drawing the sprites held the
   main thread without a break – the awaits between them were only microtasks – so no frame was painted until all were
   drawn. It now lets the browser paint after every 40 ms of drawing, and fetching the sprite files moves the bar too

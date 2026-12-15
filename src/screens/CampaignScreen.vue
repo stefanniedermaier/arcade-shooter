@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import { bossPortrait } from '../share';
 import { useI18n } from 'vue-i18n';
 import { CAMPAIGNS, type CampaignId } from '../game/campaigns';
@@ -21,8 +21,26 @@ const count = (c: CampaignId) => Object.keys(cleared[c]).length;
 const hardOpen = hardUnlocked();
 const beaten = beatenOnNormal();
 const difficulty = ref<Difficulty>(loadDifficulty());
+/** A try for the locked "Schwer" (owner, 2026-12-15): the thumb shakes, the lock turns red and the hint below lights
+ * up and says what opens it, for this long (the shake plays once). */
+const DENY_MS = 3000;
+const denied = ref(false);
+let denyTimer = 0;
+function deny() {
+  window.clearTimeout(denyTimer);
+  // restart the animation if it is still running (a second tap)
+  denied.value = false;
+  requestAnimationFrame(() => {
+    denied.value = true;
+    denyTimer = window.setTimeout(() => (denied.value = false), DENY_MS);
+  });
+}
+onBeforeUnmount(() => window.clearTimeout(denyTimer));
 function choose(d: Difficulty) {
-  if (d === 'hard' && !hardOpen) return;
+  if (d === 'hard' && !hardOpen) {
+    deny();
+    return;
+  }
   difficulty.value = d;
   saveDifficulty(d);
 }
@@ -44,7 +62,7 @@ function slide(e: Event) {
       <legend>{{ t('difficulty.title') }}</legend>
       <div
         class="slider"
-        :class="difficulty"
+        :class="[difficulty, { denied }]"
         :style="{ '--at': DIFFICULTIES.indexOf(difficulty) / (DIFFICULTIES.length - 1) }"
       >
         <div
@@ -95,7 +113,11 @@ function slide(e: Event) {
           </button>
         </div>
       </div>
-      <small class="muted">{{ hardOpen || difficulty === 'easy' ? t(`difficulty.about.${difficulty}`) : t('difficulty.locked', { n: beaten, total: CAMPAIGNS.length }) }}</small>
+      <small
+        class="muted hint"
+        :class="{ denied }"
+        role="status"
+      >{{ hardOpen || (difficulty === 'easy' && !denied) ? t(`difficulty.about.${difficulty}`) : t('difficulty.locked', { n: beaten, total: CAMPAIGNS.length }) }}</small>
     </fieldset>
     <ul class="cards">
       <li
@@ -202,5 +224,14 @@ function slide(e: Event) {
 .names button:nth-child(3) { justify-content: flex-end; }
 .names button.on { color: var(--ink); }
 .names button.locked { opacity: .55; cursor: not-allowed; }
-@media (prefers-reduced-motion: reduce) { .fill, .thumb { transition: none; } }
+/* a try for the locked "Schwer": the thumb shakes towards it and back, the lock and the hint turn red */
+.slider.denied .thumb { animation: deny .45s ease; }
+.slider.denied .names button.locked { opacity: 1; color: var(--danger); }
+.slider.denied .names button.locked :deep(svg) { animation: lock-pop .45s ease; }
+.slider.denied .stop.hard { background: var(--danger); }
+.hint { transition: color .2s; }
+.hint.denied { color: var(--danger); font-weight: 600; }
+@keyframes deny { 0%, 100% { translate: 0; } 20% { translate: 7px; } 40% { translate: -6px; } 60% { translate: 4px; } 80% { translate: -2px; } }
+@keyframes lock-pop { 0%, 100% { scale: 1; } 30% { scale: 1.35; rotate: -12deg; } 60% { rotate: 10deg; } }
+@media (prefers-reduced-motion: reduce) { .fill, .thumb { transition: none; } .slider.denied .thumb, .slider.denied .names button.locked :deep(svg) { animation: none; } }
 </style>
