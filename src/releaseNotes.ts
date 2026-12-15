@@ -18,6 +18,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
     version: '0.7.4',
     date: '2026-12-15',
     en: [
+      'The buttons in the pause, hit, win and shop menus have icons.',
       'Fixed: on "Easy" the coin counter could show decimals.',
       'Sharing a win now names the difficulty instead of the points, and the share buttons show the usual share sign.',
       '"Hard" is clearly harder: enemies have more hit points and fire more often, bosses attack faster.',
@@ -30,6 +31,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Bucket-Wheel Excavator: the discharge boom can be hit along its whole length.',
     ],
     de: [
+      'Die Buttons im Pause-, Treffer-, Sieg- und Shop-Menü haben Icons.',
       'Behoben: Auf „Einfach“ konnte der Münzzähler Nachkommastellen zeigen.',
       'Beim Teilen eines Siegs steht jetzt der Schwierigkeitsgrad statt der Punkte, und die Teilen-Buttons zeigen das gewohnte Teilen-Symbol.',
       '„Schwer“ ist deutlich schwerer: Gegner haben mehr Lebenspunkte und schießen öfter, Bosse greifen schneller an.',

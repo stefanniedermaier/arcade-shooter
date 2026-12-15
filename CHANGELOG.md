@@ -1,7 +1,11 @@
 # Changelog
 
-## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down, harder Schwer, Factory Stack phase 3, sharing with the difficulty, whole coins on Einfach
+## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down, harder Schwer, Factory Stack phase 3, sharing with the difficulty, whole coins on Einfach, icons in the menus
 
+- Menus over the field (pause, hit, win, shop) show a sign before every button's text (owner; `MenuIcon.vue`, line icons
+  like the lock and share signs): Weiter ▶, Meine Upgrades (two cards), Zurück (a house), Welle wiederholen and
+  Nochmal (an arrow turning back), Neuer Lauf (back to the start mark), Statistik (bars), Nächster Abschnitt (an arrow)
+  and Zum Boss (a flag).
 - Fixed: on "Einfach" the coin counter showed decimals (owner's screenshot: 67.99999999999999). An elite's pile of
   20 × 1.2 was dropped as five coins of 4.8; it is now 24 in whole coins (5, 5, 5, 5, 4). `scatter` takes the pile's
   total and splits it into whole values.
