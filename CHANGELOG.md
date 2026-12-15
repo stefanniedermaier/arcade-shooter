@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts
 
 - Boss hit zones checked against the drawings with `?hitboxes=1` (owner). Most fit; three long parts were one circle
   each and now are a row of circles along their drawing (`zoneChain`): the Giant Combine's reel halves (was r 30 in
