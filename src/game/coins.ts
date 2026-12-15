@@ -62,8 +62,12 @@ export function coinRate(script: Spawn[], section = 2): number {
   return points > 0 ? (section === 1 ? FIRST_SECTION_COINS : SECTION_COINS) / points : 0;
 }
 
-function scatter(w: World, x: number, y: number, n: number, value: number): void {
+/** `total` whole coins' worth in `n` coins: whole values only (2026-12-15: on "Einfach" an elite's pile of 24 was five
+ * coins of 4.8, and the coin counter showed 67.99999999999999), the remainder one each on the first coins. */
+function scatter(w: World, x: number, y: number, n: number, total: number): void {
+  const base = Math.floor(total / n);
   for (let i = 0; i < n; i++) {
+    const value = base + (i < total - base * n ? 1 : 0);
     const a = w.rand() * Math.PI * 2;
     const v = 30 + w.rand() * 50;
     w.coinDrops.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, value, age: 0 });
@@ -80,10 +84,10 @@ export function dropCoins(w: World, e: Enemy): void {
   if (n > 0) {
     // at most 6 coins on screen per enemy: bigger ones then
     const value = Math.ceil(n / 6);
-    scatter(w, e.x, e.y, Math.floor(n / value), value);
+    scatter(w, e.x, e.y, Math.floor(n / value), Math.floor(n / value) * value);
     if (n % value) scatter(w, e.x, e.y, 1, n % value);
   }
-  if (def.elite) scatter(w, e.x, e.y, 5, (ELITE_COINS / 5) * (w.easy ? EASY.coins : 1));
+  if (def.elite) scatter(w, e.x, e.y, 5, Math.round(ELITE_COINS * (w.easy ? EASY.coins : 1)));
 }
 
 function collect(w: World, c: Coin): void {
