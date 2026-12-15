@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down, harder Schwer, Factory Stack phase 3, sharing with the difficulty
+## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down, harder Schwer, Factory Stack phase 3, sharing with the difficulty, whole coins on Einfach
 
+- Fixed: on "Einfach" the coin counter showed decimals (owner's screenshot: 67.99999999999999). An elite's pile of
+  20 × 1.2 was dropped as five coins of 4.8; it is now 24 in whole coins (5, 5, 5, 5, 4). `scatter` takes the pile's
+  total and splits it into whole values.
 - Sharing a won run (owner): the text and the picture card name the difficulty instead of the points ("… with the
   Thundercell on "Hard"). Both share buttons (start page, win screen) show the platform's usual share sign
   (`ShareIcon.vue`): the box with an arrow on Apple devices, the three linked dots elsewhere. Inside the share text the boss
