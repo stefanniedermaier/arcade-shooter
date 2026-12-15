@@ -101,7 +101,8 @@ and 1/3 of the health bar.
 | End | – | The drum stops, the dust settles. The crop falls into tall grass, the combine stands still in a meadow. Warm air rises from the land into the cloud and starts it turning: the **Tornadowolke** is unlocked. |
 
 - **Fixed order** (like the Smoke Dragon): the auger is folded until the reel is down, the flap closed until the auger
-  is down; a closed part shows a dull grey ring when hit (plan 01 §4).
+  is down; the closed flap shows a dull grey ring when hit (plan 01 §4). The folded auger does not stop shots (owner,
+  2026-12-15): they fly past it in phase 1.
 - **Telegraph:** the next bale row shows its gap 0.5 s before it is thrown (straw flies up there first); the auger
   flashes its tip before it starts a sweep; the chute puffs once before a dust front.
 - **Why these three:** a wall with gaps to read (phase 1), a hazard that moves and must be timed (phase 2), and the

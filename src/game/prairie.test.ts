@@ -4,7 +4,8 @@ import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { DUST_GAP, DUST_H, DUST_TELE, wash, addDustFront, catchShots, dustAt, dustTakes } from './dust';
 import { SUPERCELL_WIDTH, TWISTER_LEN, TWISTER_STAGE_AT, activateSpecial, createBossWorld, createWorld, step, twisterRect, twisterStage, type Shot, type World } from './sim';
 import { bossZones, damageBoss } from './boss';
-import { AUGER_FOLDED, BALE_EVERY, BALE_SLOTS, COMB_HP, type CombPart, augerLocked, combPart, combPhase, combineLid, drumLocked } from './combine';
+import { onePerPart } from './zones';
+import { AUGER_FOLDED, AUGER_FOOT, AUGER_ZONE, REEL_HALF, REEL_THICK, BALE_EVERY, BALE_SLOTS, COMB_HP, type CombPart, augerLocked, combPart, combPhase, combineLid, drumLocked } from './combine';
 import { ENEMY_DEFS } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { loadUnlocked, unlock } from './save';
@@ -192,18 +193,59 @@ describe('the Giant Combine (plan 11 §7)', () => {
     expect(combPhase(b)).toBe(0);
     expect(augerLocked(b)).toBe(true);
     expect(drumLocked(b)).toBe(true);
-    // only the reel halves can be hit; the folded auger stops shots
-    expect(bossZones(b).map((z) => (z.part as CombPart).id).sort()).toEqual(['reelL', 'reelR']);
+    // only the reel halves can be hit; the closed flap stops shots, the folded auger does not (2026-12-15)
+    const ids = (b2: typeof b) => [...new Set(bossZones(b2).map((z) => (z.part as CombPart).id))].sort();
+    expect(ids(b)).toEqual(['reelL', 'reelR']);
     expect(combineLid(b)).not.toBeNull();
+    const folded = combPart(b, 'auger');
+    expect((combineLid(b)!.x - folded.x) ** 2 + (combineLid(b)!.y - folded.y) ** 2).toBeGreaterThan(folded.r ** 2);
+    const shot = { x: folded.x, y: folded.y, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set<object>() };
+    w.shots.push(shot);
+    step(w, 0.001, idle);
+    expect(shot.r).toBeGreaterThan(0); // flies on past the folded auger
     damageBoss(b, { x: 0, y: 0, r: 1, part: combPart(b, 'reelL') }, COMB_HP[0]);
     expect(combPhase(b)).toBe(0);
     damageBoss(b, { x: 0, y: 0, r: 1, part: combPart(b, 'reelR') }, COMB_HP[1]);
     expect(combPhase(b)).toBe(1);
-    expect(bossZones(b).map((z) => (z.part as CombPart).id)).toEqual(['auger']);
+    expect(ids(b)).toEqual(['auger']);
     damageBoss(b, { x: 0, y: 0, r: 1, part: combPart(b, 'auger') }, COMB_HP[2]);
     expect(combPhase(b)).toBe(2);
-    expect(bossZones(b).map((z) => (z.part as CombPart).id)).toEqual(['drum']);
+    expect(ids(b)).toEqual(['drum']);
     expect(combineLid(b)).toBeNull();
+  });
+
+  it('the zones follow the drawings: the reel to its ends, the auger along its tube (2026-12-15)', () => {
+    const w = combine();
+    const b = w.boss!;
+    const reel = combPart(b, 'reelL');
+    // a drop near the outer end of the reel half hits it (one circle in the middle left 50 units at each end untouchable)
+    const hp = reel.hp;
+    w.shots.push({ x: reel.x - REEL_HALF / 2 + 6, y: reel.y - REEL_THICK / 2 + 2, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set() });
+    step(w, 0.001, idle);
+    expect(reel.hp).toBeLessThan(hp);
+    // nothing well above the reel's top edge counts
+    for (const z of bossZones(b)) if ((z.part as CombPart).id === 'reelL') expect(z.y - z.r).toBeGreaterThanOrEqual(reel.y - REEL_THICK / 2 - 0.01);
+    // the auger: circles from near its foot out to its tip
+    damageBoss(b, { x: 0, y: 0, r: 1, part: combPart(b, 'reelL') }, COMB_HP[0]);
+    damageBoss(b, { x: 0, y: 0, r: 1, part: combPart(b, 'reelR') }, COMB_HP[1]);
+    const auger = bossZones(b).filter((z) => (z.part as CombPart).id === 'auger');
+    expect(auger.length).toBeGreaterThan(3);
+    const foot = { x: b.x + AUGER_FOOT.dx, y: 548 + AUGER_FOOT.dy };
+    const reach = auger.map((z) => Math.hypot(z.x - foot.x, z.y - foot.y));
+    expect(Math.min(...reach)).toBeCloseTo(AUGER_ZONE[0]);
+    expect(Math.max(...reach)).toBeCloseTo(AUGER_ZONE[1]);
+  });
+
+  it('an area weapon hits a part of several circles once', () => {
+    const w = createBossWorld({}, 0, 0, 'auroraCloud', 'prairie');
+    w.invulnerable = 999;
+    w.rand = () => 0.5;
+    const b = w.boss!;
+    const reel = combPart(b, 'reelL');
+    const zones = bossZones(b).filter((z) => z.part === reel);
+    expect(zones.length).toBeGreaterThan(1);
+    const once = onePerPart();
+    expect(zones.filter(once)).toHaveLength(1);
   });
 
   it('phase 1: throws a row of bales with one gap', () => {

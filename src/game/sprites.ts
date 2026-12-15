@@ -78,6 +78,17 @@ function isBlank(cv: HTMLCanvasElement): boolean {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Drawing the sprites may hold the main thread this long before it lets the browser paint a frame. */
+const FRAME_BUDGET = 40;
+/** Lets the browser paint (the loading bar): the next animation frame, or a short timeout in a hidden tab, where
+ * animation frames do not come. */
+const nextFrame = () => new Promise<void>((r) => {
+  const done = () => r();
+  requestAnimationFrame(done);
+  setTimeout(done, 50);
+});
+/** Share of the loading bar for fetching the sprite files; drawing them is the rest. */
+const FETCH_SHARE = 0.25;
 
 /**
  * Draw an SVG image into a canvas. Safari sometimes draws SVGs with filters and masks as empty (or
@@ -175,7 +186,13 @@ export async function loadSprites(res: number, campaign: CampaignId, onProgress?
   let done = 0;
   let failed = 0;
   // load the images first (small), then draw the tallest first so the atlas rows are packed tightly
-  const loaded = await Promise.all(todo.map(async (f) => ({ ...f, img: await loadImage(f.url).catch(() => null) })));
+  // (both steps move the bar: on a phone's first visit fetching is much of the wait)
+  let fetched = 0;
+  const loaded = await Promise.all(todo.map(async (f) => {
+    const img = await loadImage(f.url).catch(() => null);
+    onProgress?.((FETCH_SHARE * ++fetched) / todo.length);
+    return { ...f, img };
+  }));
   const scale = (f: { name: string }) => (f.name.startsWith('bg') && f.name !== 'bgCity' ? Math.min(res, BG_RES) : res);
   loaded.sort((p, q) => (q.img?.naturalHeight ?? 0) * scale(q) - (p.img?.naturalHeight ?? 0) * scale(p));
   const one = async (f: (typeof loaded)[number]) => {
@@ -195,12 +212,21 @@ export async function loadSprites(res: number, campaign: CampaignId, onProgress?
       cv = null; // one sprite that cannot be drawn leaves a gap, filled below
     }
     if (!cv) failed++;
-    onProgress?.(++done / loaded.length);
+    onProgress?.(FETCH_SHARE + ((1 - FETCH_SHARE) * ++done) / loaded.length);
   };
-  // a few at a time: drawing all of them at once needed hundreds of MB at the peak
+  // a few at a time: drawing all of them at once needed hundreds of MB at the peak. Drawing is synchronous and the
+  // awaits between sprites are only microtasks, so without a pause the browser painted no frame until the end: on
+  // phones the loading bar stood at 0 for seconds and then jumped to 100.
   let next = 0;
+  let since = performance.now();
   await Promise.all(Array.from({ length: PARALLEL }, async () => {
-    while (next < loaded.length) await one(loaded[next++]);
+    while (next < loaded.length) {
+      await one(loaded[next++]);
+      if (performance.now() - since > FRAME_BUDGET) {
+        await nextFrame();
+        since = performance.now();
+      }
+    }
   }));
   packer.flush();
   if (failed > todo.length * MAX_FAILED) throw new Error(`${failed} of ${todo.length} sprites could not be drawn`);

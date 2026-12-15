@@ -3,6 +3,7 @@ import { ENEMY_DEFS, ENEMY_SHOT_SCALE } from './enemies';
 import { FIELD_W } from './field';
 import { fan, shoot } from './shots';
 import { makeEnemy, nearCloud } from './spawn';
+import { zoneChain } from './zones';
 import type { Boss, BossPart, BossZone, World } from './sim';
 
 /**
@@ -104,16 +105,39 @@ export function syncCombine(b: Boss): void {
   b.core.hp = b.comb!.parts.reduce((sum, p) => sum + Math.max(0, p.hp), 0);
 }
 
+/** The reel halves are drawn REEL_HALF wide and REEL_THICK high around their part; the auger's tube from AUGER_ZONE[0] to
+ * AUGER_ZONE[1] along its length, AUGER_THICK thick. Both are rows of circles (2026-12-15; were one circle each: r 30 in
+ * the middle of a half, r 22 on the auger's outer part). */
+export const REEL_HALF = 164;
+export const REEL_THICK = 38;
+export const AUGER_ZONE = [22, 122];
+export const AUGER_THICK = 22;
+
 export function combineZones(b: Boss): BossZone[] {
-  return b.comb!.parts
+  const c = b.comb!;
+  return c.parts
     .filter((p) => p.hp > 0 && !(p.id === 'auger' && augerLocked(b)) && !(p.id === 'drum' && drumLocked(b)))
-    .map((p) => ({ x: p.x, y: p.y, r: p.r, part: p }));
+    .flatMap((p) => {
+      if (p.id === 'reelL' || p.id === 'reelR') {
+        const r = REEL_THICK / 2;
+        const half = REEL_HALF / 2 - r;
+        return zoneChain(p, p.x - half, p.y, p.x + half, p.y, r, 5);
+      }
+      if (p.id === 'auger') {
+        const fx = b.x + AUGER_FOOT.dx;
+        const fy = COMB_Y + AUGER_FOOT.dy;
+        const [from, to] = AUGER_ZONE;
+        const cos = Math.cos(c.angle);
+        const sin = Math.sin(c.angle);
+        return zoneChain(p, fx + cos * from, fy + sin * from, fx + cos * to, fy + sin * to, AUGER_THICK / 2, 6);
+      }
+      return [{ x: p.x, y: p.y, r: p.r, part: p }];
+    });
 }
 
-/** The next closed part stops shots without damage (a dull grey ring, plan 01 §4): the folded auger, then the flap. */
+/** The closed flap stops shots without damage (a dull grey ring, plan 01 §4) until the auger is down. The folded auger
+ * does not (owner, 2026-12-15): shots fly past it in phase 1 and hit nothing there. */
 export function combineLid(b: Boss): { x: number; y: number; r: number } | null {
-  const auger = combPart(b, 'auger');
-  if (augerLocked(b) && auger.hp > 0) return { x: auger.x, y: auger.y, r: auger.r };
   const drum = combPart(b, 'drum');
   if (drumLocked(b) && drum.hp > 0) return { x: drum.x, y: drum.y, r: drum.r + 2 };
   return null;

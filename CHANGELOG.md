@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts
+
+- Boss hit zones checked against the drawings with `?hitboxes=1` (owner). Most fit; three long parts were one circle
+  each and now are a row of circles along their drawing (`zoneChain`): the Giant Combine's reel halves (was r 30 in
+  the middle of each 164-wide half, so 50 units at each end took no hits and the circle stood 11 above the reel; now 5
+  circles of r 19 from end to end), its auger (was r 22 on the outer part; now 6 circles of r 11 along the tube from
+  near its foot to the tip) and the Excavator's discharge boom (was r 26 in the middle of the slanting bar; now 6
+  circles of r 11 along it). Curtain, funnel and swirl rings hit such a part once, however many of its circles they
+  touch (`onePerPart`); the swirl's ring guard is kept per part.
+- Giant Combine, phase 1: the folded auger no longer stops shots (owner); they fly past it. Only the closed flap over
+  the drum still does, until the auger is down.
+- Campaign choice: a try for the locked "Schwer" (a tap on it, or the slider dragged there) now shows why (owner): the
+  thumb shakes towards it, the lock pops and turns red with the last stop, and the hint below turns red for 3 s and says
+  what opens it – also when "Einfach" is chosen, whose own text it replaces meanwhile. The hint is a status for screen
+  readers; with reduced motion nothing shakes.
+- Loading bar moves again on phones (owner: it stood at 0 for seconds and jumped to 100): drawing the sprites held the
+  main thread without a break – the awaits between them were only microtasks – so no frame was painted until all were
+  drawn. It now lets the browser paint after every 40 ms of drawing, and fetching the sprite files moves the bar too
+  (its first quarter). Measured at 6× CPU slowdown: before one frame in 18 s, now steps of 0.3–4 s (the large
+  backgrounds are drawn in one piece each).
+- Tornado cloud much stronger (owner): the funnel reaches far further down and is far wider again – 20/36/52/70 % of
+  the field (was 10/20/32/45 %) and 1–1.95 cloud widths (was 0.75–1.45) – and hits harder (3/5/8/11 drops per second,
+  was 2/4/6/9). Supercell is 2.4 cloud widths wide (was 1.8). Balance index 0.74 → 1.26; the balance test now holds
+  the tornado cloud at about a quarter above the rain cloud, as it has to stand still to grow.
+
 ## 0.7.3 – hotfix: difficulty Einfach with wave retry, difficulty slider, pause countdown, swirl rings up close, rainbow fans from the feet, drones by turns, ocean and boss fixes
 
 - Light Eater: the sparks of a broken floodlight arm fly clearly farther (owner): 95–160 units/s fast (was 70–120)
