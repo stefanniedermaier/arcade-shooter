@@ -26,6 +26,11 @@ if (existsSync(new URL('sitemap.xml', dist))) {
   for (const loc of map.matchAll(/<loc>https:\/\/cumulo\.niedermaier\.bayern\/([^<]*)<\/loc>/g)) need(!loc[1] || existsSync(new URL(`${loc[1]}index.html`, dist)), `sitemap lists a missing page: /${loc[1]}`);
   for (const p of ['weather-guide/', 'de/weather-guide/', 'weather-guide/aurora-cloud/', 'de/weather-guide/aurora-cloud/', 'guide/city/', 'de/guide/starry-night/', 'guide/prairie/', 'weather-guide/tornado-cloud/']) need(map.includes(`/${p}</loc>`), `sitemap misses /${p}`);
 }
+// the licence texts (scripts/licences.mjs): Cumulo's own, the engine's and the font's
+if (existsSync(new URL('licences.txt', dist))) {
+  const lic = read('licences.txt');
+  for (const p of ['MIT License', 'pixi.js ', 'vue ', '@fontsource/fredoka ', 'SIL OPEN FONT LICENSE']) need(lic.includes(p), `licences.txt misses ${p}`);
+} else errors.push('missing licences.txt');
 if (existsSync(new URL('imprint/index.html', dist))) need(!/\[(Name|Straße|E-Mail)/.test(read('imprint/index.html')), 'imprint still has placeholders');
 
 if (errors.length) {

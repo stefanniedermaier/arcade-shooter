@@ -6,8 +6,8 @@ import ScreenHeader from './ScreenHeader.vue';
 defineProps<{ kind: 'imprint' | 'privacy' | 'a11y' | 'licences' }>();
 defineEmits<{ (e: 'back'): void }>();
 const { t } = useI18n();
-const SECTIONS = ['stored', 'hosting', 'backup', 'control', 'rights'] as const;
-const TITLES = { stored: 'storedTitle', hosting: 'hostingTitle', backup: 'backupTitle', control: 'controlTitle', rights: 'rightsTitle' } as const;
+const SECTIONS = ['stored', 'hosting', 'backup', 'share', 'control', 'rights'] as const;
+const TITLES = { stored: 'storedTitle', hosting: 'hostingTitle', backup: 'backupTitle', share: 'shareTitle', control: 'controlTitle', rights: 'rightsTitle' } as const;
 </script>
 
 <template>
@@ -49,8 +49,15 @@ const TITLES = { stored: 'storedTitle', hosting: 'hostingTitle', backup: 'backup
       <p>{{ t('a11yStatement.game') }}</p>
       <p>{{ t('a11yStatement.limits') }}</p>
     </template>
-    <p v-else>
-      {{ t('aboutPage.licencesText') }}
-    </p>
+    <template v-else>
+      <p>{{ t('aboutPage.licencesText') }}</p>
+      <p>{{ t('aboutPage.licencesThird') }}</p>
+      <!-- written by scripts/licences.mjs at build time: Cumulo's licence and every shipped package's licence text -->
+      <a
+        href="licences.txt"
+        target="_blank"
+        rel="noopener"
+      >{{ t('aboutPage.licencesFull') }} ↗</a>
+    </template>
   </section>
 </template>

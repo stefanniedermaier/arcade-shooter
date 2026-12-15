@@ -11,6 +11,8 @@ import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import DifficultyBadge from '../screens/DifficultyBadge.vue';
 import LockIcon from './LockIcon.vue';
+import ShareIcon from './ShareIcon.vue';
+import MenuIcon from './MenuIcon.vue';
 import IconDefs from './IconDefs.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
@@ -64,7 +66,7 @@ const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = prairie ? COMBINE_MARKS : night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
 const status = ref<Status>(props.bossTest ? 'cleared' : 'playing');
@@ -124,17 +126,18 @@ if (props.bossTest) testOffer();
 const bossHp = ref<number | null>(null);
 /** The avatar this run's boss unlocked for the first time, for the message after the win. */
 const newUnlock = ref<AvatarId | null>(null);
-/** Sharing a won run: a picture card with the boss, the cloud and the points (src/share.ts). */
+/** Sharing a won run: a picture card with the boss, the cloud and the difficulty (src/share.ts; owner, 2026-12-15: the
+ * difficulty instead of the points). */
 const sharing = ref(false);
 const shareNote = ref('');
 async function shareWin() {
   sharing.value = true;
   const boss = t(`campaignBosses.${campaign}`);
   const cloud = t(`avatars.${world.avatar}`);
-  const points = score.value.toLocaleString(locale.value);
-  const result = await share(t('share.boss', { boss, cloud, points }), {
+  const level = t(`difficulty.levels.${difficulty}`);
+  const result = await share(t('share.boss', { boss: t(`share.bossIn.${campaign}`), cloud, level }), {
     headline: t('share.headline', { boss }),
-    lines: [t('share.points', { n: points, cloud })],
+    lines: [t('share.line', { cloud, level })],
     picture: bossPortrait(campaign),
     badge: spriteUrl(cloudSprite(world.avatar, campaign)),
   }, `cumulo-${campaign}.png`);
@@ -184,6 +187,10 @@ const knob = computed(() => {
   return { x: dx * k, y: dy * k };
 });
 const stormActive = ref(false);
+/** While the special runs: the share of its time left, 1 to 0 (owner, 2026-12-15: the button is filled and empties from
+ * the top down). Measured against the longest time left seen in this special, so a special that is extended refills. */
+const specialLeft = ref(0);
+let specialFrom = 0;
 /** Progress through the current wave, 0 to 1, for the bar at the top left. */
 const wave = ref(0);
 /** The avatar's cloud as the special icon (the rain cloud in its campaign's look). */
@@ -1372,6 +1379,9 @@ async function startField(): Promise<void> {
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
     const on = world.special.active > 0;
     if (on !== stormActive.value) stormActive.value = on;
+    specialFrom = on ? Math.max(specialFrom, world.special.active) : 0;
+    const left = on ? Math.round((world.special.active / specialFrom) * 100) / 100 : 0;
+    if (left !== specialLeft.value) specialLeft.value = left;
     const wv = world.boss ? 1 : Math.round(Math.min(1, world.time / world.length) * 100) / 100;
     if (wv !== wave.value) wave.value = wv;
 
@@ -2544,7 +2554,7 @@ screen.orientation?.addEventListener('change', onBlur);
         :disabled="charge < 1"
         :aria-label="t(`specials.${avatar}`)"
         :title="t(`specials.${avatar}`)"
-        :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%` }"
+        :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%`, '--left': `${Math.round(specialLeft * 100)}%` }"
         @pointerdown.stop
         @click="triggerSpecial"
       >
@@ -2605,18 +2615,21 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="paused = false"
       >
+        <MenuIcon name="play" />
         {{ t('resume') }}
       </button>
       <button
         type="button"
         @click="showUpgrades = true"
       >
+        <MenuIcon name="cards" />
         {{ t('upgrades.open') }}
       </button>
       <button
         type="button"
         @click="emit('exit')"
       >
+        <MenuIcon name="home" />
         {{ t('back') }}
       </button>
     </div>
@@ -2646,6 +2659,7 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="retryWave"
       >
+        <MenuIcon name="retry" />
         {{ section > SECTION_COUNT ? t('retryBoss') : t('retryWave', { n: section }) }}
       </button>
       <button
@@ -2653,6 +2667,7 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="restart"
       >
+        <MenuIcon :name="canRetryWave ? 'restart' : 'retry'" />
         {{ canRetryWave ? t('newRun') : t('retry') }}
       </button>
       <button
@@ -2660,12 +2675,14 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="showStats = true"
       >
+        <MenuIcon name="stats" />
         {{ t('stats.open') }}
       </button>
       <button
         type="button"
         @click="emit('exit')"
       >
+        <MenuIcon name="home" />
         {{ t('back') }}
       </button>
     </div>
@@ -2704,13 +2721,16 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="restart"
       >
+        <MenuIcon name="retry" />
         {{ t('retry') }}
       </button>
       <button
         type="button"
+        class="share-btn"
         :disabled="sharing"
         @click="shareWin"
       >
+        <ShareIcon />
         {{ t('share.button') }}
       </button>
       <p
@@ -2725,12 +2745,14 @@ screen.orientation?.addEventListener('change', onBlur);
         type="button"
         @click="showStats = true"
       >
+        <MenuIcon name="stats" />
         {{ t('stats.open') }}
       </button>
       <button
         type="button"
         @click="emit('exit')"
       >
+        <MenuIcon name="home" />
         {{ t('back') }}
       </button>
     </div>
@@ -2773,6 +2795,7 @@ screen.orientation?.addEventListener('change', onBlur);
         class="owned-btn"
         @click="showUpgrades = true"
       >
+        <MenuIcon name="cards" />
         {{ t('upgrades.open') }}
       </button>
       <!-- four tiles of one size (2026-12-09): name, a short text, level and price; the whole text and the synergies in an overlay -->
@@ -2970,6 +2993,7 @@ screen.orientation?.addEventListener('change', onBlur);
           type="button"
           @click="leaveShop"
         >
+          <MenuIcon :name="section >= SECTION_COUNT ? 'boss' : 'next'" />
           {{ section >= SECTION_COUNT ? t('shop.toBoss') : t('shop.next') }}
         </button>
       </div>
@@ -3060,6 +3084,8 @@ screen.orientation?.addEventListener('change', onBlur);
 .unlock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
 .unlock img { width: min(264px, 70vw); height: auto; aspect-ratio: 132 / 96; object-fit: contain; filter: drop-shadow(0 0 12px var(--glow)); }
 .unlock figcaption { font-weight: 600; color: var(--accent-ink); }
+/* menu buttons with a sign before their text (MenuIcon, ShareIcon) */
+button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
 
 /* the shop: four tiles of one size; a long text is cut off and the info button shows it whole */
@@ -3169,6 +3195,8 @@ screen.orientation?.addEventListener('change', onBlur);
 .special-btn.ready img, .special-btn.active img { opacity: 1; }
 .special-btn.ready::before { background: var(--hud-button-ready); }
 .special-btn.active { background: var(--hud-active); }
+/* while the special runs the button is filled, and the fill sinks from the top as its time runs out */
+.special-btn.active::before { background: linear-gradient(to top, var(--hud-active) var(--left), var(--hud-button) var(--left)); }
 .special-btn .charges { position: absolute; right: -4px; bottom: -2px; padding: 0 4px; border-radius: var(--r-chip); background: var(--hud-button); color: var(--hud-ink); font-size: .75em; font-weight: bold; }
 /* the big special button bottom left, easy to reach with the thumb; above the safe zone of the home indicator */
 .special-btn.big { top: auto; right: auto; bottom: calc(30px + env(safe-area-inset-bottom)); left: 14px; width: 84px; height: 84px; opacity: .75; }

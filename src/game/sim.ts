@@ -194,6 +194,8 @@ export interface Boss {
   /** Phase 3: spiral rounds done so far and seconds into the current one. */
   round: number;
   roundT: number;
+  /** Phase 3: the burst of the current breather between rounds has been fired. */
+  burst?: boolean;
   /** Seconds since the stack fell; it collapses before the run is won. */
   down?: number;
 }

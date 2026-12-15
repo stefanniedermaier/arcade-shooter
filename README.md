@@ -1,40 +1,84 @@
-# Cumulo
+# Cumulo – Clear Skies
 
-A small cloud fights smog with weather: a vertical arcade shooter with roguelike runs, as a
-free, offline-capable PWA. Concept and plans: [`plan/`](plan/README.md). Design sketches:
-[`design/sketches/`](design/sketches/README.md).
+A small cloud fights pollution with weather: a vertical arcade shooter with roguelike runs, as a free,
+offline-capable PWA – no ads, no account, no tracking. Live at <https://cumulo.niedermaier.bayern/>.
 
-Stack: Vue 3 (menus) + PixiJS (play field), TypeScript, Vite, vite-plugin-pwa, vue-i18n
-(German / English), Vitest, ESLint.
+- Concept and plans: [`plan/`](plan/README.md) · design sketches: [`design/sketches/`](design/sketches/README.md)
+- Changes per release: [`CHANGELOG.md`](CHANGELOG.md) (the in-app *What's new?* lines live in `src/releaseNotes.ts`)
+- What the app stores on the device: [`docs/privacy.md`](docs/privacy.md)
+- Licence: MIT ([`LICENSE`](LICENSE)). The build writes `licences.txt` with the licence texts of every package and
+  font that ships with the app (`scripts/licences.mjs`); the in-app licence page links to it.
+
+## The game
+
+The cloud drifts along the top of the field and fires on its own; pollution rises from below. A run is one
+campaign: five sections, each followed by the shop (coins buy upgrade cards; a cloud's base weapon and a
+matching card complete a synergy), then the boss. Beating a boss unlocks a new cloud with its own weapon,
+special and cards; every cloud may play every campaign.
+
+| Campaign | Boss | Unlocks | Plan |
+| --- | --- | --- | --- |
+| City | Factory Stack | Thundercell (*Unwetter*) | [03](plan/03-city-campaign.md) |
+| Forest | Clear-Cutter | Rainbow cloud (*Prisma*) | [04](plan/04-forest-campaign.md) |
+| Mountains | Smoke Dragon | Hail cloud (*Blizzard*) | [05](plan/05-mountain-campaign.md) |
+| Ocean | Garbage Maelstrom | Swirl cloud (*Wasserhose*) | [06](plan/06-ocean-campaign.md) |
+| Open-pit mine | Bucket-Wheel Excavator | Gust cloud (*Orkan*) | [07](plan/07-open-pit-campaign.md) |
+| Starry night | Light Eater | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
+| Prairie | Giant Combine | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
+
+The rain cloud (*Wolkenbruch*) is there from the start. Cards and synergies: [plan 02](plan/02-upgrade-cards.md);
+menus, save data, PWA, legal pages, SEO and accessibility: [plan 09](plan/09-app-shell-and-compliance.md).
+
+**Difficulty** (chosen in the campaign choice, `src/game/difficulty.ts`): *Einfach* / Easy – enemies fire less
+often, bosses have less health, more coins, and after a hit the wave can be retried as it stood when it began;
+*Normal*; *Schwer* / Hard – opens once every boss has fallen on Normal: tougher enemies that fire more often, more
+small enemies, bosses with more health that attack faster. The device remembers which cloud beat which campaign
+on which difficulty.
+
+Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad.
+
+## Development
+
+Stack: Vue 3 (menus) + PixiJS 8 (play field), TypeScript, Vite, vite-plugin-pwa, vue-i18n (German / English),
+Vitest, ESLint.
 
 ```bash
 npm install
 npm run dev        # dev server, also reachable from a phone on the same network
-npm run lint && npm run typecheck && npm test && npm run build
+npm run lint -- --max-warnings 0 && npm run typecheck && npm test && npm run build && npm run check-dist
 ```
 
-`npm run sprites` regenerates the sprite SVGs from the sketch generator (`scripts/sprites/`); it needs Playwright, which is not a project dependency (`npm i --no-save playwright`, or a global install found through `NODE_PATH`). The generated files are committed. The output is deterministic: every sprite has a fixed `seed` in `scripts/sprites/specs.js` and its own id counter, so a rerun without changes rewrites no file, and adding or removing a sprite leaves the others untouched.
+CI (`.github/workflows/ci.yml`) runs the same checks on every pull request. `npm run build` also prerenders the
+static pages for search engines and readers without JavaScript (`scripts/prerender.mjs`: imprint, privacy, the
+game guide with one page per campaign, the Weather Guide with one page per cloud, the sitemap);
+`npm run check-dist` checks meta data, JSON-LD, the legal pages and the sitemap of the build.
 
-`stress-test/` is the separate PixiJS performance test (see its README); it has its own
-`package.json`.
+Art: hatched coloured-pencil sprites as SVG files in `src/assets/sprites/`, rasterised at load time into shared
+atlas textures. `npm run sprites` regenerates them from the sketch generator (`scripts/sprites/`); `npm run icons`
+and `npm run boss-portraits` build the app icons and the boss pictures. These scripts need Playwright, which is
+not a project dependency (`npm i --no-save playwright`, or a global install found through `NODE_PATH`). The
+generated files are committed, and the output is deterministic: every sprite has a fixed `seed` in
+`scripts/sprites/specs.js`, so a rerun without changes rewrites no file.
+
+### Test aids
+
+| Address | Effect |
+| --- | --- |
+| `?debug=1` (or seven taps on the version in the footer) | shows the playtest panel: campaign, cloud, section, boss test level, invulnerable, cards |
+| `?section=N` | starts at section N (1–5, 6 = the boss) |
+| `?bossHp=0.3` | starts the boss with that share of its health (to reach later phases) |
+| `?cards=sunBehind,whirlwind:3` | starts the run with these cards |
+| `?hitboxes=1` | outlines every collision circle |
+
+`stress-test/` is the separate PixiJS performance test (see its README) with its own `package.json`.
 
 ## Deployment
 
-GitHub Pages on the custom domain, built by `.github/workflows/deploy.yml` when a release tag
-`v*` is pushed (or by hand from the Actions tab): the app at the site root, the stress test at
-`/stress-test/`. One-time repository settings: *Pages → Source: GitHub Actions*, and in
-*Settings → Environments → github-pages* allow deployments from `v*` tags.
+GitHub Pages on the custom domain, built by `.github/workflows/deploy.yml` when a release tag `v*` is pushed (or
+by hand from the Actions tab): the app at the site root, the stress test at `/stress-test/`. One-time repository
+settings: *Pages → Source: GitHub Actions*, and in *Settings → Environments → github-pages* allow deployments from
+`v*` tags.
 
 ```bash
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.7.5 && git push origin v0.7.5
 ```
-
-Status: playable prototype with seven campaigns: the City (below), the **Prairie** ([plan 11](plan/11-prairie-campaign.md): monoculture plains on straw paper, dust fronts that swallow the cloud's shots until they are washed open, chaff swirls, fertiliser sacks that split, spray cans, field sprayers, crop dusters with a trail of poison mist, stubble fires, irrigation pivots, the Giant Combine boss – reel with rows of straw bales, unloading auger with a stream of grain, threshing drum behind its own dust; beating it unlocks the **tornado cloud** ([plan 10](plan/10-tornado-cloud.md)) whose funnel grows while the cloud stands still, the special *Superzelle* and four cards), the **Starry night** ([plan 08](plan/08-starry-night-campaign.md): light pollution over a hill village, searchlights that tint the cloud red until it is spotted, real constellations lit by switching off lamps, harmless moths, the Light Eater boss whose floodlight arms break and spray sparks before its billboard comes last; beating it unlocks the **aurora cloud** with a light curtain, the special *Sonnensturm* and three cards), the **Open-pit mine** ([plan 07](plan/07-open-pit-campaign.md): terraces, gusts that blow enemy shots sideways, coal lumps flung in arcs, blast charges, conveyor belts, the Bucket-Wheel Excavator boss with its cab last; beating it unlocks the **gust cloud** with a fan of gusts, the special *Orkan* and three cards), the **Ocean** ([plan 06](plan/06-ocean-campaign.md): the sea seen from above, no lightning, trapped animals to free, oil and plastic enemies, the Garbage Maelstrom boss in three phases – orbiting trash knots that freed animals ram, knots that surface where bubbles rise between rising oil rings, and an ember eye that sucks in animals; beating it unlocks the **swirl cloud** with swirl rings, the special *Wasserhose* and three cards), the **Mountains** ([plan 05](plan/05-mountain-campaign.md): snow and ice, enemies frozen in ice shells that only piercing shots and lightning crack at full damage, gondolas on cables, snow cannons, the soot yeti, the Smoke Dragon boss in three phases – a smoke coat on the wings that the wing beat blows off, a sweeping tail hit by washed snowballs, a throat that breathes in; beating it unlocks the **hail cloud** with piercing hailstones, the special *Blizzard* and three cards). The **Forest** ([plan 04](plan/04-forest-campaign.md): flowers that bloom when watered, ember sprites, matchsticks, disposable grills, glass shards, the Clear-Cutter boss, no lightning cards; beating it unlocks the **rainbow cloud** with a continuous beam, the special *Prisma* and three cards). A score is kept during a run; the device remembers which clouds have beaten which campaign and on which difficulty. Once every boss has fallen, the difficulty **Schwer** / *Hard* opens in the campaign choice: enemies fire a third more often, more small enemies, bosses take 1.5 times the damage and attack 15 % faster. The City campaign: Five sections (45–60 s each) with the City roster from
-[plan 03](plan/03-city-campaign.md) – smog puff, soot flake, exhaust drone, plastic bag, plastic
-bottle, smokestack and the oil drop elite – plus upgrade cards (one pick after every section
-and after every elite), then the Factory Stack boss (one stack with side pipes as in the sketch, three phases, 2000 hits, most of them in phase 1; in phase 2 the stack is lidded and the pipe drones carry its health) whose defeat
-unlocks the thundercell (remembered in `localStorage`). The rain cloud's special *Wolkenbruch* / Cloudburst (charges over time and by kills, button or Space,
-faster and wider fire for 4 s) and three special cards exist. The start screen offers avatar choice: the thundercell (unlocked by the boss) fires chain lightning
-(nearest target, then one jump, half damage per jump) with the special *Unwetter*, and has its own cards
-(Chain Reaction, Flashover, Thunderclap). A settings panel on the start screen switches between touchpad and virtual joystick control (remembered on the device). The art follows the approved [design sketches](design/sketches/README.md): hatched coloured-pencil sprites as SVG files in `src/assets/sprites/` (two hatching variants each, swapped every 150 ms; three looks each for plastic bags and bottles; rain cloud and thundercell; shots with halos), the hatched dusk sky, the smog layer that thins out over the run, the skyline and the Factory Stack with its side pipes. The SVGs are rasterised at load time and packed into a few shared atlas textures. Lightning is drawn as one jagged arc with branches. The lowest fifth is darkened as the control zone. Statuses (wet, chilled, gusted) show as a tint on the enemy. The whole card pool of plan 02 for both avatars is in, including the six projectile cards (extra shot types on their own rhythm, two slots, three with Weather Front) and all eight synergies; the offer marks a card that completes a synergy. Damage and hit points use a ×10 scale (a drop does 10). Escape, P or the pause button pause the run. Not done yet: the hail cloud and the later campaigns (Mountains, Ocean, Open-pit mine, Starry night). Test aids: `?hitboxes=1` outlines all collision shapes; `?cards=sunBehind,whirlwind:3` starts a run with cards (test aid);  `?section=N` (1 to 6, 6 = boss)
-starts there for testing; `?bossHp=0.3` starts the boss with that share of its hit points (to reach phases 2 and 3).

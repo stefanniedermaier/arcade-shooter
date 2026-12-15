@@ -1,6 +1,6 @@
 # Plan 03 – City campaign (draft 1)
 
-Status: draft; decisions of 2026-12-03 applied (see §6). Covers open items 4 and 5 of [plan 01](01-concept.md#9-open-items):
+Status: implemented; decisions of 2026-12-03 applied (see §6). Covers open items 4 and 5 of [plan 01](01-concept.md#9-open-items):
 the enemy roster of the City campaign, the Factory Stack boss and section length / difficulty.
 All numbers are starting values for playtests. Everything marked *proposal* needs a decision.
 
@@ -73,7 +73,7 @@ good build, so the stack now has **1400 hits** of the base weapon (14000 in code
 | ----- | --------------------- | --------- |
 | 1 Qualm       | start            | fans of 7 soot balls rise from the stack (the lanes shift every 2 s); the side pipes take turns firing aimed bursts of 3. The opening and both side pipes can be hit, all on the one health bar |
 | 2 Überdruck   | 40 % health left | a lid closes the opening (shots bounce off it); the side pipes break off and fly on as drones (aimed fans of 3, they hover at the sides and fire by turns: after one fires, the other waits at least half its interval, since 2026-12-14). Each drone carries half of this phase's health (200 hits each), and every point of damage to a drone comes off the boss's health bar; with both drones down, phase 3 starts. Meanwhile the stack blows smog walls – rows of soot balls with one gap of about 74 units – upwards every 2.3 s |
-| 3 Kernschmelze | both drones down (20 % health left) | the lid is gone and the glow spreads over the whole stack, so all of it can be hit; spirals of three arms rise in rounds of 4 s with a short breather, every round faster (up to six times) |
+| 3 Kernschmelze | both drones down (20 % health left) | the lid is gone and the glow spreads over the whole stack, so all of it can be hit; spirals of three arms rise in rounds of 4 s with a short breather, every round faster (up to six times). Since 2026-12-15 (owner: it needed more and harder attacks) also a fan of 3 aimed embers at the cloud every 1.9 s (1.4 s from round 3 on), and in every breather a burst of 9 soot balls upwards with lanes between them |
 | End   | health gone           | the stack collapses, the sky turns indigo, the thundercell is unlocked |
 
 The boss pattern deliberately leaves safe lanes: every pattern can be passed with a small hitbox

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
 import { bossZones } from './boss';
 import { sectionPressure } from './balance';
+import { ELITE_COINS, dropCoins } from './coins';
+import { makeEnemy } from './spawn';
 import { EASY, HARD, sectionTuning } from './difficulty';
 import { createBossWorld, createWorld, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, buildSection, isSmall, withExtras } from './waves';
@@ -11,7 +13,7 @@ describe('difficulty "Schwer"', () => {
   it('shortens the time between volleys in every section', () => {
     for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT + 1; n++) {
       expect(sectionTuning(c, n, true).fire).toBeCloseTo(sectionTuning(c, n).fire * HARD.fire);
-      expect(sectionTuning(c, n, true).hp).toBe(sectionTuning(c, n).hp);
+      expect(sectionTuning(c, n, true).hp).toBeCloseTo(sectionTuning(c, n).hp * HARD.hp);
     }
     expect(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, true).tune.fire).toBeLessThan(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest').tune.fire);
   });
@@ -92,6 +94,16 @@ describe('difficulty "Einfach"', () => {
     expect(easy.coinRate).toBeCloseTo(normal.coinRate * EASY.coins);
     // "Schwer" wins if both are asked for
     expect(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, true, true).easy).toBe(false);
+  });
+
+  it('the pile of an elite on "Einfach" is whole coins (2026-12-15: they were five coins of 4.8)', () => {
+    const w = createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, false, true);
+    w.coinRate = 0;
+    dropCoins(w, makeEnemy('emberCone', 180, 300));
+    const values = w.coinDrops.map((c) => c.value);
+    expect(values).toHaveLength(5);
+    expect(values.every(Number.isInteger)).toBe(true);
+    expect(values.reduce((a, b) => a + b, 0)).toBe(Math.round(ELITE_COINS * EASY.coins));
   });
 
   it('lets a boss fall a little sooner', () => {

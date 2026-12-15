@@ -36,7 +36,7 @@ function body(t, kind) {
   }
   const sec = (title, text) => `<h2>${esc(L[title])}</h2><p>${esc(L[text])}</p>`;
   return `<div class="box"><strong>${esc(L.inShort)}</strong><p>${esc(L.short)}</p></div>
-${sec('storedTitle', 'stored')}${sec('hostingTitle', 'hosting')}${sec('backupTitle', 'backup')}${sec('controlTitle', 'control')}${sec('rightsTitle', 'rights')}
+${sec('storedTitle', 'stored')}${sec('hostingTitle', 'hosting')}${sec('backupTitle', 'backup')}${sec('shareTitle', 'share')}${sec('controlTitle', 'control')}${sec('rightsTitle', 'rights')}
 <div class="box"><h2>${esc(L.objectTitle)}</h2><p>${esc(L.object)}</p></div>
 <h2>${esc(L.responsibleTitle)}</h2><p>${esc(L.responsible)}</p><address>${address}<br>${esc(LEGAL.email)}</address>`;
 }
@@ -124,6 +124,7 @@ ul{list-style:none;padding:0}li{display:flex;gap:14px;align-items:center;margin:
 <p><a class="play" href="${up}">${esc(G.play)}</a></p>
 <h2>${esc(G.controlsTitle)}</h2><p>${esc(G.controls)}</p>
 <h2>${esc(G.runTitle)}</h2><p>${esc(G.run)}</p>
+<h2>${esc(G.difficultyTitle)}</h2><p>${esc(G.difficulty)}</p>
 <h2>${esc(G.campaignsTitle)}</h2><ul>
 ${camps}
 </ul>

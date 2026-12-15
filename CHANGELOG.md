@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.7.5 – hotfix: harder Schwer, Factory Stack phase 3, special button runs down, sharing with the difficulty, whole coins on Einfach, icons in the menus, a tidier start page, docs, SEO, licences and privacy checked
+
+- Licence and privacy check: the repository had no `LICENSE` although app and `package.json` say MIT – added
+  (© 2026 Stefan Niedermaier). The bundle drops the packages' licence comments, so the build now writes
+  `licences.txt` (`scripts/licences.mjs`, fed by a small plugin in `vite.config.ts` that lists the bundled packages,
+  plus the Workbox runtime and the Fredoka font): 24 packages with their full texts (MIT, ISC, BSD-3-Clause, SIL OFL
+  1.1); `check-dist` checks it. The licence page names copyright, the shipped libraries and the font and links to
+  the file. The privacy notice (app and static pages) now also covers sharing (drawn on the device, handed to the
+  device's share menu, nothing sent by Cumulo) and the two short-lived session-storage notes.
+- Docs and SEO check: the README rewritten (it still listed the hail cloud and the later campaigns as missing and the
+  old Schwer numbers; now a campaign table, the three difficulties, test aids, checks); `plan/README.md` with the
+  subtitle and plans 01–03 marked implemented; the static game guide (`/guide/`, `/de/guide/`) and the start page's
+  static text name the three difficulties. Two unused texts removed, `@vue/test-utils` (unused) dropped, `esbuild`
+  (used by `scripts/prerender.mjs`) listed as a dev dependency.
+- Start page tidied (owner): sharing is a round icon button in the top right corner without text (`aria-label`
+  "Teilen"), "Über" moved into the footer before Impressum, Wetterkunde (a cloud with a bolt) and Einstellungen
+  (sliders) have icons; Spielen stays the plain primary button.
+- Menus over the field (pause, hit, win, shop) show a sign before every button's text (owner; `MenuIcon.vue`, line icons
+  like the lock and share signs): Weiter ▶, Meine Upgrades (two cards), Zurück (a house), Welle wiederholen and
+  Nochmal (an arrow turning back), Neuer Lauf (back to the start mark), Statistik (bars), Nächster Abschnitt (an arrow)
+  and Zum Boss (a flag).
+- Fixed: on "Einfach" the coin counter showed decimals (owner's screenshot: 67.99999999999999). An elite's pile of
+  20 × 1.2 was dropped as five coins of 4.8; it is now 24 in whole coins (5, 5, 5, 5, 4). `scatter` takes the pile's
+  total and splits it into whole values.
+- Sharing a won run (owner): the text and the picture card name the difficulty instead of the points ("… with the
+  Thundercell on "Hard"). Both share buttons (start page, win screen) show the platform's usual share sign
+  (`ShareIcon.vue`): the box with an arrow on Apple devices, the three linked dots elsewhere. Inside the share text the boss
+  is named in lower case and, in German, in the accusative (`share.bossIn`: "Ich habe den Rauchdrachen … besiegt"; it
+  was "Ich habe Der Rauchdrache …").
+- Difficulty "Schwer" harder (owner: with the thundercell the City fell far too fast and easily, all but section 1):
+  the enemies a section sends have 40 % more hit points (`HARD.hp` 1.4; before, "Schwer" did not touch them), enemies
+  fire half again as often (`HARD.fire` 0.65, was 0.75) and bosses run 20 % faster (`HARD.bossPace` 1.2, was 1.15).
+- Factory Stack, phase 3 (Kernschmelze), on every difficulty (owner: needed more and harder attacks): besides the
+  spirals, a fan of 3 aimed embers at the cloud every 1.9 s (1.4 s from round 3 on), and in every breather between
+  rounds a burst of 9 soot balls upwards with lanes between them.
+- Special button (owner): while the special runs, the button is filled completely, and the fill sinks from the top
+  down as its time runs out (`--left`, measured against the longest time left seen in this special, so an extended
+  special fills up again).
+
 ## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts
 
 - Boss hit zones checked against the drawings with `?hitboxes=1` (owner). Most fit; three long parts were one circle
