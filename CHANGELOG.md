@@ -1,7 +1,13 @@
 # Changelog
 
-## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down
+## 0.7.4 – hotfix: stronger tornado cloud, loading bar on phones, hint for the locked Schwer, boss hit zones of long parts, special button runs down, harder Schwer, Factory Stack phase 3
 
+- Difficulty "Schwer" harder (owner: with the thundercell the City fell far too fast and easily, all but section 1):
+  the enemies a section sends have 40 % more hit points (`HARD.hp` 1.4; before, "Schwer" did not touch them), enemies
+  fire half again as often (`HARD.fire` 0.65, was 0.75) and bosses run 20 % faster (`HARD.bossPace` 1.2, was 1.15).
+- Factory Stack, phase 3 (Kernschmelze), on every difficulty (owner: needed more and harder attacks): besides the
+  spirals, a fan of 3 aimed embers at the cloud every 1.9 s (1.4 s from round 3 on), and in every breather between
+  rounds a burst of 9 soot balls upwards with lanes between them.
 - Special button (owner): while the special runs, the button is filled completely, and the fill sinks from the top
   down as its time runs out (`--left`, measured against the longest time left seen in this special, so an extended
   special fills up again).

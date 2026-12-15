@@ -11,7 +11,7 @@ describe('difficulty "Schwer"', () => {
   it('shortens the time between volleys in every section', () => {
     for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT + 1; n++) {
       expect(sectionTuning(c, n, true).fire).toBeCloseTo(sectionTuning(c, n).fire * HARD.fire);
-      expect(sectionTuning(c, n, true).hp).toBe(sectionTuning(c, n).hp);
+      expect(sectionTuning(c, n, true).hp).toBeCloseTo(sectionTuning(c, n).hp * HARD.hp);
     }
     expect(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, true).tune.fire).toBeLessThan(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest').tune.fire);
   });

@@ -18,6 +18,8 @@ export const releaseNotes: readonly ReleaseNote[] = [
     version: '0.7.4',
     date: '2026-12-15',
     en: [
+      '"Hard" is clearly harder: enemies have more hit points and fire more often, bosses attack faster.',
+      'Factory Stack: in its last phase it also fires aimed embers at you and a burst in every pause between the spirals.',
       'While your special runs, its button is filled and empties from the top down as the time runs out.',
       'Tornado cloud: the funnel reaches much further down, is much wider and hits harder. Supercell is wider, too.',
       'The loading bar now fills steadily on phones instead of jumping from 0 to 100.',
@@ -26,6 +28,8 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Bucket-Wheel Excavator: the discharge boom can be hit along its whole length.',
     ],
     de: [
+      '„Schwer“ ist deutlich schwerer: Gegner haben mehr Lebenspunkte und schießen öfter, Bosse greifen schneller an.',
+      'Fabrikschlot: In der letzten Phase schießt er zusätzlich gezielte Glutbrocken auf dich und in jeder Pause zwischen den Spiralen eine Salve.',
       'Während dein Spezialangriff läuft, ist sein Button gefüllt und leert sich von oben nach unten, bis die Zeit abgelaufen ist.',
       'Tornadowolke: Der Rüssel reicht viel weiter nach unten, ist deutlich breiter und trifft härter. Auch die Superzelle ist breiter.',
       'Der Ladebalken füllt sich auf dem Handy jetzt gleichmäßig, statt von 0 auf 100 zu springen.',

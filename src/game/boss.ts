@@ -45,6 +45,15 @@ export const COLLAPSE_TIME = 2;
 const SPIRAL_ROUND = 4;
 const SPIRAL_PAUSE = 1.2;
 const SPIRAL_SPEEDUP = 0.9;
+/** Phase 3 (owner, 2026-12-15: it needed more and harder attacks): besides the spirals, aimed embers – a fan of
+ * EMBER_N at the cloud every EMBER_EVERY s (EMBER_EVERY_LATE from round 3 on) – and in each breather between rounds
+ * a burst of BURST_N soot balls upwards with lanes between them. */
+const EMBER_EVERY = 1.9;
+const EMBER_EVERY_LATE = 1.4;
+const EMBER_N = 3;
+const EMBER_SPREAD = 0.2;
+const EMBER_SPEED = 105;
+const BURST_N = 9;
 
 /** The boss of a campaign: the Factory Stack (City) or the Clear-Cutter (Forest). */
 export function createBoss(campaign: CampaignId = 'city'): Boss {
@@ -286,7 +295,21 @@ export function stepBoss(w: World, dt: number): void {
     b.roundT = 0;
     b.round++;
   }
-  if (b.roundT >= SPIRAL_ROUND) return; // a short breather between rounds
+  // aimed embers from the opening, all through the phase (in the breathers too)
+  b.fanCd -= dt;
+  if (b.fanCd <= 0) {
+    b.fanCd = b.round >= 3 ? EMBER_EVERY_LATE : EMBER_EVERY;
+    fan(w, b.x, top, Math.atan2(w.player.y - top, w.player.x - b.x), EMBER_N, EMBER_SPREAD, EMBER_SPEED);
+  }
+  if (b.roundT >= SPIRAL_ROUND) {
+    // the breather between rounds: one burst upwards, its balls far enough apart to pass between
+    if (!b.burst) {
+      b.burst = true;
+      fan(w, b.x, top, UP, BURST_N, 1.9, 80);
+    }
+    return;
+  }
+  b.burst = false;
   b.spiralAngle += dt * 1.1 / speedUp * (b.round % 2 ? -1 : 1);
   b.spiralCd -= dt;
   if (b.spiralCd <= 0) {
