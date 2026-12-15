@@ -3,7 +3,7 @@ import { CARDS, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_RAMP, WIND_SPEED, WIND_TELE, windStrength, activateSpecial, beltLanes, beltLampGreen, beltOnStep, BELT_BOX, BELT_BOX_FOOT, BELT_LAMP_LEAD, BELT_LOWER, createBossWorld, createWorld, step, windNow, type World } from './sim';
 import { BOSS_HP, PHASE_AT, bossLid, bossZones, damageBoss } from './boss';
-import { ZONE_HP, EXCAVATOR_HP, cabLocked, excPart, excavatorScreen, armsDown } from './excavator';
+import { BOOM_FROM, BOOM_R, BOOM_TO, ZONE_HP, EXCAVATOR_HP, cabLocked, excPart, excavatorScreen, armsDown } from './excavator';
 import { ENEMY_DEFS } from './enemies';
 import { FIELD_H, FIELD_W, pitStep } from './field';
 import { loadUnlocked, unlock } from './save';
@@ -325,7 +325,7 @@ describe('Bucket-Wheel Excavator (plan 07 §7)', () => {
     const b = w.boss!;
     expect(b.kind).toBe('excavator');
     expect(b.core.hp).toBe(EXCAVATOR_HP);
-    expect(bossZones(b).map((z) => z.part)).toHaveLength(2);
+    expect(new Set(bossZones(b).map((z) => z.part)).size).toBe(2);
     expect(cabLocked(b)).toBe(true);
     expect(excavatorScreen(b)).not.toBeNull();
     expect(bossLid(b)).not.toBeNull();
@@ -333,6 +333,20 @@ describe('Bucket-Wheel Excavator (plan 07 §7)', () => {
     w.shots.push({ x: cab.x, y: cab.y, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set() });
     step(w, 0.001, idle);
     expect(cab.hp).toBe(ZONE_HP);
+  });
+
+  it('the boom is hit along its whole slanting bar, not only in its middle (2026-12-15)', () => {
+    const w = boss();
+    const b = w.boss!;
+    const boom = excPart(b, 'boom');
+    const zones = bossZones(b).filter((z) => z.part === boom);
+    expect(zones.length).toBeGreaterThan(3);
+    for (const end of [BOOM_FROM, BOOM_TO]) {
+      const hp = boom.hp;
+      w.shots.push({ x: boom.x + end.dx, y: boom.y + end.dy - BOOM_R, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set() });
+      step(w, 0.001, idle);
+      expect(boom.hp).toBeLessThan(hp);
+    }
   });
 
   it('attacks in turn (wheel, boom, cab), then in pairs, and the cab alone at the end; the arms fall in either order', () => {

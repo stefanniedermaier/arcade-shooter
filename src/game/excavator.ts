@@ -2,6 +2,7 @@ import { ENEMY_SHOT_SCALE } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { shoot } from './shots';
 import { makeEnemy, nearCloud } from './spawn';
+import { zoneChain } from './zones';
 import type { Boss, BossPart, BossZone, World } from './sim';
 
 /**
@@ -62,9 +63,19 @@ export function syncExcavator(b: Boss): void {
   b.core.hp = b.exc!.parts.reduce((sum, p) => sum + Math.max(0, p.hp), 0);
 }
 
+/** The discharge boom is a slanting bar in its drawing, from BOOM_FROM to BOOM_TO around its part: a row of circles of
+ * radius BOOM_R along it (2026-12-15; was one circle of r 26 in its middle, which left both ends untouchable). */
+export const BOOM_FROM = { dx: -42, dy: 27 };
+export const BOOM_TO = { dx: 52, dy: -18 };
+export const BOOM_R = 11;
+
 export function excavatorZones(b: Boss): BossZone[] {
   const locked = cabLocked(b);
-  return b.exc!.parts.filter((p) => p.hp > 0 && (p.id !== 'cab' || !locked)).map((p) => ({ x: p.x, y: p.y, r: p.r, part: p }));
+  return b.exc!.parts
+    .filter((p) => p.hp > 0 && (p.id !== 'cab' || !locked))
+    .flatMap((p) => (p.id === 'boom'
+      ? zoneChain(p, p.x + BOOM_FROM.dx, p.y + BOOM_FROM.dy, p.x + BOOM_TO.dx, p.y + BOOM_TO.dy, BOOM_R, 6)
+      : [{ x: p.x, y: p.y, r: p.r, part: p }]));
 }
 
 /** The steel lid over the cab: it stops shots while an arm is still up (drawn as a lid since 2026-12-12). */

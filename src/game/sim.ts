@@ -13,6 +13,7 @@ import { DUST_FIRST, catchShots, dustTakes, stepDust, washRect, type DustFront }
 import { EASY, HARD, sectionTuning, type SectionTuning } from './difficulty';
 import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
+import { onePerPart } from './zones';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
@@ -679,7 +680,7 @@ function stepCurtain(w: World, dt: number): void {
     if (storm && e.inCurtain) e.gust = GUST_TIME;
     hurt(w, e, dmg, false);
   }
-  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) hitZone(w, z, rollDamage(dmg, w.rand));
+  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
 }
 
 // ---- Tornado cloud (plan 10): a funnel below the cloud that grows in stages while the cloud stands still.
@@ -806,7 +807,7 @@ function stepTwister(w: World, dt: number, speed: number): void {
     }
     hurt(w, e, dmg, false);
   }
-  if (w.boss) for (const z of bossZones(w.boss)) if (inRect(rect, z.x, z.y, z.r)) hitZone(w, z, rollDamage(dmg, w.rand));
+  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
 }
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
@@ -1052,12 +1053,20 @@ function stepRings(w: World, dt: number): void {
     hurt(w, e, dmg, false);
   }
   if (w.boss) {
-    bossZones(w.boss).forEach((z, i) => {
+    // a part of several circles (the combine's reel, the excavator's boom) is hit once, and its ring guard is the part's
+    const once = onePerPart();
+    const groups = new Map<unknown, number>();
+    for (const z of bossZones(w.boss)) {
+      const key = z.part ?? z;
+      if (!groups.has(key)) groups.set(key, groups.size);
+      const i = groups.get(key)!;
       const ring = fresh(w.bossRingAt[i]) && inRing(z.x, z.y, z.r);
+      const funnel = inFunnel(z.x, z.y, z.r);
+      if ((!ring && !funnel) || !once(z)) continue;
       if (ring) w.bossRingAt[i] = w.time;
-      const dmg = (ring ? RING_DAMAGE * st.damage : 0) + (inFunnel(z.x, z.y, z.r) ? FUNNEL_DPS * RING_TICK * st.damage : 0);
-      if (dmg > 0) hitZone(w, z, rollDamage(dmg, w.rand));
-    });
+      const dmg = (ring ? RING_DAMAGE * st.damage : 0) + (funnel ? FUNNEL_DPS * RING_TICK * st.damage : 0);
+      hitZone(w, z, rollDamage(dmg, w.rand));
+    }
   }
 }
 

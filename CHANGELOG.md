@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Boss hit zones checked against the drawings with `?hitboxes=1` (owner). Most fit; three long parts were one circle
+  each and now are a row of circles along their drawing (`zoneChain`): the Giant Combine's reel halves (was r 30 in
+  the middle of each 164-wide half, so 50 units at each end took no hits and the circle stood 11 above the reel; now 5
+  circles of r 19 from end to end), its auger (was r 22 on the outer part; now 6 circles of r 11 along the tube from
+  near its foot to the tip) and the Excavator's discharge boom (was r 26 in the middle of the slanting bar; now 6
+  circles of r 11 along it). Curtain, funnel and swirl rings hit such a part once, however many of its circles they
+  touch (`onePerPart`); the swirl's ring guard is kept per part.
 - Campaign choice: a try for the locked "Schwer" (a tap on it, or the slider dragged there) now shows why (owner): the
   thumb shakes towards it, the lock pops and turns red with the last stop, and the hint below turns red for 3 s and says
   what opens it – also when "Einfach" is chosen, whose own text it replaces meanwhile. The hint is a status for screen
