@@ -143,7 +143,9 @@ function slide(e: Event) {
 .bar { position: absolute; left: 0; right: 0; top: 50%; height: var(--bar); margin-top: calc(var(--bar) / -2); overflow: hidden;
   border-radius: calc(var(--bar) / 2); background: var(--surface); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 70%, transparent); }
 .bar svg { display: block; width: 100%; height: 100%; }
-.bar.fill { right: auto; width: calc(var(--at) * 100%); min-width: var(--bar); transition: width .2s ease; }
+/* the coloured part on paper tinted with its colour, so it stands out from the grey part (contrast, 2026-12-16) */
+.bar.fill { right: auto; width: calc(var(--at) * 100%); min-width: var(--bar); transition: width .2s ease;
+  background: color-mix(in srgb, var(--c) 35%, var(--surface)); }
 .stop { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--surface);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 75%, transparent); }
 .stop.easy { left: 0; }

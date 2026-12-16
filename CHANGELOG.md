@@ -8,6 +8,10 @@
   cards). The slider's track is a hatched strip (`hatchStrip`) with a graphite edge, grey under and the level's colour
   up to the thumb. The pencil filters (`IconDefs.vue`) now sit once in `App.vue` instead of in the play field and the
   Weather Guide.
+- Difficulty badges, contrast (owner: the small Schwer badge was hard to read): the disc is filled with the level's
+  colour and hatched over in its darker pencil, the sign is cut out in paper colour with a graphite edge. Sign against
+  disc 4.7–6.0:1 in the light theme, 5.7–7.1:1 in the dark one (graphite on the light hatching was far less). The
+  slider's coloured part sits on paper tinted with its colour, so it stands out from the grey part.
 - Cloud choice (owner): the difficulty slider stands above the clouds too, so the level can still be changed after
   the campaign is picked. The slider is its own component now (`DifficultySlider.vue`), shared by both screens.
 - Shop (owner): a locked new projectile type is no longer dropped when the projectile slots are full. It keeps its

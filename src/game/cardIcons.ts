@@ -16,7 +16,7 @@ export const ROUGH = 'ci-rough';
 export const GRAIN = 'ci-grain';
 /** The shared defs of the pictograms (rough outline, paper grain): IconDefs.vue in the app, the static Weather Guide pages. */
 export const ICON_DEFS = `<filter id="${ROUGH}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="${GRAIN}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -0.45" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>`;
-const cssVar = (c: Colour | string) => (c === 'ink' ? 'var(--ink)' : c.startsWith('var(') ? c : `var(--cat-${c})`);
+const cssVar = (c: Colour | string) => (c === 'ink' ? 'var(--ink)' : c.startsWith('var(') || c.startsWith('color-mix(') ? c : `var(--cat-${c})`);
 /** The darker pencil of a colour, for the crossed shadow hatching. */
 const shadeOf = (col: string) => `color-mix(in srgb, ${col} 55%, var(--pencil-shade))`;
 
@@ -219,19 +219,24 @@ export const DIFFICULTY_COLOUR: Record<DifficultyLevel, string> = { easy: 'var(-
 export function difficultyIcon(level: DifficultyLevel, size: 'small' | 'large'): string {
   return once(`difficulty ${level} ${size}`, () => {
     const small = size === 'small';
+    const col = DIFFICULTY_COLOUR[level];
+    // contrast (owner, 2026-12-16: the small Schwer badge was hard to read): the disc is filled with the level's colour
+    // and hatched over in its darker pencil, and the sign is cut out in paper colour with a graphite edge – about
+    // 5:1 against the colour in both themes, where graphite on a light hatching was not
     const k = small ? 2.3 : 1.15;
-    const disc = pen(circ(50, 50, 43), DIFFICULTY_COLOUR[level], true, k);
-    const w = small ? 15 : 10;
+    const disc = `<circle cx="50" cy="50" r="43" style="fill:${col}"/>` + pen(circ(50, 50, 43), shadeOf(col), true, k);
+    const w = small ? 15 : 11;
+    // one rough group over the whole box: the filter region follows the bounding box, which a thick stroke outgrows
+    const mark = (d: string, sw: number) => `<g filter="url(#${ROUGH})" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="100" height="100" stroke="none"/><path d="${d}" style="stroke:var(--ink)" stroke-width="${sw + (small ? 7 : 5)}" stroke-opacity=".9"/><path d="${d}" style="stroke:var(--surface)" stroke-width="${sw}"/></g>`;
     const sign = level === 'easy'
-      ? `<circle cx="50" cy="50" r="${small ? 15 : 13}" style="fill:var(--ink)" filter="url(#${ROUGH})"/>`
+      ? `<circle cx="50" cy="50" r="${small ? 17 : 15}" style="fill:var(--ink)" filter="url(#${ROUGH})"/><circle cx="50" cy="50" r="${small ? 12 : 11}" style="fill:var(--surface)" filter="url(#${ROUGH})"/>`
       : level === 'normal'
-        ? strokes('M29 60L50 39L71 60', 'ink', w)
+        ? mark('M29 60L50 39L71 60', w)
         : small
-          // the small badge: the two chevrons further apart and a little thinner, so they do not merge
-          ? strokes('M30 47L50 27L70 47', 'ink', 12) + strokes('M30 75L50 55L70 75', 'ink', 12)
-          : strokes('M29 50L50 29L71 50', 'ink', w) + strokes('M29 72L50 51L71 72', 'ink', w);
-    // the paper under the hatching, so the badge reads on a cloud picture or a coloured band too
-    return `<circle cx="50" cy="50" r="43" style="fill:var(--surface)"/>` + disc + sign;
+          // the small badge: the two chevrons further apart, so they do not merge
+          ? mark('M30 46L50 26L70 46', 12) + mark('M30 76L50 56L70 76', 12)
+          : mark('M29 50L50 29L71 50', w) + mark('M29 72L50 51L71 72', w);
+    return disc + sign;
   });
 }
 
