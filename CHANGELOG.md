@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Polarlichtwolke's sprite (owner; cloud choice, unlock, play field): a soft light veil hangs from the flat cloud –
+  narrow at the cloud, widening, green turning violet, fading out before the cloud tile's crop – instead of seven hard
+  wavy lines.
 - Polarlichtwolke's sign (owner): a soft light veil like the one in the game – narrow under the cloud, widening,
   green turning violet, fading out to the sides and the bottom, with pale rays as folds – instead of a curtain of hard
   wavy lines.
