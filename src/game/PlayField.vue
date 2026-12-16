@@ -13,7 +13,6 @@ import DifficultyBadge from '../screens/DifficultyBadge.vue';
 import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
-import IconDefs from './IconDefs.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
@@ -2463,7 +2462,6 @@ screen.orientation?.addEventListener('change', onBlur);
     @pointerup="onPointerEnd"
     @pointercancel="onPointerEnd"
   >
-    <IconDefs />
     <div
       class="sr-only"
       role="status"

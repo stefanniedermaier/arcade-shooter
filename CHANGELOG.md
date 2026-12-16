@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Difficulty badges and slider in the game's coloured-pencil hatching (owner): the badges are hatched discs in the
+  level's colour with a rough graphite outline and a graphite sign (`difficultyIcon` in `cardIcons.ts`), in two
+  drawings – a coarser one for 14–20 px (HUD, the campaign cards' rows), a finer one from 24 px (slider thumb, cloud
+  cards). The slider's track is a hatched strip (`hatchStrip`) with a graphite edge, grey under and the level's colour
+  up to the thumb. The pencil filters (`IconDefs.vue`) now sit once in `App.vue` instead of in the play field and the
+  Weather Guide.
 - Cloud choice (owner): the difficulty slider stands above the clouds too, so the level can still be changed after
   the campaign is picked. The slider is its own component now (`DifficultySlider.vue`), shared by both screens.
 - Shop (owner): a locked new projectile type is no longer dropped when the projectile slots are full. It keeps its

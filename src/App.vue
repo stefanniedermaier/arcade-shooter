@@ -25,6 +25,7 @@ import SettingsScreen from './screens/SettingsScreen.vue';
 import LoadingScreen from './screens/LoadingScreen.vue';
 import ShareIcon from './game/ShareIcon.vue';
 import MenuIcon from './game/MenuIcon.vue';
+import IconDefs from './game/IconDefs.vue';
 import WeatherGuideScreen from './screens/WeatherGuideScreen.vue';
 import WhatsNewDialog from './WhatsNewDialog.vue';
 
@@ -148,6 +149,8 @@ function exit() {
 
 <template>
   <main class="screen">
+    <!-- the pencil filters (rough outline, paper grain) of every hatched icon: card pictograms, difficulty badges -->
+    <IconDefs />
     <PlayField
       v-if="playing"
       :key="inputMode"

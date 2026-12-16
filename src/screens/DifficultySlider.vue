@@ -8,10 +8,16 @@ import { useI18n } from 'vue-i18n';
 import { CAMPAIGNS } from '../game/campaigns';
 import { DIFFICULTIES, type Difficulty } from '../game/difficulty';
 import { beatenOnNormal, hardUnlocked, loadDifficulty, saveDifficulty } from '../game/save';
+import { hatchStrip } from '../game/cardIcons';
 import DifficultyBadge from './DifficultyBadge.vue';
 import LockIcon from '../game/LockIcon.vue';
 
 const { t } = useI18n();
+/** The track's hatching (2026-12-16): a long strip drawn 1:1 in px, cut to the track's length; grey under, the
+ * level's colour (`--c`) over the part up to the thumb. */
+const STRIP_W = 900, STRIP_H = 12;
+const stripBase = hatchStrip(STRIP_W, STRIP_H, 'var(--line)');
+const stripFill = hatchStrip(STRIP_W, STRIP_H, 'var(--c)');
 /** "Schwer" opens once every campaign's boss has been beaten on "Normal" with any cloud; the choice is kept for the next runs. */
 const hardOpen = hardUnlocked();
 const beaten = beatenOnNormal();
@@ -59,7 +65,18 @@ function slide(e: Event) {
         class="track"
         aria-hidden="true"
       >
-        <span class="fill" />
+        <!-- eslint-disable vue/no-v-html -- fixed markup from cardIcons.ts -->
+        <span class="bar"><svg
+          :viewBox="`0 0 ${STRIP_W} ${STRIP_H}`"
+          preserveAspectRatio="xMinYMid slice"
+          v-html="stripBase"
+        /></span>
+        <span class="bar fill"><svg
+          :viewBox="`0 0 ${STRIP_W} ${STRIP_H}`"
+          preserveAspectRatio="xMinYMid slice"
+          v-html="stripFill"
+        /></span>
+        <!-- eslint-enable vue/no-v-html -->
         <span
           v-for="d in DIFFICULTIES"
           :key="d"
@@ -121,10 +138,14 @@ function slide(e: Event) {
 .slider.easy { --c: var(--band-rare); }
 .slider.hard { --c: var(--danger); }
 .track { position: relative; height: var(--thumb); margin: 0 calc(var(--thumb) / 2); }
-.track::before, .fill { content: ''; position: absolute; left: 0; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px; }
-.track::before { right: 0; background: var(--line); }
-.fill { width: calc(var(--at) * 100%); background: var(--c); transition: width .2s ease, background-color .2s; }
-.stop { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--line); }
+.track { --bar: 12px; }
+/* the track in pencil (2026-12-16): hatched strips on paper, a graphite edge; the coloured one ends at the thumb */
+.bar { position: absolute; left: 0; right: 0; top: 50%; height: var(--bar); margin-top: calc(var(--bar) / -2); overflow: hidden;
+  border-radius: calc(var(--bar) / 2); background: var(--surface); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 70%, transparent); }
+.bar svg { display: block; width: 100%; height: 100%; }
+.bar.fill { right: auto; width: calc(var(--at) * 100%); min-width: var(--bar); transition: width .2s ease; }
+.stop { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--surface);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 75%, transparent); }
 .stop.easy { left: 0; }
 .stop.normal { left: 50%; }
 .stop.hard { left: 100%; }
@@ -147,10 +168,10 @@ function slide(e: Event) {
 .slider.denied .thumb { animation: deny .45s ease; }
 .slider.denied .names button.locked { opacity: 1; color: var(--danger); }
 .slider.denied .names button.locked :deep(svg) { animation: lock-pop .45s ease; }
-.slider.denied .stop.hard { background: var(--danger); }
+.slider.denied .stop.hard { background: var(--danger); box-shadow: none; }
 .hint { transition: color .2s; }
 .hint.denied { color: var(--danger); font-weight: 600; }
 @keyframes deny { 0%, 100% { translate: 0; } 20% { translate: 7px; } 40% { translate: -6px; } 60% { translate: 4px; } 80% { translate: -2px; } }
 @keyframes lock-pop { 0%, 100% { scale: 1; } 30% { scale: 1.35; rotate: -12deg; } 60% { rotate: 10deg; } }
-@media (prefers-reduced-motion: reduce) { .fill, .thumb { transition: none; } .slider.denied .thumb, .slider.denied .names button.locked :deep(svg) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bar.fill, .thumb { transition: none; } .slider.denied .thumb, .slider.denied .names button.locked :deep(svg) { animation: none; } }
 </style>

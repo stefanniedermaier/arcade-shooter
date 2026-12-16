@@ -9,7 +9,6 @@ import { useI18n } from 'vue-i18n';
 import { CARDS, synergiesOf, type Category } from '../game/cards';
 import { BASE_GLYPH, EXTRA_SIGNS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from '../game/cardIcons';
 import CardIcon from '../game/CardIcon.vue';
-import IconDefs from '../game/IconDefs.vue';
 import { ALL_AVATARS, loadUnlocked, type AvatarId } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
 import { spriteUrl } from '../game/sprites';
@@ -114,7 +113,6 @@ function track() {
     class="page guide-page"
     @scroll.passive="track"
   >
-    <IconDefs />
     <ScreenHeader
       :title="t('glossary.title')"
       @back="emit('back')"
