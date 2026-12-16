@@ -1,7 +1,11 @@
 # Changelog
 
-## 0.7.6 – hotfix: tornado funnel grows sooner and stays big after Supercell, camera cutouts, difficulty on the cloud choice, locked cards stay in a full shop, hatched difficulty badges, clearer modifier signs, Weather Guide back-to-top, soft aurora veil
+## 0.7.6 – hotfix: tornado funnel grows sooner, stays big after Supercell and shows its hold at the top, camera cutouts, difficulty on the cloud choice, locked cards stay in a full shop, hatched difficulty badges, clearer modifier signs, Weather Guide back-to-top, soft aurora veil
 
+- Tornado cloud, hold bar (owner): a thin bar along the top edge of the field shows how much moving the funnel still
+  takes before it loses a stage (`twisterHold` in `sim.ts`). It is full while the cloud stands still, empties towards
+  the middle while it moves, is at 0 just as a stage goes and starts full again while the funnel can still shrink; at
+  stage 0 (stage 1 with Momentum) it stays empty, and Supercell holds it full. A test follows it through a shrink.
 - Polarlichtwolke's sprite (owner; cloud choice, unlock, play field): a soft light veil hangs from the flat cloud –
   narrow at the cloud, widening, green turning violet, fading out before the cloud tile's crop – instead of seven hard
   wavy lines; a deeper crossing pencil gives it contrast on the light menus. The card pictogram keeps its curtain.

@@ -739,6 +739,19 @@ export function twisterRect(w: World): { x0: number; x1: number; y0: number; y1:
   return { x0: w.player.x - half, x1: w.player.x + half, y0, y1 };
 }
 
+/**
+ * The funnel's hold, for the bar at the top of the field (owner, 2026-12-16): 1 while the cloud stands still, emptying
+ * as it moves and reaching 0 just as the funnel loses a stage; then full again if it can shrink further, else it stays
+ * at 0 (stage 0, or stage 1 with Momentum). Supercell holds it full. `null` for every other cloud.
+ */
+export function twisterHold(w: World): number | null {
+  if (!isTornado(w)) return null;
+  if (w.special.active > 0) return 1;
+  const inertia = lv(w, 'inertia') > 0;
+  if (w.twister.stage <= (inertia ? 1 : 0)) return 0;
+  return Math.max(0, 1 - w.twister.move / (inertia ? INERTIA_LOSE : TWISTER_LOSE));
+}
+
 /** Seconds of standing still that stage `n` needs, with Touchdown and the fire-rate cards. */
 export function twisterStageTime(w: World, n: number): number {
   return TWISTER_STAGE_AT[n] * (1 - TOUCHDOWN_SOONER[lv(w, 'touchdown')]) * rateFactor(w);

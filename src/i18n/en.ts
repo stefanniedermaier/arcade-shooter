@@ -151,6 +151,7 @@ export default {
   language: 'Language',
   kills: 'Defeated: {n}',
   waveOf: 'Wave {n}/{total}',
+  funnelHold: 'Funnel: movement left before it shrinks a stage',
   score: 'Score: {n}',
   runEnded: 'Run over',
   sectionCleared: 'Section cleared',

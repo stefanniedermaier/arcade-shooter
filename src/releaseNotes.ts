@@ -19,6 +19,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
     date: '2026-12-16',
     en: [
       'Tornado cloud: the funnel grows back about a third sooner, and after Supercell it stays at full size until you move.',
+      'Tornado cloud: a bar along the top edge shows how much moving is left before the funnel shrinks a stage.',
       'Phones with a camera cutout: the shop, the menus and the buttons no longer hide behind it.',
       'You can change the difficulty on the cloud choice too.',
       'Shop: a locked projectile type stays when your projectile slots are full; it can be bought once a slot opens.',
@@ -29,6 +30,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
     ],
     de: [
       'Tornadowolke: Der Rüssel wächst etwa ein Drittel schneller nach, und nach der Superzelle bleibt er voll ausgefahren, bis du dich bewegst.',
+      'Tornadowolke: Eine Leiste am oberen Rand zeigt, wie viel Bewegung noch bleibt, bis der Rüssel eine Stufe schrumpft.',
       'Handys mit Kameraaussparung: Shop, Menüs und Buttons verschwinden nicht mehr dahinter.',
       'Den Schwierigkeitsgrad kannst du jetzt auch bei der Wolkenwahl ändern.',
       'Shop: Ein gesperrter Zusatzangriff bleibt erhalten, wenn alle Geschoss-Plätze voll sind, und ist kaufbar, sobald ein Platz frei wird.',
