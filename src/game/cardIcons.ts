@@ -122,13 +122,18 @@ const G: Record<Glyph, (c: Colour) => string> = {
 const EXTRA: Glyph[] = ['mist', 'sbolt', 'sun', 'hail3', 'flake', 'whirl'];
 
 const LINES: Partial<Record<Mod, string>> = {
-  up: 'M20 31V10M11 19l9-9 9 9', down: 'M20 9v21M11 21l9 9 9-9', // Öfter (2026-12-16, owner: the outer tip pointed the wrong way): a circle arrow running clockwise, its head at the
-  // arc's end pointing on along it; Schneller: two chevrons kept inside the disc's rim (the left one touched it)
-  rate: 'M26.1 13.7A9.5 9.5 0 1 1 13.9 13.7M10 12.7L15 12.7L14.2 17.7', fast: 'M11.5 13l7 7-7 7M21.5 13l7 7-7 7',
+  up: 'M20 31V10M11 19l9-9 9 9', down: 'M20 9v21M11 21l9 9 9-9',
+  // Schneller: two chevrons kept inside the disc's rim (owner, 2026-12-16: the left one touched it)
+  fast: 'M11.5 13l7 7-7 7M21.5 13l7 7-7 7',
   big: 'M10 30L30 10M10 30v-9M10 30h9M30 10h-9M30 10v9', small: 'M9 31l9-9M18 22v8M18 22h-8M31 9l-9 9M22 18h8M22 18v-8', pierce: 'M7 20h26M26 13l7 7-7 7M17 10v20',
   jump: 'M8 27l7-14 7 14 8-14', wind: 'M8 14h16a4 4 0 1 0-4-4M8 21h20a4 4 0 1 1-4 4M8 28h9', time: 'M20 13v8l5 3', split: 'M20 22V10M20 22l-9 8M20 22l9 8',
 };
 const DRAWN: Partial<Record<Mod, string>> = {
+  // Öfter (owner, 2026-12-16): a circle arrow running clockwise; the head is a filled triangle set on the arc's end,
+  // across it and pointing on along it, so no arm of it lies on the arc (a chevron head's inner arm did); the whole
+  // sign sits 1.5 to the right, so the head does not pull it off centre
+  rate: '<path d="M28.9 15.3A9 9 0 1 1 13 17.4" fill="none" style="stroke:var(--ink)" stroke-width="3.6" stroke-linecap="round"/>'
+    + '<path d="M8.7 15.8L15.1 11.8L17.4 19Z" style="fill:var(--ink);stroke:var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>',
   plus: '<text x="20" y="27.5" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" style="fill:var(--ink)">+1</text>',
   wet: pen('M20 7c5 8 8.5 12 8.5 16.5a8.5 8.5 0 0 1-17 0C11.5 19 15 15 20 7Z', 'projectile'),
   cold: `<path d="${flake(20, 20, 1.45)}" style="stroke:var(--cat-weapon)" stroke-width="1.7" stroke-linecap="round"/>`,
