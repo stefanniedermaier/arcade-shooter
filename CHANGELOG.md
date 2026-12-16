@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Modifier signs (owner): *Öfter* is a clean clockwise circle arrow whose head points on along the arc (the outer
+  tip was turned the wrong way); the two chevrons of *Schneller* sit inside the disc with room to its rim (the left one
+  touched it). Both show on the cards, in the shop, the statistics and the Weather Guide, static pages included.
 - Difficulty badges and slider in the game's coloured-pencil hatching (owner): the badges are hatched discs in the
   level's colour with a rough graphite outline and a graphite sign (`difficultyIcon` in `cardIcons.ts`), in two
   drawings – a coarser one for 14–20 px (HUD, the campaign cards' rows), a finer one from 24 px (slider thumb, cloud

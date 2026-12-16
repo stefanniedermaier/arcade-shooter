@@ -122,7 +122,9 @@ const G: Record<Glyph, (c: Colour) => string> = {
 const EXTRA: Glyph[] = ['mist', 'sbolt', 'sun', 'hail3', 'flake', 'whirl'];
 
 const LINES: Partial<Record<Mod, string>> = {
-  up: 'M20 31V10M11 19l9-9 9 9', down: 'M20 9v21M11 21l9 9 9-9', rate: 'M29 14a11 11 0 1 0 2 9M24 8l6 6-6 5', fast: 'M9 11l9 9-9 9M21 11l9 9-9 9',
+  up: 'M20 31V10M11 19l9-9 9 9', down: 'M20 9v21M11 21l9 9 9-9', // Öfter (2026-12-16, owner: the outer tip pointed the wrong way): a circle arrow running clockwise, its head at the
+  // arc's end pointing on along it; Schneller: two chevrons kept inside the disc's rim (the left one touched it)
+  rate: 'M26.1 13.7A9.5 9.5 0 1 1 13.9 13.7M10 12.7L15 12.7L14.2 17.7', fast: 'M11.5 13l7 7-7 7M21.5 13l7 7-7 7',
   big: 'M10 30L30 10M10 30v-9M10 30h9M30 10h-9M30 10v9', small: 'M9 31l9-9M18 22v8M18 22h-8M31 9l-9 9M22 18h8M22 18v-8', pierce: 'M7 20h26M26 13l7 7-7 7M17 10v20',
   jump: 'M8 27l7-14 7 14 8-14', wind: 'M8 14h16a4 4 0 1 0-4-4M8 21h20a4 4 0 1 1-4 4M8 28h9', time: 'M20 13v8l5 3', split: 'M20 22V10M20 22l-9 8M20 22l9 8',
 };
