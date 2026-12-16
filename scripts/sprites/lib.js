@@ -449,16 +449,19 @@ const E={
 };
 /* The aurora cloud (owner, 2026-12-16): a soft light veil like the one the game draws (auroraCurtain.ts) hangs from the
    flat cloud – narrow at the cloud, widening, green turning violet, fading out to the sides and the bottom, with a few
-   pale folds – instead of seven hard wavy lines. Pencil hatching and a blurred glow, both under one soft mask. */
+   pale folds – instead of seven hard wavy lines. Pencil hatching and a blurred glow, both under one soft mask; a deeper
+   crossing pencil keeps it visible on the light menus too. */
 const aurora=(x,y,s)=>{const id='au'+(uid++),t=y+2*s,b=y+31*s;
  const veil=`<path d="M${f(x-24*s)} ${f(t)}C${f(x-27*s)} ${f(t+10*s)} ${f(x-36*s)} ${f(t+20*s)} ${f(x-38*s)} ${f(b)}L${f(x+38*s)} ${f(b)}C${f(x+36*s)} ${f(t+20*s)} ${f(x+27*s)} ${f(t+10*s)} ${f(x+24*s)} ${f(t)}Z"/>`;
  const g=(n,x2,y2,st)=>`<linearGradient id="${id}${n}" gradientUnits="userSpaceOnUse" x1="${f(x-(x2?40*s:0))}" y1="${f(t)}" x2="${f(x+(x2?40*s:0))}" y2="${f(y2?b:t)}">${st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
  const m=(n)=>`<mask id="${id}${n}" maskUnits="userSpaceOnUse" ${BIG}><rect x="${f(x-60*s)}" y="${f(t-4*s)}" width="${f(120*s)}" height="${f(b-t+8*s)}" fill="url(#${id}${n}g)"/></mask>`;
- const defs=`<defs>${g('vg',0,1,[[.05,'#fff',1],[.35,'#fff',.7],[.8,'#fff',0]])}${g('hg',1,0,[[0,'#fff',0],[.25,'#fff',1],[.75,'#fff',1],[1,'#fff',0]])}`
-  +`${g('gg',0,1,[[.3,'#fff',1],[.7,'#fff',0]])}${g('pg',0,1,[[.3,'#fff',0],[.65,'#fff',1]])}${g('cg',0,1,[[0,'#6aff9a',.55],[.6,'#a98aff',.45],[1,'#a98aff',0]])}${m('v')}${m('h')}${m('g')}${m('p')}</defs>`;
+ const defs=`<defs>${g('vg',0,1,[[.05,'#fff',1],[.5,'#fff',.9],[.88,'#fff',0]])}${g('hg',1,0,[[0,'#fff',0],[.25,'#fff',1],[.75,'#fff',1],[1,'#fff',0]])}`
+  +`${g('gg',0,1,[[.22,'#fff',1],[.58,'#fff',0]])}${g('pg',0,1,[[.2,'#fff',0],[.5,'#fff',1]])}${g('cg',0,1,[[0,'#6aff9a',.55],[.6,'#a98aff',.45],[1,'#a98aff',0]])}${m('v')}${m('h')}${m('g')}${m('p')}</defs>`;
  const folds=`<path d="M${f(x-8*s)} ${f(t+4*s)}c${f(-2*s)} ${f(9*s)} ${f(-7*s)} ${f(18*s)} ${f(-11*s)} ${f(28*s)}M${f(x+8*s)} ${f(t+4*s)}c${f(2*s)} ${f(9*s)} ${f(7*s)} ${f(18*s)} ${f(11*s)} ${f(28*s)}M${f(x)} ${f(t+4*s)}c0 ${f(10*s)} ${f(-1*s)} ${f(20*s)} 0 ${f(29*s)}" stroke="#eafff4" stroke-width="${f(2.4*s)}" stroke-opacity=".25" fill="none" stroke-linecap="round" filter="url(#rough)"/>`;
  const glowV=`<g fill="url(#${id}cg)" filter="url(#blur)" opacity=".7">${veil}</g>`;
- const hatch=`<g mask="url(#${id}g)">${pencil(veil,{c:'#6aff9a',gap:2.2,w:1.4,base:[.45,.85],over:2})}</g><g mask="url(#${id}p)">${pencil(veil,{c:'#a98aff',gap:2.2,w:1.4,base:[.45,.85],over:2})}</g>`;
+ const hatch=`<g mask="url(#${id}g)">${pencil(veil,{c:'#6aff9a',gap:2.2,w:1.4,base:[.45,.85],over:2})}</g><g mask="url(#${id}p)">${pencil(veil,{c:'#a98aff',gap:2.2,w:1.4,base:[.45,.85],over:2})}</g>`
+  /* a deeper pencil over it, crossing, so the veil also stands out on the light paper of the menus */
+  +`<g mask="url(#${id}g)">${pencil(veil,{c:'#1f9a55',ang:28,gap:2.8,w:1.2,base:[.45,.8],over:0})}</g><g mask="url(#${id}p)">${pencil(veil,{c:'#5a36b8',ang:28,gap:2.6,w:1.3,base:[.55,.9],over:0})}</g>`;
  return defs+`<g mask="url(#${id}v)"><g mask="url(#${id}h)">${glowV}${hatch}${folds}</g></g>`
   +pencil(`<path d="M${f(x-30*s)} ${f(y+4*s)}q${f(30*s)} ${f(-14*s)} ${f(60*s)} 0q${f(-30*s)} ${f(6*s)} ${f(-60*s)} 0z"/>`,{c:'#c8d4e8',d:'#6a7898',ol:'#eef4ff',gap:1.3,sh:[3*s,3*s],bg:'#242c44'})};
 /* The Light Eater after the owner's draft (2026-12-12): lattice arms from the billboard's edges carry the floodlight

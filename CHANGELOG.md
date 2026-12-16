@@ -4,7 +4,7 @@
 
 - Polarlichtwolke's sprite (owner; cloud choice, unlock, play field): a soft light veil hangs from the flat cloud –
   narrow at the cloud, widening, green turning violet, fading out before the cloud tile's crop – instead of seven hard
-  wavy lines.
+  wavy lines; a deeper crossing pencil gives it contrast on the light menus. The card pictogram keeps its curtain.
 - Wetterkunde (owner): no gap above the sticky chip row while scrolling – the page's top padding let the content
   show through above it; a round "Nach oben" button appears bottom right once the reader has scrolled down.
 - Modifier signs (owner): *Öfter* is a clean clockwise circle arrow whose head – a filled triangle set across the
