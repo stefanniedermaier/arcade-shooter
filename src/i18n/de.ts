@@ -153,6 +153,7 @@ const de: typeof en = {
   language: 'Sprache',
   kills: 'Besiegt: {n}',
   waveOf: 'Welle {n}/{total}',
+  funnelHold: 'Rüssel: Bewegung bis zur nächsten Schrumpfstufe',
   score: 'Punkte: {n}',
   runEnded: 'Run vorbei',
   sectionCleared: 'Abschnitt geschafft',
