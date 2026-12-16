@@ -16,7 +16,7 @@ export const ROUGH = 'ci-rough';
 export const GRAIN = 'ci-grain';
 /** The shared defs of the pictograms (rough outline, paper grain): IconDefs.vue in the app, the static Weather Guide pages. */
 export const ICON_DEFS = `<filter id="${ROUGH}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="${GRAIN}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -0.45" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>`;
-const cssVar = (c: Colour | string) => (c === 'ink' ? 'var(--ink)' : c.startsWith('var(') ? c : `var(--cat-${c})`);
+const cssVar = (c: Colour | string) => (c === 'ink' ? 'var(--ink)' : c.startsWith('var(') || c.startsWith('color-mix(') ? c : `var(--cat-${c})`);
 /** The darker pencil of a colour, for the crossed shadow hatching. */
 const shadeOf = (col: string) => `color-mix(in srgb, ${col} 55%, var(--pencil-shade))`;
 
@@ -45,23 +45,23 @@ function lines(ang: number, gap: number, col: string, w: number, op: [number, nu
 }
 
 /** The hatching inside a mask: base strokes, a sparse second layer and crossed shadow strokes on the lower right. */
-function hatch(id: string, col: string, shadowMask: string | null): string {
-  const shade = shadowMask ? `<g mask="url(#${shadowMask})">${lines(30, 4.2, shadeOf(col), 2.1, [0.5, 0.95])}</g>` : '';
-  return `<g mask="url(#${id})" filter="url(#${GRAIN})">${lines(-32, 4.4, col, 2.3, [0.6, 1])}${lines(-23, 8.8, col, 1.8, [0.25, 0.55])}${shade}</g>`;
+function hatch(id: string, col: string, shadowMask: string | null, k = 1): string {
+  const shade = shadowMask ? `<g mask="url(#${shadowMask})">${lines(30, 4.2 * k, shadeOf(col), 2.1 * k, [0.5, 0.95])}</g>` : '';
+  return `<g mask="url(#${id})" filter="url(#${GRAIN})">${lines(-32, 4.4 * k, col, 2.3 * k, [0.6, 1])}${lines(-23, 8.8 * k, col, 1.8 * k, [0.25, 0.55])}${shade}</g>`;
 }
 
 /** pencil(): a shape coloured in like the sprites (hatching, shadow hatching, grain, a few strokes over the edge),
  * then a rough graphite outline. */
-function pen(d: string, c: Colour | string, outline = true): string {
-  reseed(d + c);
-  const id = `ci${uid++}`, col = cssVar(c), sh = 7;
+function pen(d: string, c: Colour | string, outline = true, k = 1): string {
+  reseed(d + c + k);
+  const id = `ci${uid++}`, col = cssVar(c), sh = 7 * k;
   const shape = `<path d="${d}" fill-rule="evenodd"/>`;
   const defs = `<mask id="${id}c" maskUnits="userSpaceOnUse" ${BIG}><g fill="#fff">${shape}</g><g fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="${dash()}" filter="url(#${ROUGH})">${shape}</g></mask>`
     + `<mask id="${id}s" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="#fff"/><g fill="#000" transform="translate(${-sh} ${-sh})">${shape}</g></mask>`;
   const out = outline
-    ? `<path d="${d}" fill="none" fill-rule="evenodd" style="stroke:var(--ink)" stroke-width="3.2" stroke-opacity=".85" stroke-linejoin="round" stroke-dasharray="${dash()} 400" filter="url(#${ROUGH})"/><path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="2.4" stroke-linejoin="round" filter="url(#${ROUGH})"/>`
+    ? `<path d="${d}" fill="none" fill-rule="evenodd" style="stroke:var(--ink)" stroke-width="${f(3.2 * k)}" stroke-opacity=".85" stroke-linejoin="round" stroke-dasharray="${dash()} 400" filter="url(#${ROUGH})"/><path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="${f(2.4 * k)}" stroke-linejoin="round" filter="url(#${ROUGH})"/>`
     : '';
-  return `<defs>${defs}</defs>${hatch(`${id}c`, col, `${id}s`)}${out}`;
+  return `<defs>${defs}</defs>${hatch(`${id}c`, col, `${id}s`, k)}${out}`;
 }
 
 /** A pencil line: graphite on its own, or a coloured band hatched like pen() with a graphite core. */
@@ -122,11 +122,18 @@ const G: Record<Glyph, (c: Colour) => string> = {
 const EXTRA: Glyph[] = ['mist', 'sbolt', 'sun', 'hail3', 'flake', 'whirl'];
 
 const LINES: Partial<Record<Mod, string>> = {
-  up: 'M20 31V10M11 19l9-9 9 9', down: 'M20 9v21M11 21l9 9 9-9', rate: 'M29 14a11 11 0 1 0 2 9M24 8l6 6-6 5', fast: 'M9 11l9 9-9 9M21 11l9 9-9 9',
+  up: 'M20 31V10M11 19l9-9 9 9', down: 'M20 9v21M11 21l9 9 9-9',
+  // Schneller: two chevrons kept inside the disc's rim (owner, 2026-12-16: the left one touched it)
+  fast: 'M11.5 13l7 7-7 7M21.5 13l7 7-7 7',
   big: 'M10 30L30 10M10 30v-9M10 30h9M30 10h-9M30 10v9', small: 'M9 31l9-9M18 22v8M18 22h-8M31 9l-9 9M22 18h8M22 18v-8', pierce: 'M7 20h26M26 13l7 7-7 7M17 10v20',
   jump: 'M8 27l7-14 7 14 8-14', wind: 'M8 14h16a4 4 0 1 0-4-4M8 21h20a4 4 0 1 1-4 4M8 28h9', time: 'M20 13v8l5 3', split: 'M20 22V10M20 22l-9 8M20 22l9 8',
 };
 const DRAWN: Partial<Record<Mod, string>> = {
+  // Öfter (owner, 2026-12-16): a circle arrow running clockwise; the head is a filled triangle set on the arc's end,
+  // across it and pointing on along it, so no arm of it lies on the arc (a chevron head's inner arm did); the whole
+  // sign sits 1.5 to the right, so the head does not pull it off centre
+  rate: '<path d="M28.9 15.3A9 9 0 1 1 13 17.4" fill="none" style="stroke:var(--ink)" stroke-width="3.6" stroke-linecap="round"/>'
+    + '<path d="M8.7 15.8L15.1 11.8L17.4 19Z" style="fill:var(--ink);stroke:var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>',
   plus: '<text x="20" y="27.5" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" style="fill:var(--ink)">+1</text>',
   wet: pen('M20 7c5 8 8.5 12 8.5 16.5a8.5 8.5 0 0 1-17 0C11.5 19 15 15 20 7Z', 'projectile'),
   cold: `<path d="${flake(20, 20, 1.45)}" style="stroke:var(--cat-weapon)" stroke-width="1.7" stroke-linecap="round"/>`,
@@ -207,3 +214,56 @@ export const MODS: Mod[] = ['up', 'down', 'rate', 'fast', 'big', 'small', 'plus'
 export const SIGNS: Glyph[] = ['cloud', 'star', 'foe', 'eshot', 'slot'];
 /** The extra projectiles, each in its dashed slot frame. */
 export const EXTRA_SIGNS: Glyph[] = EXTRA;
+
+/**
+ * The difficulty badges (owner, 2026-12-16: in the game's coloured-pencil hatching): a disc hatched in the level's
+ * colour with a graphite outline, and its sign drawn over it in graphite – a dot for Einfach, one chevron for Normal,
+ * two for Schwer. Two drawings: `small` for the badges of 14 to 20 px (coarser hatching, thicker lines, so it does not
+ * turn to mush), `large` for the slider's thumb and the cloud cards (30 px and more).
+ */
+export type DifficultyLevel = 'easy' | 'normal' | 'hard';
+export const DIFFICULTY_COLOUR: Record<DifficultyLevel, string> = { easy: 'var(--band-rare)', normal: 'var(--success)', hard: 'var(--danger)' };
+export function difficultyIcon(level: DifficultyLevel, size: 'small' | 'large'): string {
+  return once(`difficulty ${level} ${size}`, () => {
+    const small = size === 'small';
+    const col = DIFFICULTY_COLOUR[level];
+    // contrast (owner, 2026-12-16: the small Schwer badge was hard to read): the disc is filled with the level's colour
+    // and hatched over in its darker pencil, and the sign is cut out in paper colour with a graphite edge – about
+    // 5:1 against the colour in both themes, where graphite on a light hatching was not
+    const k = small ? 2.3 : 1.15;
+    const disc = `<circle cx="50" cy="50" r="43" style="fill:${col}"/>` + pen(circ(50, 50, 43), shadeOf(col), true, k);
+    const w = small ? 15 : 11;
+    // one rough group over the whole box: the filter region follows the bounding box, which a thick stroke outgrows
+    const mark = (d: string, sw: number) => `<g filter="url(#${ROUGH})" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="100" height="100" stroke="none"/><path d="${d}" style="stroke:var(--ink)" stroke-width="${sw + (small ? 7 : 5)}" stroke-opacity=".9"/><path d="${d}" style="stroke:var(--surface)" stroke-width="${sw}"/></g>`;
+    const sign = level === 'easy'
+      ? `<circle cx="50" cy="50" r="${small ? 17 : 15}" style="fill:var(--ink)" filter="url(#${ROUGH})"/><circle cx="50" cy="50" r="${small ? 12 : 11}" style="fill:var(--surface)" filter="url(#${ROUGH})"/>`
+      : level === 'normal'
+        ? mark('M29 60L50 39L71 60', w)
+        : small
+          // the small badge: the two chevrons further apart, so they do not merge
+          ? mark('M30 46L50 26L70 46', 12) + mark('M30 76L50 56L70 76', 12)
+          : mark('M29 50L50 29L71 50', w) + mark('M29 72L50 51L71 72', w);
+    return disc + sign;
+  });
+}
+
+/**
+ * A strip of pencil hatching `w` × `h` (in px when drawn 1:1), for the difficulty slider's track: strokes at -32° with
+ * a sparse second layer and the paper grain, in a colour or a CSS variable. The caller clips it to the track's shape.
+ */
+export function hatchStrip(w: number, h: number, col: string): string {
+  return once(`strip ${w} ${h} ${col}`, () => {
+    reseed(`strip${w}${h}${col}`);
+    const layer = (ang: number, gap: number, sw: number, op: [number, number]) => {
+      // parallel strokes `gap` apart, each through a point on the strip's middle line and long enough to cross it
+      const a = (ang * Math.PI) / 180, dx = Math.cos(a), dy = Math.sin(a), L = h / Math.abs(dy) / 2 + 2;
+      let d = '';
+      for (let x = -L; x <= w + L; x += (gap / Math.abs(dy)) * (0.7 + rnd() * 0.6)) {
+        const j = (rnd() - 0.5) * 1.5;
+        d += `<path d="M${f(x - dx * L + j)} ${f(h / 2 - dy * L)}L${f(x + dx * L - j)} ${f(h / 2 + dy * L)}" stroke-opacity="${(op[0] + rnd() * (op[1] - op[0])).toFixed(2)}" stroke-width="${f(sw * (0.7 + rnd() * 0.6))}"/>`;
+      }
+      return d;
+    };
+    return `<g style="stroke:${cssVar(col)}" stroke-linecap="round" fill="none" filter="url(#${GRAIN})">${layer(-32, 2.8, 1.3, [0.6, 1])}${layer(-23, 5.6, 1, [0.25, 0.55])}</g>`;
+  });
+}

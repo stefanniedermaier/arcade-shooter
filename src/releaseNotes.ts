@@ -15,6 +15,30 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.7.6',
+    date: '2026-12-16',
+    en: [
+      'Tornado cloud: the funnel grows back about a third sooner, and after Supercell it stays at full size until you move.',
+      'Phones with a camera cutout: the shop, the menus and the buttons no longer hide behind it.',
+      'You can change the difficulty on the cloud choice too.',
+      'Shop: a locked projectile type stays when your projectile slots are full; it can be bought once a slot opens.',
+      'The difficulty signs and the slider are drawn in the coloured-pencil style of the game and are easier to read.',
+      'The "More often" and "Faster" signs on the cards are drawn more clearly.',
+      'Weather guide: the section bar sits flush at the top, and a button takes you back to the top.',
+      'The aurora cloud carries a soft light veil instead of wavy lines.',
+    ],
+    de: [
+      'Tornadowolke: Der Rüssel wächst etwa ein Drittel schneller nach, und nach der Superzelle bleibt er voll ausgefahren, bis du dich bewegst.',
+      'Handys mit Kameraaussparung: Shop, Menüs und Buttons verschwinden nicht mehr dahinter.',
+      'Den Schwierigkeitsgrad kannst du jetzt auch bei der Wolkenwahl ändern.',
+      'Shop: Ein gesperrter Zusatzangriff bleibt erhalten, wenn alle Geschoss-Plätze voll sind, und ist kaufbar, sobald ein Platz frei wird.',
+      'Die Schwierigkeitszeichen und der Regler sind im Buntstift-Stil des Spiels gezeichnet und besser lesbar.',
+      'Die Zeichen für „Öfter“ und „Schneller“ auf den Karten sind klarer gezeichnet.',
+      'Wetterkunde: Die Abschnittsleiste schließt oben bündig ab, und ein Button bringt dich zurück nach oben.',
+      'Die Polarlichtwolke trägt einen weichen Lichtschleier statt Wellenlinien.',
+    ],
+  },
+  {
     version: '0.7.5',
     date: '2026-12-15',
     en: [

@@ -351,6 +351,22 @@ describe('the tornado cloud (plan 10)', () => {
     expect(wide.x1 - wide.x0).toBeCloseTo(CLOUD_WIDTH * cloudScale(w.player.r) * SUPERCELL_WIDTH);
   });
 
+  it('after Supercell the funnel stays at stage 3 until the cloud moves', () => {
+    const w = quiet('tornadoCloud');
+    expect(twisterStage(w)).toBe(0);
+    w.special.charge = w.stats.specialCharges;
+    activateSpecial(w);
+    // the cloud moves during the special: that costs nothing
+    for (let t = 0; t < 1; t += 0.05) step(w, 0.05, { dx: 12, dy: 0 });
+    run(w, w.special.active + 0.1);
+    expect(w.special.active).toBe(0);
+    expect(twisterStage(w)).toBe(3);
+    run(w, 2);
+    expect(twisterStage(w)).toBe(3);
+    for (let t = 0; t < 0.6; t += 0.05) step(w, 0.05, { dx: -12, dy: 0 });
+    expect(twisterStage(w)).toBe(2);
+  });
+
   it('has its own cards, and the whirlwind is never offered to it', () => {
     for (const id of ['touchdown', 'inertia', 'wallCloud', 'thermal'] as const) {
       expect(CARDS.find((c) => c.id === id)?.avatar).toBe('tornadoCloud');

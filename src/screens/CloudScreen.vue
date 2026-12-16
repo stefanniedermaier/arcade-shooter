@@ -5,6 +5,7 @@ import { BASE_GLYPH } from '../game/cardIcons';
 import type { CampaignId } from '../game/campaigns';
 import { ALL_AVATARS, clearedLevels, loadUnlocked, type AvatarId } from '../game/save';
 import DifficultyBadge from './DifficultyBadge.vue';
+import DifficultySlider from './DifficultySlider.vue';
 import ScreenHeader from './ScreenHeader.vue';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 
@@ -42,6 +43,7 @@ function closeInfo() {
       :sub="`${t(`campaigns.${campaign}`)} · ${t(`campaignBosses.${campaign}`)}`"
       @back="emit('back')"
     />
+    <DifficultySlider />
     <p class="muted">
       {{ t('cloudStartHint') }}
     </p>

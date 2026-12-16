@@ -335,7 +335,7 @@ window.SPECS = [
   { name: 'mirrorBall', seed: 128, variants: 2, build: (A) => A.NIGHT.E.ball(0, 0, 1) },
   { name: 'moth', seed: 129, variants: 2, build: (A) => A.NIGHT.E.moth(0, 0, 0.8) },
   { name: 'mothFree', seed: 130, variants: 2, build: (A) => A.NIGHT.E.moth(0, 0, 1.2) },
-  { name: 'auroraCloud', seed: 131, variants: 2, build: (A) => A.NIGHT.aurora(0, 0, 0.9) },
+  { name: 'auroraCloud', seed: 131, variants: 2, box: [-53, -54, 106, 108], build: (A) => A.NIGHT.aurora(0, 0, 0.9) },
   // the Light Eater (draft 2026-12-12): the left arm lit, broken and fallen around the lit box's centre, the box on
   // the ground, a spark, and the billboard on its pole (boxes not centred: the game sets the anchors from them)
   { name: 'lightArm', seed: 132, variants: 2, box: [-40, -46, 134, 80], build: (A) => A.NIGHT.armLit() },

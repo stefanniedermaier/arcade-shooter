@@ -687,8 +687,9 @@ function stepCurtain(w: World, dt: number): void {
 
 // ---- Tornado cloud (plan 10): a funnel below the cloud that grows in stages while the cloud stands still.
 export const isTornado = (w: World) => w.avatar === 'tornadoCloud';
-/** Seconds of standing still until stages 1, 2 and 3 (stage 0 is there at once). */
-export const TWISTER_STAGE_AT = [0, 0.8, 2, 3.5];
+/** Seconds of standing still until stages 1, 2 and 3 (stage 0 is there at once).
+ * 2026-12-15 about 30 % sooner (owner: it took a little too long; was 0.8 / 2 / 3.5 s). */
+export const TWISTER_STAGE_AT = [0, 0.55, 1.4, 2.4];
 /** Per stage: reach below the cloud as a share of the field, width in cloud widths, damage per second in drops.
  * 2026-12-13 wider and shorter (was 0.15/0.35/0.6/to the ground and 0.5/0.6/0.8/1 widths); since 2026-12-14 much longer,
  * wider and stronger again (was 0.1/0.2/0.32/0.45, 0.75/0.95/1.2/1.45 widths and 2/4/6/9 drops): only Supercell reaches the ground. */
@@ -750,7 +751,11 @@ function stepTwister(w: World, dt: number, speed: number): void {
   const still = t.speed < TWISTER_TOP_SPEED * TWISTER_STILL;
   const inertia = lv(w, 'inertia') > 0;
   if (w.special.active > 0) {
-    // Supercell: stage 3 whatever the cloud does; afterwards the stage it had before
+    // Supercell: stage 3 whatever the cloud does, and the funnel stays at stage 3 afterwards until the cloud moves
+    // (owner, 2026-12-15; it used to fall back to the stage it had before)
+    t.stage = 3;
+    t.move = 0;
+    t.still = twisterStageTime(w, 3);
   } else if (still) {
     t.move = 0;
     t.still += dt;

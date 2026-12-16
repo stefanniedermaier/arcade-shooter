@@ -263,7 +263,8 @@ function clearAll() {
 </template>
 
 <style scoped>
-.stats { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+.stats { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+  box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .body { flex: 1; overflow: auto; padding: 12px 14px; font-size: 13px; text-align: left; }
 h2, h3 { margin: 10px 0 6px; }
 h2 { margin-top: 0; text-align: center; }

@@ -48,7 +48,7 @@ weapon.
   both slots are full, no further projectile cards are offered, only their level-ups. This
   keeps the screen readable. The cap holds on every buy (2026-12-12): a new type still on offer in the same shop, or
   locked from an earlier one, cannot be bought once the slots are full (the tile says *Geschoss-Plätze voll* /
-  *Projectile slots full*), and a locked one loses its place and lock at the next reroll or shop.
+  *Projectile slots full*), and a locked one keeps its place and lock (since 2026-12-15, owner: Weather Front may still open a slot; until then it was dropped at the next reroll or shop).
 - **Drop front:** the rain cloud starts with **one drop** per volley; *Breite Front* (+1, max 2)
   and *Sprühregen* (+2, max 2) widen it to at most seven. The front may be wider than the cloud
   (decided after playtest 5): a flat, lighter and translucent **rain layer** is drawn behind and

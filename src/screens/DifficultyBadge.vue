@@ -1,49 +1,32 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { Difficulty } from '../game/difficulty';
+import { difficultyIcon } from '../game/cardIcons';
 
-/** The highest difficulty a cloud has beaten a campaign on (2026-12-13): a dot for Einfach (2026-12-14), one chevron for Normal, two for Schwer. */
-defineProps<{ level: Difficulty; size?: number }>();
+/**
+ * The highest difficulty a cloud has beaten a campaign on (2026-12-13), and the slider's thumb: a dot for Einfach
+ * (2026-12-14), one chevron for Normal, two for Schwer. Drawn in the game's coloured-pencil hatching (2026-12-16);
+ * below 24 px the coarser drawing, so the hatching still reads. IconDefs.vue (in App.vue) holds the filters.
+ */
+const props = defineProps<{ level: Difficulty; size?: number }>();
+const px = computed(() => props.size ?? 18);
+const markup = computed(() => difficultyIcon(props.level, px.value < 24 ? 'small' : 'large'));
 </script>
 
 <template>
+  <!-- eslint-disable vue/no-v-html -- the markup is built in cardIcons.ts from fixed paths, never from input -->
   <svg
     class="badge"
     :class="level"
-    viewBox="0 0 24 24"
-    :width="size ?? 18"
-    :height="size ?? 18"
+    viewBox="0 0 100 100"
+    :width="px"
+    :height="px"
     aria-hidden="true"
     focusable="false"
-  >
-    <circle
-      cx="12"
-      cy="12"
-      r="10.5"
-    />
-    <circle
-      v-if="level === 'easy'"
-      class="dot"
-      cx="12"
-      cy="12"
-      r="3.4"
-    />
-    <path
-      v-else-if="level === 'normal'"
-      d="M7 14.5l5-5 5 5"
-    />
-    <template v-else>
-      <path d="M7 12.5l5-5 5 5" />
-      <path d="M7 17.5l5-5 5 5" />
-    </template>
-  </svg>
+    v-html="markup"
+  />
 </template>
 
 <style scoped>
-.badge { flex: none; vertical-align: middle; }
-.badge circle { stroke: var(--surface); stroke-width: 1.5; }
-.badge path { fill: none; stroke: var(--surface); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.badge.normal circle { fill: var(--success); }
-.badge.hard circle { fill: var(--danger); }
-.badge.easy circle { fill: var(--band-rare); }
-.badge.easy .dot { fill: var(--surface); stroke: none; }
+.badge { flex: none; vertical-align: middle; overflow: visible; }
 </style>

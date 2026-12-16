@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.7.6 – hotfix: tornado funnel grows sooner and stays big after Supercell, camera cutouts, difficulty on the cloud choice, locked cards stay in a full shop, hatched difficulty badges, clearer modifier signs, Weather Guide back-to-top, soft aurora veil
+
+- Polarlichtwolke's sprite (owner; cloud choice, unlock, play field): a soft light veil hangs from the flat cloud –
+  narrow at the cloud, widening, green turning violet, fading out before the cloud tile's crop – instead of seven hard
+  wavy lines; a deeper crossing pencil gives it contrast on the light menus. The card pictogram keeps its curtain.
+- Wetterkunde (owner): no gap above the sticky chip row while scrolling – the page's top padding let the content
+  show through above it; a round "Nach oben" button appears bottom right once the reader has scrolled down.
+- Modifier signs (owner): *Öfter* is a clean clockwise circle arrow whose head – a filled triangle set across the
+  arc's end – points on along it (the outer tip was turned the wrong way, and then the inner arm of a chevron head lay
+  on the arc); the two chevrons of *Schneller* sit inside the disc with room to its rim (the left one
+  touched it). Both show on the cards, in the shop, the statistics and the Weather Guide, static pages included.
+- Difficulty badges and slider in the game's coloured-pencil hatching (owner): the badges are hatched discs in the
+  level's colour with a rough graphite outline and a graphite sign (`difficultyIcon` in `cardIcons.ts`), in two
+  drawings – a coarser one for 14–20 px (HUD, the campaign cards' rows), a finer one from 24 px (slider thumb, cloud
+  cards). The slider's track is a hatched strip (`hatchStrip`) with a graphite edge, grey under and the level's colour
+  up to the thumb. The pencil filters (`IconDefs.vue`) now sit once in `App.vue` instead of in the play field and the
+  Weather Guide.
+- Difficulty badges, contrast (owner: the small Schwer badge was hard to read): the disc is filled with the level's
+  colour and hatched over in its darker pencil, the sign is cut out in paper colour with a graphite edge. Sign against
+  disc 4.7–6.0:1 in the light theme, 5.7–7.1:1 in the dark one (graphite on the light hatching was far less). The
+  slider's coloured part sits on paper tinted with its colour, so it stands out from the grey part.
+- Cloud choice (owner): the difficulty slider stands above the clouds too, so the level can still be changed after
+  the campaign is picked. The slider is its own component now (`DifficultySlider.vue`), shared by both screens.
+- Shop (owner): a locked new projectile type is no longer dropped when the projectile slots are full. It keeps its
+  place and lock and says *Geschoss-Plätze voll*; once Weather Front opens a slot it can be bought (until now it
+  vanished at the next reroll or shop).
+- Tornado cloud (owner): the funnel grows about 30 % sooner (stages after 0.55 / 1.4 / 2.4 s of standing still, was
+  0.8 / 2 / 3.5 s), and after Supercell it stays at stage 3 until the cloud moves (before, it fell back to the stage it
+  had before the special). Balance index 1.26 → 1.35; the balance test holds it at 1.35.
+- Camera cutouts (owner: the shop was cut by the punch hole of a Galaxy S21 FE): the app runs full screen, so the
+  overlays (pause, shop, hit, win), the upgrades and statistics panels, the HUD, the pause and the special button keep
+  clear of `env(safe-area-inset-*)`.
+
 ## 0.7.5 – hotfix: harder Schwer, Factory Stack phase 3, special button runs down, sharing with the difficulty, whole coins on Einfach, icons in the menus, a tidier start page, docs, SEO, licences and privacy checked
 
 - Licence and privacy check: the repository had no `LICENSE` although app and `package.json` say MIT – added

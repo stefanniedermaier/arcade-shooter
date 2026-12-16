@@ -13,7 +13,6 @@ import DifficultyBadge from '../screens/DifficultyBadge.vue';
 import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
-import IconDefs from './IconDefs.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
@@ -2463,7 +2462,6 @@ screen.orientation?.addEventListener('change', onBlur);
     @pointerup="onPointerEnd"
     @pointercancel="onPointerEnd"
   >
-    <IconDefs />
     <div
       class="sr-only"
       role="status"
@@ -3045,9 +3043,9 @@ screen.orientation?.addEventListener('change', onBlur);
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .playfield { position: absolute; inset: 0; touch-action: none; user-select: none; }
 .playfield :deep(canvas) { display: block; }
-.pause { position: absolute; top: 10px; right: 72px; z-index: 1; min-width: 44px; min-height: 44px; padding: 0 10px; opacity: .85;
+.pause { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(72px + env(safe-area-inset-right)); z-index: 1; min-width: 44px; min-height: 44px; padding: 0 10px; opacity: .85;
   background: var(--hud-button); color: var(--hud-ink); border-color: var(--hud-mark); }
-.hud { position: absolute; top: 8px; left: 12px; z-index: 1; width: min(42vw, 170px); pointer-events: none; font-weight: bold; text-align: left; color: var(--hud-ink); }
+.hud { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); z-index: 1; width: min(42vw, 170px); pointer-events: none; font-weight: bold; text-align: left; color: var(--hud-ink); }
 .hud-label { font-size: .85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 /* on "Schwer" the HUD says so next to the wave, with the badge of the difficulty */
 .hud-hard { display: inline-flex; align-items: center; gap: 3px; }
@@ -3065,7 +3063,10 @@ screen.orientation?.addEventListener('change', onBlur);
 
 /* overlays over the field: pause, shop, won and lost */
 .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: var(--sp-3); background: var(--scrim); color: var(--ink); animation: fade-in var(--t-overlay) ease-out; }
+  justify-content: center; gap: var(--sp-3); background: var(--scrim); color: var(--ink); animation: fade-in var(--t-overlay) ease-out;
+  /* the app runs full screen: keep the content clear of a camera cutout and the rounded corners (owner, 2026-12-15:
+     the shop was cut by the punch hole of a Galaxy S21 FE) */
+  box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .overlay h2 { font-size: var(--fs-title); }
 /* the countdown after a pause: over the field, it lets every touch through */
 .resume { position: absolute; left: 50%; top: 50%; z-index: 1; width: 128px; height: 128px; margin: -64px 0 0 -64px;
@@ -3089,7 +3090,8 @@ button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; 
 .share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
 
 /* the shop: four tiles of one size; a long text is cut off and the info button shows it whole */
-.shop { justify-content: flex-start; overflow-y: auto; padding: var(--sp-3) var(--sp-2) var(--sp-4); gap: var(--sp-2); }
+.shop { justify-content: flex-start; overflow-y: auto; gap: var(--sp-2);
+  padding: calc(var(--sp-3) + env(safe-area-inset-top)) calc(var(--sp-2) + env(safe-area-inset-right)) calc(var(--sp-4) + env(safe-area-inset-bottom)) calc(var(--sp-2) + env(safe-area-inset-left)); }
 .shop .purse { font-size: 1.1rem; font-weight: bold; }
 .shop > * { flex: none; }
 /* the tiles take the height the screen has (2026-12-10): two rows that grow up to a comfortable size */
@@ -3186,7 +3188,7 @@ button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; 
 .joy { position: absolute; z-index: 1; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
   border: 2px solid var(--joy); background: var(--joy-fill); pointer-events: none; }
 .joy-knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: var(--joy-knob); }
-.special-btn { position: absolute; top: 6px; right: 10px; z-index: 1; width: 56px; height: 56px; min-height: 0; padding: 0; border-radius: 50%;
+.special-btn { position: absolute; top: calc(6px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); z-index: 1; width: 56px; height: 56px; min-height: 0; padding: 0; border-radius: 50%;
   border: none; background: conic-gradient(var(--hud-active) var(--charge), var(--hud-ring) var(--charge)); opacity: .9; }
 .special-btn::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--hud-button); }
 .special-btn img { position: relative; width: 42px; height: 42px; object-fit: contain; opacity: .45; }
@@ -3204,9 +3206,9 @@ button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; 
 .special-btn.big img { width: 62px; height: 62px; }
 .special-btn.big.ready { opacity: 1; }
 /* left-handed: the HUD swaps sides, the buttons come to the left, the big special to the right */
-.lefty .hud { left: auto; right: 12px; text-align: right; }
+.lefty .hud { left: auto; right: calc(12px + env(safe-area-inset-right)); text-align: right; }
 .lefty .hud-coins, .lefty .hud-label { justify-content: flex-end; }
-.lefty .pause { right: auto; left: 72px; }
-.lefty .special-btn { right: auto; left: 10px; }
+.lefty .pause { right: auto; left: calc(72px + env(safe-area-inset-left)); }
+.lefty .special-btn { right: auto; left: calc(10px + env(safe-area-inset-left)); }
 .lefty .special-btn.big { left: auto; right: 14px; }
 </style>

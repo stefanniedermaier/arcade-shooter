@@ -9,7 +9,6 @@ import { useI18n } from 'vue-i18n';
 import { CARDS, synergiesOf, type Category } from '../game/cards';
 import { BASE_GLYPH, EXTRA_SIGNS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from '../game/cardIcons';
 import CardIcon from '../game/CardIcon.vue';
-import IconDefs from '../game/IconDefs.vue';
 import { ALL_AVATARS, loadUnlocked, type AvatarId } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
 import { spriteUrl } from '../game/sprites';
@@ -35,6 +34,9 @@ type Part = (typeof PARTS)[number];
 const page = ref<HTMLElement | null>(null);
 const nav = ref<HTMLElement | null>(null);
 const current = ref<Part>('read');
+/** Past this scroll depth a round button brings the reader back to the top. */
+const TOP_AFTER = 480;
+const showTop = ref(false);
 const NAV_SPACE = 64;
 /** While a jump scrolls, the chosen chip stays marked. */
 let pinnedUntil = 0;
@@ -87,16 +89,22 @@ function wheel(e: WheelEvent) {
   n.scrollLeft = Math.max(0, Math.min(max, n.scrollLeft + e.deltaY));
 }
 
+const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced';
 function jump(k: Part) {
   const el = page.value?.querySelector<HTMLElement>(`#guide-${k}`);
   if (!el || !page.value) return;
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced';
-  page.value.scrollTo({ top: el.offsetTop - NAV_SPACE, behavior: reduce ? 'auto' : 'smooth' });
+  page.value.scrollTo({ top: el.offsetTop - NAV_SPACE, behavior: reduced() ? 'auto' : 'smooth' });
   current.value = k;
+  pinnedUntil = performance.now() + 1200;
+}
+function toTop() {
+  page.value?.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+  current.value = PARTS[0];
   pinnedUntil = performance.now() + 1200;
 }
 function track() {
   const p = page.value;
+  if (p) showTop.value = p.scrollTop > TOP_AFTER;
   if (!p || performance.now() < pinnedUntil) return;
   let k: Part = PARTS[0];
   for (const id of PARTS) {
@@ -114,7 +122,6 @@ function track() {
     class="page guide-page"
     @scroll.passive="track"
   >
-    <IconDefs />
     <ScreenHeader
       :title="t('glossary.title')"
       @back="emit('back')"
@@ -389,12 +396,39 @@ function track() {
         </li>
       </ul>
     </section>
+    <button
+      type="button"
+      class="to-top"
+      :class="{ shown: showTop }"
+      :aria-label="t('glossary.toTop')"
+      :title="t('glossary.toTop')"
+      :tabindex="showTop ? undefined : -1"
+      :aria-hidden="showTop ? undefined : 'true'"
+      @click="toTop"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      ><path d="M12 19V6M6 11.5L12 5.5l6 6" /></svg>
+    </button>
   </section>
 </template>
 
 <style scoped>
-/* the page is its own scroll box: the sections are measured from it */
-.guide-page { position: relative; }
+/* the page is its own scroll box: the sections are measured from it. No padding above, so nothing scrolls by over the
+   sticky chip row; the header keeps its distance by a margin instead. */
+.guide-page { position: relative; padding-top: 0; }
+.guide-page > :first-child { margin-top: 4px; }
+/* back to the top: kept in the flow at the very end, but taking no room, and pinned to the bottom right while scrolling */
+.to-top { position: sticky; bottom: max(var(--sp-3), env(safe-area-inset-bottom)); align-self: flex-end; flex: none; z-index: 3;
+  width: var(--tap); height: var(--tap); margin-top: calc(-1 * var(--tap) - var(--sp-3)); margin-right: var(--sp-1); padding: 0;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--primary); color: var(--on-primary);
+  border-color: var(--primary); box-shadow: var(--shadow); opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: opacity .2s, transform .2s; }
+.to-top.shown { opacity: 1; transform: none; pointer-events: auto; }
+.to-top svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
+:root[data-motion='reduced'] .to-top { transition: none; }
 .guide-nav { flex: none; position: sticky; scroll-behavior: auto; top: 0; z-index: 2; display: flex; gap: var(--sp-1); overflow-x: auto; scrollbar-width: none;
   margin: 0 -6px; padding: var(--sp-2) 6px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .guide-nav::-webkit-scrollbar { display: none; }

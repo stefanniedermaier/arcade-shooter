@@ -447,8 +447,23 @@ const E={
   return glow(x,y,38*s,'#8ad8ff',.35)+pencil(circ([[x,y,22*s]]),{c:'#8a94b8',d:'#2a3050',ol:'#ffffff',gap:1.6,sh:[6*s,6*s],bg:'#181c34'})+t+eyes(x,y,s*.9)},
  moth:(x,y,s)=>pencil(`<path d="M${f(x)} ${f(y)}q${f(-12*s)} ${f(-12*s)} ${f(-16*s)} ${f(2*s)}q${f(8*s)} ${f(8*s)} ${f(16*s)} ${f(-2*s)}q${f(12*s)} ${f(-12*s)} ${f(16*s)} ${f(2*s)}q${f(-8*s)} ${f(8*s)} ${f(-16*s)} ${f(-2*s)}z"/>`,{c:'#cfc8d8',d:'#6a6478',ol:'#ffffff',gap:1.2,sh:[2,2],bg:'#30303e'})+`<circle cx="${f(x-2*s)}" cy="${f(y-2*s)}" r="${f(1.3*s)}" fill="#141418"/><circle cx="${f(x+2*s)}" cy="${f(y-2*s)}" r="${f(1.3*s)}" fill="#141418"/>`
 };
-const aurora=(x,y,s)=>{let c='';for(let i=0;i<7;i++){const dx=(i-3)*8*s;c+=`<path d="M${f(x+dx)} ${f(y+4*s)}q${f(5*s)} ${f(10*s)} 0 ${f(20*s)}t0 ${f(20*s)}" stroke="${i%2?'#a98aff':'#6aff9a'}" stroke-width="${f(4*s)}" fill="none" opacity=".55" stroke-linecap="round"/>`}
- return c+pencil(`<path d="M${f(x-30*s)} ${f(y+4*s)}q${f(30*s)} ${f(-14*s)} ${f(60*s)} 0q${f(-30*s)} ${f(6*s)} ${f(-60*s)} 0z"/>`,{c:'#c8d4e8',d:'#6a7898',ol:'#eef4ff',gap:1.3,sh:[3*s,3*s],bg:'#242c44'})};
+/* The aurora cloud (owner, 2026-12-16): a soft light veil like the one the game draws (auroraCurtain.ts) hangs from the
+   flat cloud – narrow at the cloud, widening, green turning violet, fading out to the sides and the bottom, with a few
+   pale folds – instead of seven hard wavy lines. Pencil hatching and a blurred glow, both under one soft mask; a deeper
+   crossing pencil keeps it visible on the light menus too. */
+const aurora=(x,y,s)=>{const id='au'+(uid++),t=y+2*s,b=y+31*s;
+ const veil=`<path d="M${f(x-24*s)} ${f(t)}C${f(x-27*s)} ${f(t+10*s)} ${f(x-36*s)} ${f(t+20*s)} ${f(x-38*s)} ${f(b)}L${f(x+38*s)} ${f(b)}C${f(x+36*s)} ${f(t+20*s)} ${f(x+27*s)} ${f(t+10*s)} ${f(x+24*s)} ${f(t)}Z"/>`;
+ const g=(n,x2,y2,st)=>`<linearGradient id="${id}${n}" gradientUnits="userSpaceOnUse" x1="${f(x-(x2?40*s:0))}" y1="${f(t)}" x2="${f(x+(x2?40*s:0))}" y2="${f(y2?b:t)}">${st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
+ const m=(n)=>`<mask id="${id}${n}" maskUnits="userSpaceOnUse" ${BIG}><rect x="${f(x-60*s)}" y="${f(t-4*s)}" width="${f(120*s)}" height="${f(b-t+8*s)}" fill="url(#${id}${n}g)"/></mask>`;
+ const defs=`<defs>${g('vg',0,1,[[.05,'#fff',1],[.5,'#fff',.9],[.88,'#fff',0]])}${g('hg',1,0,[[0,'#fff',0],[.25,'#fff',1],[.75,'#fff',1],[1,'#fff',0]])}`
+  +`${g('gg',0,1,[[.22,'#fff',1],[.58,'#fff',0]])}${g('pg',0,1,[[.2,'#fff',0],[.5,'#fff',1]])}${g('cg',0,1,[[0,'#6aff9a',.55],[.6,'#a98aff',.45],[1,'#a98aff',0]])}${m('v')}${m('h')}${m('g')}${m('p')}</defs>`;
+ const folds=`<path d="M${f(x-8*s)} ${f(t+4*s)}c${f(-2*s)} ${f(9*s)} ${f(-7*s)} ${f(18*s)} ${f(-11*s)} ${f(28*s)}M${f(x+8*s)} ${f(t+4*s)}c${f(2*s)} ${f(9*s)} ${f(7*s)} ${f(18*s)} ${f(11*s)} ${f(28*s)}M${f(x)} ${f(t+4*s)}c0 ${f(10*s)} ${f(-1*s)} ${f(20*s)} 0 ${f(29*s)}" stroke="#eafff4" stroke-width="${f(2.4*s)}" stroke-opacity=".25" fill="none" stroke-linecap="round" filter="url(#rough)"/>`;
+ const glowV=`<g fill="url(#${id}cg)" filter="url(#blur)" opacity=".7">${veil}</g>`;
+ const hatch=`<g mask="url(#${id}g)">${pencil(veil,{c:'#6aff9a',gap:2.2,w:1.4,base:[.45,.85],over:2})}</g><g mask="url(#${id}p)">${pencil(veil,{c:'#a98aff',gap:2.2,w:1.4,base:[.45,.85],over:2})}</g>`
+  /* a deeper pencil over it, crossing, so the veil also stands out on the light paper of the menus */
+  +`<g mask="url(#${id}g)">${pencil(veil,{c:'#1f9a55',ang:28,gap:2.8,w:1.2,base:[.45,.8],over:0})}</g><g mask="url(#${id}p)">${pencil(veil,{c:'#5a36b8',ang:28,gap:2.6,w:1.3,base:[.55,.9],over:0})}</g>`;
+ return defs+`<g mask="url(#${id}v)"><g mask="url(#${id}h)">${glowV}${hatch}${folds}</g></g>`
+  +pencil(`<path d="M${f(x-30*s)} ${f(y+4*s)}q${f(30*s)} ${f(-14*s)} ${f(60*s)} 0q${f(-30*s)} ${f(6*s)} ${f(-60*s)} 0z"/>`,{c:'#c8d4e8',d:'#6a7898',ol:'#eef4ff',gap:1.3,sh:[3*s,3*s],bg:'#242c44'})};
 /* The Light Eater after the owner's draft (2026-12-12): lattice arms from the billboard's edges carry the floodlight
    boxes. All arm sprites are drawn for the left arm (the game mirrors the right one) around the lit box's centre;
    the billboard's edge is at (+83, +17). */
