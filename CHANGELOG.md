@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Wetterkunde (owner): no gap above the sticky chip row while scrolling – the page's top padding let the content
+  show through above it; a round "Nach oben" button appears bottom right once the reader has scrolled down.
 - Modifier signs (owner): *Öfter* is a clean clockwise circle arrow whose head – a filled triangle set across the
   arc's end – points on along it (the outer tip was turned the wrong way, and then the inner arm of a chevron head lay
   on the arc); the two chevrons of *Schneller* sit inside the disc with room to its rim (the left one

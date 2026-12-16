@@ -323,6 +323,7 @@ const de: typeof en = {
   glossary: {
     title: 'Wetterkunde',
     intro: 'Hier steht, was jedes Zeichen im Spiel bedeutet: auf den Karten im Shop, auf den Gegnern und am Bildschirmrand.',
+    toTop: 'Nach oben',
     navLabel: 'Bereiche der Wetterkunde',
     nav: { read: 'Karte lesen', cats: 'Kategorien', signs: 'Grundzeichen', extras: 'Zusatzgeschosse', mods: 'Zusatzzeichen', status: 'Zustände', hud: 'Bildschirm', cards: 'Alle Karten', syn: 'Synergien' },
     readCard: 'So liest du eine Karte',

@@ -321,6 +321,7 @@ export default {
   glossary: {
     title: 'Weather Guide',
     intro: 'What every sign in the game means: on the shop cards, on the enemies and around the edge of the screen.',
+    toTop: 'Back to top',
     navLabel: 'Parts of the weather guide',
     nav: { read: 'Read a card', cats: 'Categories', signs: 'Base signs', extras: 'Extras', mods: 'Modifiers', status: 'Statuses', hud: 'Screen', cards: 'All cards', syn: 'Synergies' },
     readCard: 'How to read a card',
