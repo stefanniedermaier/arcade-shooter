@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.6 – hotfix: tornado funnel grows sooner and stays big after Supercell, camera cutouts, difficulty on the cloud choice, locked cards stay in a full shop, hatched difficulty badges, clearer modifier signs, Weather Guide back-to-top, soft aurora veil
 
 - Polarlichtwolke's sprite (owner; cloud choice, unlock, play field): a soft light veil hangs from the flat cloud –
   narrow at the cloud, widening, green turning violet, fading out before the cloud tile's crop – instead of seven hard
