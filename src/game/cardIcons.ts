@@ -94,27 +94,6 @@ const flake = (x: number, y: number, s: number) => {
   return p;
 };
 
-/**
- * The aurora's light veil as the game draws it (auroraCurtain.ts): it hangs narrow from the cloud, widens, turns from
- * green to violet and fades out softly to the sides and the bottom, with a few pale rays as its folds. No hard
- * outline: only the top, where the veil leaves the cloud, has a graphite edge, and it fades out down the sides too.
- */
-function veil(): string {
-  const id = `ci${uid++}`;
-  const shape = 'M41 11C46 7 54 7 59 11C64 27 81 40 85 58C87 72 86 84 84 96H16C14 84 13 72 15 58C19 40 36 27 41 11Z';
-  const rays = 'M44 18C42 38 35 58 30 90M56 18C58 38 65 58 70 90M50 16C50 40 49 62 50 92';
-  const stop = (o: number, a = 1) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${a}"/>`;
-  const grad = (n: string, h: boolean, stops: string) => `<linearGradient id="${id}${n}" x1="0" y1="0" x2="${h ? 1 : 0}" y2="${h ? 0 : 1}">${stops}</linearGradient>`;
-  const mask = (n: string) => `<mask id="${id}${n}" maskUnits="userSpaceOnUse" ${BIG}><rect x="0" y="0" width="100" height="100" fill="url(#${id}${n}g)"/></mask>`;
-  const defs = `<defs>${grad('vg', false, stop(0.55) + stop(0.97, 0))}${grad('hg', true, stop(0.1, 0) + stop(0.3) + stop(0.7) + stop(0.9, 0))}`
-    + `${grad('gg', false, stop(0.38) + stop(0.72, 0))}${grad('pg', false, stop(0.28, 0) + stop(0.6))}${mask('v')}${mask('h')}${mask('g')}${mask('p')}</defs>`;
-  const light = `<g mask="url(#${id}g)">${pen(shape, 'control', false)}</g><g mask="url(#${id}p)">${pen(shape, 'element', false)}</g>`
-    + `<path d="${rays}" fill="none" style="stroke:var(--surface)" stroke-width="3" stroke-opacity=".55" stroke-linecap="round" filter="url(#${ROUGH})"/>`;
-  const edge = `<path d="M33 34C37 26 40 18 41 11C46 7 54 7 59 11C60 18 63 26 67 34" fill="none" style="stroke:var(--ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#${ROUGH})"/>`;
-  const edgeMask = `<defs>${grad('eg', false, stop(0.12) + stop(0.36, 0))}${mask('e')}</defs>`;
-  return `${defs}${edgeMask}<g mask="url(#${id}v)"><g mask="url(#${id}h)">${light}</g></g><g mask="url(#${id}e)">${edge}</g>`;
-}
-
 /** Base signs in a 100 × 100 box. */
 const G: Record<Glyph, (c: Colour) => string> = {
   drop: (c) => pen('M50 12C63 33 73 47 73 62A23 23 0 0 1 27 62C27 47 37 33 50 12Z', c),
@@ -125,7 +104,7 @@ const G: Record<Glyph, (c: Colour) => string> = {
   gust: (c) => strokes('M14 38H60A12 12 0 1 0 48 26M14 56H74A12 12 0 1 1 62 68M14 74H42', c, 6),
   // the tornado's funnel: wide under the cloud, tapering to a foot, with turning streaks
   funnel: (c) => pen('M14 14Q50 6 86 14Q78 30 64 44Q58 60 54 74Q52 84 46 88Q44 78 42 70Q38 52 30 38Q20 26 14 14Z', c) + strokes('M24 22Q50 30 76 22M34 38Q50 44 64 38M42 56Q50 60 56 56', c, 2.5),
-  curtain: () => veil(),
+  curtain: (c) => pen('M16 18Q33 10 50 18T84 18L82 80Q74 90 66 80Q58 90 50 80Q42 90 34 80Q26 90 18 80Z', c) + strokes('M34 22V76M50 22V76M66 22V76', c, 2.5),
   aim: (c) => pen(circ(50, 50, 30) + circ(50, 50, 12), c) + strokes('M50 8V30M50 70V92M8 50H30M70 50H92', 'ink', 4),
   cloud: (c) => pen('M24 72A16 16 0 0 1 25 40A20 20 0 0 1 62 31A17 17 0 0 1 81 53A14 14 0 0 1 77 72Z', c),
   star: (c) => pen('M50 12L60 38L87 40L66 57L73 84L50 69L27 84L34 57L13 40L40 38Z', c),
