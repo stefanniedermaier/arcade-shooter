@@ -220,7 +220,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
     `<section><h2>${esc(g.extras)}</h2><p class="muted">${esc(g.extrasIntro)}</p><ul>${T.EXTRA_SIGNS.map((s) => row(icon(T.glyphIcon(s, 'projectile')), `<b>${esc(g.extra[s])}</b>`)).join('')}</ul></section>`,
     `<section><h2>${esc(g.mods)}</h2><p class="muted">${esc(g.modsIntro)}</p><ul>${T.MODS.map((m) => row(icon(T.modIcon(m)).replace('class="ic"', 'class="ic small"'), esc(g.mod[m]))).join('')}</ul></section>`,
     `<section><h2>${esc(g.statuses)}</h2><ul>${['nass', 'chill', 'gust', 'ice'].map((s) => `<li><p>${named(g.status[s].name, g.status[s].text)}</p></li>`).join('')}</ul></section>`,
-    `<section><h2>${esc(g.hud)}</h2><ul>${['wave', 'score', 'coins', 'special', 'pause'].map((h) => `<li><p>${named(g.hudItem[h].name, g.hudItem[h].text)}</p></li>`).join('')}</ul></section>`,
+    `<section><h2>${esc(g.hud)}</h2><ul>${['wave', 'score', 'coins', 'funnel', 'special', 'pause'].map((h) => `<li><p>${named(g.hudItem[h].name, g.hudItem[h].text)}</p></li>`).join('')}</ul></section>`,
     `<section id="clouds"><h2>${esc(G.cloudPages)}</h2><ul class="clouds">${T.ALL_AVATARS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="64" height="64" loading="lazy"><p><a href="${pre}/weather-guide/${SLUG[a]}/">${esc(fill(G.cloudHeading, { cloud: t.avatars[a] }))}</a></p></li>`).join('')}</ul></section>`,
   ].join('\n');
   weatherPage({ lang, t, path: 'weather-guide/', title: G.weatherTitle, desc: g.intro, h1: g.title, body: hub });

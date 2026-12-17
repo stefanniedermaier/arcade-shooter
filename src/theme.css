@@ -96,6 +96,8 @@
   --hud-snow-glow: #eef3f7;
   --hud-paper-fill: #2f6fd6;
   --hud-paper-shade: rgba(38, 48, 58, .2);
+  /* the special's yellow on the light paper of forest and mountains (the funnel gauge's draining stage) */
+  --hud-paper-active: #b07800;
   --hud-button: #29282f;
   --hud-button-ready: #34333b;
   --hud-ring: rgba(41, 40, 47, .55);

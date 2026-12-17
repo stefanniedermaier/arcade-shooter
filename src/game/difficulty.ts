@@ -104,9 +104,11 @@ export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
  *   sections fell far too fast and easily – before, "Schwer" did not touch the enemies' hit points);
  * - `bossHp`: a boss takes this many times the damage to fall (parts and shields included);
  * - `bossPace`: a boss runs its attacks this much faster (its whole clock: patterns, gaps, phase timers; was 1.15);
- * - `extraEvery`: every `n`th small enemy of a wave script comes with a second one from the other side.
+ * - `extraEvery`: every `n`th small enemy of a wave script comes with a second one from the other side;
+ * - `normalExtra`: this share of the normal enemies (the sturdier flyers, `isNormal` in waves.ts) comes with a second
+ *   one from the other side too (owner, 2026-12-17: "15 % more normal enemies").
  */
-export const HARD = { fire: 0.65, hp: 1.4, bossHp: 1.5, bossPace: 1.2, extraEvery: 2, extraDelay: 0.5 };
+export const HARD = { fire: 0.65, hp: 1.4, bossHp: 1.5, bossPace: 1.2, extraEvery: 2, extraDelay: 0.5, normalExtra: 0.15 };
 
 /**
  * What "Einfach" changes (owner, 2026-12-14: a little easier than "Normal", a few more coins, and a hit may restart

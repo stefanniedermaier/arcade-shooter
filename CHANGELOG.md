@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.7 – hotfix: funnel gauge for the tornado cloud, 15 % more normal enemies on Schwer
+
+- Schwer, more enemies (owner): besides every second small enemy, 15 % of the normal enemies now come with a second
+  one, a moment later and from the other side (`HARD.normalExtra`, `isNormal` in `waves.ts`). Normal is every regular
+  enemy that is not small – the sturdier flyers, burst charges, splitting sacks, stubble fires – but no flower, elite,
+  ground unit, cable car, conveyor or flung coal lump. The extras are spread evenly over a wave (rounded): +15.0 %
+  over all campaigns, every campaign gets its share (Prairie 122 → 140, City 70 → 81, …). The difficulty texts say
+  "mehr Gegner".
+- Tornado cloud, funnel gauge (owner): the HUD shows the funnel under the coins – a funnel sign, the word *Rüssel* and
+  one segment per stage, each a little wider like the funnel (`twisterLevel` in `sim.ts`). Standing still fills the
+  next segment towards the next stage; moving drains the top one in yellow and it is empty just as the funnel shrinks
+  a stage (`twisterHold`); a stage Momentum keeps stays full, Supercell fills all three. The Weather Guide (in the app
+  once the tornado cloud is unlocked, and the static guide) explains it under *Am Bildschirmrand*. Tests follow the
+  hold and the gauge through growing and shrinking. (The first try, a bare bar along the top edge, did not say what
+  it stood for.)
+
 ## 0.7.6 – hotfix: tornado funnel grows sooner and stays big after Supercell, camera cutouts, difficulty on the cloud choice, locked cards stay in a full shop, hatched difficulty badges, clearer modifier signs, Weather Guide back-to-top, soft aurora veil
 
 - Polarlichtwolke's sprite (owner; cloud choice, unlock, play field): a soft light veil hangs from the flat cloud –

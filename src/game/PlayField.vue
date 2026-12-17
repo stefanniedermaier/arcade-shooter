@@ -26,7 +26,7 @@ import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, unlock, type AvatarId } from './save';
 import { DUST_H, type DustFront } from './dust';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -190,6 +190,12 @@ const stormActive = ref(false);
  * the top down). Measured against the longest time left seen in this special, so a special that is extended refills. */
 const specialLeft = ref(0);
 let specialFrom = 0;
+/** Tornado cloud: the funnel's size, 0 to 3 (`twisterLevel`), for the gauge in the HUD; null for the other clouds.
+ * `funnelDrain`: the cloud moves and the top stage is running out. */
+const funnelLevel = ref<number | null>(null);
+const funnelDrain = ref(false);
+/** How full stage segment `i` (0 to 2) of the funnel gauge is. */
+const funnelSeg = (i: number) => Math.min(1, Math.max(0, (funnelLevel.value ?? 0) - i));
 /** Progress through the current wave, 0 to 1, for the bar at the top left. */
 const wave = ref(0);
 /** The avatar's cloud as the special icon (the rain cloud in its campaign's look). */
@@ -1381,6 +1387,10 @@ async function startField(): Promise<void> {
     specialFrom = on ? Math.max(specialFrom, world.special.active) : 0;
     const left = on ? Math.round((world.special.active / specialFrom) * 100) / 100 : 0;
     if (left !== specialLeft.value) specialLeft.value = left;
+    const lvl = isTornado(world) ? Math.round(twisterLevel(world) * 50) / 50 : null;
+    if (lvl !== funnelLevel.value) funnelLevel.value = lvl;
+    const drain = lvl !== null && world.twister.move > 0 && world.special.active <= 0 && lvl % 1 !== 0;
+    if (drain !== funnelDrain.value) funnelDrain.value = drain;
     const wv = world.boss ? 1 : Math.round(Math.min(1, world.time / world.length) * 100) / 100;
     if (wv !== wave.value) wave.value = wv;
 
@@ -2520,6 +2530,33 @@ screen.orientation?.addEventListener('change', onBlur);
           aria-hidden="true"
         />{{ coins }}
       </div>
+      <!-- tornado cloud: the funnel's stages, named and drawn as a funnel; a segment fills while the cloud stands still
+           and the top one drains while it moves, gone just as the funnel shrinks (owner, 2026-12-16/17) -->
+      <div
+        v-if="funnelLevel !== null"
+        class="hud-funnel"
+        role="meter"
+        aria-valuemin="0"
+        aria-valuemax="3"
+        :aria-valuenow="Math.floor(funnelLevel)"
+        :aria-label="t('funnelGauge', { n: Math.floor(funnelLevel) })"
+      >
+        <svg
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        ><path d="M2 3h12l-3.4 4-1.6 3.5-.8 3.5H7.8l-.4-3.5L5.6 7Z" /></svg>
+        <span aria-hidden="true">{{ t('funnelName') }}</span>
+        <span
+          class="hud-funnel-segs"
+          aria-hidden="true"
+        ><span
+          v-for="i in 3"
+          :key="i"
+          class="hud-funnel-seg"
+          :class="{ drain: funnelDrain && funnelSeg(i - 1) > 0 && funnelSeg(i - 1) < 1 }"
+          :style="{ width: `${(14 + 4 * i)}px` }"
+        ><span :style="{ transform: `scaleX(${funnelSeg(i - 1)})` }" /></span></span>
+      </div>
     </div>
     <div
       v-if="joy"
@@ -3055,6 +3092,18 @@ screen.orientation?.addEventListener('change', onBlur);
 .hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--hud-mark); }
 .hud-score { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .hud-coins { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+/* the funnel gauge: a funnel sign, its name and one segment per stage, widening like the funnel; the stage that is
+   running out while the cloud moves turns the special's yellow (the forest and mountain paper: a darker ochre) */
+.hud-funnel { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: .8rem; white-space: nowrap; }
+.hud-funnel svg { width: 14px; height: 14px; flex: none; fill: currentColor; }
+.hud-funnel-segs { display: flex; align-items: center; gap: 3px; margin-left: 2px; }
+.hud-funnel-seg { display: block; height: 8px; border-radius: 3px; background: var(--hud-shade); overflow: hidden; }
+.hud-funnel-seg > span { display: block; height: 100%; background: var(--hud-fill); transform-origin: 0 50%; }
+.hud-funnel-seg.drain > span { background: var(--hud-active); }
+.lefty .hud-funnel { justify-content: flex-end; }
+.hud.forest .hud-funnel-seg, .hud.mountains .hud-funnel-seg { background: var(--hud-paper-shade); }
+.hud.forest .hud-funnel-seg > span, .hud.mountains .hud-funnel-seg > span { background: var(--hud-paper-fill); }
+.hud.forest .hud-funnel-seg.drain > span, .hud.mountains .hud-funnel-seg.drain > span { background: var(--hud-paper-active); }
 .hud.forest .hud-bar, .hud.mountains .hud-bar { background: var(--hud-paper-shade); }
 .hud.forest .hud-fill, .hud.mountains .hud-fill { background: var(--hud-paper-fill); }
 .hud.forest { color: var(--hud-paper-ink); text-shadow: 0 0 4px var(--hud-paper-glow), 0 0 2px var(--hud-paper-glow); }
