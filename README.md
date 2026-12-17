@@ -32,7 +32,7 @@ menus, save data, PWA, legal pages, SEO and accessibility: [plan 09](plan/09-app
 **Difficulty** (chosen in the campaign choice, `src/game/difficulty.ts`): *Einfach* / Easy – enemies fire less
 often, bosses have less health, more coins, and after a hit the wave can be retried as it stood when it began;
 *Normal*; *Schwer* / Hard – opens once every boss has fallen on Normal: tougher enemies that fire more often, more
-small enemies, bosses with more health that attack faster. The device remembers which cloud beat which campaign
+small enemies and 15 % more regular ones, bosses with more health that attack faster. The device remembers which cloud beat which campaign
 on which difficulty.
 
 Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad.

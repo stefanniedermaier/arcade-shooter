@@ -29,7 +29,7 @@ export default {
   difficulty: {
     title: 'Difficulty',
     levels: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
-    about: { easy: 'Enemies fire a little less often, bosses fall a little sooner, more coins. After a hit you can retry the wave as it stood when it began.', normal: 'The game as it is meant to be.', hard: 'Enemies are tougher and fire more often, more small enemies, bosses last longer and attack faster.' },
+    about: { easy: 'Enemies fire a little less often, bosses fall a little sooner, more coins. After a hit you can retry the wave as it stood when it began.', normal: 'The game as it is meant to be.', hard: 'Enemies are tougher and fire more often, more enemies, bosses last longer and attack faster.' },
     locked: 'Hard opens once every boss has been beaten on Normal ({n} of {total}).',
     cleared: { easy: 'Beaten on Easy', normal: 'Beaten on Normal', hard: 'Beaten on Hard' },
     clearedInfo: { easy: 'Beat this campaign\'s boss with it on Easy', normal: 'Beat this campaign\'s boss with it on Normal', hard: 'Beat this campaign\'s boss with it on Hard' },
@@ -566,7 +566,7 @@ export default {
     runTitle: 'A run',
     run: 'Every campaign has five sections and a boss. After each section you spend the coins you collected in the shop: four upgrades per visit, which you can lock or reroll. A cloud’s base weapon and a matching upgrade complete a synergy.',
     difficultyTitle: 'Three difficulties',
-    difficulty: 'Choose the difficulty in the campaign choice. Easy: enemies fire a little less often, bosses fall a little sooner, more coins, and after a hit you can retry the wave as it stood when it began. Normal: the game as it is meant to be. Hard opens once every boss has fallen on Normal: tougher enemies that fire more often, more small enemies, bosses that last longer and attack faster.',
+    difficulty: 'Choose the difficulty in the campaign choice. Easy: enemies fire a little less often, bosses fall a little sooner, more coins, and after a hit you can retry the wave as it stood when it began. Normal: the game as it is meant to be. Hard opens once every boss has fallen on Normal: tougher enemies that fire more often, more small and regular enemies, bosses that last longer and attack faster.',
     campaignsTitle: 'The seven campaigns and their bosses',
     cloudsTitle: 'The clouds',
     clouds: 'You start with the rain cloud. Every boss you beat unlocks a new cloud with its own weapon and special. Every cloud may play every campaign.',

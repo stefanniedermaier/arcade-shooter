@@ -737,13 +737,29 @@ export function isSmall(kind: EnemyKind): boolean {
   return d.hp > 0 && d.hp <= 30 && !d.flower && !d.ground && !d.elite && !d.fuse && !d.cable && !d.belt && !d.ballistic && !d.points && !d.splits;
 }
 
-/** "Schwer": every `HARD.extraEvery`th small enemy brings a second one, a moment later and from the other side of the field. */
+/** A normal enemy for "Schwer"'s extra ones: any regular enemy that is not a small one – burst charges, splitting sacks
+ * and the sturdier flyers included; no flower, elite, ground unit, cable car, conveyor, flung coal lump or enemy with
+ * its own score. */
+export function isNormal(kind: EnemyKind): boolean {
+  const d = ENEMY_DEFS[kind];
+  return d.hp > 0 && !isSmall(kind) && !d.flower && !d.ground && !d.elite && !d.cable && !d.belt && !d.ballistic && !d.points;
+}
+
+/** "Schwer": every `HARD.extraEvery`th small enemy and `HARD.normalExtra` of the normal ones (spread evenly, rounded)
+ * bring a second one, a moment later and from the other side of the field. */
 export function withExtras(spawns: Spawn[]): Spawn[] {
   const out: Spawn[] = [];
-  let small = 0;
+  let small = 0, normal = 0, normalAdded = 0;
   for (const s of spawns) {
     out.push(s);
-    if (!isSmall(s.kind) || ++small % HARD.extraEvery) continue;
+    let extra = false;
+    if (isSmall(s.kind)) extra = ++small % HARD.extraEvery === 0;
+    else if (isNormal(s.kind)) {
+      const due = Math.round(++normal * HARD.normalExtra);
+      extra = due > normalAdded;
+      if (extra) normalAdded = due;
+    }
+    if (!extra) continue;
     // mirrored; near the middle the mirror would land on the first one, so it moves aside
     let x = FIELD_W - s.x;
     if (Math.abs(x - s.x) < 60) x = s.x < FIELD_W / 2 ? s.x + 60 : s.x - 60;

@@ -4,9 +4,10 @@ import { bossZones } from './boss';
 import { sectionPressure } from './balance';
 import { ELITE_COINS, dropCoins } from './coins';
 import { makeEnemy } from './spawn';
+import { ENEMY_DEFS, type EnemyKind } from './enemies';
 import { EASY, HARD, sectionTuning } from './difficulty';
 import { createBossWorld, createWorld, step } from './sim';
-import { SECTION_COUNT, SECTION_LENGTHS, buildSection, isSmall, withExtras } from './waves';
+import { SECTION_COUNT, SECTION_LENGTHS, buildSection, isNormal, isSmall, withExtras } from './waves';
 
 /** Difficulty "Schwer" (2026-12-13): more enemy fire, more small enemies, a tougher and faster boss. */
 describe('difficulty "Schwer"', () => {
@@ -18,16 +19,24 @@ describe('difficulty "Schwer"', () => {
     expect(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, true).tune.fire).toBeLessThan(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest').tune.fire);
   });
 
-  it('adds small enemies to every section and keeps everything else', () => {
+  it('adds small enemies to every section, about 15 % more normal ones, and keeps everything else', () => {
+    let normals = 0, hardNormals = 0;
     for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT; n++) {
       const normal = buildSection(n, c);
       const hard = buildSection(n, c, true);
       const small = (l: typeof normal) => l.filter((s) => isSmall(s.kind)).length;
+      const sturdy = (l: typeof normal) => l.filter((s) => isNormal(s.kind)).length;
       expect(small(hard), `${c} ${n}`).toBeGreaterThan(small(normal));
-      expect(hard.length - small(hard)).toBe(normal.length - small(normal));
+      expect(sturdy(hard), `${c} ${n}`).toBeGreaterThanOrEqual(sturdy(normal));
+      normals += sturdy(normal);
+      hardNormals += sturdy(hard);
+      expect(hard.length - small(hard) - sturdy(hard)).toBe(normal.length - small(normal) - sturdy(normal));
       expect(hard.every((s, i) => i === 0 || hard[i - 1].t <= s.t)).toBe(true);
       expect(Math.max(...hard.map((s) => s.t))).toBeLessThan(SECTION_LENGTHS[n - 1]);
     }
+    // over all campaigns: about 15 % more normal enemies (a few late extras fall past a section's last spawn time)
+    expect(hardNormals / normals).toBeGreaterThan(1 + HARD.normalExtra - 0.03);
+    expect(hardNormals / normals).toBeLessThan(1 + HARD.normalExtra + 0.03);
   });
 
   it('brings a second small enemy from the other side, never a flower, elite or ground unit', () => {
@@ -41,6 +50,13 @@ describe('difficulty "Schwer"', () => {
     expect(out).toHaveLength(6);
     expect(out[2]).toEqual({ t: 2 + HARD.extraDelay, kind: 'smogPuff', x: 230 });
     expect((['sunflower', 'oilDrop', 'smokestack'] as const).map(isSmall)).toEqual([false, false, false]);
+  });
+
+  it('brings a second normal enemy for every 15 % of them, spread over the wave', () => {
+    const kind = (Object.keys(ENEMY_DEFS) as EnemyKind[]).find(isNormal)!;
+    const out = withExtras(Array.from({ length: 20 }, (_, i) => ({ t: i, kind, x: 60 })));
+    expect(out).toHaveLength(23);
+    expect(out.filter((s) => s.x !== 60).every((s) => s.x === 300 && s.t % 1 === HARD.extraDelay)).toBe(true);
   });
 
   it('makes the enemies of a section fire clearly more', () => {

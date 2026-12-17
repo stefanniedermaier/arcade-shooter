@@ -31,7 +31,7 @@ const de: typeof en = {
   difficulty: {
     title: 'Schwierigkeitsgrad',
     levels: { easy: 'Einfach', normal: 'Normal', hard: 'Schwer' },
-    about: { easy: 'Gegner schießen etwas seltener, Bosse fallen etwas früher, mehr Münzen. Nach einem Treffer kannst du die Welle mit dem Stand von ihrem Anfang wiederholen.', normal: 'Das Spiel, wie es gedacht ist.', hard: 'Gegner halten mehr aus und schießen öfter, mehr kleine Gegner, Bosse halten länger durch und greifen schneller an.' },
+    about: { easy: 'Gegner schießen etwas seltener, Bosse fallen etwas früher, mehr Münzen. Nach einem Treffer kannst du die Welle mit dem Stand von ihrem Anfang wiederholen.', normal: 'Das Spiel, wie es gedacht ist.', hard: 'Gegner halten mehr aus und schießen öfter, mehr Gegner, Bosse halten länger durch und greifen schneller an.' },
     locked: 'Schwer öffnet sich, wenn jeder Boss einmal auf Normal besiegt ist ({n} von {total}).',
     cleared: { easy: 'Auf Einfach geschafft', normal: 'Auf Normal geschafft', hard: 'Auf Schwer geschafft' },
     clearedInfo: { easy: 'Boss dieser Kampagne mit ihr auf Einfach besiegt', normal: 'Boss dieser Kampagne mit ihr auf Normal besiegt', hard: 'Boss dieser Kampagne mit ihr auf Schwer besiegt' },
@@ -568,7 +568,7 @@ const de: typeof en = {
     runTitle: 'Ein Lauf',
     run: 'Jede Kampagne hat fünf Abschnitte und einen Boss. Nach jedem Abschnitt gibst du die gesammelten Münzen im Shop aus: vier Upgrades pro Besuch, die du sperren oder neu würfeln kannst. Die Grundwaffe einer Wolke und ein passendes Upgrade ergeben eine Synergie.',
     difficultyTitle: 'Drei Schwierigkeitsgrade',
-    difficulty: 'Den Schwierigkeitsgrad wählst du bei der Kampagnenwahl. Einfach: Gegner schießen etwas seltener, Bosse fallen etwas früher, mehr Münzen, und nach einem Treffer kannst du die Welle mit dem Stand von ihrem Anfang wiederholen. Normal: das Spiel, wie es gedacht ist. Schwer öffnet sich, sobald jeder Boss auf Normal gefallen ist: zähere Gegner, die öfter schießen, mehr kleine Gegner, Bosse, die länger durchhalten und schneller angreifen.',
+    difficulty: 'Den Schwierigkeitsgrad wählst du bei der Kampagnenwahl. Einfach: Gegner schießen etwas seltener, Bosse fallen etwas früher, mehr Münzen, und nach einem Treffer kannst du die Welle mit dem Stand von ihrem Anfang wiederholen. Normal: das Spiel, wie es gedacht ist. Schwer öffnet sich, sobald jeder Boss auf Normal gefallen ist: zähere Gegner, die öfter schießen, mehr kleine und normale Gegner, Bosse, die länger durchhalten und schneller angreifen.',
     campaignsTitle: 'Die sieben Kampagnen und ihre Bosse',
     cloudsTitle: 'Die Wolken',
     clouds: 'Du startest mit der Regenwolke. Jeder besiegte Boss schaltet eine neue Wolke mit eigener Waffe und eigenem Spezial frei. Jede Wolke darf jede Kampagne spielen.',
