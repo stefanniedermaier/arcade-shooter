@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARDS, CLOUD_WIDTH, cloudScale, offerCards } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { DUST_GAP, DUST_H, DUST_TELE, wash, addDustFront, catchShots, dustAt, dustTakes } from './dust';
-import { SUPERCELL_WIDTH, TWISTER_LEN, TWISTER_LOSE, TWISTER_STAGE_AT, activateSpecial, twisterHold, createBossWorld, createWorld, step, twisterRect, twisterStage, type Shot, type World } from './sim';
+import { SUPERCELL_WIDTH, TWISTER_LEN, TWISTER_LOSE, TWISTER_STAGE_AT, activateSpecial, twisterHold, twisterLevel, createBossWorld, createWorld, step, twisterRect, twisterStage, type Shot, type World } from './sim';
 import { bossZones, damageBoss } from './boss';
 import { onePerPart } from './zones';
 import { AUGER_FOLDED, AUGER_FOOT, AUGER_ZONE, REEL_HALF, REEL_THICK, BALE_EVERY, BALE_SLOTS, COMB_HP, type CombPart, augerLocked, combPart, combPhase, combineLid, drumLocked } from './combine';
@@ -344,6 +344,32 @@ describe('the tornado cloud (plan 10)', () => {
     // standing still (the speed settles first) fills it again once the funnel has a stage to lose
     run(w, TWISTER_STAGE_AT[1] + 0.6);
     expect(twisterHold(w)).toBe(1);
+  });
+
+  it('the HUD gauge climbs while still, drains its top stage while moving and never shows a stage Momentum keeps', () => {
+    const w = quiet('tornadoCloud');
+    expect(twisterLevel(w)).toBe(0);
+    run(w, (TWISTER_STAGE_AT[1] + TWISTER_STAGE_AT[2]) / 2);
+    expect(twisterLevel(w)).toBeGreaterThan(1);
+    expect(twisterLevel(w)).toBeLessThan(2);
+    run(w, TWISTER_STAGE_AT[3]);
+    expect(twisterLevel(w)).toBe(3);
+    let dir = 1;
+    const move = (ww: World, sec: number) => {
+      for (let t = 0; t < sec - 1e-9; t += 0.05) {
+        dir = ww.player.x > FIELD_W - 60 ? -1 : ww.player.x < 60 ? 1 : dir;
+        step(ww, 0.05, { dx: dir * 12, dy: 0 });
+      }
+    };
+    move(w, 0.3);
+    expect(twisterLevel(w)).toBeGreaterThan(2);
+    expect(twisterLevel(w)).toBeLessThan(3);
+    move(w, 3);
+    expect(twisterLevel(w)).toBe(0);
+    const m = quiet('tornadoCloud', 1, { inertia: 1 });
+    run(m, TWISTER_STAGE_AT[3] + 0.1);
+    move(m, 5);
+    expect(twisterLevel(m)).toBe(1);
   });
 
   it('counts touchpad movement as moving: frames without a pointer event in between do not reset it', () => {
