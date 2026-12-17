@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.7 – hotfix: funnel gauge for the tornado cloud, 15 % more normal enemies on Schwer
 
 - Schwer, more enemies (owner): besides every second small enemy, 15 % of the normal enemies now come with a second
   one, a moment later and from the other side (`HARD.normalExtra`, `isNormal` in `waves.ts`). Normal is every regular

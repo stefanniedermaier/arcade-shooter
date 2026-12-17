@@ -15,6 +15,18 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.7.7',
+    date: '2026-12-17',
+    en: [
+      'Tornado cloud: the HUD shows the funnel\'s stages. Standing still fills the next one, moving drains the top one in yellow; when it is empty the funnel shrinks a stage.',
+      '"Hard" brings 15 % more regular enemies.',
+    ],
+    de: [
+      'Tornadowolke: Das HUD zeigt die Stufen des Rüssels. Im Stillstand füllt sich die nächste, beim Bewegen leert sich die oberste gelb; ist sie leer, schrumpft der Rüssel eine Stufe.',
+      '„Schwer“ bringt 15 % mehr normale Gegner.',
+    ],
+  },
+  {
     version: '0.7.6',
     date: '2026-12-16',
     en: [
