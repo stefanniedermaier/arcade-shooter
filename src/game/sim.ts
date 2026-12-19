@@ -709,10 +709,12 @@ export const isTornado = (w: World) => w.avatar === 'tornadoCloud';
 export const TWISTER_STAGE_AT = [0, 0.55, 1.4, 2.4];
 /** Per stage: reach below the cloud as a share of the field, width in cloud widths, damage per second in drops.
  * 2026-12-13 wider and shorter (was 0.15/0.35/0.6/to the ground and 0.5/0.6/0.8/1 widths); since 2026-12-14 much longer,
- * wider and stronger again (was 0.1/0.2/0.32/0.45, 0.75/0.95/1.2/1.45 widths and 2/4/6/9 drops): only Supercell reaches the ground. */
-export const TWISTER_LEN = [0.2, 0.36, 0.52, 0.7];
-export const TWISTER_WIDTH = [1, 1.3, 1.6, 1.95];
-export const TWISTER_DPS = [3, 5, 8, 11];
+ * wider and stronger again (was 0.1/0.2/0.32/0.45, 0.75/0.95/1.2/1.45 widths and 2/4/6/9 drops): only Supercell reaches the ground.
+ * Owner, 2026-12-19: stage 0 as strong as stage 1 was (0.36, 1.3 widths, 5 drops); the damage of the others scaled by the
+ * same 5/3 (was 3/5/8/11), their size spread evenly up to the old stage 3 (was 0.2/0.36/0.52 and 1/1.3/1.6 widths). */
+export const TWISTER_LEN = [0.36, 0.47, 0.58, 0.7];
+export const TWISTER_WIDTH = [1.3, 1.5, 1.75, 1.95];
+export const TWISTER_DPS = [5, 8, 13, 18];
 export const TWISTER_TICK = 0.25;
 /** The cloud stands still below this speed (20 % of the top speed of keys and joystick). */
 export const TWISTER_TOP_SPEED = 260;
@@ -720,9 +722,10 @@ export const TWISTER_STILL = 0.2;
 /** The speed is smoothed over about this many seconds: a finger on the touchpad moves the cloud only in the frames
  * that bring a pointer event, and the frames between them must not count as standing still. */
 export const TWISTER_SMOOTH = 0.15;
-/** Moving costs one stage per this many seconds (Momentum: 0.9 s and never below stage 1). */
-export const TWISTER_LOSE = 0.5;
-export const INERTIA_LOSE = 0.9;
+/** Moving costs one stage per this many seconds (Momentum: 1.25 s and never below stage 1).
+ * Owner, 2026-12-19: a stage lasts a little longer (was 0.5 s, Momentum 0.9 s). */
+export const TWISTER_LOSE = 0.7;
+export const INERTIA_LOSE = 1.25;
 /** Supercell: the funnel's width during the special, in cloud widths; it reaches the ground. */
 export const SUPERCELL_WIDTH = 2.4;
 /** Touchdown: the stages come this much sooner per level. */

@@ -11,6 +11,11 @@
   as cover, burning bales). Every line or lane is announced before it hurts; the HUD shows its health with the phase
   mark and its name, a banner names it as it comes. Beaten: 1500 points, 30 coins, and a rare card is sure in the shop.
   On *Schwer* it has `HARD.bossHp` times the hit points and runs faster, like a boss.
+- Tornado cloud, stronger funnel (owner): the lowest stage is now as strong as the second was – 36 % of the field
+  long, 1.3 cloud widths, 5 dps; the damage of the other stages is scaled by the same 5/3 (now 5 / 8 / 13 / 18 dps,
+  was 3 / 5 / 8 / 11), their length and width spread evenly up to the unchanged stage 3 (only Supercell reaches the
+  ground). Moving costs a stage every 0.7 s instead of 0.5 s (Momentum: 1.25 s instead of 0.9 s, card text updated).
+  The balance index rises from 1.35 to 2.2 of the rain cloud.
 - Schwer (owner): ordinary enemies have 15 % fewer hit points again (`HARD.hp` 1.4 → 1.19) – with the 15 % more
   normal enemies it had become too much. Bosses and mid-bosses keep their factor.
 
