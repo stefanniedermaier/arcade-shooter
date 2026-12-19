@@ -155,6 +155,20 @@ const de: typeof en = {
   waveOf: 'Welle {n}/{total}',
   funnelName: 'Rüssel',
   funnelGauge: 'Rüssel: Stufe {n} von 3',
+  /** Mid-bosses between waves 3 and 4 (plan 12) */
+  mid: {
+    title: 'Zwischenboss',
+    bar: 'Zwischenboss: {name}',
+    names: {
+      jamBus: 'Stauwurm',
+      beetleQueen: 'Borkenkäfer-Königin',
+      groomer: 'Pistenwalze',
+      ghostNet: 'Geisternetz',
+      megaDrill: 'Riesenbohrer',
+      laserRig: 'Lasershow',
+      balePress: 'Ballenpresse',
+    },
+  },
   score: 'Punkte: {n}',
   runEnded: 'Run vorbei',
   sectionCleared: 'Abschnitt geschafft',

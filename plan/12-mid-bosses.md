@@ -1,0 +1,38 @@
+# 12 – Mid-bosses
+
+Owner, 2026-12-19: every campaign gets a mid-boss that comes **between waves 3 and 4** – on *Normal* and *Schwer*,
+never on *Einfach*. Each has its own look, attacks and mechanic, and one or two phases.
+
+## Rules
+
+- **When:** wave 3's script has spawned everything and the field is clear (no enemy, cable or belt left). Then the
+  mid-boss rises from below the field, its name shows for 2.5 s (banner, screen-reader announcement), and the wave bar
+  becomes its health bar with its name under it. Wave 3 only ends – and the shop opens – once it is beaten.
+- **Phases:** a mid-boss with two phases turns at half its health (the bar's mark), with a short golden flash. The
+  ghost net turns when its three buoys are gone instead.
+- **Warnings:** every attack that is not a plain shot is announced first: a dashed, pulsing line (lasers, fishing
+  lines, snow walls) or a lane / ring (something will race up here, the drill breaks through here). Only live lines hurt.
+- **Hit points** (×10 scale, see `enemies.ts`): 2200–4800, about a fifth to a third of a boss (an aiming rain cloud with two cards needs about 40–50 s). Not scaled by the wave; on *Schwer*
+  `HARD.bossHp` times as many and `HARD.bossPace` faster, like the bosses. Its minions are tuned like the wave's enemies.
+- **Reward:** points (1500), a pile of 30 coins, and the shop after wave 3 is sure to offer a rare card.
+- **Armour** marks the block like a dust front: the jam's cars (while hooked on), the ghost net (while a buoy holds it),
+  the drill (underground it is not even there).
+
+## The seven
+
+| Campaign | Mid-boss | Phase 1 | Phase 2 |
+| -------- | -------- | ------- | ------- |
+| City | **Stauwurm** – a bus with four armoured cars in tow snaking through the lower field | *Hupkonzert*: a honk runs down the line, each vehicle a ring of six soot balls | *Auffahrunfall*: the last car breaks loose and races up its marked lane (now it can be shot); the bus fires aimed bursts of three |
+| Forest | **Borkenkäfer-Königin** – a crowned queen beetle | *Gelege*: egg clutches that hatch into three bark beetles after 4 s unless shot; resin fans that arc back down | wings spread; *Sturzflug*: she marks a lane at the cloud and dives up it |
+| Mountains | **Pistenwalze** – a snow groomer driving along the ground | soot snowballs from the roof cannon; *Schneewand*: a wall of black snow with one gap rises up the field, announced along the ground | two walls one after the other, with different gaps; every second snowball a big one |
+| Ocean | **Geisternetz** – a ghost net held by three buoys, armoured while one is left | *Geisterleine*: a buoy casts a marked fishing line at the cloud that snaps tight; slow rings of microplastic | the net spins and sheds a double spiral; lines from the net itself |
+| Mine | **Riesenbohrer** – a giant drill | digs underground (no target), a dust ring marks where it breaks through, flinging six coal lumps; up for 3.6 s with drill-bit shots, then it sinks | shorter underground, and two blast charges each time it surfaces |
+| Night | **Lasershow** – a laser rig | *Lichtfächer*: two opposite beams warm up, then sweep round it; a ring of light between sweeps | *Raster*: lines along and across the cloud and a slanted one, marked, then they flash; aimed light shots; every third time a sweep |
+| Prairie | **Ballenpresse** – a baler driving along the field | ejects hay bales that rise as cover and burst into chaff when shot | burning bales that burst into fire rings on their own after 2.4 s; a stream of grain at the cloud |
+
+## Code
+
+`src/game/midboss.ts` (state, arrival, armour, the seven step functions), hooks in `sim.ts` (`stepMid` after the
+enemies moved, `midArmoured` in `hurt`, `midPop` in `addKill`, `midFxHits` with the player hits, `sectionDone` waits),
+sprites in `scripts/sprites/lib.js` (`MID`), the lines and the HUD in `PlayField.vue`. Test aids: `?section=3&mid`
+starts wave 3 without its enemies, `&midHp=0.4` in the second phase.

@@ -64,7 +64,7 @@ export function coinRate(script: Spawn[], section = 2): number {
 
 /** `total` whole coins' worth in `n` coins: whole values only (2026-12-15: on "Einfach" an elite's pile of 24 was five
  * coins of 4.8, and the coin counter showed 67.99999999999999), the remainder one each on the first coins. */
-function scatter(w: World, x: number, y: number, n: number, total: number): void {
+export function scatter(w: World, x: number, y: number, n: number, total: number): void {
   const base = Math.floor(total / n);
   for (let i = 0; i < n; i++) {
     const value = base + (i < total - base * n ? 1 : 0);

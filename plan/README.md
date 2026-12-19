@@ -20,6 +20,7 @@ link to each other, nothing more.
 | 09 | [App shell and compliance](09-app-shell-and-compliance.md) | implemented (open: CI tests, flash audit) | Menus, points and high scores, versioned save data with export / import, PWA hardening, imprint and privacy notice like Riddles, SEO, accessibility (WCAG for menus, game-accessibility options for play), subtitle (Clear Skies), wireframes of the main screens |
 | 10 | [Tornado cloud](10-tornado-cloud.md) | implemented | Tornadowolke: a funnel that grows while the cloud stands still, Superzelle special, four avatar cards, synergies; unlocked by the prairie campaign (plan 11) |
 | 11 | [Prairie campaign](11-prairie-campaign.md) | implemented | Monoculture plains on straw paper, dust fronts that swallow the cloud's shots, chemicals and machine enemies, Giant Combine boss with three phases, Tornadowolke unlock |
+| 12 | [Mid-bosses](12-mid-bosses.md) | implemented | One mid-boss per campaign between waves 3 and 4 (Normal and Schwer), unique attacks and looks, one or two phases, warnings for every line, coins and a sure rare card |
 
 ## Backlog
 

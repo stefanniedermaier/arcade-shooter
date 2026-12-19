@@ -153,6 +153,20 @@ export default {
   waveOf: 'Wave {n}/{total}',
   funnelName: 'Funnel',
   funnelGauge: 'Funnel: stage {n} of 3',
+  /** Mid-bosses between waves 3 and 4 (plan 12) */
+  mid: {
+    title: 'Mid-boss',
+    bar: 'Mid-boss: {name}',
+    names: {
+      jamBus: 'Traffic Jam Worm',
+      beetleQueen: 'Bark Beetle Queen',
+      groomer: 'Snow Groomer',
+      ghostNet: 'Ghost Net',
+      megaDrill: 'Giant Drill',
+      laserRig: 'Laser Show',
+      balePress: 'Baler',
+    },
+  },
   score: 'Score: {n}',
   runEnded: 'Run over',
   sectionCleared: 'Section cleared',

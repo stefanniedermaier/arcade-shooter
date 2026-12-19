@@ -713,6 +713,77 @@ const foot=()=>{let s=pencil(circ([[-12,2,9],[2,-3,11],[14,3,8]]),{c:'#d8b878',d
  return s+`<path d="M-22 -2q22 10 44 0" stroke="#e8d0a0" stroke-width="1.2" fill="none" opacity=".7"/>`};
 return {cloud,funnel,foot};
 })();
-return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
+/* ---- Mid-bosses (plan 12): one per campaign, bigger than the elites, with ember eyes like every evil thing */
+const MID=(function(){
+const rect=(x,y,w,h,rx=0)=>`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${rx?` rx="${f(rx)}"`:''}/>`;
+const line=(d,c,w,op=1)=>`<path d="${d}" stroke="${c}" stroke-width="${f(w)}" fill="none" stroke-linecap="round" opacity="${op}"/>`;
+const wheel=(x,y,r)=>pencil(circ([[x,y,r]]),{c:'#2e2a28',d:'#0c0a0a',ol:'#6a625a',gap:1.2,sh:[2,2],bg:'#141010'})+`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r*.35)}" fill="#8a8278"/>`;
+/* City: the jam's bus, soot-grey and yellow, its headlights ember eyes, an exhaust that smokes */
+const bus=()=>pencil(rect(-30,-20,60,34,6),{c:'#c9a640',d:'#6a5418',ol:'#f0d890',gap:1.5,sh:[6,6],bg:'#3a3010'})+
+ pencil(rect(-26,-16,10,10,2)+rect(-13,-16,10,10,2)+rect(0,-16,10,10,2)+rect(13,-16,11,10,2),{c:'#5a6470',d:'#2a3038',ol:'#a8b4c0',gap:1.2,sh:[2,2],bg:'#1a1e24'})+
+ line('M-30 2h60','#4a3a10',1.4,.7)+wheel(-18,15,7)+wheel(18,15,7)+
+ pencil(rect(-38,-6,8,5,1),{c:'#55535f',d:'#2a2830',ol:'#9a97a8',gap:1.2,sh:[1,1],bg:'#1e1d24'})+
+ `<g opacity=".6">${pencil(circ([[-42,-10,4],[-47,-16,5.5]]),{c:'#8a8276',gap:2.2,base:[.3,.6]})}</g>`+ember(18,5,.75);
+/* a car of the jam, bolted with grey armour plates: hits bounce off */
+const car=()=>pencil(`<path d="M-20 4v-9l7 -9h22l8 9h3v9z"/>`,{c:'#94503a',d:'#552a1c',ol:'#d08a6a',gap:1.4,sh:[4,4],bg:'#2e1810'})+
+ pencil(`<path d="M-11 -5l4 -6h7v6zM3 -5v-6h5l5 6z"/>`,{c:'#5a6470',d:'#2a3038',ol:'#a8b4c0',gap:1.2,sh:[1,1],bg:'#1a1e24'})+
+ pencil(rect(-21,-1,42,7,2),{c:'#8a9098',d:'#3a4048',ol:'#d0d6dc',gap:1.1,sh:[2,2],bg:'#2a3038'})+
+ [-16,-6,4,14].map((x)=>`<circle cx="${x}" cy="2.5" r="1" fill="#e0e4e8"/>`).join('')+wheel(-11,8,5)+wheel(11,8,5)+ember(15,-2,.45);
+/* Forest: the bark-beetle queen, a big glossy beetle with a crown of thorns; with `wings` her wings are spread */
+const queen=(wings)=>{let w='';
+ if(wings)w=`<g opacity=".75">`+pencil(`<path d="M-6 -6C-30 -40 -54 -30 -50 -6C-46 10 -22 8 -6 2z"/><path d="M6 -6C30 -40 54 -30 50 -6C46 10 22 8 6 2z"/>`,{c:'#c8d0b8',d:'#7a8468',ol:'#eef2e0',gap:2,sh:[6,6],base:[.3,.6]})+`</g>`+line('M-8 -4C-26 -26 -40 -24 -44 -8M8 -4C26 -26 40 -24 44 -8','#5a6448',1,.6);
+ return w+pencil(`<ellipse cx="0" cy="6" rx="${wings?19:22}" ry="24"/>`,{c:'#6a3e22',d:'#2c160a',ol:'#c08a5a',gap:1.6,sh:[7,7],bg:'#1e0e06'})+
+ (wings?'':line('M0 -16V30','#1e0e06',1.6,.8))+
+ pencil(`<ellipse cx="0" cy="-20" rx="13" ry="9"/>`,{c:'#4a2a16',d:'#1e0e06',ol:'#a87448',gap:1.4,sh:[3,3],bg:'#140a04'})+
+ pencil(`<path d="M-10 -26l-3 -9l6 5l3 -8l4 8l4 -8l3 8l6 -5l-3 9z"/>`,{c:'#d8a838',d:'#8a6418',ol:'#ffe090',gap:1.2,sh:[2,2],bg:'#4a3408'})+
+ line('M-7 -26C-14 -38 -22 -40 -26 -36M7 -26C14 -38 22 -40 26 -36','#2c160a',1.4)+
+ line('M-20 -4l-10 -4M-21 8l-11 2M-19 20l-9 8M20 -4l10 -4M21 8l11 2M19 20l9 8','#2c160a',1.6)+ember(0,-19,.8)};
+/* a clutch of three pale eggs with dark flecks: shot, it is gone; left alone, beetles hatch */
+const egg=()=>pencil(`<ellipse cx="-6" cy="3" rx="6" ry="8"/><ellipse cx="6" cy="3" rx="6" ry="8"/><ellipse cx="0" cy="-5" rx="6" ry="8"/>`,{c:'#e4dcc0',d:'#a89a70',ol:'#6a5a38',gap:1.3,sh:[2,2],bg:'#f4ecd4'})+
+ [[-7,1],[-4,6],[7,0],[5,7],[1,-7],[-2,-3]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".9" fill="#5a4a2a"/>`).join('');
+/* Mountains: the snow groomer, red cab on wide tracks, a blade in front and a snow cannon on the roof */
+const groomer=()=>pencil(rect(-36,8,72,16,8),{c:'#3a3634',d:'#141210',ol:'#8a827a',gap:1.3,sh:[3,3],bg:'#100e0c'})+
+ [-28,-14,0,14,28].map((x)=>`<circle cx="${x}" cy="16" r="4" fill="#5a544e" stroke="#1a1614" stroke-width="1"/>`).join('')+
+ pencil(`<path d="M-28 8v-18h30l10 -14h14v32z"/>`,{c:'#b0402e',d:'#5a1a10',ol:'#e8907a',gap:1.5,sh:[6,6],bg:'#2e0c06'})+
+ pencil(`<path d="M6 -10l7 -10h9v10z"/>`,{c:'#5a6470',d:'#2a3038',ol:'#a8b4c0',gap:1.2,sh:[1,1],bg:'#1a1e24'})+
+ pencil(`<path d="M-44 -2l8 -4v26l-8 -4z"/>`,{c:'#8a9098',d:'#3a4048',ol:'#d0d6dc',gap:1.1,sh:[2,2],bg:'#2a3038'})+
+ pencil(`<path d="M-20 -10v-8l20 -10l3 5l-17 9v4z"/>`,{c:'#55535f',d:'#2a2830',ol:'#9a97a8',gap:1.2,sh:[2,2],bg:'#1e1d24'})+
+ `<g opacity=".7">${pencil(circ([[4,-30,3.5],[9,-35,4.5]]),{c:'#3a3436',gap:2,base:[.4,.7]})}</g>`+ember(17,-14,.55);
+/* Ocean: the ghost net, a lost tangle of green-grey mesh with rubbish caught in it */
+const net=()=>{let mesh='';const R=30;
+ for(let i=-4;i<=4;i++){const k=i*7;mesh+=line(`M${k-26} ${-22}Q${k} 0 ${k+24} 24`,'#c0d0c4',1,.75)+line(`M${k+26} ${-22}Q${k} 0 ${k-24} 24`,'#c0d0c4',1,.75)}
+ const blob=`<path d="M-30 -6C-34 -24 -10 -32 6 -28C26 -30 36 -14 32 4C34 22 14 32 -2 28C-22 30 -34 14 -30 -6z"/>`;
+ return pencil(blob,{c:'#4a6a5a',d:'#1e3428',ol:'#9ac0aa',gap:2,sh:[6,6],base:[.35,.7],bg:'#122019'})+`<defs><clipPath id="nc${R}">${blob}</clipPath></defs><g clip-path="url(#nc${R})">${mesh}</g>`+
+ pencil(rect(-20,8,9,13,2),{c:'#d8e0e8',d:'#8a98a8',ol:'#f4f8fc',gap:1.2,sh:[2,2],bg:'#c0ccd8'})+
+ pencil(`<path d="M10 10l12 -3l2 8l-12 3z"/>`,{c:'#c84a3a',d:'#6a1e14',ol:'#f0a090',gap:1.2,sh:[2,2],bg:'#3a100a'})+
+ pencil(circ([[16,-16,4]]),{c:'#e8b03a',d:'#8a6418',ol:'#ffe090',gap:1.2,sh:[1,1]})+ember(-2,-6,.85)};
+/* a red and white buoy on a line: it holds the net */
+const buoy=()=>pencil(circ([[0,0,11]]),{c:'#e0ddd6',d:'#9a968e',ol:'#5a544c',gap:1.3,sh:[3,3],bg:'#f4f0ea'})+
+ pencil(`<path d="M-11 -2h22v4h-22z"/><path d="M-6 -9.5a11 11 0 0 1 12 0v3h-12z"/><path d="M-6 9.5a11 11 0 0 0 12 0v-3h-12z"/>`,{c:'#c84a3a',d:'#6a1e14',ol:'#f0a090',gap:1.1,sh:[1,1],bg:'#a83a2a'})+
+ line('M0 -11v-6','#3a3634',1.4)+ember(0,0,.35);
+/* Mine: the giant drill, a steel cone bit with spiral flutes on a rusty housing */
+const drill=()=>pencil(`<path d="M-18 6L0 -40L18 6z"/>`,{c:'#9aa2ac',d:'#455058',ol:'#e0e6ec',gap:1.4,sh:[6,6],bg:'#2a3038'})+
+ line('M-14 -2L12 -10M-11 -12L9 -20M-7 -22L6 -29M-4 -31L3 -35','#2a3038',1.6,.85)+
+ pencil(rect(-26,4,52,24,5),{c:'#9a5a2a',d:'#4a240c',ol:'#d89a6a',gap:1.5,sh:[6,6],bg:'#2a1206'})+
+ pencil(rect(-30,0,60,6,2),{c:'#55535f',d:'#2a2830',ol:'#9a97a8',gap:1.1,sh:[2,2],bg:'#1e1d24'})+
+ [-18,-6,6,18].map((x)=>`<circle cx="${x}" cy="3" r="1.3" fill="#d0ccc8"/>`).join('')+
+ `<g opacity=".6">${pencil(circ([[-24,30,5],[24,30,5],[0,32,6]]),{c:'#8a7a62',gap:2.2,base:[.3,.6]})}</g>`+ember(0,15,.8);
+/* Night: the laser rig, a black flight case with a turning head and two lenses, cyan and magenta */
+const rig=()=>pencil(rect(-26,0,52,26,3),{c:'#34323e',d:'#121118',ol:'#8a87a0',gap:1.4,sh:[5,5],bg:'#0e0d14'})+
+ [-20,20].map((x)=>`<rect x="${x-3}" y="3" width="6" height="20" fill="none" stroke="#5a5870" stroke-width="1"/>`).join('')+
+ pencil(`<path d="M-16 0l4 -18h24l4 18z"/>`,{c:'#4a4858',d:'#1a1924',ol:'#a8a4c0',gap:1.3,sh:[3,3],bg:'#14131c'})+
+ glow(-7,-11,8,'#3ae0ff',.6)+glow(7,-11,8,'#ff3ad0',.6)+
+ pencil(circ([[-7,-11,4.5]]),{c:'#7af0ff',ol:'#e0fcff',gap:1.2,base:[.7,1]})+pencil(circ([[7,-11,4.5]]),{c:'#ff7ae0',ol:'#ffe0f8',gap:1.2,base:[.7,1]})+
+ line('M-30 -24l6 6M30 -24l-6 6M0 -32v7','#e0e0ff',1.2,.6)+ember(0,13,.7);
+/* Prairie: the baler, a green box on two wheels with a pickup reel in front and a chute at the back */
+const baler=()=>pencil(rect(-32,-18,56,32,4),{c:'#5a8a3a',d:'#2a4a16',ol:'#a8d07a',gap:1.5,sh:[6,6],bg:'#16260a'})+
+ pencil(`<path d="M24 -10h12l4 22h-16z"/>`,{c:'#8a9098',d:'#3a4048',ol:'#d0d6dc',gap:1.2,sh:[2,2],bg:'#2a3038'})+
+ pencil(rect(-40,6,16,10,4),{c:'#c9a640',d:'#6a5418',ol:'#f0d890',gap:1.2,sh:[2,2],bg:'#3a3010'})+
+ [-38,-34,-30,-26].map((x)=>line(`M${x} 6l-2 10`,'#3a2e08',1)).join('')+
+ pencil(rect(-24,-12,22,10,2),{c:'#e8cc5a',d:'#a8862e',ol:'#5a4410',gap:1.1,sh:[2,2],bg:'#f4e08a'})+
+ [-20,-14,-8].map((x)=>line(`M${x} -12l1 -4`,'#c8a83a',.9)).join('')+wheel(-14,17,8)+wheel(12,17,8)+ember(8,-4,.7);
+return {bus,car,queen,egg,groomer,net,buoy,drill,rig,baler};
+})();
+return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };
 })();

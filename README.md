@@ -13,18 +13,19 @@ offline-capable PWA – no ads, no account, no tracking. Live at <https://cumulo
 
 The cloud drifts along the top of the field and fires on its own; pollution rises from below. A run is one
 campaign: five sections, each followed by the shop (coins buy upgrade cards; a cloud's base weapon and a
-matching card complete a synergy), then the boss. Beating a boss unlocks a new cloud with its own weapon,
+matching card complete a synergy), then the boss. On *Normal* and *Schwer* a mid-boss comes between sections 3
+and 4 – one per campaign with its own attacks and one or two phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
 special and cards; every cloud may play every campaign.
 
-| Campaign | Boss | Unlocks | Plan |
+| Campaign | Boss (mid-boss) | Unlocks | Plan |
 | --- | --- | --- | --- |
-| City | Factory Stack | Thundercell (*Unwetter*) | [03](plan/03-city-campaign.md) |
-| Forest | Clear-Cutter | Rainbow cloud (*Prisma*) | [04](plan/04-forest-campaign.md) |
-| Mountains | Smoke Dragon | Hail cloud (*Blizzard*) | [05](plan/05-mountain-campaign.md) |
-| Ocean | Garbage Maelstrom | Swirl cloud (*Wasserhose*) | [06](plan/06-ocean-campaign.md) |
-| Open-pit mine | Bucket-Wheel Excavator | Gust cloud (*Orkan*) | [07](plan/07-open-pit-campaign.md) |
-| Starry night | Light Eater | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
-| Prairie | Giant Combine | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
+| City | Factory Stack (mid-boss: Stauwurm) | Thundercell (*Unwetter*) | [03](plan/03-city-campaign.md) |
+| Forest | Clear-Cutter (Borkenkäfer-Königin) | Rainbow cloud (*Prisma*) | [04](plan/04-forest-campaign.md) |
+| Mountains | Smoke Dragon (Pistenwalze) | Hail cloud (*Blizzard*) | [05](plan/05-mountain-campaign.md) |
+| Ocean | Garbage Maelstrom (Geisternetz) | Swirl cloud (*Wasserhose*) | [06](plan/06-ocean-campaign.md) |
+| Open-pit mine | Bucket-Wheel Excavator (Riesenbohrer) | Gust cloud (*Orkan*) | [07](plan/07-open-pit-campaign.md) |
+| Starry night | Light Eater (Lasershow) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
+| Prairie | Giant Combine (Ballenpresse) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
 
 The rain cloud (*Wolkenbruch*) is there from the start. Cards and synergies: [plan 02](plan/02-upgrade-cards.md);
 menus, save data, PWA, legal pages, SEO and accessibility: [plan 09](plan/09-app-shell-and-compliance.md).
@@ -67,6 +68,7 @@ generated files are committed, and the output is deterministic: every sprite has
 | `?debug=1` (or seven taps on the version in the footer) | shows the playtest panel: campaign, cloud, section, boss test level, invulnerable, cards |
 | `?section=N` | starts at section N (1–5, 6 = the boss) |
 | `?bossHp=0.3` | starts the boss with that share of its health (to reach later phases) |
+| `?section=3&mid` | wave 3 without its enemies: the mid-boss comes at once; `&midHp=0.4` starts it in its second phase |
 | `?cards=sunBehind,whirlwind:3` | starts the run with these cards |
 | `?hitboxes=1` | outlines every collision circle |
 

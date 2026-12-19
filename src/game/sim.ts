@@ -17,6 +17,7 @@ import { onePerPart } from './zones';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
+import { MID_OF, midArmoured, midDue, midFxHits, midPop, stepMid, type MidFx, type MidState } from './midboss';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
 
 export { makeEnemy };
@@ -131,6 +132,14 @@ export interface Enemy {
   end?: 'kill' | 'saved';
   /** Moved by its boss (an animal on the Garbage Maelstrom's arms or being sucked into its eye): it skips its own movement. */
   held?: boolean;
+  /** A mid-boss (plan 12), or one of its parts (the jam's cars, the net's buoys): moved by midboss.ts, not by the enemy loop. */
+  mid?: boolean;
+  part?: boolean;
+  /** A jam car that broke loose (it can be hit then); a hay bale that bursts into chaff or fire, and when on its own; an egg clutch's hatching. */
+  loose?: boolean;
+  pop?: 'chaff' | 'fire';
+  popT?: number;
+  hatch?: number;
 }
 
 /** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
@@ -273,6 +282,11 @@ export interface World {
   /** Length of this section in seconds. */
   length: number;
   boss: Boss | null;
+  /** The mid-boss between waves 3 and 4 (plan 12): due, running, beaten, or none in this world; its state, lines and snow walls. */
+  midState: 'none' | 'pending' | 'active' | 'done';
+  mid: MidState | null;
+  midFx: MidFx[];
+  midWalls?: { t: number; y: number; gap: number }[];
   /**
    * Wolkenbruch: stored charge (0 to the number of charges, 1 or 2 with Second Cell), the seconds it
    * still runs (0 = not active) and the seconds of Afterglow left after it.
@@ -476,6 +490,9 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     section,
     length: SECTION_LENGTHS[Math.min(section, SECTION_LENGTHS.length) - 1],
     boss: null,
+    midState: midDue(section, easy && !hard) && MID_OF[campaign] ? 'pending' : 'none',
+    mid: null,
+    midFx: [],
     special: { charge, active: 0, afterglow: 0 },
     volleys: 0,
     blasts: [],
@@ -1440,7 +1457,7 @@ function hitBeams(w: World, prism: boolean): void {
 export function sectionDone(w: World): boolean {
   // a section without a script (test worlds) still runs its full length
   const spawned = w.nextSpawn >= w.script.length && (w.script.length > 0 || w.time >= w.length);
-  return !w.boss && spawned && w.enemies.length === 0 && w.cables.length === 0 && w.belts.length === 0;
+  return !w.boss && spawned && w.enemies.length === 0 && w.cables.length === 0 && w.belts.length === 0 && (w.midState === 'none' || w.midState === 'done');
 }
 
 /** Synergies of plan 02 §5: active as soon as the cloud with that base weapon owns the card. */
@@ -1710,6 +1727,11 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
     markBlock(w, e.x, e.y - e.r * 0.5);
     return;
   }
+  // a mid-boss's armour (the jam's cars, the net while a buoy holds it) only marks the block
+  if (midArmoured(w, e)) {
+    markBlock(w, e.x, e.y - e.r * 0.5);
+    return;
+  }
   dmg = momentum(w, e, dmg);
   // an ice shell takes the hit first: half damage from drops, flakes and beams, full from piercing shots and lightning (plan 05 §3)
   if ((e.ice ?? 0) > 0) {
@@ -1767,6 +1789,7 @@ function addKill(w: World, e: Enemy): void {
   }
   e.end = 'kill';
   w.kills++;
+  midPop(w, e);
   w.score += def.points ?? def.hp;
   // a marked lamp lights a star, the mirror ball three at once (plan 08 §3)
   if (def.lamp) lightStars(w, (e.star ? 1 : 0) + (def.stars ?? 0));
@@ -2093,6 +2116,12 @@ export function step(w: World, dt: number, input: Input): void {
       continue;
     }
     if (e.held) continue;
+    // a mid-boss and its parts are moved by midboss.ts; their statuses still wear off here
+    if (e.mid || e.part) {
+      for (const k of ['stun', 'nass', 'chill', 'gust'] as const) if ((e[k] ?? 0) > 0) e[k]! -= dt;
+      e.age += dt;
+      continue;
+    }
     if (e.stun && e.stun > 0) {
       e.stun -= dt;
       continue;
@@ -2246,6 +2275,8 @@ export function step(w: World, dt: number, input: Input): void {
   }
   // what enemies spit, fling or leave behind never appears in or right next to the cloud
   w.enemies.push(...born.filter((b) => !nearCloud(w, b)));
+  // the mid-boss between waves 3 and 4 (plan 12): it arrives, moves and attacks
+  if (w.midState === 'pending' || w.midState === 'active' || w.midFx.length > 0) stepMid(w, dt);
   const st = w.stats;
   const wallRect = isTornado(w) && lv(w, 'wallCloud') > 0 ? twisterRect(w) : null;
   for (const es of w.enemyShots) {
@@ -2408,6 +2439,8 @@ export function step(w: World, dt: number, input: Input): void {
         struck(w, `glint:${e.kind}`);
       }
     }
+    // a mid-boss's lines: lasers, fishing lines
+    if (w.midFx.length > 0 && midFxHits(w, (x, y, r) => hitsPlayer(w, x, y, r))) struck(w, `mid:${w.mid?.kind ?? '?'}`);
   }
 
   const inField = (s: Shot) => s.y > -10 && s.y < FIELD_H + 10 && s.x > -10 && s.x < FIELD_W + 10;

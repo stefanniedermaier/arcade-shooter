@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Mid-bosses (owner; plan 12): every campaign has one between waves 3 and 4, on *Normal* and *Schwer* (not on
+  *Einfach*); wave 3 only ends once it is beaten. **Stauwurm** (city: a bus with armoured cars in tow, honk rings, cars
+  that break loose), **Borkenkäfer-Königin** (forest: egg clutches that hatch, arcing resin, a dive up a marked lane),
+  **Pistenwalze** (mountains: walls of black snow with a gap), **Geisternetz** (ocean: armoured while its buoys hold
+  it, fishing lines, a spinning spiral), **Riesenbohrer** (mine: digs, breaks through where a dust ring marks it, blast
+  charges), **Lasershow** (night: sweeping beams, a grid of lines through the cloud) and **Ballenpresse** (prairie: bales
+  as cover, burning bales). Every line or lane is announced before it hurts; the HUD shows its health with the phase
+  mark and its name, a banner names it as it comes. Beaten: 1500 points, 30 coins, and a rare card is sure in the shop.
+  On *Schwer* it has `HARD.bossHp` times the hit points and runs faster, like a boss.
+- Schwer (owner): ordinary enemies have 15 % fewer hit points again (`HARD.hp` 1.4 → 1.19) – with the 15 % more
+  normal enemies it had become too much. Bosses and mid-bosses keep their factor.
+
 ## 0.7.7 – hotfix: funnel gauge for the tornado cloud, 15 % more normal enemies on Schwer
 
 - Schwer, more enemies (owner): besides every second small enemy, 15 % of the normal enemies now come with a second

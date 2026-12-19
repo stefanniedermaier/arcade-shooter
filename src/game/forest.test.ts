@@ -92,6 +92,7 @@ describe('forest runs', () => {
     for (let n = 1; n <= SECTION_COUNT; n++) {
       const w = createWorld(buildSection(n, 'forest'), {}, 0, n, 0, 'rainCloud', 'forest');
       w.invulnerable = 1e9;
+      w.midState = 'none'; // this bot only sweeps; the mid-boss of wave 3 is played in midboss.test.ts
       for (let t = 0; t < 200 && w.status !== 'cleared'; t += 0.05) {
         // the cloud sweeps left and right, so the drops cover the field
         step(w, 0.05, { dx: Math.cos(t * 0.8) * 8, dy: 0 });

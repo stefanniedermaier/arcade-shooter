@@ -16,7 +16,10 @@ export type MineEnemyKind = 'coalLump' | 'beltLump' | 'dustPlume' | 'briquette' 
 export type NightEnemyKind = 'showDrone' | 'skyLantern' | 'adDrone' | 'flashCamera' | 'skyBeamer' | 'mirrorBall' | 'moth';
 /** Prairie (plan 11 §5): monoculture, chemicals and machines; `pellet`s are what a fertiliser sack bursts into, `bale`s what the combine throws. */
 export type PrairieEnemyKind = 'chaffSwirl' | 'fertiliserSack' | 'pellet' | 'sprayCan' | 'fieldSprayer' | 'cropDuster' | 'stubbleFire' | 'pivotArm' | 'bale';
-export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind | PrairieEnemyKind;
+/** The mid-bosses between waves 3 and 4 (plan 12), and the parts and minions only they bring. */
+export type MidBossKind = 'jamBus' | 'beetleQueen' | 'groomer' | 'ghostNet' | 'megaDrill' | 'laserRig' | 'balePress';
+export type MidPartKind = 'jamCar' | 'netBuoy' | 'beetleEgg';
+export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind | PrairieEnemyKind | MidBossKind | MidPartKind;
 
 /** How an enemy shoots: `count` shots over an `arc` (radians), aimed at the cloud or in a rotating ring. */
 export interface ShotPattern {
@@ -218,5 +221,17 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   pivotArm: { hp: 300, r: 24, speed: 28, swayAmp: 14, swaySpeed: 0.6, fireInterval: 3, pattern: { count: 10, arc: 0, aimed: false, speed: 55, burst: 0.12, sweep: 0.62 }, elite: true, ring: { every: 3, count: 8, speed: 50 } },
   // the combine's straw bales (plan 11 §7): a row rises as a wall; the boss sets their hit points
   bale: { hp: 40, r: 14, speed: 60, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  // ---- Mid-bosses (plan 12): moved by midboss.ts; hit points ×10 (×HARD.bossHp on "Schwer", not scaled by the section),
+  // set so an aiming rain cloud with two cards needs about 40–50 s (owner's 2026-12-19 calibration)
+  jamBus: { hp: 2800, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  jamCar: { hp: 200, r: 17, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 50 },
+  beetleQueen: { hp: 4000, r: 28, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  beetleEgg: { hp: 40, r: 12, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 20 },
+  groomer: { hp: 2700, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  ghostNet: { hp: 2200, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  netBuoy: { hp: 300, r: 13, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 100 },
+  megaDrill: { hp: 3600, r: 28, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  laserRig: { hp: 4800, r: 26, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  balePress: { hp: 2200, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   emberCone: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, sprouts: 3 },
 };

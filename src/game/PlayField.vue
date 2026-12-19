@@ -14,6 +14,7 @@ import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
+import { MID_PHASE_AT, MID_SECTION, midHealth, type MidKind } from './midboss';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
@@ -123,6 +124,12 @@ function testPickWorld() {
 if (props.bossTest) testOffer();
 /** Boss health as a fraction, null outside the boss fight. */
 const bossHp = ref<number | null>(null);
+/** The mid-boss between waves 3 and 4 (plan 12): its health as a fraction (null when none runs), its kind, and whether its name is shown. */
+const midHp = ref<number | null>(null);
+const midKind = ref<MidKind | null>(null);
+const midIntro = ref(false);
+/** Phase of the running mid-boss, for its sprite (the queen spreads her wings). */
+let midPhase = 1;
 /** The avatar this run's boss unlocked for the first time, for the message after the win. */
 const newUnlock = ref<AvatarId | null>(null);
 /** Sharing a won run: a picture card with the boss, the cloud and the difficulty (src/share.ts; owner, 2026-12-15: the
@@ -318,11 +325,18 @@ function emberNest(g: Graphics, x: number, y: number, r: number, n: number, time
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
+// `?mid` (with `?section=3`): wave 3 without its enemies, the mid-boss comes at once (test aid, plan 12)
+const MID_NOW = new URLSearchParams(location.search).has('mid');
+// `?midHp=0.4`: the mid-boss arrives with that share of its hit points (its second phase)
+const START_MID_HP = Number(new URLSearchParams(location.search).get('midHp'));
+let midHpSet = false;
 /** A section's world (after section 5 the boss's) on this run's difficulty. */
 function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number): World {
-  return n > SECTION_COUNT
-    ? createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy)
-    : createWorld(buildSection(n, campaign, hard), levels, kills, n, charge, avatar, campaign, points, hard, easy);
+  if (n > SECTION_COUNT) return createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
+  const mid = n === MID_SECTION && MID_NOW;
+  const w = createWorld(mid ? [] : buildSection(n, campaign, hard), levels, kills, n, charge, avatar, campaign, points, hard, easy);
+  if (mid) w.length = 1;
+  return w;
 }
 let world = props.bossTest ? testPickWorld() : withLog(freshWorld(startSection, startLevels, 0, 0, 0));
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
@@ -544,6 +558,7 @@ function retryWave() {
   offer.value = [];
   shop.value = null;
   bossHp.value = null;
+  midHp.value = null;
   charge.value = Math.round(world.special.charge * 100) / 100;
 }
 
@@ -557,6 +572,7 @@ function restart() {
     kills.value = 0;
     section.value = world.section;
     bossHp.value = null;
+  midHp.value = null;
     charge.value = 0;
     return;
   }
@@ -571,6 +587,7 @@ function restart() {
   coins.value = 0;
   kept = [];
   bossHp.value = null;
+  midHp.value = null;
   newUnlock.value = null;
   hardOpened.value = false;
   charge.value = 0;
@@ -589,7 +606,8 @@ function carry(next: World, prev: World): World {
 }
 
 /** The shop's context: the coming section sets the rarity weights; before the boss it holds an epic card. */
-const shopContext = (): ShopContext => ({ avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : undefined });
+// after the last wave an epic card is sure; after a beaten mid-boss (plan 12) a rare one
+const shopContext = (): ShopContext => ({ avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
 function buyOffer(i: number) {
   const r = shop.value && buy(shop.value, i, world.levels, world.coins, shopContext());
   if (!r) return;
@@ -665,6 +683,7 @@ const announce = computed(() => {
   if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${hardOpened.value ? ` – ${t('difficulty.opened')}` : ''}`;
   if (status.value === 'cleared') return t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
   if (resumeLeft.value > 0) return t('resumeIn', { n: resumeCount.value });
+  if (midIntro.value && midKind.value) return t('mid.bar', { name: t(`mid.names.${midKind.value}`) });
   return paused.value ? t('paused') : '';
 });
 
@@ -1115,6 +1134,51 @@ async function startField(): Promise<void> {
   }
   /** Tornado cloud: the funnel hangs below the cloud, as long as its stage, bent back against the movement; standing
    * still, a dotted line creeps on to the next stage's length. */
+  /**
+   * The mid-boss's lines (plan 12): an announced line is dashed and pulses, a live one burns; lanes show where something
+   * will race up, walls where black snow will rise, a dust ring where the drill breaks through. The ghost net's lines to
+   * its buoys and the jam's tow bars hold the parts together.
+   */
+  const MID_FX_COLOR = { laser: 0xff3ad0, line: 0xd8ece0, lane: 0xffb070, wall: 0x2a2630, ring: 0x9a7a52 } as const;
+  function dashed(g: Graphics, x0: number, y0: number, x1: number, y1: number, width: number, color: number, alpha: number): void {
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const n = Math.min(120, Math.floor(len / 12));
+    for (let i = 0; i < n; i++) {
+      const a = i / n, b = (i + 0.55) / n;
+      g.moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a).lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b);
+    }
+    g.stroke({ width, color, alpha, cap: 'round' });
+  }
+  function drawMid(w: World): void {
+    const m = w.mid;
+    if (m?.kind === 'ghostNet') for (const b of m.parts) teleLayer.moveTo(m.e.x, m.e.y).lineTo(b.x, b.y).stroke({ width: 1.2, color: 0xc0d0c4, alpha: 0.6 });
+    if (m?.kind === 'jamBus') {
+      let prev = m.e;
+      for (const c of m.parts) {
+        if (c.loose) continue;
+        teleLayer.moveTo(prev.x, prev.y).lineTo(c.x, c.y).stroke({ width: 2.4, color: 0x3a3634, alpha: 0.8 });
+        prev = c;
+      }
+    }
+    for (const f of w.midFx) {
+      const color = MID_FX_COLOR[f.look];
+      if (f.tele > 0) {
+        const pulse = calm ? 0.6 : 0.45 + 0.3 * Math.sin(w.time * 14);
+        if (f.look === 'ring') {
+          teleLayer.circle(f.x0, f.y0, f.w * (1.4 - 0.4 * Math.min(1, f.tele))).stroke({ width: 3, color, alpha: pulse });
+          teleLayer.circle(f.x0, f.y0, f.w * 0.5).fill({ color, alpha: 0.25 });
+        } else if (f.look === 'lane') {
+          teleLayer.rect(f.x0 - f.w, f.y1, f.w * 2, f.y0 - f.y1).fill({ color, alpha: 0.12 + 0.08 * pulse });
+          dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, 2, color, pulse);
+        } else dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, f.look === 'wall' ? 4 : 2, color, pulse);
+      } else if (f.live > 0 && !f.harmless) {
+        const k = Math.min(1, f.live / 0.15);
+        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: f.w * 2 + 8, color, alpha: 0.25 * k, cap: 'round' });
+        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: f.w * 2, color, alpha: 0.9 * k, cap: 'round' });
+        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: Math.max(1, f.w * 0.6), color: 0xffffff, alpha: 0.8 * k, cap: 'round' });
+      }
+    }
+  }
   function drawFunnel(w: World, dt: number): void {
     const on = isTornado(w) && w.status !== 'dead';
     funnelSprite.visible = on;
@@ -1288,7 +1352,7 @@ async function startField(): Promise<void> {
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = (Object.keys(ENEMY_DEFS) as EnemyKind[]).filter((k) => !ENEMY_DEFS[k].belt);
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
-  const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : textures[k]);
+  const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : k === 'beetleQueen' && midPhase === 2 ? textures.beetleQueenWings : textures[k]);
   const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
@@ -1494,6 +1558,18 @@ async function startField(): Promise<void> {
     bossLayer.visible = !!boss;
     const hp = boss ? bossHealth(boss) : null;
     if (hp !== bossHp.value) bossHp.value = hp;
+    if (START_MID_HP > 0 && world.mid && !midHpSet) {
+      midHpSet = true;
+      world.mid.e.hp = Math.round(world.mid.maxHp * START_MID_HP);
+      for (const p of world.mid.parts) if (p.kind === 'netBuoy') p.hp = 0;
+    }
+    const mh = midHealth(world);
+    const mhr = mh === null ? null : Math.round(mh * 100) / 100;
+    if (mhr !== midHp.value) midHp.value = mhr;
+    if ((world.mid?.kind ?? null) !== midKind.value) midKind.value = world.mid?.kind ?? null;
+    const intro = (world.mid?.intro ?? 0) > 0;
+    if (intro !== midIntro.value) midIntro.value = intro;
+    midPhase = world.mid?.phase ?? 1;
     if (boss && boss.kind === 'cutter') {
       const c = boss.cut!;
       cutBody.texture = textures.cutterBody[boil];
@@ -1960,6 +2036,12 @@ async function startField(): Promise<void> {
       } else sp.scale.set(1);
       // the crop duster flies nose first (drawn facing right)
       if (e.kind === 'cropDuster') sp.scale.x = (e.dir ?? 1) * Math.abs(sp.scale.x);
+      // mid-bosses (plan 12): the groomer and the baler drive blade and reel first (drawn facing left), the ghost net
+      // sways and spins in its second phase, the drill shakes as it breaks through
+      if (e.kind === 'groomer' || e.kind === 'balePress') sp.scale.x = -(e.dir ?? 1) * Math.abs(sp.scale.x);
+      if (e.kind === 'ghostNet') sp.rotation = midPhase === 2 ? e.age * 2.1 : Math.sin(e.age) * 0.15;
+      if (e.kind === 'megaDrill' && world.mid?.mode === 'up' && world.mid.modeT > 3.2 && !calm) sp.rotation = Math.sin(world.time * 60) * 0.05;
+      if (e.mid && world.mid && world.mid.flash > 0 && !a11y.reduceFlashing) sp.tint = 0xffd070;
       sp.alpha = (e.ice ?? 0) > 0 ? 0.85 : 1;
     });
     // ice blocks over the frozen enemies; the enemy shows through, its eyes glowing
@@ -2015,6 +2097,7 @@ async function startField(): Promise<void> {
     a11yLayer.clear();
     drawDust(world);
     drawFunnel(world, dt);
+    drawMid(world);
     // accessibility options (plan 09 §8.3): outlines for contrast, symbols for statuses (not colour alone)
     if (a11y.contrast) {
       a11yLayer.circle(world.player.x, world.player.y, world.player.r).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
@@ -2479,6 +2562,16 @@ screen.orientation?.addEventListener('change', onBlur);
     >
       {{ announce }}
     </div>
+    <!-- the mid-boss arrives (plan 12): its title and name for a moment in the upper middle of the field -->
+    <div
+      v-if="midIntro && midKind"
+      class="mid-banner"
+      :class="{ forest: forest || prairie, mountains }"
+      aria-hidden="true"
+    >
+      <small>{{ t('mid.title') }}</small>
+      <strong>{{ t(`mid.names.${midKind}`) }}</strong>
+    </div>
     <div
       class="hud"
       :class="{ forest: forest || prairie, mountains }"
@@ -2495,16 +2588,16 @@ screen.orientation?.addEventListener('change', onBlur);
       <!-- the wave's progress; in the boss fight the boss's health with the marks where its phases start -->
       <div
         class="hud-bar"
-        :class="{ boss: bossHp !== null }"
+        :class="{ boss: bossHp !== null || midHp !== null }"
         role="progressbar"
         aria-valuemin="0"
         aria-valuemax="100"
-        :aria-valuenow="Math.round((bossHp ?? wave) * 100)"
-        :aria-label="section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT })"
+        :aria-valuenow="Math.round((bossHp ?? midHp ?? wave) * 100)"
+        :aria-label="section > SECTION_COUNT ? t('boss') : midKind ? t('mid.bar', { name: t(`mid.names.${midKind}`) }) : t('waveOf', { n: section, total: SECTION_COUNT })"
       >
         <div
           class="hud-fill"
-          :style="{ width: `${Math.round((bossHp ?? wave) * 100)}%` }"
+          :style="{ width: `${Math.round((bossHp ?? midHp ?? wave) * 100)}%` }"
         />
         <template v-if="bossHp !== null">
           <div
@@ -2514,6 +2607,17 @@ screen.orientation?.addEventListener('change', onBlur);
             :style="{ left: `${at * 100}%` }"
           />
         </template>
+        <div
+          v-else-if="midHp !== null && midKind !== 'ghostNet'"
+          class="hud-mark"
+          :style="{ left: `${MID_PHASE_AT * 100}%` }"
+        />
+      </div>
+      <div
+        v-if="midKind"
+        class="hud-mid"
+      >
+        {{ t(`mid.names.${midKind}`) }}
       </div>
       <div
         class="hud-score"
@@ -3090,6 +3194,15 @@ screen.orientation?.addEventListener('change', onBlur);
 .hud-fill { height: 100%; border-radius: 4px; background: var(--hud-fill); transition: width .2s linear; }
 .hud-bar.boss .hud-fill { background: var(--hud-boss); }
 .hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--hud-mark); }
+/* the running mid-boss's name under its bar, and the banner when it arrives */
+.hud-mid { font-size: .75rem; margin: -2px 0 3px; white-space: nowrap; }
+.mid-banner { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); z-index: 1; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 18px; border-radius: 10px; background: var(--hud-shade); color: var(--hud-ink); font-weight: bold; text-align: center; animation: mid-in .35s ease-out; }
+.mid-banner small { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+.mid-banner strong { font-size: 1.35rem; }
+.mid-banner.forest { background: var(--hud-paper-shade); color: var(--hud-paper-ink); }
+.mid-banner.mountains { background: var(--hud-paper-shade); color: var(--hud-snow-ink); }
+@keyframes mid-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+@media (prefers-reduced-motion: reduce) { .mid-banner { animation: none; } }
 .hud-score { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .hud-coins { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 /* the funnel gauge: a funnel sign, its name and one segment per stage, widening like the funnel; the stage that is
