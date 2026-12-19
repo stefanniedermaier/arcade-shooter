@@ -1,0 +1,104 @@
+# 14 – Boss rush (draft)
+
+Owner, 2026-12-19: a second new mode besides the world tour (plan 13): **first all mid-bosses, then all bosses. Whoever
+beats them all gets another pass with a higher difficulty.** Nothing is built yet; the open questions at the end are
+for the owner.
+
+## Idea
+
+No waves, only the big fights: the seven mid-bosses (plan 12) as a warm-up, then the seven bosses. It is the mode for
+players who know the bosses and want to test themselves against them – shorter than the tour (about 25 minutes for a
+pass) and with a clear goal. The run ends with the first hit (Cloud Cover aside), as always.
+
+## Access
+
+- Opens together with the world tour: once **every campaign's boss has fallen** on *Normal* or *Schwer* – every fight
+  in the rush has been seen before.
+- A tile **Bosskampf** in the campaign choice next to *Weltreise*; then the cloud choice: any unlocked cloud.
+- One difficulty of its own, like the tour (pass 1 at *Normal*'s values, see below); no slider.
+- The Playtest panel gets *Bosskampf*, a start fight and a start pass.
+
+## A pass
+
+Fixed order, as the campaigns:
+
+| # | Fight | World |
+| - | ----- | ----- |
+| 1–7 | Stauwurm, Borkenkäfer-Königin, Pistenwalze, Geisternetz, Riesenbohrer, Lasershow, Ballenpresse | City … Prairie |
+| 8–14 | Factory Stack, Clear-Cutter, Smoke Dragon, Garbage Maelstrom, Bucket-Wheel Excavator, Light Eater, Giant Combine | City … Prairie |
+
+Each fight takes place in its world (background, the world's mechanics such as the mine's wind or the prairie's dust
+fronts, the card rules: lightning cards sleep in the Forest and the Ocean, as in the tour). Between two fights:
+
+1. the fight's reward: points and coins (mid-boss 30 coins, boss 60), the world heals for a moment;
+2. the **shop** (from fight 7 on with a sure rare card, after fight 14 a sure epic one);
+3. a short banner *Nächster Kampf: Borkenkäfer-Königin*, loading the next world's sprites.
+
+Counting: *Durchgang 1 · Kampf 3/14*. A pass takes about 25 minutes (mid-bosses ~40 s, bosses ~1.5–2 min, shops).
+
+## The build: a start without waves
+
+The campaign builds the cloud over five waves; the rush has none. So it starts with a **draft**: three picks of 1 of 3
+cards (like the boss test level, `TEST_PICKS`, one of them a sure rare card) and 40 coins for the first shop. After
+that the coins of the fights pay for the shops. The draft is shown as *Ausrüstung wählen* before the first fight.
+
+## Difficulty
+
+- **Pass 1** is meant to be beatable by a good player: the mid-bosses with their own hit points (plan 12), the
+  bosses at *Normal*'s, both rising gently along the pass (×(1 + 0.05·(n − 1)) for fight n within its half), so the
+  Combine is the hardest fight.
+- **Further passes** (owner: whoever beats all of them gets another pass with a higher difficulty): after fight 14 a
+  win screen *Bosskampf geschafft* with *Beenden* / *Nächster Durchgang*. The next pass keeps the build and coins and
+  starts again with the Stauwurm, harder:
+
+| Pass | Hit points | Pace | Extra |
+| ---- | ---------- | ---- | ----- |
+| 1 | ×1 | ×1 | – |
+| 2 | ×1.5 (as *Schwer*'s `bossHp`) | ×1.2 (as `bossPace`) | enemy shots +10 % faster |
+| 3 | ×2.25 | ×1.35 | the bosses' minions (pipe drones, bales, sparks …) twice as tough |
+| 4+ | ×1.5 per pass | +0.1 per pass (cap ×1.6) | – |
+
+  Every pass beaten counts as a record; there is no last pass.
+
+## Score and records
+
+- Points per fight as in the campaigns (bosses give their win bonus), times the pass (pass 2 ×1.5, pass 3 ×2, …),
+  plus a **time bonus** per fight: faster fights give more points (a fight's par time from the balance bots).
+- Saved per cloud: **furthest fight** (pass, fight), **best points**, **fastest full pass** (time of pass 1) and the
+  date of the first full pass. New field `rush` in the save data, with the tour's migration (one save version for
+  both modes).
+- The campaign choice shows the record on the tile, the statistics page a *Bosskampf* row per cloud, sharing gets a
+  *Bosskampf* card (*Durchgang 2 geschafft*, *bis Kampf 11*).
+
+## Checkpoint
+
+As in the tour: after every shop (pass, fight, cards, coins, points, time). *Bosskampf fortsetzen* in the menu; a hit
+deletes it. The time of a pass stops while the game is paused or closed.
+
+## Code
+
+Most of it is shared with the tour (plan 13), so the two modes are built together:
+
+- `src/game/modes.ts`: the run's sequence as a list of steps – `{ kind: 'wave' | 'mid' | 'boss'; campaign; section }`
+  – for the campaign, the tour (`TOUR_STEPS`) and the rush (`RUSH_STEPS`); the pass or lap counter and its factors.
+- `sim.ts`: the creators take the run's factors (`hpScale`, `paceScale`); `createMidWorld` and `createBossWorld` exist.
+- `PlayField.vue` / the run state: one run across several worlds (fresh PlayField per world with the run handed over),
+  the draft, the shop between fights, banners, win screens with *Weiter*.
+- `save.ts`: `tour` and `rush` records, one checkpoint per mode.
+- Tests: the rush's order (7 mid-bosses, then 7 bosses), factors per pass, rewards and shops between fights, records,
+  checkpoint; a bot with a typical draft beats the mid-bosses of pass 1.
+
+## Milestones
+
+Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleeping cards):
+
+1. Rush sequence, draft, shops between fights, HUD *Durchgang · Kampf*, win screen and next pass.
+2. Balance of pass 1 (bot fights, par times), the time bonus.
+3. Records, statistics, sharing, checkpoint.
+
+## Open questions for the owner
+
+1. Start: a draft of three cards plus 40 coins (as drafted), or start bare like a campaign?
+2. Does the time count (time bonus and fastest pass, as drafted), or only how far one gets?
+3. Next pass: keep the build (as drafted), or start fresh with a new draft?
+4. Access: together with the tour once every boss has fallen (as drafted), or earlier?

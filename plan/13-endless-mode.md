@@ -1,8 +1,9 @@
 # 13 – Endless mode: the world tour (draft)
 
 Owner, 2026-12-19: a draft for an endless mode. First draft: one campaign in cycles. Owner, the same day: **all worlds
-one after another, and a full pass must be possible.** Nothing is built yet; the open questions at the end are for
-the owner.
+one after another, and a full pass must be possible.** Then the owner's decisions (same day): three waves per world
+and **the mid-boss always**, **one difficulty of its own**, the **fixed order**, laps 2, 3, … after the full pass, and
+a **checkpoint**. Nothing is built yet. A second new mode, the boss rush, is plan 14.
 
 ## Idea
 
@@ -24,12 +25,14 @@ as always.
   world, and every boss should be known before. Until then the menu shows it locked with the hint *Besiege alle Bosse*.
 - A tile **Weltreise** in the campaign choice after the seven campaigns (its picture: the seven worlds as a strip).
   The cloud choice follows as usual: any unlocked cloud.
-- Difficulty: *Normal* or *Schwer* with the slider (see open question 2); *Einfach* is not offered.
+- **One difficulty of its own** (owner): no slider. It starts at *Normal*'s values and rises along the tour (below);
+  the *Schwer* factors do not apply.
 - The Playtest panel gets *Weltreise*, a start world and a start lap.
 
 ## One world of the tour (a stage)
 
-The full campaign is about 7 minutes; seven of them in a row would be 50+ minutes. A stage is shorter:
+The full campaign is about 7 minutes; seven of them in a row would be 50+ minutes. A stage is shorter (owner: three
+waves, the mid-boss always):
 
 | Step | Content |
 | ---- | ------- |
@@ -37,13 +40,14 @@ The full campaign is about 7 minutes; seven of them in a row would be 50+ minute
 | Shop | |
 | Wave B | the world's wave 4 |
 | Shop | |
-| Mid-boss wave | the world's mid-boss (plan 12) – only on *Schwer* and in lap 2+ |
+| Mid-boss wave | the world's mid-boss (plan 12), in every stage and every lap |
+| Shop | |
 | Wave C | the world's wave 5 |
 | Shop | |
 | Boss | the world's boss with all its phases |
 | **World change** | the win picture of the world for a moment (the landscape heals), a banner *Nächste Welt: Wald*, loading, then the shop with a sure epic card |
 
-A stage takes about 4–5 minutes, the whole first lap **30–35 minutes**. Waves 2, 4 and 5 are each campaign's most
+A stage takes about 5 minutes, the whole first lap **about 35 minutes**. Waves 2, 4 and 5 are each campaign's most
 characteristic waves (wave 1 is the gentle introduction, wave 3 is close to 2). Counting: *Welt 3/7 · Welle 2/3*.
 
 The world's own rules stay: the Forest and the Ocean take no lightning cards, the Night no *Sonne dahinter*. In the
@@ -58,14 +62,14 @@ Lap 1 must be winnable, so it rises gently and steadily:
 - Each world plays with its own section tuning (`sectionTuning(campaign, section)`) – the worlds already differ.
 - On top, enemy hit points ×(1 + 0.12·(k − 1)) for world k (City ×1, Prairie ×1.72): over 28 shops the build grows
   much faster than in one campaign, and without this the later worlds would melt away.
-- Bosses ×(1 + 0.1·(k − 1)) hit points, so the Combine is a real final boss (×1.6) but not a wall.
-- *Schwer* adds its usual factors (`HARD`) on top, and the mid-bosses.
+- Bosses and mid-bosses ×(1 + 0.1·(k − 1)) hit points, so the Combine is a real final boss (×1.6) but not a wall.
+  The mid-bosses keep their own hit points (plan 12, tuned for wave 3 with about two cards) times this factor.
 - Balance target: a bot with the typical cards of each point in the tour reaches the Prairie boss; checked in
   `balance.ts` like the clouds are now, with the same bot rules.
 
 From **lap 2** the escalation of the first draft applies per lap: enemy hit points ×1.25, volleys ×0.9 (cap 0.6),
-extra enemies like *Schwer* and more, bosses ×1.3, and the **weather modifiers** below. The mid-bosses come in every
-stage.
+extra enemies like *Schwer* and more, bosses and mid-bosses ×1.3, and the **weather modifiers** below. There is no
+last lap (owner: laps 2, 3, …); the compound escalation ends every run some time.
 
 ## Weather modifiers (lap 2 and later)
 
@@ -85,7 +89,7 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 
 ## Cards and coins over a long run
 
-28 shops in lap 1 are far more than one campaign's 5, so:
+28 shops in lap 1 (four per stage) are far more than one campaign's 5, so:
 
 - Coins per wave stay as in the campaign (the stage has fewer waves, so the shop rhythm stays the same).
 - **Überladung** (overcharge): once every card the shop could offer is at its last level, it offers *Überladung*
@@ -97,8 +101,7 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 
 - Points as in the campaigns; in lap 2 ×1.5, lap 3 ×2, …
 - Saved per cloud (no longer per campaign): **furthest point** (lap, world, wave), **best points**, and the date of the
-  **first full pass** – on *Normal* and *Schwer* apart. New field `tour` in the save data, a new save version with a
-  migration.
+  **first full pass**. New field `tour` in the save data, a new save version with a migration.
 - The campaign choice shows the record on the *Weltreise* tile (*Bestes: Welt 5/7* or a medal for a full pass); the
   statistics page gets a *Weltreise* row per cloud.
 - The win screen after lap 1: the seven healed worlds as a strip, the points, the cards, *Beenden* / *Weiter*. Sharing
@@ -108,8 +111,8 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 ## Long runs and phones
 
 - **Checkpoint:** after every shop the run is saved (lap, world, wave, cards, coins, points, modifiers). Leaving the
-  app and coming back offers *Weltreise fortsetzen*. One checkpoint per difficulty; a hit deletes it, so it is a
-  pause, not a second chance.
+  app and coming back offers *Weltreise fortsetzen* (owner: wanted). One checkpoint; a hit deletes it, so it is a
+  pause, not a second chance; a new tour asks before it overwrites it.
 - **Sprites per world:** a run only loads its own campaign's sprites (`CAMPAIGN_SPRITES`, for weak phones). The tour
   frees the old world's textures at the world change and loads the next one's behind a short loading banner (the
   shop of the world change gives the time). The cloud, shots and effects stay loaded.
@@ -138,17 +141,15 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 ## Milestones
 
 1. **Tour:** stages, world change with sprite reloading, sleeping cards, HUD, game over and win screen after lap 1.
-2. **Balance of lap 1:** bot tours and playtests until a good run finishes in 30–35 minutes.
+2. **Balance of lap 1:** bot tours and playtests until a good run finishes in about 35 minutes.
 3. **Records:** save data, campaign choice, statistics, sharing.
 4. **Endless:** lap 2+, escalation, weather modifiers (four first), overcharge cards.
 5. **Long runs:** checkpoint, enemy cap.
 
-## Open questions for the owner
+## Decided (owner, 2026-12-19)
 
-1. Stage length: 3 waves + boss per world (≈ 30–35 minutes for the tour, as drafted), or the full five waves (≈ 55
-   minutes)?
-2. Difficulty: *Normal* and *Schwer* with the slider (as drafted), or one difficulty of its own?
-3. Order: fixed as the campaigns (as drafted), or shuffled each run?
-4. Mid-bosses in lap 1: only on *Schwer* (as drafted, like the campaign), or always in the tour?
-5. After the full pass: *Weiter* into an endless lap 2 (as drafted), or does the tour end there?
-6. Checkpoint: wanted (as drafted), or always in one go?
+1. Three waves and the boss per world; the mid-boss in every stage.
+2. One difficulty of its own, no slider.
+3. Fixed order, as the campaigns.
+4. After the full pass: laps 2, 3, … without end.
+5. Checkpoint after every shop.
