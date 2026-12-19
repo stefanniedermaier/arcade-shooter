@@ -21,6 +21,8 @@ link to each other, nothing more.
 | 10 | [Tornado cloud](10-tornado-cloud.md) | implemented | Tornadowolke: a funnel that grows while the cloud stands still, Superzelle special, four avatar cards, synergies; unlocked by the prairie campaign (plan 11) |
 | 11 | [Prairie campaign](11-prairie-campaign.md) | implemented | Monoculture plains on straw paper, dust fronts that swallow the cloud's shots, chemicals and machine enemies, Giant Combine boss with three phases, Tornadowolke unlock |
 | 12 | [Mid-bosses](12-mid-bosses.md) | implemented | One mid-boss per campaign in a wave of its own between waves 3 and 4 (only on Schwer), unique attacks and looks, one or two phases, warnings for every line, coins and a sure rare card |
+| 13 | [World tour (endless mode)](13-endless-mode.md) | implemented (open: balance playtests of lap 1) | All seven worlds in a row with three waves, the mid-boss and the boss each, one difficulty, laps 2, 3, … with weather modifiers, sleeping cards, overcharge cards, checkpoint, records |
+| 14 | [Boss rush](14-boss-rush.md) | implemented | All mid-bosses, then all bosses; draft of three cards and 40 coins, shops between fights, par times and a time bonus, harder passes with the build kept, checkpoint, records |
 
 ## Backlog
 
@@ -29,4 +31,4 @@ link to each other, nothing more.
   given retroactively. Ideas from the first draft (written for 6 campaigns × 7 clouds; now 7 × 8): a sticker album of campaigns × clouds; a full column (one cloud
   beats every campaign) could give a golden frame, a second look of the cloud, a chosen starting card or a harder
   master trial; a full row (one campaign with every cloud) could show the healed landscape in the menu, a boss
-  sticker, a boss rush or a coin bonus; all of them a further cloud, an endless mode or a closing sequence.
+  sticker, a boss rush or a coin bonus; all of them a further cloud, an endless mode (now plan 13) or a closing sequence; a boss rush is plan 14.

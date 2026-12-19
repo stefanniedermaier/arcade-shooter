@@ -4,7 +4,8 @@ import type { PlaytestOptions } from './game/playtest';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { playableAvatar, type CampaignId } from './game/campaigns';
-import { loadCampaign, loadSelected, loadUnlocked, saveCampaign, saveSelected, type AvatarId } from './game/save';
+import { loadCampaign, loadResume, loadSelected, loadUnlocked, saveCampaign, saveSelected, type AvatarId } from './game/save';
+import { newRun, runCampaign, runStep, type RunMode, type RunState } from './game/modes';
 import { loadInputMode, type InputMode } from './game/settings';
 /** The renderer (PixiJS) is loaded only when a run starts, so the start screen paints first (plan 09 §1.2). */
 const PlayField = defineAsyncComponent({
@@ -88,7 +89,16 @@ async function shareGame() {
   shareNote.value = result === 'copied' ? t('share.copied') : '';
   sharing.value = false;
 }
-const playing_avatar = computed(() => playableAvatar(campaign.value, avatar.value));
+const playing_avatar = computed(() => (run.value ? run.value.avatar : playableAvatar(campaign.value, avatar.value)));
+/**
+ * The world tour and the boss rush (plans 13, 14): the mode chosen in the campaign choice, and the running run. Each
+ * world of a run is a PlayField of its own (it loads only that world's sprites); `advance` hands the run to the next.
+ */
+const mode = ref<RunMode | null>(null);
+const run = ref<RunState | null>(null);
+const runKey = ref(0);
+/** The campaign the play field shows: the run's world, else the chosen campaign. */
+const fieldCampaign = computed(() => (run.value ? runCampaign(run.value) : campaign.value));
 
 // the page language follows the UI language (WCAG 3.1.1)
 watch(locale, (l) => { document.documentElement.lang = l; }, { immediate: true });
@@ -106,6 +116,7 @@ onMounted(() => window.addEventListener('popstate', onPop));
 onBeforeUnmount(() => window.removeEventListener('popstate', onPop));
 
 function pickCampaign(id: CampaignId) {
+  mode.value = null;
   campaign.value = id;
   saveCampaign(id);
   go('cloud');
@@ -113,7 +124,33 @@ function pickCampaign(id: CampaignId) {
 function pickCloud(id: AvatarId) {
   avatar.value = id;
   saveSelected(id);
-  startRun(false);
+  if (mode.value) startMode(newRun(mode.value, id));
+  else startRun(false);
+}
+function pickMode(m: RunMode) {
+  mode.value = m;
+  go('cloud');
+}
+/** Start a run of the tour or the rush (a new one, a checkpoint, or a playtest's). */
+function startMode(r: RunState, options: PlaytestOptions | null = null) {
+  run.value = r;
+  avatar.value = r.avatar;
+  playtest.value = options;
+  bossTest.value = false;
+  runKey.value++;
+  loader.value = { progress: 0, ready: false };
+  playing.value = true;
+}
+function resumeMode(m: RunMode) {
+  const r = loadResume(m);
+  if (r) startMode(r);
+}
+/** The next world or fight of the run: a fresh play field behind the loading screen. */
+function advanceRun(r: RunState) {
+  run.value = r;
+  runKey.value++;
+  failure.value = null;
+  loader.value = { progress: 0, ready: false };
 }
 /** Loading screen at the start of a run (null once the player started it): how far the sprites are, and whether all is ready. */
 const loader = ref<{ progress: number; ready: boolean } | null>(null);
@@ -123,8 +160,13 @@ function reload() {
   location.reload();
 }
 /** The section the run starts in, for the loading screen's tip (past the last one: the boss). */
-const startSection = computed(() => playtest.value?.section ?? (bossTest.value ? 6 : Number(new URLSearchParams(location.search).get('section')) || 1));
-function startPlaytest(o: { campaign: CampaignId; avatar: AvatarId; boss: boolean; options: PlaytestOptions }) {
+const startSection = computed(() => (run.value ? runStep(run.value).section : playtest.value?.section ?? (bossTest.value ? 6 : Number(new URLSearchParams(location.search).get('section')) || 1)));
+function startPlaytest(o: { campaign: CampaignId; avatar: AvatarId; boss: boolean; options: PlaytestOptions; run?: RunState }) {
+  if (o.run) {
+    startMode(o.run, o.options);
+    return;
+  }
+  run.value = null;
   campaign.value = o.campaign;
   avatar.value = o.avatar;
   playtest.value = o.options;
@@ -133,6 +175,7 @@ function startPlaytest(o: { campaign: CampaignId; avatar: AvatarId; boss: boolea
   playing.value = true;
 }
 function startRun(test = false) {
+  run.value = null;
   playtest.value = null;
   bossTest.value = test;
   loader.value = { progress: 0, ready: false };
@@ -142,6 +185,7 @@ function exit() {
   failure.value = null;
   playing.value = false;
   loader.value = null;
+  run.value = null;
   screen.value = 'start';
   refreshSummary();
 }
@@ -153,16 +197,18 @@ function exit() {
     <IconDefs />
     <PlayField
       v-if="playing"
-      :key="inputMode"
+      :key="`${inputMode}-${runKey}`"
       :avatar="avatar"
-      :campaign="campaign"
+      :campaign="fieldCampaign"
       :boss-test="bossTest"
       :playtest="playtest ?? undefined"
       :hold="!!loader"
+      :run="run ?? undefined"
       @progress="(p: number) => loader && (loader.progress = p)"
       @ready="loader && (loader.ready = true)"
       @failed="(reason: string) => (failure = reason)"
       @exit="exit"
+      @advance="advanceRun"
     />
     <div
       v-if="playing && failure"
@@ -194,7 +240,7 @@ function exit() {
     </div>
     <LoadingScreen
       v-else-if="playing && loader"
-      :campaign="campaign"
+      :campaign="fieldCampaign"
       :avatar="playing_avatar"
       :section="startSection"
       :progress="loader.progress"
@@ -331,11 +377,14 @@ function exit() {
         :current="campaign"
         @back="back"
         @pick="pickCampaign"
+        @mode="pickMode"
+        @resume="resumeMode"
       />
       <CloudScreen
         v-else-if="screen === 'cloud'"
         :campaign="campaign"
         :avatar="playing_avatar"
+        :mode="mode ?? undefined"
         @back="back"
         @pick="pickCloud"
       />

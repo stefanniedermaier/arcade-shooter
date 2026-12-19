@@ -1,0 +1,338 @@
+declare const process: { env: Record<string, string | undefined> };
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CAMPAIGNS } from './campaigns';
+import { CARDS, OVER, activeLevels, computeStats, offerCards, type Levels } from './cards';
+import { MID_OF } from './midboss';
+import { ENEMY_DEFS } from './enemies';
+import {
+  FIGHTS, MODS, RUSH_STEPS, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
+  roundPoints, runStep, rushFactors, timeBonus, tourFactors, tourWave, validateRun, worldsPlayed, type RunState,
+} from './modes';
+import { emptySave, load, loadResume, migrate, recordRush, recordTour, saveResume, clearResume, SAVE_KEY } from './save';
+import { OVER_PRICE, buy, openShop, priceOf, reroll } from './shop';
+import { applyRun, createBossWorld, createMidWorld, createWorld, step, windNow, type Shot, type World } from './sim';
+import { buildSection } from './waves';
+
+const still = { dx: 0, dy: 0 };
+const seq = (s: number) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+
+describe('world tour and boss rush: the run (plans 13, 14)', () => {
+  it('tours the seven worlds in the campaigns\' order; a stage is waves 2 and 4, the mid-boss, wave 5 and the boss', () => {
+    expect(TOUR_ORDER).toEqual(CAMPAIGNS);
+    expect(TOUR_STAGE.map((s) => `${s.kind}${s.section}`)).toEqual(['wave2', 'wave4', 'mid3', 'wave5', 'boss6']);
+    expect([0, 1, 2, 3, 4].map(tourWave)).toEqual([1, 2, 0, 3, 0]);
+  });
+
+  it('rushes the seven mid-bosses first, then the seven bosses, each in its world', () => {
+    expect(RUSH_STEPS).toHaveLength(FIGHTS);
+    expect(RUSH_STEPS.slice(0, 7).every((s) => s.kind === 'mid')).toBe(true);
+    expect(RUSH_STEPS.slice(7).every((s) => s.kind === 'boss')).toBe(true);
+    expect(RUSH_STEPS.map((s) => s.campaign)).toEqual([...CAMPAIGNS, ...CAMPAIGNS]);
+  });
+
+  it('starts the tour with wave A of the City, the rush with the draft and 40 coins', () => {
+    const t = newRun('tour', 'rainCloud');
+    expect(runStep(t)).toEqual({ kind: 'wave', campaign: 'city', section: 2 });
+    expect(t.opening).toBe('none');
+    const r = newRun('rush', 'thundercell');
+    expect(runStep(r)).toEqual({ kind: 'mid', campaign: 'city', section: 3 });
+    expect(r.opening).toBe('draft');
+    expect(r.coins).toBe(40);
+  });
+
+  it('moves on world by world; after the last a new lap (with weather) or pass starts, keeping the build', () => {
+    let t: RunState = { ...newRun('tour', 'rainCloud'), levels: { heavyRain: 2 }, coins: 33 };
+    for (let k = 0; k < WORLDS - 1; k++) {
+      const a = advance(t);
+      expect(a.finished).toBe(false);
+      expect(a.next.at).toBe(k + 1);
+      expect(a.next.opening).toBe('shop');
+      expect(a.next.mods).toEqual([]);
+      t = a.next;
+    }
+    const end = advance(t, seq(3));
+    expect(end.finished).toBe(true);
+    expect(end.next).toMatchObject({ round: 2, at: 0, step: 0, levels: { heavyRain: 2 }, coins: 33 });
+    expect(end.next.mods).toHaveLength(1);
+    const r = advance({ ...newRun('rush', 'rainCloud'), at: FIGHTS - 1, time: 900 });
+    expect(r.finished).toBe(true);
+    expect(r.next).toMatchObject({ round: 2, at: 0, time: 0, coins: 40 });
+  });
+
+  it('tunes the tour gently along lap 1 and harder from lap 2 on', () => {
+    expect(tourFactors(0, 1)).toMatchObject({ hp: 1, bossHp: 1, fire: 1, extras: false, points: 1 });
+    const prairie = tourFactors(6, 1);
+    expect(prairie.hp).toBeCloseTo(1.72);
+    expect(prairie.bossHp).toBeCloseTo(1.6);
+    const lap2 = tourFactors(0, 2);
+    expect(lap2.hp).toBeCloseTo(1.25);
+    expect(lap2.bossHp).toBeCloseTo(1.3);
+    expect(lap2.fire).toBeCloseTo(0.9);
+    expect(lap2.extras).toBe(true);
+    expect(lap2.points).toBe(1.5);
+    expect(tourFactors(0, 9).fire).toBe(0.6);
+    expect([1, 2, 3, 4].map(roundPoints)).toEqual([1, 1.5, 2, 2.5]);
+  });
+
+  it('makes every pass of the rush harder as the plan\'s table says, and fights grow within each half', () => {
+    expect(passFactors(1)).toEqual({ hp: 1, pace: 1, shotSpeed: 1, minionHp: 1 });
+    expect(passFactors(2)).toEqual({ hp: 1.5, pace: 1.2, shotSpeed: 1.1, minionHp: 1 });
+    expect(passFactors(3)).toEqual({ hp: 2.25, pace: 1.35, shotSpeed: 1.1, minionHp: 2 });
+    expect(passFactors(4).hp).toBeCloseTo(3.375);
+    expect(passFactors(4).pace).toBeCloseTo(1.45);
+    expect(passFactors(9).pace).toBe(1.6);
+    expect(rushFactors(0, 1).bossHp).toBe(1);
+    expect(rushFactors(6, 1).bossHp).toBeCloseTo(1.3);
+    expect(rushFactors(7, 1).bossHp).toBe(1);
+    expect(rushFactors(13, 2).bossHp).toBeCloseTo(1.95);
+  });
+
+  it('gives a time bonus below the par time only, times the pass', () => {
+    expect(timeBonus('mid', 100, 1)).toBe(0);
+    expect(timeBonus('mid', 35, 1)).toBe(200);
+    expect(timeBonus('mid', 35, 2)).toBe(300);
+    expect(timeBonus('boss', 200, 1)).toBe(0);
+  });
+
+  it('opens the world change\'s shop with an epic card; the rush with a rare from fight 7, an epic after a pass', () => {
+    expect(openingGuarantee({ ...newRun('tour', 'rainCloud'), at: 3 })).toBe('epic');
+    expect(openingGuarantee({ ...newRun('rush', 'rainCloud'), at: 1 })).toBeUndefined();
+    expect(openingGuarantee({ ...newRun('rush', 'rainCloud'), at: 6 })).toBe('rare');
+    expect(openingGuarantee({ ...newRun('rush', 'rainCloud'), at: 0, round: 2 })).toBe('epic');
+    expect(worldsPlayed({ ...newRun('tour', 'rainCloud'), at: 3, round: 2 })).toBe(10);
+  });
+
+  it('draws weather that fits the world: none in lap 1, one in lap 2, two from lap 3', () => {
+    expect(pickMods('city', 1)).toEqual([]);
+    for (const c of CAMPAIGNS) {
+      for (let s = 1; s < 40; s++) {
+        const two = pickMods(c, 3, seq(s));
+        expect(two).toHaveLength(2);
+        expect(new Set(two).size).toBe(2);
+        for (const m of two) expect(modFits(m, c)).toBe(true);
+      }
+    }
+    expect(modFits('foehn', 'mine')).toBe(false);
+    expect(modFits('thunder', 'forest')).toBe(false);
+    expect(MODS).toHaveLength(8);
+  });
+
+  it('keeps a checkpoint only as a valid run', () => {
+    const r = { ...newRun('tour', 'hailCloud'), at: 4, step: 2, round: 2, levels: { heavyRain: 9, nope: 3 } as Levels, kept: ['fatDrops', 'bogus', null], mods: ['fog', 'x'] };
+    const v = validateRun(JSON.parse(JSON.stringify(r)))!;
+    expect(v).toMatchObject({ mode: 'tour', avatar: 'hailCloud', at: 4, step: 2, round: 2, levels: { heavyRain: 3 }, kept: ['fatDrops', null, null], mods: ['fog'] });
+    expect(validateRun({ mode: 'endless', avatar: 'rainCloud' })).toBeNull();
+    expect(validateRun({ mode: 'rush', avatar: 'nobody' })).toBeNull();
+    expect(validateRun({ mode: 'rush', avatar: 'rainCloud', at: 99 })!.at).toBe(FIGHTS - 1);
+  });
+});
+
+describe('records and checkpoints in the save (save version 2)', () => {
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    globalThis.localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+      clear: () => store.clear(),
+      key: (i: number) => [...store.keys()][i] ?? null,
+      get length() { return store.size; },
+    } as Storage;
+  });
+
+  it('migrates a version-1 save with empty records', () => {
+    const d = migrate({ app: 'cumulo', version: 1, cleared: { city: { rainCloud: '2026-12-01' } } })!;
+    expect(d.tour).toEqual({});
+    expect(d.rush).toEqual({});
+    expect(d.resume).toEqual({});
+    expect(emptySave().version).toBe(2);
+  });
+
+  it('keeps the furthest point and the best points per cloud, and the first full pass', () => {
+    recordTour('rainCloud', { lap: 1, world: 3, wave: 2 }, 5000);
+    recordTour('rainCloud', { lap: 1, world: 2, wave: 3 }, 9000);
+    expect(load().tour.rainCloud).toEqual({ lap: 1, world: 3, wave: 2, best: 9000 });
+    recordTour('rainCloud', { lap: 1, world: 7, wave: 4 }, 30000, true, false);
+    expect(load().tour.rainCloud?.done).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(load().totals.runs).toBe(2);
+    recordRush('thundercell', { pass: 1, fight: 14 }, 40000, 1500, true, false);
+    recordRush('thundercell', { pass: 2, fight: 3 }, 20000, 1300);
+    expect(load().rush.thundercell).toMatchObject({ pass: 2, fight: 3, best: 40000, fastest: 1300 });
+  });
+
+  it('stores one checkpoint per mode and survives a reload', () => {
+    saveResume({ ...newRun('rush', 'rainCloud'), at: 5, levels: { fatDrops: 2 } });
+    expect(loadResume('rush')).toMatchObject({ at: 5, levels: { fatDrops: 2 } });
+    expect(loadResume('tour')).toBeNull();
+    expect(JSON.parse(store.get(SAVE_KEY)!).resume.rush.at).toBe(5);
+    clearResume('rush');
+    expect(loadResume('rush')).toBeNull();
+  });
+});
+
+describe('cards in the modes', () => {
+  it('lets a card the world does not take sleep there: kept, no effect', () => {
+    const levels: Levels = { heatLightning: 2, fatDrops: 1 };
+    expect(activeLevels(levels, 'city')).toBe(levels);
+    expect(activeLevels(levels, 'forest')).toEqual({ fatDrops: 1 });
+    const forest = createWorld([], levels, 0, 2, 0, 'rainCloud', 'forest');
+    const city = createWorld([], levels, 0, 2, 0, 'rainCloud', 'city');
+    expect(forest.levels.heatLightning).toBe(2);
+    expect(forest.stats).toEqual(computeStats({ fatDrops: 1 }, 2));
+    expect(city.stats.damage).toBe(forest.stats.damage);
+  });
+
+  it('offers Überladung in the tour only once nothing else can be offered; it stacks and gets dearer', () => {
+    const all: Levels = {};
+    for (const c of CARDS) if (!c.overcharge) all[c.id] = c.max;
+    expect(offerCards(all, seq(1), 3, undefined, 'rainCloud', 5, 'city')).toEqual([]);
+    const over = offerCards(all, seq(1), 3, 'epic', 'rainCloud', 5, 'city', [], true);
+    expect(over).toHaveLength(3);
+    expect(over.every((c) => c.overcharge)).toBe(true);
+    expect(offerCards({}, seq(1), 3, undefined, 'rainCloud', 5, 'city', [], true).some((c) => c.overcharge)).toBe(false);
+    const card = CARDS.find((c) => c.id === 'overDamage')!;
+    expect(priceOf(card)).toBe(OVER_PRICE);
+    expect(priceOf(card, { overDamage: 2 })).toBe(Math.round(OVER_PRICE * 1.25 ** 2));
+    const base = computeStats({}, 2);
+    const up = computeStats({ overDamage: 3, overRate: 2, overCharge: 1, overCoins: 4 }, 2);
+    expect(up.damage / base.damage).toBeCloseTo((1 + OVER.damage) ** 3);
+    expect(base.fireInterval / up.fireInterval).toBeCloseTo((1 + OVER.rate) ** 2);
+    expect(up.chargeRate).toBeCloseTo(1 + OVER.charge);
+    expect(up.coinValue).toBeCloseTo((1 + OVER.coins) ** 4);
+    const shop = openShop(all, [], { avatar: 'rainCloud', campaign: 'city', section: 5, overcharge: true, random: seq(2) });
+    const i = shop.offers.findIndex((c) => !!c);
+    const bought = buy(shop, i, all, 500, { avatar: 'rainCloud', campaign: 'city', section: 5, overcharge: true })!;
+    expect(bought.coins).toBe(500 - OVER_PRICE);
+    expect(bought.levels[shop.offers[i]!.id]).toBe(1);
+  });
+
+  it('makes the tour\'s rerolls a coin dearer per world', () => {
+    const ctx = { avatar: 'rainCloud' as const, campaign: 'city' as const, section: 2, rerollExtra: 3 };
+    const shop = openShop({}, [], ctx);
+    expect(reroll(shop, {}, 10, ctx)).toBeNull();
+    expect(reroll(shop, {}, 11, ctx)!.coins).toBe(0);
+  });
+});
+
+describe('a run\'s worlds in the simulation', () => {
+  /** An invulnerable cloud that follows the mid-boss (or the boss's core) and lets its rain do the work. */
+  function fight(w: World, secs: number): number {
+    w.invulnerable = Infinity;
+    for (let t = 0; t < secs; t += 1 / 60) {
+      const target = w.mid?.e ?? w.enemies.find((e) => e.hp > 0);
+      const dx = target ? Math.max(-4, Math.min(4, target.x - w.player.x)) : 0;
+      step(w, 1 / 60, { dx, dy: 0 });
+      if (w.status !== 'playing' || w.midState === 'done') return w.time;
+    }
+    return Infinity;
+  }
+
+  it('scales enemy hit points and fire by the run on top of the section', () => {
+    const plain = createWorld(buildSection(2, 'city'), {}, 0, 2, 0, 'rainCloud', 'city');
+    const run = applyRun(createWorld(buildSection(2, 'city'), {}, 0, 2, 0, 'rainCloud', 'city'), tourFactors(6, 2));
+    expect(run.tune.hp).toBeCloseTo(plain.tune.hp * 1.72 * 1.25);
+    expect(run.tune.fire).toBeCloseTo(plain.tune.fire * 0.9);
+    const extras = buildSection(2, 'city', true).length;
+    expect(extras).toBeGreaterThan(plain.script.length);
+  });
+
+  it('gives a mid-boss the run\'s hit points; in the rush its coins come as the reward, not as drops', () => {
+    const w = applyRun(createMidWorld({}, 0, 0, 'rainCloud', 'ocean'), rushFactors(3, 2));
+    w.time = w.length;
+    w.invulnerable = Infinity;
+    step(w, 1 / 60, still);
+    expect(w.mid!.maxHp).toBe(Math.round(ENEMY_DEFS[MID_OF.ocean].hp * rushFactors(3, 2).bossHp));
+    w.mid!.e.hp = 0;
+    step(w, 1 / 60, still);
+    expect(w.midState).toBe('done');
+    expect(w.coinDrops).toHaveLength(0);
+  });
+
+  it('lets a bot with a typical draft beat every mid-boss of pass 1 in time', () => {
+    const draft: Levels = { heavyRain: 1, fatDrops: 1, compact: 1 };
+    const times: number[] = [];
+    for (let n = 0; n < 7; n++) {
+      const w = applyRun(createMidWorld(draft, 0, 0, 'rainCloud', RUSH_STEPS[n].campaign), rushFactors(n, 1));
+      w.rand = seq(n + 5);
+      times.push(fight(w, 150));
+    }
+    if (process.env.RUSH) console.log('mid-boss times', times.map((t) => t.toFixed(1)).join(' '));
+    for (const t of times) expect(t).toBeLessThan(150);
+  });
+
+  it('counts points more in later laps and passes', () => {
+    const one = buildSection(2, 'city').slice(0, 1);
+    const plain = createWorld(one, {}, 0, 2, 0, 'rainCloud', 'city');
+    const lap3 = applyRun(createWorld(one, {}, 0, 2, 0, 'rainCloud', 'city'), { ...tourFactors(0, 3), hp: 1 });
+    for (const w of [plain, lap3]) {
+      w.rand = seq(9);
+      fight(w, 20);
+    }
+    expect(plain.score).toBeGreaterThan(0);
+    expect(lap3.score).toBe(2 * plain.score);
+  });
+
+  it('runs a boss of the run with its pace and hit points', () => {
+    const w = applyRun(createBossWorld({}, 0, 0, 'rainCloud', 'city'), rushFactors(7, 3));
+    expect(w.run!.pace).toBe(1.35);
+    expect(w.run!.bossHp).toBe(2.25);
+    w.invulnerable = Infinity;
+    for (let t = 0; t < 2; t += 1 / 60) step(w, 1 / 60, still);
+    expect(w.status).toBe('playing');
+  });
+
+  it('weather: Föhnsturm blows in the City, Kältewelle slows time, Goldregen makes coins worth more but short-lived', () => {
+    const foehn = applyRun(createWorld([], {}, 0, 2, 0, 'rainCloud', 'city'), { ...tourFactors(0, 2), mods: ['foehn'] });
+    foehn.invulnerable = Infinity;
+    foehn.length = Infinity;
+    let blew = false;
+    for (let t = 0; t < 30 && !blew; t += 1 / 30) {
+      step(foehn, 1 / 30, still);
+      blew = windNow(foehn) !== 0;
+    }
+    expect(blew).toBe(true);
+    const cold = applyRun(createWorld([], {}, 0, 2, 0, 'rainCloud', 'city'), { ...tourFactors(0, 2), mods: ['cold'] });
+    cold.length = Infinity;
+    step(cold, 0.02, still);
+    expect(cold.time).toBeCloseTo(0.017);
+    const gold = applyRun(createWorld([], {}, 0, 2, 0, 'rainCloud', 'city'), { ...tourFactors(0, 2), mods: ['gold'] });
+    gold.length = Infinity;
+    gold.coinDrops.push({ x: gold.player.x, y: gold.player.y, vx: 0, vy: 0, value: 2, age: 0 });
+    step(gold, 1 / 60, still);
+    expect(gold.coins).toBe(3);
+    gold.coinDrops.push({ x: 10, y: 600, vx: 0, vy: 0, value: 1, age: 4.99 });
+    step(gold, 1 / 60, still);
+    expect(gold.coinDrops).toHaveLength(0);
+  });
+
+  it('weather: the smog band halves the damage of drops that pass it; the thunder front strikes where it warned', () => {
+    const smog = applyRun(createWorld([], {}, 0, 2, 0, 'rainCloud', 'city'), { ...tourFactors(0, 2), mods: ['smog'] });
+    smog.length = Infinity;
+    smog.invulnerable = Infinity;
+    smog.smog = { y: 200, cd: 99 };
+    const drop: Shot = { x: 100, y: 199, vx: 0, vy: 10, r: 4, dmg: 10, pierce: 0, hit: new Set<object>() };
+    smog.shots.push(drop);
+    step(smog, 0.2, still);
+    expect(drop.smog).toBe(true);
+    expect(drop.dmg).toBe(5);
+    expect(smog.smog.y! + SMOG_H).toBeGreaterThan(200);
+    const storm = applyRun(createWorld([], {}, 0, 2, 0, 'rainCloud', 'city'), { ...tourFactors(0, 2), mods: ['thunder'] });
+    storm.length = Infinity;
+    storm.strikeCd = 0.01;
+    step(storm, 0.02, still);
+    expect(storm.strike).toBeTruthy();
+    const x = storm.strike!.x;
+    storm.strike!.x = storm.player.x;
+    for (let t = 0; t < THUNDER_TELE + 0.1; t += 1 / 60) step(storm, 1 / 60, still);
+    expect(storm.status).toBe('dead');
+    expect(x).toBeGreaterThan(0);
+  });
+
+  it('weather: Sauerregen sends every elite twice', () => {
+    const script = buildSection(4, 'city');
+    const elites = script.filter((s) => ENEMY_DEFS[s.kind].elite).length;
+    const w = applyRun(createWorld(script, {}, 0, 4, 0, 'rainCloud', 'city'), { ...tourFactors(0, 2), mods: ['acid'] });
+    expect(w.script.filter((s) => ENEMY_DEFS[s.kind].elite).length).toBe(2 * elites);
+  });
+});

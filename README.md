@@ -36,6 +36,12 @@ often, bosses have less health, more coins, and after a hit the wave can be retr
 small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosses with more health that attack faster. The device remembers which cloud beat which campaign
 on which difficulty.
 
+**More modes** (open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
+all seven worlds in a row, three waves, the mid-boss and the boss each, the build carried over; after the full pass
+laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless-mode.md)). The **Bosskampf** / boss
+rush – a draft of three cards, then all mid-bosses and all bosses against the clock, and a harder pass with the same
+build for whoever beats them all ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.
+
 Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad.
 
 ## Development
@@ -70,6 +76,7 @@ generated files are committed, and the output is deterministic: every sprite has
 | `?bossHp=0.3` | starts the boss with that share of its health (to reach later phases) |
 | `?section=3&mid` | starts with the mid-boss wave (on any difficulty); `&midHp=0.4` starts it in its second phase |
 | `?cards=sunBehind,whirlwind:3` | starts the run with these cards |
+| `?mods=fog,thunder` | forces these weather modifiers in a world tour started from the playtest panel (mode, start world / fight and lap / pass are chosen there) |
 | `?hitboxes=1` | outlines every collision circle |
 
 `stress-test/` is the separate PixiJS performance test (see its README) with its own `package.json`.

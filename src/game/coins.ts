@@ -3,6 +3,7 @@ import type { Spawn } from './waves';
 import type { Enemy, World } from './sim';
 import { logCoins } from './runStats';
 import { EASY } from './difficulty';
+import { GOLD_LIFE, GOLD_VALUE } from './modes';
 
 /**
  * Coins (plan 02 §9): a defeated enemy drops coins in proportion to its points, so every section is worth about the
@@ -87,13 +88,21 @@ export function dropCoins(w: World, e: Enemy): void {
     scatter(w, e.x, e.y, Math.floor(n / value), Math.floor(n / value) * value);
     if (n % value) scatter(w, e.x, e.y, 1, n % value);
   }
-  if (def.elite) scatter(w, e.x, e.y, 5, Math.round(ELITE_COINS * (w.easy ? EASY.coins : 1)));
+  if (def.elite) scatter(w, e.x, e.y, 5, Math.round(ELITE_COINS * (w.easy ? EASY.coins : 1) * (w.run?.mods.includes('acid') ? 2 : 1)));
 }
 
+/** Überladung and Goldregen make a coin worth more; fractions add up until they make a whole coin (plan 13). */
 function collect(w: World, c: Coin): void {
-  w.coins += c.value;
+  const worth = c.value * (w.stats.coinValue ?? 1) * (w.run?.mods.includes('gold') ? GOLD_VALUE : 1);
+  const carry = (w.coinCarry ?? 0) + worth;
+  const whole = Math.floor(carry + 1e-9);
+  w.coinCarry = carry - whole;
+  w.coins += whole;
   if (w.log) logCoins(w, 'collected', c.value);
 }
+
+/** How long a coin waits to be collected: shorter under Goldregen (world tour). */
+export const coinLife = (w: World) => (w.run?.mods.includes('gold') ? GOLD_LIFE : COIN_LIFE);
 
 export function stepCoins(w: World, dt: number): void {
   const p = w.player;
@@ -126,7 +135,7 @@ export function stepCoins(w: World, dt: number): void {
     }
     c.x += c.vx * dt;
     c.y += c.vy * dt;
-    if (c.caught || (c.age < COIN_LIFE && c.y > -10)) left.push(c);
+    if (c.caught || (c.age < coinLife(w) && c.y > -10)) left.push(c);
     else if (w.log) logCoins(w, 'expired', c.value);
   }
   w.coinDrops = left;

@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
@@ -19,12 +19,19 @@ export interface CardDef {
   projectile?: true;
   /** Only offered while this holds (e.g. Quench needs drops, special cards need a special). */
   requires?: (levels: Levels, avatar: AvatarId) => boolean;
+  /** Überladung (plan 13): only offered in the world tour once nothing else can be offered; stacks without a cap. */
+  overcharge?: true;
 }
 
 /** The cloud fires drops: the rain cloud's base weapon, or Drizzle Veil on the thundercell. */
 export const hasDrops = (levels: Levels, avatar: AvatarId) => avatar === 'rainCloud' || (levels.drizzleVeil ?? 0) > 0;
 /** Endless Rain takes the special away, so cards for the special are no longer offered. */
 const hasSpecial = (levels: Levels) => !levels.endlessRain;
+
+/** Überladung's steps (plan 13): +8 % damage, +5 % fire rate, +6 % special charge, +5 % coin value per level. */
+export const OVER = { damage: 0.08, rate: 0.05, charge: 0.06, coins: 0.05 };
+/** "Without a cap": a level no run reaches. */
+export const OVER_MAX = 999;
 
 export const CARDS: CardDef[] = [
   { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
@@ -97,7 +104,14 @@ export const CARDS: CardDef[] = [
   { id: 'inertia', category: 'control', rarity: 'rare', max: 1, avatar: 'tornadoCloud' },
   { id: 'wallCloud', category: 'control', rarity: 'rare', max: 1, avatar: 'tornadoCloud' },
   { id: 'thermal', category: 'control', rarity: 'common', max: 2, avatar: 'tornadoCloud' },
+  // Überladung (plan 13, world tour): once every card the shop could offer is at its last level; no cap, 25 % dearer each
+  { id: 'overDamage', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
+  { id: 'overRate', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
+  { id: 'overCharge', category: 'special', rarity: 'epic', max: OVER_MAX, overcharge: true, requires: hasSpecial },
+  { id: 'overCoins', category: 'control', rarity: 'epic', max: OVER_MAX, overcharge: true },
 ];
+/** The cards of the campaigns' catalogue (without Überladung). */
+export const CATALOGUE = CARDS.filter((c) => !c.overcharge);
 
 export type Levels = Partial<Record<CardId, number>>;
 
@@ -185,6 +199,8 @@ export interface Stats {
   /** Enemies explode on death (Heat Storm), and the speed factor of enemy shots. */
   explode: boolean;
   enemyShotSpeed: number;
+  /** Überladung: coins are worth this much (×). */
+  coinValue: number;
   /** Element cards: statuses the hits cause, and the chance per hit that a spark jumps on (Charged). */
   wet: boolean;
   chill: boolean;
@@ -265,8 +281,8 @@ export function computeStats(levels: Levels, base = 1): Stats {
   const dropSpacing = drops > 1 ? DROP_SPACING : 0;
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
-    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? ENDLESS_LOW_RATE : 1),
-    damage: BASE_DAMAGE * (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + 0.5 * L('stormFront')) * dropShare(drops),
+    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? ENDLESS_LOW_RATE : 1) / (1 + OVER.rate) ** L('overRate'),
+    damage: BASE_DAMAGE * (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + 0.5 * L('stormFront')) * dropShare(drops) * (1 + OVER.damage) ** L('overDamage'),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED,
     pierce: L('soakedThrough'),
@@ -276,7 +292,7 @@ export function computeStats(levels: Levels, base = 1): Stats {
     drops,
     dropSpacing,
     shelfWidth: Math.max(CLOUD_WIDTH * cloudScale(hitbox) * SHELF_MIN_FACTOR, front + 2 * SHELF_MARGIN),
-    chargeRate: 1 + 0.25 * L('humidAir'),
+    chargeRate: (1 + 0.25 * L('humidAir')) * (1 + OVER.charge) ** L('overCharge'),
     killCharge: 0.03 * L('staticBuildup'),
     chainJumps: BASE_CHAIN_JUMPS + CHAIN_REACTION_JUMPS * L('chainReaction'),
     jumpKeep: L('flashover') > 0 ? 1 : 0.5,
@@ -299,6 +315,7 @@ export function computeStats(levels: Levels, base = 1): Stats {
     haze: L('haze') > 0 ? 0.75 : 1,
     explode: L('heatStorm') > 0,
     enemyShotSpeed: L('heatStorm') > 0 ? 1.15 : 1,
+    coinValue: (1 + OVER.coins) ** L('overCoins'),
   };
 }
 
@@ -402,13 +419,15 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
  * before the boss), as far as the pool has one. `random` returns a number in [0, 1). `exclude`: cards already on offer
  * (the shop's locked ones).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, campaign: CampaignId = 'city', exclude: CardId[] = []): CardDef[] {
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, campaign: CampaignId = 'city', exclude: CardId[] = [], overcharge = false): CardDef[] {
   const WEIGHTS = rarityWeights(section);
   const slots = projectileSlots(levels);
   // once the slots are full, only level-ups of the owned projectile types are offered
-  const pool = CARDS.filter(
-    (c) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar)),
-  );
+  const fits = (c: CardDef) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar));
+  let pool = CATALOGUE.filter(fits);
+  // the world tour (plan 13): once every card the shop could offer is at its last level, Überladung takes their place
+  if (overcharge && pool.length === 0 && !CATALOGUE.some((c) => exclude.includes(c.id))) pool = CARDS.filter((c) => c.overcharge && fits(c));
+  if (overcharge && guarantee && pool.every((c) => c.overcharge)) guarantee = undefined;
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {
     // roll the rarity first (only among rarities the pool still has), then a card of that rarity
@@ -425,6 +444,15 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
     if (better.length > 0) picked[picked.length - 1] = better[Math.floor(random() * better.length)];
   }
   return picked;
+}
+
+/** The cards of `levels` that have an effect in `campaign`: one the campaign does not take sleeps there (plan 13). */
+export function activeLevels(levels: Levels, campaign: CampaignId): Levels {
+  const out = CAMPAIGN_DEFS[campaign].excluded.filter((id) => (levels[id] ?? 0) > 0);
+  if (out.length === 0) return levels;
+  const active = { ...levels };
+  for (const id of out) delete active[id];
+  return active;
 }
 
 export function takeCard(levels: Levels, id: CardId): Levels {

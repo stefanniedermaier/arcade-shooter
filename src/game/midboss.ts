@@ -146,7 +146,7 @@ export function stepMidArrival(w: World): boolean {
   const kind = MID_OF[w.campaign];
   const def = ENEMY_DEFS[kind];
   const e = makeEnemy(kind, FIELD_W / 2, FIELD_H + def.r + 10);
-  e.hp = Math.round(def.hp * (w.hard ? HARD.bossHp : 1));
+  e.hp = Math.round(def.hp * (w.hard ? HARD.bossHp : 1) * (w.run?.bossHp ?? 1));
   e.mid = true;
   w.enemies.push(e);
   w.mid = {
@@ -241,7 +241,7 @@ export function stepMid(w: World, dt: number): void {
     finishMid(w);
     return;
   }
-  const pace = w.hard ? HARD.bossPace : 1;
+  const pace = (w.hard ? HARD.bossPace : 1) * (w.run?.pace ?? 1);
   const d = dt * pace;
   m.t += d;
   m.intro = Math.max(0, m.intro - dt);
@@ -275,7 +275,8 @@ function finishMid(w: World): void {
   w.midWalls = [];
   // egg clutches crack open empty once their queen is gone
   for (const o of w.enemies) if (o.hatch !== undefined) o.hp = 0;
-  scatter(w, m.e.x, m.e.y, 6, Math.round(MID_COINS * (w.easy ? 1.2 : 1)));
+  // the boss rush pays its reward directly (plan 14)
+  if (!w.run?.rush) scatter(w, m.e.x, m.e.y, 6, Math.round(MID_COINS * (w.easy ? 1.2 : 1)));
   w.mid = null;
   w.midState = 'done';
 }

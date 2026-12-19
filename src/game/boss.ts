@@ -205,7 +205,7 @@ export function stepBoss(w: World, dt: number): void {
     w.dust = [];
     if (b.down >= COLLAPSE_TIME) {
       w.status = 'won';
-      w.score += WIN_BONUS;
+      w.score += Math.round(WIN_BONUS * (w.run?.points ?? 1));
     }
     return;
   }

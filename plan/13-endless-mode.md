@@ -1,9 +1,10 @@
-# 13 – Endless mode: the world tour (draft)
+# 13 – Endless mode: the world tour
 
 Owner, 2026-12-19: a draft for an endless mode. First draft: one campaign in cycles. Owner, the same day: **all worlds
 one after another, and a full pass must be possible.** Then the owner's decisions (same day): three waves per world
 and **the mid-boss always**, **one difficulty of its own**, the **fixed order**, laps 2, 3, … after the full pass, and
-a **checkpoint**. Nothing is built yet. A second new mode, the boss rush, is plan 14.
+a **checkpoint**. Owner, the same day: build both plans fully and ship them in release 0.8.0 – **implemented**
+(see *Built* at the end). A second new mode, the boss rush, is plan 14.
 
 ## Idea
 
@@ -153,3 +154,28 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 3. Fixed order, as the campaigns.
 4. After the full pass: laps 2, 3, … without end.
 5. Checkpoint after every shop.
+
+## Built (0.8.0)
+
+- `src/game/modes.ts` holds the run: `RunState` (mode, cloud, lap, step, cards, coins, points, kills, special charge,
+  locked shop cards, modifiers, time), the step list (`TOUR_STAGE`: waves 2 and 4, the mid-boss, wave 5, the boss), the
+  factors per world and lap (`tourFactors`), the modifier draw (`pickMods`, only fitting ones: no Föhnsturm in the mine,
+  no Gewitterfront in the Forest and the Ocean, no Hitzeglocke in the Mountains, no Kältewelle on the Prairie),
+  `advance` and the checks of a loaded checkpoint (`validateRun`). One play field per world: `App.vue` keeps the run and
+  remounts the play field with a loading screen between worlds; the simulation gets the factors as `World.run`.
+- Lap 2+: +25 % enemy hit points and +30 % boss hit points per lap, enemies fire 10 % more often per lap (at most
+  1.67×), the extra enemies of the campaigns' *Schwer* waves come along; one modifier per world in lap 2, two from lap
+  3. Points ×1, then ×1.5, ×2, … per lap.
+- All eight modifiers are built. **Nebelbank** is drawn as a veil of fog beyond 220 px around the cloud instead of
+  delaying shots (a delay would hide warnings); the others as in the table.
+- Sleeping cards: kept, greyed in *Meine Upgrades* with *ruht in dieser Welt*, no effect (`activeLevels`), never
+  offered there.
+- Overcharge cards (*Überladung*: damage +8 %, rate +5 %, special charge +6 %, coins +5 % per level, epic, 50 coins
+  growing 25 % per level) are offered once the normal pool is spent; the reroll costs 1 more per world.
+- An enemy cap of 36 on the field in laps with the extra enemies.
+- Checkpoint after every shop (`resume` in the save, save version 2), the campaign choice offers *Fortsetzen*; records
+  per cloud (best lap, world and points). The Playtest panel has the mode, start world and start lap; `?mods=fog,smog`
+  forces modifiers.
+- Not yet done: a full bot tour for the balance of lap 1 – the factors are tested, the mid-bosses were played by the
+  bot (milestone 2 stays open for playtests).
+

@@ -1,7 +1,22 @@
 # Changelog
 
-## 0.8.0 – mid-bosses on Schwer, stronger tornado funnel, Schwer enemies 15 % less health
+## 0.8.0 – world tour and boss rush, mid-bosses on Schwer, stronger tornado funnel, Schwer enemies 15 % less health
 
+- World tour (owner; plan 13): a new mode, open once every campaign's boss has fallen. One run through all seven
+  worlds in campaign order, each a stage of waves 2 and 4, the mid-boss, wave 5 and the boss, with a shop after every
+  step and a sure epic card at every world change; cards, coins, points and the special's charge carry over. One
+  difficulty of its own that rises along the tour. Beating the Giant Combine ends lap 1 (*Weltreise geschafft*);
+  *Weiter* starts lap 2, 3, … – tougher enemies and bosses, more fire, the *Schwer* extra enemies, more points, and one
+  (from lap 3 two) weather modifier per world: Nebelbank, Föhnsturm, Hitzeglocke, Sauerregen, Smogdecke,
+  Gewitterfront, Kältewelle, Goldregen. Cards a world forbids sleep there (greyed in *Meine Upgrades*); when every
+  card is maxed, four *Überladung* cards can be bought without end. Enemy cap 36 in the laps with extra enemies.
+- Boss rush (owner; plan 14): a second new mode, open with the tour. A draft of three cards (one a sure rare) and 40
+  coins, then the seven mid-bosses and the seven bosses one after another with a shop between the fights; 30 / 60
+  coins per mid-boss / boss and a time bonus of 20 points per second under par (45 s / 110 s). Whoever beats all of
+  them gets the next pass with the same build: more boss health, faster bosses and shots, tougher minions.
+- Both modes: a checkpoint after every shop (*Fortsetzen* in the campaign choice; save version 2), records per cloud
+  in the campaign and cloud choice, a share text, the Playtest panel with mode, start world / fight and lap / pass
+  (`?mods=` forces modifiers), the Weather Guide and the static hub page explain them.
 - Mid-bosses (owner; plan 12): on *Schwer* every campaign has a mid-boss wave of its own between waves 3 and 4 – after
   wave 3's shop, with its own shop after it (*Zwischenboss besiegt*); the HUD says *Zwischenboss* instead of the wave.
   (A first draft brought it at the end of wave 3 on *Normal* too.) **Stauwurm** (city: a bus with armoured cars in tow, honk rings, cars

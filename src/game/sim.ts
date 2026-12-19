@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, activeLevels, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import { SWEEP_PAD, inFlame, type CutterState } from './cutter';
@@ -18,6 +18,7 @@ import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spa
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidState } from './midboss';
+import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, type ModId, type RunFactors } from './modes';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
 
 export { makeEnemy };
@@ -37,6 +38,8 @@ export interface Shot {
   /** Player shots of the extra types: which sprite, seconds to live (also Light Eater sparks), and whether a hit makes the enemy wet. */
   kind?: 'hail' | 'flake' | 'mist' | 'gust';
   life?: number;
+  /** Smogdecke (world tour): the drop went through the smog band and does less damage. */
+  smog?: boolean;
   wet?: boolean;
   /** Drops already flung sideways by a whirlwind (Rain Swirl), or flakes carried by one (Snowstorm). */
   flung?: boolean;
@@ -62,6 +65,8 @@ export interface Shot {
 
 export interface Enemy {
   kind: EnemyKind;
+  /** The rush's minion factor was applied (stepRun). */
+  runTuned?: boolean;
   x: number;
   y: number;
   baseX: number;
@@ -241,6 +246,8 @@ function hitZone(w: World, zone: BossZone, dmg: number): void {
   if (w.hard) dmg /= HARD.bossHp;
   // "Einfach": it falls a little sooner
   else if (w.easy) dmg /= EASY.bossHp;
+  // the world tour and the boss rush: bosses grow along the run (plans 13, 14)
+  if (w.run) dmg /= w.run.bossHp;
   if (w.log) logBoss(w, dmg);
   damageBoss(w.boss, zone, dmg);
   if (dmg > 0) markHit(w, zone.part ?? w.boss.core, 'zone', zone.x, zone.y, zone.r);
@@ -376,6 +383,15 @@ export interface World {
   twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number; speed: number };
   /** The coin magnet's reach relative to its normal one (Updraft). */
   magnet: number;
+  /** A world of the world tour or the boss rush (plans 13, 14): its factors and weather modifiers. */
+  run?: RunFactors;
+  /** Coins' fractions (Überladung, Goldregen) until they make a whole coin. */
+  coinCarry?: number;
+  /** Smogdecke: the band drifting down (its top) and the seconds to the next one. */
+  smog?: { y: number | null; cd: number };
+  /** Gewitterfront: the marked strike (x, warning left, strike left) and the seconds to the next one. */
+  strike?: { x: number; tele: number; live: number; hit: boolean } | null;
+  strikeCd?: number;
   /** Prairie (plan 11 §3): the dust fronts on the field and the seconds to the next one. */
   dust: DustFront[];
   dustCd: number;
@@ -475,7 +491,8 @@ export function beltLampGreen(w: World, lane: BeltLane): boolean {
 }
 
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false): World {
-  const stats = computeStats(levels, baseDrops(avatar));
+  // a card the campaign does not take sleeps here (world tour, plan 13): it has no effect
+  const stats = computeStats(activeLevels(levels, campaign), baseDrops(avatar));
   return {
     time: 0,
     status: 'playing',
@@ -629,7 +646,7 @@ export function lightStars(w: World, n: number): void {
     w.lit++;
     if (w.stars.every((x) => x.lit)) {
       w.constellations++;
-      w.score += CONSTELLATION_POINTS;
+      w.score += points(w, CONSTELLATION_POINTS);
       if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + CONSTELLATION_CHARGE);
     }
   }
@@ -891,7 +908,8 @@ export function windStrength(left: number): number {
 }
 
 function stepWind(w: World, dt: number): void {
-  if (w.campaign !== 'mine') return;
+  // Föhnsturm (world tour): the mine's wind in every world
+  if (w.campaign !== 'mine' && !hasMod(w, 'foehn')) return;
   const every = windEvery(w);
   if (w.gust) {
     if (w.gust.tele > 0) w.gust.tele -= dt;
@@ -1209,11 +1227,89 @@ function struck(w: World, cause: string, shot?: { r: number }): void {
   logDeath(w, cause);
 }
 
+/** A world's numbers from its active cards (sleeping ones left out), with the run's factors and weather. */
+export function refreshStats(w: World): void {
+  w.stats = computeStats(activeLevels(w.levels, w.campaign), baseDrops(w.avatar));
+  // Hitzeglocke: the special charges faster (its faster enemy shots: see runShotSpeed)
+  if (hasMod(w, 'heat')) w.stats.chargeRate *= HEAT_CHARGE;
+  w.player.r = w.stats.hitbox;
+}
+
+export const hasMod = (w: World, m: ModId) => !!w.run?.mods.includes(m);
+/** How much faster every enemy shot flies in a run (the rush's later passes, Hitzeglocke). */
+export const runShotSpeed = (w: World) => (w.run ? w.run.shotSpeed * (hasMod(w, 'heat') ? HEAT_SHOTS : 1) : 1);
+/** Points the run counts (laps and passes count more, plans 13 and 14). */
+export const points = (w: World, n: number) => (w.run ? Math.round(n * w.run.points) : n);
+
+/**
+ * Put a world into a run of the world tour or the boss rush (plans 13, 14): the run's hit points and fire on top of the
+ * section's tuning, the stats with the weather; Sauerregen sends every elite twice.
+ */
+export function applyRun(w: World, run: RunFactors): World {
+  w.run = run;
+  w.tune = { hp: w.tune.hp * run.hp, fire: w.tune.fire * run.fire };
+  refreshStats(w);
+  if (run.mods.includes('acid')) {
+    const twins = w.script.filter((s) => ENEMY_DEFS[s.kind].elite).map((s) => ({ ...s, t: s.t + 1.2, x: FIELD_W - s.x }));
+    w.script = [...w.script, ...twins].sort((a, b) => a.t - b.t);
+  }
+  if (run.mods.includes('smog')) w.smog = { y: null, cd: SMOG_EVERY / 2 };
+  if (run.mods.includes('thunder')) {
+    w.strike = null;
+    w.strikeCd = THUNDER_EVERY / 2;
+  }
+  return w;
+}
+
+/**
+ * A run's own work each frame: what bosses and mid-bosses send gets the rush's minion factor, the smog band drifts down,
+ * the thunder front strikes (it hurts enemies and the cloud alike).
+ */
+function stepRun(w: World, dt: number): void {
+  const run = w.run!;
+  if (run.minionHp !== 1 && (w.boss || w.midState === 'active')) {
+    for (const e of w.enemies) {
+      if (e.runTuned || e.mid || e.part) continue;
+      e.runTuned = true;
+      e.hp = Math.round(e.hp * run.minionHp);
+    }
+  }
+  if (w.smog) {
+    if (w.smog.y !== null) {
+      w.smog.y += SMOG_SPEED * dt;
+      if (w.smog.y > FIELD_H) w.smog.y = null;
+    } else if ((w.smog.cd -= dt) <= 0) {
+      w.smog.cd = SMOG_EVERY;
+      w.smog.y = -SMOG_H;
+    }
+  }
+  if (w.strikeCd !== undefined) {
+    const s = w.strike;
+    if (s) {
+      if (s.tele > 0) s.tele -= dt;
+      else {
+        if (!s.hit) {
+          s.hit = true;
+          for (const e of w.enemies) if (e.hp > 0 && !e.mid && Math.abs(e.x - s.x) <= THUNDER_W + e.r) hurt(w, e, THUNDER_DAMAGE, true, false);
+          if (Math.abs(w.player.x - s.x) <= THUNDER_W + w.player.r * 0.6) struck(w, 'thunder');
+        }
+        if ((s.live -= dt) <= 0) w.strike = null;
+      }
+    } else if ((w.strikeCd -= dt) <= 0) {
+      w.strikeCd = THUNDER_EVERY;
+      // it aims near the cloud, so it has to be dodged, and enemies can be lured under it
+      w.strike = { x: clamp(w.player.x + (w.rand() - 0.5) * 120, 20, FIELD_W - 20), tele: THUNDER_TELE, live: THUNDER_LIVE, hit: false };
+    }
+  }
+}
+
+/** The most enemies on the field before a run's later laps hold back the next spawns. */
+export const RUN_ENEMY_CAP = 36;
+
 /** Take a card into a running world: update stats and hitbox, a moment of grace. */
 export function applyCard(w: World, id: CardId): void {
   w.levels = takeCard(w.levels, id);
-  w.stats = computeStats(w.levels, baseDrops(w.avatar));
-  w.player.r = w.stats.hitbox;
+  refreshStats(w);
   w.invulnerable = PICK_GRACE;
 }
 
@@ -1307,7 +1403,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   }
 }
 
-const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
+const lv = (w: World, id: CardId) => activeLevels(w.levels, w.campaign)[id] ?? 0;
 
 // ---- Rainbow cloud (plan 01 §5): a continuous beam straight down that stops at the first thing it touches.
 /** The beam hits twice as often as the rain cloud's drops fall, each time for half a drop, so a single target takes the same damage per second. */
@@ -1478,7 +1574,7 @@ export function sectionDone(w: World): boolean {
 
 /** Synergies of plan 02 §5: active as soon as the cloud with that base weapon owns the card. */
 export function synergy(w: World, id: SynergyId): boolean {
-  return SYNERGIES[id](w.levels, w.avatar);
+  return SYNERGIES[id](activeLevels(w.levels, w.campaign), w.avatar);
 }
 
 /** Sunshower: the drop itself stays blue, its two droplets are red and yellow – the rainbow's ends. */
@@ -1806,7 +1902,7 @@ function addKill(w: World, e: Enemy): void {
   e.end = 'kill';
   w.kills++;
   midPop(w, e);
-  w.score += def.points ?? def.hp;
+  w.score += points(w, def.points ?? def.hp);
   // a marked lamp lights a star, the mirror ball three at once (plan 08 §3)
   if (def.lamp) lightStars(w, (e.star ? 1 : 0) + (def.stars ?? 0));
   // Stardust: a kill inside the curtain adds a little special charge
@@ -1926,6 +2022,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 export function step(w: World, dt: number, input: Input): void {
   if (w.status !== 'playing') return;
+  // Kältewelle (world tour): everything runs 15 % slower
+  if (w.run && hasMod(w, 'cold')) dt *= COLD_PACE;
   w.time += dt;
   w.invulnerable = Math.max(0, w.invulnerable - dt);
   w.coverCd = Math.max(0, w.coverCd - dt);
@@ -1994,6 +2092,8 @@ export function step(w: World, dt: number, input: Input): void {
   w.arcs = w.arcs.filter((a) => a.life > 0);
 
   while (w.nextSpawn < w.script.length && w.script[w.nextSpawn].t <= w.time) {
+    // the world tour's later laps send many extras: they wait while the field is full (plan 13, for weak phones)
+    if (w.run?.extras && w.enemies.length >= RUN_ENEMY_CAP) break;
     const s = w.script[w.nextSpawn++];
     const def = ENEMY_DEFS[s.kind];
     // a gondola first shows its cable for a second (plan 05 §5): `x` is the side it comes from, `y` the cable's height
@@ -2062,9 +2162,15 @@ export function step(w: World, dt: number, input: Input): void {
       }
     }
   }
+  const smogY = w.smog?.y ?? null;
   for (const sh of w.shots) {
     sh.x += sh.vx * dt;
     sh.y += sh.vy * dt;
+    // Smogdecke: a shot that passes the band loses half its damage
+    if (smogY !== null && !sh.smog && sh.dmg !== undefined && sh.y >= smogY && sh.y <= smogY + SMOG_H) {
+      sh.smog = true;
+      sh.dmg *= SMOG_DAMAGE;
+    }
     if (sh.life !== undefined && (sh.life -= dt) <= 0 && sh.r > 0) {
       if (w.log) logMisses(w, [sh]);
       sh.r = -1;
@@ -2293,14 +2399,16 @@ export function step(w: World, dt: number, input: Input): void {
   w.enemies.push(...born.filter((b) => !nearCloud(w, b)));
   // the mid-boss between waves 3 and 4 (plan 12): it arrives, moves and attacks
   if (w.midState === 'pending' || w.midState === 'active' || w.midFx.length > 0) stepMid(w, dt);
+  if (w.run) stepRun(w, dt);
   const st = w.stats;
+  const shotPace = runShotSpeed(w);
   const wallRect = isTornado(w) && lv(w, 'wallCloud') > 0 ? twisterRect(w) : null;
   for (const es of w.enemyShots) {
     // Haze: enemy shots close to the cloud slow down
     const slip = lv(w, 'slipstream') > 0 && es.y > w.player.y && Math.abs(es.x - w.player.x) <= st.shelfWidth / 2 ? SLIPSTREAM : 1;
     // Wall Cloud: shots inside the tornado's funnel are slowed
     const wall = wallRect && inRect(wallRect, es.x, es.y, es.r) ? WALL_CLOUD_SLOW : 1;
-    const f = wall * slip * (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1);
+    const f = wall * slip * (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * shotPace;
     es.x += es.vx * dt * f;
     es.x += windNow(w) * dt;
     es.y += es.vy * dt * f;
@@ -2416,7 +2524,7 @@ export function step(w: World, dt: number, input: Input): void {
       } else sh.r = -1;
     }
     viaShot = false;
-    stepBoss(w, w.hard ? dt * HARD.bossPace : dt);
+    stepBoss(w, (w.hard ? dt * HARD.bossPace : dt) * (w.run?.pace ?? 1));
   }
   viaShot = false;
 

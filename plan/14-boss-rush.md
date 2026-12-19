@@ -1,9 +1,9 @@
-# 14 – Boss rush (draft)
+# 14 – Boss rush
 
 Owner, 2026-12-19: a second new mode besides the world tour (plan 13): **first all mid-bosses, then all bosses. Whoever
 beats them all gets another pass with a higher difficulty.** The owner's decisions (same day): a **draft with 40
 coins** to start, **time counts**, the **build is kept** into the next pass, and it opens once **every boss has
-fallen**. Nothing is built yet.
+fallen**. Owner, the same day: build it and ship it in release 0.8.0 – **implemented** (see *Built* at the end).
 
 ## Idea
 
@@ -103,3 +103,20 @@ Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleepin
 2. Time counts: a time bonus per fight and the fastest full pass as a record.
 3. The next pass keeps the build and the coins.
 4. Opens together with the world tour, once every campaign's boss has fallen.
+
+## Built (0.8.0)
+
+- The rush runs on the same run state as the tour (`src/game/modes.ts`, `RUSH_STEPS`: the seven mid-bosses in campaign
+  order, then the seven bosses). The start is a draft of three cards (1 of 3 each, the second a sure rare card) and
+  the first shop with 40 coins; after every fight the shop opens (a sure rare card after a mid-boss).
+- Rewards per fight: 30 coins after a mid-boss, 60 after a boss; the mid-bosses scatter no coins in the rush.
+- Time: par 45 s for a mid-boss and 110 s for a boss, a time bonus of 20 points per second under par (`timeBonus`);
+  the fight-won screen shows the time, the bonus and the coins. The record keeps the best points, the furthest fight
+  and the fastest full pass.
+- Pass 2+: boss hit points ×1.5, then ×2.25 and +50 % per pass; bosses act 20 % faster (up to 60 %), their shots 10 %
+  faster, minions with twice the health from pass 3. Bosses later in the order have slightly more health (+5 % per
+  place). Points rise per pass as in the tour. The build and the coins are kept.
+- Checkpoint and *Fortsetzen*, records per cloud, sharing, Playtest panel (start fight and pass) as in the tour.
+- The bot beat the seven mid-bosses of pass 1 with a modest draft in 41–59 s each, so the par of 45 s is reachable
+  with a good build.
+
