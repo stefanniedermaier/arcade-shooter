@@ -1,8 +1,9 @@
 # 14 – Boss rush (draft)
 
 Owner, 2026-12-19: a second new mode besides the world tour (plan 13): **first all mid-bosses, then all bosses. Whoever
-beats them all gets another pass with a higher difficulty.** Nothing is built yet; the open questions at the end are
-for the owner.
+beats them all gets another pass with a higher difficulty.** The owner's decisions (same day): a **draft with 40
+coins** to start, **time counts**, the **build is kept** into the next pass, and it opens once **every boss has
+fallen**. Nothing is built yet.
 
 ## Idea
 
@@ -96,9 +97,9 @@ Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleepin
 2. Balance of pass 1 (bot fights, par times), the time bonus.
 3. Records, statistics, sharing, checkpoint.
 
-## Open questions for the owner
+## Decided (owner, 2026-12-19)
 
-1. Start: a draft of three cards plus 40 coins (as drafted), or start bare like a campaign?
-2. Does the time count (time bonus and fastest pass, as drafted), or only how far one gets?
-3. Next pass: keep the build (as drafted), or start fresh with a new draft?
-4. Access: together with the tour once every boss has fallen (as drafted), or earlier?
+1. Start: a draft of three cards (1 of 3 each, one a sure rare card) plus 40 coins.
+2. Time counts: a time bonus per fight and the fastest full pass as a record.
+3. The next pass keeps the build and the coins.
+4. Opens together with the world tour, once every campaign's boss has fallen.
