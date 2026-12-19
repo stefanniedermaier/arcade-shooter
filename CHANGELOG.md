@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 – mid-bosses on Schwer, stronger tornado funnel, Schwer enemies 15 % less health
 
 - Mid-bosses (owner; plan 12): on *Schwer* every campaign has a mid-boss wave of its own between waves 3 and 4 – after
   wave 3's shop, with its own shop after it (*Zwischenboss besiegt*); the HUD says *Zwischenboss* instead of the wave.

@@ -82,5 +82,5 @@ settings: *Pages → Source: GitHub Actions*, and in *Settings → Environments 
 `v*` tags.
 
 ```bash
-git tag v0.7.7 && git push origin v0.7.7
+git tag v0.8.0 && git push origin v0.8.0
 ```
