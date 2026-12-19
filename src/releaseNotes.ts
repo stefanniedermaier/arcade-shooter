@@ -15,6 +15,26 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.8.0',
+    date: '2026-12-19',
+    en: [
+      'New mode "World Tour": all seven worlds in a row – three waves, the mid-boss and the boss each – with one build. Finish the first lap, then go on with harder laps and weather such as fog, smog or a thunderstorm front. Opens once every boss has fallen.',
+      'New mode "Boss Rush": draft three cards, then beat all mid-bosses and all bosses against the clock. Beat them all and the next pass is harder – with the same build.',
+      'Both modes save after every shop, so you can continue later.',
+      'Mid-bosses: on "Hard" every campaign has a wave of its own between waves 3 and 4 with a mid-boss – the Traffic Jam Worm, Bark Beetle Queen, Snow Groomer, Ghost Net, Giant Drill, Laser Show and Baler, each with its own attacks and one or two phases. Every line is announced before it hurts; beaten, it leaves coins and a sure rare card in the shop.',
+      'Tornado cloud: the funnel is stronger – its lowest stage is as strong as the second was, the others scaled with it – and moving costs a stage only every 0.7 s.',
+      '"Hard": regular enemies have 15 % fewer hit points again.',
+    ],
+    de: [
+      'Neuer Modus „Weltreise“: Alle sieben Welten nacheinander – je drei Wellen, Zwischenboss und Boss – mit einem einzigen Aufbau. Schaff die erste Runde und mach dann mit härteren Runden und Wetterlagen wie Nebel, Smog oder Gewitterfront weiter. Öffnet sich, sobald alle Bosse besiegt sind.',
+      'Neuer Modus „Bosskampf“: Drei Karten wählen, dann alle Zwischenbosse und alle Bosse gegen die Uhr. Wer alle schafft, bekommt einen härteren Durchgang – mit demselben Aufbau.',
+      'Beide Modi speichern nach jedem Shop, du kannst später weitermachen.',
+      'Zwischenbosse: Auf „Schwer“ hat jede Kampagne zwischen Welle 3 und 4 eine eigene Welle mit einem Zwischenboss – Stauwurm, Borkenkäfer-Königin, Pistenwalze, Geisternetz, Riesenbohrer, Lasershow und Ballenpresse, jeder mit eigenen Angriffen und ein oder zwei Phasen. Jede Linie wird angekündigt, bevor sie trifft; besiegt, gibt es Münzen und eine sichere seltene Karte im Shop.',
+      'Tornadowolke: Der Rüssel ist stärker – die niedrigste Stufe so stark wie bisher die zweite, die übrigen entsprechend – und Bewegung kostet nur alle 0,7 s eine Stufe.',
+      '„Schwer“: Normale Gegner haben wieder 15 % weniger Lebenspunkte.',
+    ],
+  },
+  {
     version: '0.7.7',
     date: '2026-12-17',
     en: [

@@ -382,4 +382,16 @@ window.SPECS = [
   { name: 'tornadoCloud', seed: 192, variants: 2, build: (A) => A.TORNADO.cloud(0, 0, 0.9) },
   { name: 'funnel', seed: 193, variants: 2, box: [-34, -2, 68, 206], build: (A) => A.TORNADO.funnel() },
   { name: 'funnelFoot', seed: 194, variants: 2, box: [-30, -18, 60, 30], build: (A) => A.TORNADO.foot() },
+  // ---- Mid-bosses (plan 12): between waves 3 and 4, one per campaign
+  { name: 'jamBus', seed: 197, variants: 2, build: (A) => A.MID.bus() },
+  { name: 'jamCar', seed: 198, variants: 2, build: (A) => A.MID.car() },
+  { name: 'beetleQueen', seed: 199, variants: 2, build: (A) => A.MID.queen(false) },
+  { name: 'beetleQueenWings', seed: 200, variants: 2, build: (A) => A.MID.queen(true) },
+  { name: 'beetleEgg', seed: 201, variants: 2, build: (A) => A.MID.egg() },
+  { name: 'groomer', seed: 202, variants: 2, build: (A) => A.MID.groomer() },
+  { name: 'ghostNet', seed: 203, variants: 2, build: (A) => A.MID.net() },
+  { name: 'netBuoy', seed: 204, variants: 2, build: (A) => A.MID.buoy() },
+  { name: 'megaDrill', seed: 205, variants: 2, build: (A) => A.MID.drill() },
+  { name: 'laserRig', seed: 206, variants: 2, build: (A) => A.MID.rig() },
+  { name: 'balePress', seed: 207, variants: 2, build: (A) => A.MID.baler() },
 ];

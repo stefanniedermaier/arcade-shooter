@@ -14,6 +14,7 @@ import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
+import { MID_OF, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
@@ -24,24 +25,31 @@ import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, OIL_PIECES, OIL_W, SURFACE_WARN
 import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, dragonPart, dragonPhase, headLocked, mawAt, sweepAnnounced, SWEEP_ARC as DRAGON_SWEEP, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
-import { dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, unlock, type AvatarId } from './save';
+import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
+import { DRAFT, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
-import { COIN_LIFE } from './coins';
+import { coinLife } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
 import { bossPortrait, share } from '../share';
 
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
-const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean }>();
-const campaign = props.campaign;
-/** The difficulty as chosen in the campaign choice ("Schwer" only once it is open): difficulty.ts `HARD` and `EASY`. */
-const difficulty = loadDifficulty();
+const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean; run?: RunState }>();
+/**
+ * A world of the world tour or a fight of the boss rush (plans 13, 14): the run's state, handed over by App.vue from
+ * the world before. This PlayField plays the run's steps in its world and hands the run on with `advance`.
+ */
+const run: RunState | null = props.run ? (JSON.parse(JSON.stringify(props.run)) as RunState) : null;
+const campaign = run ? runStep(run).campaign : props.campaign;
+/** The difficulty as chosen in the campaign choice ("Schwer" only once it is open): difficulty.ts `HARD` and `EASY`.
+ * The tour and the rush have one difficulty of their own, from "Normal" (plans 13, 14). */
+const difficulty = run ? 'normal' : loadDifficulty();
 const hard = difficulty === 'hard';
 const easy = difficulty === 'easy';
 /** The prairie: straw-coloured paper, wheat fields, dust fronts, the Giant Combine (plan 11). */
@@ -64,14 +72,16 @@ const flat = light || ocean || mine || night || prairie;
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = prairie ? COMBINE_MARKS : night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
-const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void }>();
+const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void; (e: 'advance', run: RunState): void }>();
 const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
-const status = ref<Status>(props.bossTest ? 'cleared' : 'playing');
+/** A run's world that opens with the shop (a world change) or the rush's draft: an empty world shows behind it. */
+let prelude = !!run && run.opening !== 'none';
+const status = ref<Status>(props.bossTest || prelude ? 'cleared' : 'playing');
 const kills = ref(0);
 /** `?section=N` starts at section N: a test aid for playing later sections directly. */
-const startSection = Math.min(Math.max(props.playtest?.section ?? (Number(new URLSearchParams(location.search).get('section')) || 1), 1), SECTION_COUNT + 1);
+const startSection = run ? runStep(run).section : Math.min(Math.max(props.playtest?.section ?? (Number(new URLSearchParams(location.search).get('section')) || 1), 1), SECTION_COUNT + 1);
 const section = ref(startSection);
 /** `?cards=sunBehind,whirlwind:3` starts with these cards (level after the colon): a test aid. */
 const startLevels: Levels = { ...props.playtest?.levels };
@@ -123,6 +133,14 @@ function testPickWorld() {
 if (props.bossTest) testOffer();
 /** Boss health as a fraction, null outside the boss fight. */
 const bossHp = ref<number | null>(null);
+/** The mid-boss between waves 3 and 4 (plan 12): its health as a fraction (null when none runs), its kind, and whether its name is shown. */
+const midHp = ref<number | null>(null);
+const midKind = ref<MidKind | null>(null);
+const midIntro = ref(false);
+/** The running world is the mid-boss wave (between waves 3 and 4, only on "Schwer"). */
+const midWave = ref(false);
+/** Phase of the running mid-boss, for its sprite (the queen spreads her wings). */
+let midPhase = 1;
 /** The avatar this run's boss unlocked for the first time, for the message after the win. */
 const newUnlock = ref<AvatarId | null>(null);
 /** Sharing a won run: a picture card with the boss, the cloud and the difficulty (src/share.ts; owner, 2026-12-15: the
@@ -148,7 +166,7 @@ const score = ref(0);
 /** Set when this run's win was the last campaign still missing: "Schwer" is open now. */
 const hardOpened = ref(false);
 /** Test aids (`?section`, `?cards`, the boss test level) mark a test run: it never counts as a win (plan 09 §2.1). */
-const testRun = !!props.bossTest || !!props.playtest || new URLSearchParams(location.search).has('section') || new URLSearchParams(location.search).has('cards');
+const testRun = !!props.bossTest || !!props.playtest || (!run && (new URLSearchParams(location.search).has('section') || new URLSearchParams(location.search).has('cards')));
 dropBackup();
 /** Balancing statistics of a test run (plan 09 §13): the finished run's log, and whether its panel is open. */
 const runLog = shallowRef<RunLog | null>(null);
@@ -176,7 +194,8 @@ const levelLines = (card: CardDef) => t(`cards.${card.id}.levels`).split(' · ')
 /** Level pips of a card after taking it: filled up to the new level, empty up to its maximum (plan 02 §6). */
 const pips = (card: CardDef) => {
   const next = (world.levels[card.id] ?? 0) + 1;
-  return Array.from({ length: Math.max(card.max, next) }, (_, i) => i < next);
+  // Überladung has no cap: no pips (its level stands in the text)
+  return card.overcharge ? [] : Array.from({ length: Math.max(card.max, next) }, (_, i) => i < next);
 };
 const knob = computed(() => {
   if (!joy.value) return { x: 0, y: 0 };
@@ -318,13 +337,50 @@ function emberNest(g: Graphics, x: number, y: number, r: number, n: number, time
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-/** A section's world (after section 5 the boss's) on this run's difficulty. */
-function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number): World {
-  return n > SECTION_COUNT
-    ? createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy)
-    : createWorld(buildSection(n, campaign, hard), levels, kills, n, charge, avatar, campaign, points, hard, easy);
+// `?mid` (with `?section=3`): the run starts with the mid-boss wave, on any difficulty (test aid, plan 12)
+const MID_NOW = new URLSearchParams(location.search).has('mid');
+// `?midHp=0.4`: the mid-boss arrives with that share of its hit points (its second phase)
+const START_MID_HP = Number(new URLSearchParams(location.search).get('midHp'));
+let midHpSet = false;
+/** A section's world (after section 5 the boss's, with `mid` the mid-boss wave after section 3) on this run's difficulty. */
+function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number, mid = false): World {
+  if (n > SECTION_COUNT) return createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
+  if (mid) return createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
+  return createWorld(buildSection(n, campaign, hard), levels, kills, n, charge, avatar, campaign, points, hard, easy);
 }
-let world = props.bossTest ? testPickWorld() : withLog(freshWorld(startSection, startLevels, 0, 0, 0));
+const startMid = MID_NOW && startSection === MID_SECTION;
+
+// ---- the world tour and the boss rush (plans 13, 14)
+/** The world of the run's current step, with the run's factors and weather. */
+function runWorld(r: RunState): World {
+  const st = runStep(r);
+  const f = runFactors(r);
+  const w = st.kind === 'boss' ? createBossWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score)
+    : st.kind === 'mid' ? createMidWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score)
+      : createWorld(buildSection(st.section, campaign, f.extras), r.levels, r.kills, st.section, r.charge, avatar, campaign, r.score);
+  applyRun(w, f);
+  w.coins = r.coins;
+  return w;
+}
+/** The empty world behind a run's opening shop or draft. */
+function preludeWorld(r: RunState): World {
+  const w = createWorld([], r.levels, r.kills, startSection, r.charge, avatar, campaign, r.score);
+  applyRun(w, runFactors(r));
+  w.coins = r.coins;
+  w.status = 'cleared';
+  return w;
+}
+/** The rush's draft (plan 14): three picks of 1 of 3 before the first fight; then the shop with the draft's coins. */
+const draftStep = ref(run?.opening === 'draft' ? 0 : -1);
+function draftOffer() {
+  const p = DRAFT[draftStep.value];
+  offer.value = offerCards(world.levels, Math.random, 3, p.guarantee, avatar, p.section, campaign);
+}
+/** How a run's world ended, for its overlay: a fight or world won, a pass or lap finished; the next state waits in `nextRun`. */
+const runEnd = ref<{ kind: 'fight' | 'world' | 'rushDone' | 'tourDone'; bonus: number; time: number; next: RunState } | null>(null);
+
+let world = props.bossTest ? testPickWorld() : run ? withLog(prelude ? preludeWorld(run) : runWorld(run)) : withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
+midWave.value = world.midWave;
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
 if (world.boss && startBossHp > 0 && startBossHp < 1) setBossHealth(world.boss, startBossHp);
@@ -544,6 +600,7 @@ function retryWave() {
   offer.value = [];
   shop.value = null;
   bossHp.value = null;
+  midHp.value = null;
   charge.value = Math.round(world.special.charge * 100) / 100;
 }
 
@@ -557,20 +614,23 @@ function restart() {
     kills.value = 0;
     section.value = world.section;
     bossHp.value = null;
+  midHp.value = null;
     charge.value = 0;
     return;
   }
-  world = withLog(freshWorld(startSection, startLevels, 0, 0, 0));
+  world = withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
   score.value = 0;
   section.value = startSection;
+  midWave.value = world.midWave;
   offer.value = [];
   shop.value = null;
   coins.value = 0;
   kept = [];
   bossHp.value = null;
+  midHp.value = null;
   newUnlock.value = null;
   hardOpened.value = false;
   charge.value = 0;
@@ -589,7 +649,16 @@ function carry(next: World, prev: World): World {
 }
 
 /** The shop's context: the coming section sets the rarity weights; before the boss it holds an epic card. */
-const shopContext = (): ShopContext => ({ avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : undefined });
+// after the last wave an epic card is sure; after a beaten mid-boss (plan 12) a rare one
+// in a run (plans 13, 14): the world change's shop holds an epic card (the rush: a rare from fight 7 on), the shop before the
+// tour's boss an epic, after a mid-boss a rare; the tour offers Überladung and its rerolls cost a coin more per world
+const shopContext = (): ShopContext => (run
+  ? {
+    avatar: world.avatar, campaign, section: Math.min(SECTION_COUNT, world.section + 1),
+    guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
+    overcharge: run.mode === 'tour', rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0,
+  }
+  : { avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
 function buyOffer(i: number) {
   const r = shop.value && buy(shop.value, i, world.levels, world.coins, shopContext());
   if (!r) return;
@@ -618,11 +687,163 @@ function leaveShop() {
   kept = keptCards(shop.value);
   if (world.log) logShopLeave(world.log, kept.filter((id): id is CardId => !!id), world.coins);
   shop.value = null;
-  next(world.levels);
+  if (run) nextRunStep();
+  else next(world.levels);
+}
+/** The run takes what the world gathered: cards, coins, points, kills, the special's charge, the locked cards. */
+function syncRun(r: RunState) {
+  r.levels = { ...world.levels };
+  r.coins = world.coins;
+  r.score = world.score;
+  r.kills = world.kills;
+  r.charge = world.special.charge;
+  r.kept = [...kept];
+}
+/** After a shop: the run's next step in this world (after the opening shop: its first), saved as the checkpoint. */
+function nextRunStep() {
+  if (!run) return;
+  syncRun(run);
+  if (prelude) prelude = false;
+  else run.step++;
+  runRev.value++;
+  run.opening = 'none';
+  if (!testRun) saveResume(run);
+  world = carry(runWorld(run), world);
+  section.value = world.section;
+  midWave.value = world.midWave;
+  bossHp.value = null;
+  midHp.value = null;
+  world.invulnerable = PICK_GRACE;
+  status.value = world.status;
+}
+/**
+ * The run's boss (tour) or fight (rush) fell: the reward, the record, the next state (saved as the checkpoint, so the
+ * next world opens with its shop), and the overlay with the next world or fight.
+ */
+function runWon() {
+  if (!run) return;
+  const st = runStep(run);
+  let bonus = 0;
+  const time = world.time;
+  if (run.mode === 'rush') {
+    world.coins += RUSH_COINS[st.kind === 'boss' ? 'boss' : 'mid'];
+    bonus = timeBonus(st.kind === 'boss' ? 'boss' : 'mid', time, run.round);
+    world.score += bonus;
+    run.time += time;
+  }
+  syncRun(run);
+  const passTime = run.time;
+  const { next, finished } = advance(run);
+  if (!testRun) {
+    if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score, finished && run.round === 1 ? passTime : undefined, finished && run.round === 1, false);
+    else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: TOUR_WAVES + 1 }, world.score, finished && run.round === 1, false);
+    saveResume(next);
+  }
+  runRev.value++;
+  runEnd.value = { kind: finished ? (run.mode === 'rush' ? 'rushDone' : 'tourDone') : run.mode === 'rush' ? 'fight' : 'world', bonus, time, next };
+}
+/** A run ends with a hit: its record and the count of runs; the checkpoint goes (plan 13: a pause, not a second chance). */
+function runLost() {
+  if (!run || testRun) return;
+  syncRun(run);
+  clearResume(run.mode);
+  if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score);
+  else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: Math.max(1, tourWave(run.step) || (runStep(run).kind === 'mid' ? 2 : TOUR_WAVES)) }, world.score);
+}
+/** The run's labels change with its step: computed values read this counter (the run itself is a plain object). */
+const runRev = ref(0);
+/** "Runde 2 · Welt 3/7 · Welle 2/3" or "Durchgang 1 · Kampf 3/14" (plans 13, 14); null outside a run. */
+const runLabel = computed(() => {
+  void runRev.value;
+  if (!run) return null;
+  if (run.mode === 'rush') return `${t('run.pass', { n: run.round })} · ${t('run.fight', { n: run.at + 1, total: FIGHTS })}`;
+  const st = runStep(run);
+  const wave = tourWave(run.step);
+  const part = wave ? t('run.wave', { n: wave, total: TOUR_WAVES }) : st.kind === 'mid' ? t('mid.title') : t('boss');
+  return `${run.round > 1 ? `${t('run.round', { n: run.round })} · ` : ''}${t('run.world', { n: run.at + 1, total: WORLDS })} · ${part}`;
+});
+/** The name of a run's step: the world (tour) or the mid-boss or boss (rush). */
+function stepName(r: RunState): string {
+  const st = runStep(r);
+  if (r.mode === 'tour') return t(`campaigns.${st.campaign}`);
+  return st.kind === 'mid' ? t(`mid.names.${MID_OF[st.campaign]}`) : t(`campaignBosses.${st.campaign}`);
+}
+const shopTitle = computed(() => {
+  void runRev.value;
+  if (!run) return midWave.value ? t('mid.cleared') : t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
+  if (prelude) return run.mode === 'tour' ? t('run.nextWorld', { name: stepName(run) }) : run.at === 0 && run.round === 1 ? t('run.firstShop') : t('run.nextFight', { name: stepName(run) });
+  const wave = tourWave(run.step);
+  return wave ? t('run.waveCleared', { n: wave, total: TOUR_WAVES }) : t('mid.cleared');
+});
+/** The shop's next step is the boss (or, in the rush, every fight). */
+const toBoss = computed(() => {
+  void runRev.value;
+  if (!run) return section.value >= SECTION_COUNT;
+  return run.mode === 'rush' || (prelude ? runStep(run).kind === 'boss' : TOUR_STAGE[run.step + 1]?.kind === 'boss');
+});
+const shopAhead = computed(() => {
+  void runRev.value;
+  if (!run) return section.value >= SECTION_COUNT ? t('bossAhead') : '';
+  if (run.mode === 'rush') return prelude && run.at === 0 && run.round === 1 ? t('run.fightAhead', { name: stepName(run) }) : '';
+  return toBoss.value ? t('bossAhead') : '';
+});
+const leaveLabel = computed(() => (run?.mode === 'rush' ? t('run.toFight') : toBoss.value ? t('shop.toBoss') : t('shop.next')));
+/** The reroll fee: the tour adds a coin per world (plan 13). */
+const rerollNow = computed(() => rerollCost(shop.value?.rerolls ?? 0) + (run?.mode === 'tour' ? worldsPlayed(run) : 0));
+const runEndTitle = computed(() => {
+  const e = runEnd.value;
+  if (!e || !run) return '';
+  if (e.kind === 'tourDone') return run.round === 1 ? t('run.tourDone') : t('run.lapDone', { n: run.round });
+  if (e.kind === 'rushDone') return run.round === 1 ? t('run.rushDone') : t('run.passDone', { n: run.round });
+  return e.kind === 'world' ? t('run.worldDone', { name: stepName(run) }) : t('run.fightDone', { name: stepName(run) });
+});
+const nextUp = computed(() => {
+  const e = runEnd.value;
+  if (!e) return '';
+  return e.next.mode === 'tour' ? t('run.nextWorld', { name: stepName(e.next) }) : t('run.nextFight', { name: stepName(e.next) });
+});
+const rushReward = computed(() => (run && runStep(run).kind === 'boss' ? RUSH_COINS.boss : RUSH_COINS.mid));
+/** Seconds as m:ss. */
+const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+/** Sharing a run (plans 13, 14): the cloud and how far it came. */
+async function shareRun() {
+  if (!run) return;
+  sharing.value = true;
+  const cloud = t(`avatars.${world.avatar}`);
+  const done = runEnd.value?.kind === 'tourDone' || runEnd.value?.kind === 'rushDone';
+  const how = done ? (run.mode === 'tour' ? t('share.tourDone', { n: run.round }) : t('share.rushDone', { n: run.round })) : run.mode === 'tour' ? t('share.tourTo', { n: run.at + 1, lap: run.round }) : t('share.rushTo', { n: run.at + 1, pass: run.round });
+  const result = await share(t('share.run', { mode: t(`modes.${run.mode}.title`), how, cloud }), {
+    headline: `${t(`modes.${run.mode}.title`)}: ${how}`,
+    lines: [t('share.runLine', { cloud, n: world.score })],
+    picture: bossPortrait(campaign),
+    badge: spriteUrl(cloudSprite(world.avatar, campaign)),
+  }, `cumulo-${run.mode}.png`);
+  shareNote.value = result === 'copied' ? t('share.copied') : '';
+  sharing.value = false;
+}
+/** On to the next world or fight (App.vue loads it and hands the run on). */
+function goOn() {
+  if (runEnd.value) emit('advance', runEnd.value.next);
+}
+/** Stop after a finished lap or pass: the run counts as ended, its checkpoint goes. */
+function stopRun() {
+  if (run && !testRun) {
+    clearResume(run.mode);
+    if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: FIGHTS }, world.score);
+    else recordTour(world.avatar, { lap: run.round, world: WORLDS, wave: TOUR_WAVES + 1 }, world.score);
+  }
+  emit('exit');
+}
+/** A new run of the same mode with the same cloud. */
+function newRunOfMode() {
+  if (run) emit('advance', newRun(run.mode, run.avatar));
 }
 function next(levels: Levels) {
-  world = carry(freshWorld(world.section + 1, levels, world.kills, world.special.charge, world.score), world);
+  // on "Schwer" the mid-boss wave comes after wave 3 (plan 12); after it, wave 4
+  const mid = world.section === MID_SECTION && !world.midWave && midDue(hard);
+  world = carry(freshWorld(mid ? world.section : world.section + 1, levels, world.kills, world.special.charge, world.score, mid), world);
   section.value = world.section;
+  midWave.value = world.midWave;
   // a short grace at the start of every section
   world.invulnerable = PICK_GRACE;
   status.value = world.status;
@@ -631,6 +852,18 @@ function next(levels: Levels) {
 
 /** The boss test level: a free pick of 1 of 3, then the next pick or the boss. */
 function pickCard(id: CardId) {
+  if (run && draftStep.value >= 0) {
+    world.levels = takeCard(world.levels, id);
+    if (++draftStep.value < DRAFT.length) {
+      draftOffer();
+      return;
+    }
+    // the draft is done: the first shop, with the draft's coins
+    draftStep.value = -1;
+    offer.value = [];
+    shop.value = openShop(world.levels, kept, shopContext());
+    return;
+  }
   if (props.bossTest) {
     testLevels = takeCard(testLevels, id);
     if (++testStep.value < TEST_PICKS.length) {
@@ -645,6 +878,13 @@ function pickCard(id: CardId) {
   }
   offer.value = [];
   next(takeCard(world.levels, id));
+}
+
+// a run's world that opens with the shop or the draft (plans 13, 14)
+if (run && prelude) {
+  kept = [...run.kept];
+  if (draftStep.value >= 0) draftOffer();
+  else shop.value = openShop(world.levels, kept, shopContext());
 }
 
 /** Thundercell's inner flicker: shown until `until`, next one at `next` (game seconds). */
@@ -663,8 +903,10 @@ watch([paused, status], () => {
 const announce = computed(() => {
   if (status.value === 'dead') return canRetryWave.value ? t('hitTaken') : t('runEnded');
   if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${hardOpened.value ? ` – ${t('difficulty.opened')}` : ''}`;
-  if (status.value === 'cleared') return t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
+  if (runEnd.value) return runEndTitle.value;
+  if (status.value === 'cleared') return run ? shopTitle.value : midWave.value ? t('mid.cleared') : t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
   if (resumeLeft.value > 0) return t('resumeIn', { n: resumeCount.value });
+  if (midIntro.value && midKind.value) return t('mid.bar', { name: t(`mid.names.${midKind.value}`) });
   return paused.value ? t('paused') : '';
 });
 
@@ -974,6 +1216,40 @@ async function startField(): Promise<void> {
   cutFlame.visible = false;
   /** Accessibility outlines and status symbols: over everything. */
   const a11yLayer = new Graphics();
+  /**
+   * The world tour's weather (plan 13): Nebelbank veils the field beyond 220 units from the cloud (soft edge, three
+   * layers), the Smogdecke's band drifts down, the Gewitterfront marks its strike with a dashed line and then strikes.
+   */
+  const runLayer = new Graphics();
+  function drawRun(w: World): void {
+    runLayer.clear();
+    if (!w.run) return;
+    if (w.smog?.y != null) {
+      runLayer.rect(0, w.smog.y, FIELD_W, SMOG_H).fill({ color: 0x6a6458, alpha: 0.32 });
+      for (const y of [w.smog.y, w.smog.y + SMOG_H]) dashed(runLayer, 0, y, FIELD_W, y, 2, 0x4a443a, 0.55);
+    }
+    const s = w.strike;
+    if (s) {
+      if (s.tele > 0) {
+        const pulse = calm ? 0.7 : 0.45 + 0.35 * Math.sin(w.time * 16);
+        runLayer.rect(s.x - THUNDER_W, 0, THUNDER_W * 2, FIELD_H).fill({ color: 0xffd84a, alpha: 0.08 + 0.06 * pulse });
+        dashed(runLayer, s.x, 0, s.x, FIELD_H, 2.5, 0xffd84a, pulse);
+      } else {
+        const pts: [number, number][] = [];
+        for (let y = 0, i = 0; y <= FIELD_H; y += 40, i++) pts.push([s.x + (i % 2 ? 1 : -1) * (6 + hash01(i + Math.floor(w.time)) * 10), y]);
+        for (const [width, color, alpha] of [[9, 0xffcf3a, 0.3], [3, 0xfff2b0, 1]] as const) {
+          polyline(runLayer, pts);
+          runLayer.stroke({ width, color, alpha: alpha * (a11y.reduceFlashing ? 0.5 : 1), cap: 'round', join: 'round' });
+        }
+      }
+    }
+    if (hasMod(w, 'fog')) {
+      const paper = light ? 0xf2ede0 : 0x14161e;
+      // each layer is a ring so wide that it covers the field outside its radius
+      const wide = 2 * (FIELD_W + FIELD_H);
+      for (const [r, a] of [[FOG_RANGE + 60, 0.3], [FOG_RANGE + 20, 0.22], [FOG_RANGE - 20, 0.18]] as const) runLayer.circle(w.player.x, w.player.y, r + wide / 2).stroke({ width: wide, color: paper, alpha: a });
+    }
+  }
   /** Hit feedback: a bright burst where damage was done, ice chips off a shell, a grey ping where a shot was stopped. */
   const hitLayer = new Graphics();
   function drawHits(w: World): void {
@@ -1115,6 +1391,51 @@ async function startField(): Promise<void> {
   }
   /** Tornado cloud: the funnel hangs below the cloud, as long as its stage, bent back against the movement; standing
    * still, a dotted line creeps on to the next stage's length. */
+  /**
+   * The mid-boss's lines (plan 12): an announced line is dashed and pulses, a live one burns; lanes show where something
+   * will race up, walls where black snow will rise, a dust ring where the drill breaks through. The ghost net's lines to
+   * its buoys and the jam's tow bars hold the parts together.
+   */
+  const MID_FX_COLOR = { laser: 0xff3ad0, line: 0xd8ece0, lane: 0xffb070, wall: 0x2a2630, ring: 0x9a7a52 } as const;
+  function dashed(g: Graphics, x0: number, y0: number, x1: number, y1: number, width: number, color: number, alpha: number): void {
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const n = Math.min(120, Math.floor(len / 12));
+    for (let i = 0; i < n; i++) {
+      const a = i / n, b = (i + 0.55) / n;
+      g.moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a).lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b);
+    }
+    g.stroke({ width, color, alpha, cap: 'round' });
+  }
+  function drawMid(w: World): void {
+    const m = w.mid;
+    if (m?.kind === 'ghostNet') for (const b of m.parts) teleLayer.moveTo(m.e.x, m.e.y).lineTo(b.x, b.y).stroke({ width: 1.2, color: 0xc0d0c4, alpha: 0.6 });
+    if (m?.kind === 'jamBus') {
+      let prev = m.e;
+      for (const c of m.parts) {
+        if (c.loose) continue;
+        teleLayer.moveTo(prev.x, prev.y).lineTo(c.x, c.y).stroke({ width: 2.4, color: 0x3a3634, alpha: 0.8 });
+        prev = c;
+      }
+    }
+    for (const f of w.midFx) {
+      const color = MID_FX_COLOR[f.look];
+      if (f.tele > 0) {
+        const pulse = calm ? 0.6 : 0.45 + 0.3 * Math.sin(w.time * 14);
+        if (f.look === 'ring') {
+          teleLayer.circle(f.x0, f.y0, f.w * (1.4 - 0.4 * Math.min(1, f.tele))).stroke({ width: 3, color, alpha: pulse });
+          teleLayer.circle(f.x0, f.y0, f.w * 0.5).fill({ color, alpha: 0.25 });
+        } else if (f.look === 'lane') {
+          teleLayer.rect(f.x0 - f.w, f.y1, f.w * 2, f.y0 - f.y1).fill({ color, alpha: 0.12 + 0.08 * pulse });
+          dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, 2, color, pulse);
+        } else dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, f.look === 'wall' ? 4 : 2, color, pulse);
+      } else if (f.live > 0 && !f.harmless) {
+        const k = Math.min(1, f.live / 0.15);
+        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: f.w * 2 + 8, color, alpha: 0.25 * k, cap: 'round' });
+        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: f.w * 2, color, alpha: 0.9 * k, cap: 'round' });
+        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: Math.max(1, f.w * 0.6), color: 0xffffff, alpha: 0.8 * k, cap: 'round' });
+      }
+    }
+  }
   function drawFunnel(w: World, dt: number): void {
     const on = isTornado(w) && w.status !== 'dead';
     funnelSprite.visible = on;
@@ -1177,7 +1498,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, dustLayer, teleLayer, cutFlame, hitLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1288,7 +1609,7 @@ async function startField(): Promise<void> {
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
   const kinds = (Object.keys(ENEMY_DEFS) as EnemyKind[]).filter((k) => !ENEMY_DEFS[k].belt);
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
-  const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : textures[k]);
+  const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : k === 'beetleQueen' && midPhase === 2 ? textures.beetleQueenWings : textures[k]);
   const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
@@ -1353,7 +1674,9 @@ async function startField(): Promise<void> {
       status.value = world.status;
       if (world.status === 'dead') buzz(220);
       if (world.status === 'won') buzz([60, 60, 60, 60, 160]);
-      if (world.status === 'cleared') {
+      // the boss rush: a beaten mid-boss ends the fight (its shop opens in the next world, plan 14)
+      if (world.status === 'cleared' && run?.mode === 'rush') runWon();
+      else if (world.status === 'cleared') {
         refilled.value = false;
         shop.value = openShop(world.levels, kept, shopContext());
         if (world.log) logShopOpen(world.log, world.section, world.coins);
@@ -1363,12 +1686,16 @@ async function startField(): Promise<void> {
         saveLog(world.log);
         runLog.value = world.log;
       }
-      if (world.status === 'won' && !testRun) {
+      if (run) {
+        if (world.status === 'won') runWon();
+        if (world.status === 'dead') runLost();
+      } else if (world.status === 'won' && !testRun) {
         const reward = CAMPAIGN_DEFS[campaign].unlocks;
         newUnlock.value = unlock(reward) ? reward : null;
       }
       // a run that ends (dead or won) is counted; a win marks the campaign as beaten with this cloud on this difficulty
-      if (world.status === 'dead' && !testRun && canRetryWave.value) unrecorded = true;
+      if (run) { /* recorded by runWon / runLost */ }
+      else if (world.status === 'dead' && !testRun && canRetryWave.value) unrecorded = true;
       else if ((world.status === 'dead' || world.status === 'won') && !testRun) {
         const before = hardUnlocked();
         recordRun(campaign, world.avatar, world.score, world.status === 'won', difficulty);
@@ -1494,6 +1821,18 @@ async function startField(): Promise<void> {
     bossLayer.visible = !!boss;
     const hp = boss ? bossHealth(boss) : null;
     if (hp !== bossHp.value) bossHp.value = hp;
+    if (START_MID_HP > 0 && world.mid && !midHpSet) {
+      midHpSet = true;
+      world.mid.e.hp = Math.round(world.mid.maxHp * START_MID_HP);
+      for (const p of world.mid.parts) if (p.kind === 'netBuoy') p.hp = 0;
+    }
+    const mh = midHealth(world);
+    const mhr = mh === null ? null : Math.round(mh * 100) / 100;
+    if (mhr !== midHp.value) midHp.value = mhr;
+    if ((world.mid?.kind ?? null) !== midKind.value) midKind.value = world.mid?.kind ?? null;
+    const intro = (world.mid?.intro ?? 0) > 0;
+    if (intro !== midIntro.value) midIntro.value = intro;
+    midPhase = world.mid?.phase ?? 1;
     if (boss && boss.kind === 'cutter') {
       const c = boss.cut!;
       cutBody.texture = textures.cutterBody[boil];
@@ -1960,6 +2299,12 @@ async function startField(): Promise<void> {
       } else sp.scale.set(1);
       // the crop duster flies nose first (drawn facing right)
       if (e.kind === 'cropDuster') sp.scale.x = (e.dir ?? 1) * Math.abs(sp.scale.x);
+      // mid-bosses (plan 12): the groomer and the baler drive blade and reel first (drawn facing left), the ghost net
+      // sways and spins in its second phase, the drill shakes as it breaks through
+      if (e.kind === 'groomer' || e.kind === 'balePress') sp.scale.x = -(e.dir ?? 1) * Math.abs(sp.scale.x);
+      if (e.kind === 'ghostNet') sp.rotation = midPhase === 2 ? e.age * 2.1 : Math.sin(e.age) * 0.15;
+      if (e.kind === 'megaDrill' && world.mid?.mode === 'up' && world.mid.modeT > 3.2 && !calm) sp.rotation = Math.sin(world.time * 60) * 0.05;
+      if (e.mid && world.mid && world.mid.flash > 0 && !a11y.reduceFlashing) sp.tint = 0xffd070;
       sp.alpha = (e.ice ?? 0) > 0 ? 0.85 : 1;
     });
     // ice blocks over the frozen enemies; the enemy shows through, its eyes glowing
@@ -2015,6 +2360,8 @@ async function startField(): Promise<void> {
     a11yLayer.clear();
     drawDust(world);
     drawFunnel(world, dt);
+    drawMid(world);
+    drawRun(world);
     // accessibility options (plan 09 §8.3): outlines for contrast, symbols for statuses (not colour alone)
     if (a11y.contrast) {
       a11yLayer.circle(world.player.x, world.player.y, world.player.r).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
@@ -2177,7 +2524,7 @@ async function startField(): Promise<void> {
     });
     // mine: dust streaks blow with a gust; the windsock on the left rim turns and stiffens 1 s ahead of it, the gust
     // swells from there to full strength and dies down to calm
-    const gust = mine ? world.gust : null;
+    const gust = mine || hasMod(world, 'foehn') ? world.gust : null;
     const strength = gust ? (gust.tele > 0 ? 0.35 * (1 - gust.tele / WIND_TELE) : gust.left > WIND_LEN / 2 ? 0.35 + 0.65 * windStrength(gust.left) : windStrength(gust.left)) : 0;
     if (gust) {
       vaneDir = gust.dir;
@@ -2407,7 +2754,7 @@ async function startField(): Promise<void> {
     // round orange enemy shots; bigger for more value; they blink out in their last second and a half
     coinLayer.clear();
     for (const c of world.coinDrops) {
-      if (c.age > COIN_LIFE - 1.5 && Math.floor(c.age * 8) % 2 === 0) continue;
+      if (c.age > coinLife(world) - 1.5 && Math.floor(c.age * 8) % 2 === 0) continue;
       const rr = c.value > 1 ? 6.2 : 5;
       const phase = c.age * 5 + c.x * 0.1;
       const rx = calm ? rr : rr * Math.max(0.3, Math.abs(Math.cos(phase)));
@@ -2479,12 +2826,25 @@ screen.orientation?.addEventListener('change', onBlur);
     >
       {{ announce }}
     </div>
+    <!-- the mid-boss arrives (plan 12): its title and name for a moment in the upper middle of the field -->
+    <div
+      v-if="midIntro && midKind"
+      class="mid-banner"
+      :class="{ forest: forest || prairie, mountains }"
+      aria-hidden="true"
+    >
+      <small>{{ t('mid.title') }}</small>
+      <strong>{{ t(`mid.names.${midKind}`) }}</strong>
+    </div>
     <div
       class="hud"
       :class="{ forest: forest || prairie, mountains }"
     >
-      <div class="hud-label">
-        {{ section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT }) }}<span
+      <div
+        class="hud-label"
+        :class="{ run: !!runLabel }"
+      >
+        {{ runLabel ?? (section > SECTION_COUNT ? t('boss') : midWave ? t('mid.title') : t('waveOf', { n: section, total: SECTION_COUNT })) }}<span
           v-if="hard"
           class="hud-hard"
         ><DifficultyBadge
@@ -2495,16 +2855,16 @@ screen.orientation?.addEventListener('change', onBlur);
       <!-- the wave's progress; in the boss fight the boss's health with the marks where its phases start -->
       <div
         class="hud-bar"
-        :class="{ boss: bossHp !== null }"
+        :class="{ boss: bossHp !== null || midHp !== null }"
         role="progressbar"
         aria-valuemin="0"
         aria-valuemax="100"
-        :aria-valuenow="Math.round((bossHp ?? wave) * 100)"
-        :aria-label="section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT })"
+        :aria-valuenow="Math.round((bossHp ?? midHp ?? wave) * 100)"
+        :aria-label="section > SECTION_COUNT ? t('boss') : midWave && midKind ? t('mid.bar', { name: t(`mid.names.${midKind}`) }) : t('waveOf', { n: section, total: SECTION_COUNT })"
       >
         <div
           class="hud-fill"
-          :style="{ width: `${Math.round((bossHp ?? wave) * 100)}%` }"
+          :style="{ width: `${Math.round((bossHp ?? midHp ?? wave) * 100)}%` }"
         />
         <template v-if="bossHp !== null">
           <div
@@ -2514,6 +2874,17 @@ screen.orientation?.addEventListener('change', onBlur);
             :style="{ left: `${at * 100}%` }"
           />
         </template>
+        <div
+          v-else-if="midHp !== null && midKind !== 'ghostNet'"
+          class="hud-mark"
+          :style="{ left: `${MID_PHASE_AT * 100}%` }"
+        />
+      </div>
+      <div
+        v-if="midKind"
+        class="hud-mid"
+      >
+        {{ t(`mid.names.${midKind}`) }}
       </div>
       <div
         class="hud-score"
@@ -2529,6 +2900,18 @@ screen.orientation?.addEventListener('change', onBlur);
           class="coin"
           aria-hidden="true"
         />{{ coins }}
+      </div>
+      <!-- the world tour's weather modifiers of this world (plan 13) -->
+      <div
+        v-if="run && run.mods.length"
+        class="hud-mods"
+      >
+        <span
+          v-for="m in run.mods"
+          :key="m"
+          class="hud-mod"
+          :title="t(`mods.${m}.text`)"
+        >{{ t(`mods.${m}.name`) }}</span>
       </div>
       <!-- tornado cloud: the funnel's stages, named and drawn as a funnel; a segment fills while the cloud stands still
            and the top one drains while it moves, gone just as the funnel shrinks (owner, 2026-12-16/17) -->
@@ -2635,6 +3018,7 @@ screen.orientation?.addEventListener('change', onBlur);
       v-if="showUpgrades && ((paused && status === 'playing') || (status === 'cleared' && shop))"
       :levels="world.levels"
       :avatar="world.avatar"
+      :campaign="run ? campaign : undefined"
       @close="showUpgrades = false"
     />
     <div
@@ -2673,6 +3057,79 @@ screen.orientation?.addEventListener('change', onBlur);
       :log="runLog"
       @close="showStats = false"
     />
+    <!-- a run's world or fight is won (plans 13, 14): the next one, or the end of a lap or pass with "go on" or "stop" -->
+    <div
+      v-else-if="runEnd"
+      class="overlay run-end"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="run-end-title"
+      @pointerdown.stop
+    >
+      <h2 id="run-end-title">
+        {{ runEndTitle }}
+      </h2>
+      <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <p v-if="run?.mode === 'rush'">
+        {{ t('run.fightTime', { time: clock(runEnd.time) }) }}<template v-if="runEnd.bonus">
+          · {{ t('run.timeBonus', { n: runEnd.bonus }) }}
+        </template>
+      </p>
+      <p v-if="run?.mode === 'rush'">
+        {{ t('run.reward', { n: rushReward }) }}
+      </p>
+      <p
+        v-if="runEnd.kind === 'rushDone' && run?.round === 1"
+        class="opened"
+      >
+        {{ t('run.passTime', { time: clock(run.time + runEnd.time) }) }}
+      </p>
+      <p
+        v-if="runEnd.kind === 'fight' || runEnd.kind === 'world'"
+        class="next-up"
+      >
+        <strong>{{ nextUp }}</strong>
+      </p>
+      <p
+        v-if="runEnd.next.mods.length && runEnd.kind !== 'rushDone'"
+        class="next-mods"
+      >
+        {{ t('run.weather', { list: runEnd.next.mods.map((m) => t(`mods.${m}.name`)).join(', ') }) }}
+      </p>
+      <button
+        class="primary"
+        type="button"
+        @click="goOn"
+      >
+        <MenuIcon name="next" />
+        {{ runEnd.kind === 'rushDone' ? t('run.nextPass', { n: runEnd.next.round }) : runEnd.kind === 'tourDone' ? t('run.nextLap', { n: runEnd.next.round }) : t('run.goOn') }}
+      </button>
+      <button
+        v-if="runEnd.kind === 'rushDone' || runEnd.kind === 'tourDone'"
+        type="button"
+        class="share-btn"
+        :disabled="sharing"
+        @click="shareRun"
+      >
+        <ShareIcon />
+        {{ t('share.button') }}
+      </button>
+      <p
+        v-if="shareNote"
+        class="share-note"
+        role="status"
+      >
+        {{ shareNote }}
+      </p>
+      <button
+        v-if="runEnd.kind === 'rushDone' || runEnd.kind === 'tourDone'"
+        type="button"
+        @click="stopRun"
+      >
+        <MenuIcon name="home" />
+        {{ t('run.stop') }}
+      </button>
+    </div>
     <div
       v-else-if="status === 'dead'"
       class="overlay"
@@ -2681,6 +3138,9 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2>{{ canRetryWave ? t('hitTaken') : t('runEnded') }}</h2>
+      <p v-if="runLabel">
+        {{ t('run.reached', { at: runLabel }) }}
+      </p>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
       <p v-if="hard">
         {{ t('difficulty.onHard') }}
@@ -2700,10 +3160,20 @@ screen.orientation?.addEventListener('change', onBlur);
       <button
         :class="{ primary: !canRetryWave }"
         type="button"
-        @click="restart"
+        @click="run ? newRunOfMode() : restart()"
       >
         <MenuIcon :name="canRetryWave ? 'restart' : 'retry'" />
         {{ canRetryWave ? t('newRun') : t('retry') }}
+      </button>
+      <button
+        v-if="run"
+        type="button"
+        class="share-btn"
+        :disabled="sharing"
+        @click="shareRun"
+      >
+        <ShareIcon />
+        {{ t('share.button') }}
       </button>
       <button
         v-if="runLog"
@@ -2801,13 +3271,13 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2 id="shop-title">
-        {{ t('sectionClearedOf', { n: section, total: SECTION_COUNT }) }}
+        {{ shopTitle }}
       </h2>
       <p
-        v-if="section >= SECTION_COUNT"
+        v-if="shopAhead"
         class="boss-ahead"
       >
-        {{ t('bossAhead') }}
+        {{ shopAhead }}
       </p>
       <p
         v-if="refilled"
@@ -2843,9 +3313,9 @@ screen.orientation?.addEventListener('change', onBlur);
           <button
             v-if="card"
             class="tile"
-            :class="[card.category, card.rarity, { dear: priceOf(card) > coins || !canTake(card, world.levels) }]"
+            :class="[card.category, card.rarity, { dear: priceOf(card, world.levels) > coins || !canTake(card, world.levels) }]"
             type="button"
-            :disabled="priceOf(card) > coins || !canTake(card, world.levels)"
+            :disabled="priceOf(card, world.levels) > coins || !canTake(card, world.levels)"
             @click="buyOffer(i)"
           >
             <span class="band">{{ t(`rarity.${card.rarity}`) }}</span>
@@ -2874,7 +3344,7 @@ screen.orientation?.addEventListener('change', onBlur);
               <b class="price"><span
                 class="coin"
                 aria-hidden="true"
-              />{{ t('shop.price', { n: priceOf(card) }) }}</b>
+              />{{ t('shop.price', { n: priceOf(card, world.levels) }) }}</b>
             </span>
           </button>
           <div
@@ -2953,7 +3423,7 @@ screen.orientation?.addEventListener('change', onBlur);
             v-for="(on, n) in pips(detail)"
             :key="n"
             :class="{ on }"
-          /></span> {{ t(`glossary.cat.${detail.category}.name`) }} · {{ t(`rarity.${detail.rarity}`) }} · {{ t('shop.price', { n: priceOf(detail) }) }}</small>
+          /></span> {{ t(`glossary.cat.${detail.category}.name`) }} · {{ t(`rarity.${detail.rarity}`) }} · {{ t('shop.price', { n: priceOf(detail, world.levels) }) }}</small>
           <button
             type="button"
             @click="detail = null"
@@ -2966,8 +3436,8 @@ screen.orientation?.addEventListener('change', onBlur);
         <button
           type="button"
           class="reroll"
-          :disabled="rerollCost(shop.rerolls) > coins || shop.offers.every((c, i) => c && shop!.locked[i])"
-          :aria-label="t('shop.rerollFor', { n: rerollCost(shop.rerolls) })"
+          :disabled="rerollNow > coins || shop.offers.every((c, i) => c && shop!.locked[i])"
+          :aria-label="t('shop.rerollFor', { n: rerollNow })"
           @click="rerollShop"
         >
           <svg
@@ -3021,15 +3491,15 @@ screen.orientation?.addEventListener('change', onBlur);
           <b class="cost"><span
             class="coin"
             aria-hidden="true"
-          />{{ rerollCost(shop.rerolls) }}</b>
+          />{{ rerollNow }}</b>
         </button>
         <button
           class="primary"
           type="button"
           @click="leaveShop"
         >
-          <MenuIcon :name="section >= SECTION_COUNT ? 'boss' : 'next'" />
-          {{ section >= SECTION_COUNT ? t('shop.toBoss') : t('shop.next') }}
+          <MenuIcon :name="toBoss ? 'boss' : 'next'" />
+          {{ leaveLabel }}
         </button>
       </div>
     </div>
@@ -3041,7 +3511,7 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2>
-        {{ t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
+        {{ draftStep >= 0 ? t('run.draft', { n: draftStep + 1, total: DRAFT.length }) : t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
       </h2>
       <p>{{ t('pickCard') }}</p>
       <button
@@ -3090,6 +3560,21 @@ screen.orientation?.addEventListener('change', onBlur);
 .hud-fill { height: 100%; border-radius: 4px; background: var(--hud-fill); transition: width .2s linear; }
 .hud-bar.boss .hud-fill { background: var(--hud-boss); }
 .hud-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--hud-mark); }
+/* the running mid-boss's name under its bar, and the banner when it arrives */
+.hud-mid { font-size: .75rem; margin: -2px 0 3px; white-space: nowrap; }
+/* a run's label (plans 13, 14) is longer: it may wrap */
+.hud-label.run { font-size: .75rem; white-space: normal; line-height: 1.2; }
+.hud-mods { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.hud-mod { font-size: .7rem; padding: 1px 6px; border-radius: var(--r-chip); background: var(--hud-shade); white-space: nowrap; }
+.run-end .next-up { font-size: 1.1rem; }
+.run-end .next-mods { font-style: italic; }
+.mid-banner { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); z-index: 1; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 18px; border-radius: 10px; background: var(--hud-shade); color: var(--hud-ink); font-weight: bold; text-align: center; animation: mid-in .35s ease-out; }
+.mid-banner small { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+.mid-banner strong { font-size: 1.35rem; }
+.mid-banner.forest { background: var(--hud-paper-shade); color: var(--hud-paper-ink); }
+.mid-banner.mountains { background: var(--hud-paper-shade); color: var(--hud-snow-ink); }
+@keyframes mid-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+@media (prefers-reduced-motion: reduce) { .mid-banner { animation: none; } }
 .hud-score { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .hud-coins { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 /* the funnel gauge: a funnel sign, its name and one segment per stage, widening like the funnel; the stage that is

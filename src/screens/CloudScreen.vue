@@ -3,18 +3,37 @@ import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BASE_GLYPH } from '../game/cardIcons';
 import type { CampaignId } from '../game/campaigns';
-import { ALL_AVATARS, clearedLevels, loadUnlocked, type AvatarId } from '../game/save';
+import { FIGHTS, WORLDS, type RunMode } from '../game/modes';
+import { ALL_AVATARS, clearedLevels, loadRushRecords, loadTourRecords, loadUnlocked, type AvatarId } from '../game/save';
 import DifficultyBadge from './DifficultyBadge.vue';
 import DifficultySlider from './DifficultySlider.vue';
 import ScreenHeader from './ScreenHeader.vue';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 
-const props = defineProps<{ campaign: CampaignId; avatar: AvatarId }>();
+/** `mode`: the cloud for a run of the world tour or the boss rush (plans 13, 14): one difficulty of its own, no slider. */
+const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; mode?: RunMode }>();
 const emit = defineEmits<{ (e: 'back'): void; (e: 'pick', id: AvatarId): void }>();
 const { t } = useI18n();
 const unlocked = loadUnlocked();
 /** A tap on a cloud starts the run at once; a badge shows the highest difficulty it has beaten this campaign on. */
-const cleared = clearedLevels(props.campaign);
+const cleared = props.mode ? {} : clearedLevels(props.campaign);
+/** In a mode: each cloud's record (plans 13, 14), the furthest point and the best points. */
+const tour = loadTourRecords();
+const rush = loadRushRecords();
+function record(a: AvatarId): string | null {
+  if (props.mode === 'tour') {
+    const r = tour[a];
+    if (!r) return null;
+    return `${r.done ? t('records.tourDone') : t('records.tour', { n: r.world, total: WORLDS, lap: r.lap })} · ${t('records.points', { n: r.best })}`;
+  }
+  if (props.mode === 'rush') {
+    const r = rush[a];
+    if (!r) return null;
+    const time = r.fastest ? ` · ${t('records.fastest', { time: `${Math.floor(r.fastest / 60)}:${String(r.fastest % 60).padStart(2, '0')}` })}` : '';
+    return `${t('records.rush', { n: r.fight, total: FIGHTS, pass: r.pass })} · ${t('records.points', { n: r.best })}${time}`;
+  }
+  return null;
+}
 
 /** The line under a cloud: its special, or how it is unlocked. */
 const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id}`) : t(`locked.${id}`));
@@ -40,10 +59,10 @@ function closeInfo() {
   <section class="page">
     <ScreenHeader
       :title="t('chooseCloud')"
-      :sub="`${t(`campaigns.${campaign}`)} · ${t(`campaignBosses.${campaign}`)}`"
+      :sub="mode ? t(`modes.${mode}.title`) : `${t(`campaigns.${campaign}`)} · ${t(`campaignBosses.${campaign}`)}`"
       @back="emit('back')"
     />
-    <DifficultySlider />
+    <DifficultySlider v-if="!mode" />
     <p class="muted">
       {{ t('cloudStartHint') }}
     </p>
@@ -78,6 +97,10 @@ function closeInfo() {
             class="sr-only"
           >{{ t(`difficulty.cleared.${cleared[a]}`) }}</span></strong>
           <small>{{ note(a) }}</small>
+          <small
+            v-if="record(a)"
+            class="record"
+          >{{ record(a) }}</small>
         </button>
         <button
           type="button"

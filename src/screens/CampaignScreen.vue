@@ -16,6 +16,7 @@ const portrait = bossPortrait;
 /** Which clouds have beaten each campaign and on which difficulty at most, read once when the screen opens. */
 const cleared = Object.fromEntries(CAMPAIGNS.map((c) => [c, clearedLevels(c)])) as Record<CampaignId, Partial<Record<AvatarId, Difficulty>>>;
 const count = (c: CampaignId) => Object.keys(cleared[c]).length;
+
 </script>
 
 <template>

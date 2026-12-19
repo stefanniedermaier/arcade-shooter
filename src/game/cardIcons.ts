@@ -168,6 +168,7 @@ const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
   touchdown: ['funnel', 'down'], inertia: ['funnel', 'time'], wallCloud: ['eshot', 'down'], thermal: ['star', 'up'],
   corona: ['curtain', 'big'], magnetStorm: ['curtain', 'down'], lightVeil: ['curtain', 'time'], stardust: ['star', 'zap'],
   puddles: ['star', 'wet'],
+  overDamage: ['W', 'up', 'plus'], overRate: ['W', 'rate', 'plus'], overCharge: ['star', 'rate', 'plus'], overCoins: ['cloud', 'up', 'plus'],
 };
 
 function draw(base: Glyph, c: Colour, m1?: Mod, m2?: Mod): string {

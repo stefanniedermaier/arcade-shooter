@@ -29,7 +29,8 @@ free hobby site as of December 2026.
 Wireframes of these screens: [§12](#12-wireframes).
 
 ```
-Start ──┬── Play ──► Choose campaign ──► Choose your cloud ──► Loading ──► Run (HUD, pause, cards, end)
+Start ──┬── Campaigns ──► Choose campaign ──► Choose your cloud ──► Loading ──► Run (HUD, pause, cards, end)
+        ├── World tour / Boss rush (plans 13, 14) ──► Choose your cloud ──► Loading ──► Run
         ├── Records (points, high scores, unlocked avatars – §2)
         ├── Settings ──┬── Controls (touchpad / joystick, key help)
         │              ├── Language

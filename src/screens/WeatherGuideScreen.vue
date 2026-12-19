@@ -6,7 +6,8 @@
  */
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CARDS, synergiesOf, type Category } from '../game/cards';
+import { CARDS, CATALOGUE, synergiesOf, type Category } from '../game/cards';
+import { MODS as RUN_MODS } from '../game/modes';
 import { BASE_GLYPH, EXTRA_SIGNS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from '../game/cardIcons';
 import CardIcon from '../game/CardIcon.vue';
 import { ALL_AVATARS, loadUnlocked, type AvatarId } from '../game/save';
@@ -22,7 +23,7 @@ const CATEGORIES: Category[] = ['weapon', 'projectile', 'element', 'control', 's
 const unlocked = loadUnlocked();
 const cloud = ref<AvatarId>(unlocked.includes(props.avatar) ? props.avatar : 'rainCloud');
 const cards = computed(() =>
-  CATEGORIES.map((c) => ({ c, list: CARDS.filter((d) => d.category === c && (!d.avatar || [d.avatar].flat().includes(cloud.value))) })),
+  CATEGORIES.map((c) => ({ c, list: CATALOGUE.filter((d) => d.category === c && (!d.avatar || [d.avatar].flat().includes(cloud.value))) })),
 );
 const recipes = computed(() => synergiesOf(cloud.value));
 const specialIcon = computed(() => spriteUrl(cloudSprite(cloud.value, 'city')));
@@ -31,7 +32,7 @@ const categoryOf = (id: string) => CARDS.find((c) => c.id === id)!.category;
 const hudItems = [...['wave', 'score', 'coins'], ...(unlocked.includes('tornadoCloud') ? ['funnel'] : []), 'special', 'pause'];
 
 /** The quick navigation: one chip per part; the chip of the part at the top of the view is marked. */
-const PARTS = ['read', 'cats', 'signs', 'extras', 'mods', 'status', 'hud', 'cards', 'syn'] as const;
+const PARTS = ['read', 'cats', 'signs', 'extras', 'mods', 'status', 'hud', 'cards', 'syn', 'modes'] as const;
 type Part = (typeof PARTS)[number];
 const page = ref<HTMLElement | null>(null);
 const nav = ref<HTMLElement | null>(null);
@@ -401,6 +402,29 @@ function track() {
           <span><b>{{ t(`synergies.${r.id}.name`) }}</b> <small class="muted">({{ t(`avatars.${cloud}`) }} + {{ t(`cards.${r.card}.name`) }})</small><br>{{ t(`synergies.${r.id}.desc`) }}</span>
         </li>
       </ul>
+    </section>
+    <section
+      id="guide-modes"
+      class="part"
+    >
+      <h2>{{ t('glossary.runModes.title') }}</h2>
+      <p>{{ t('glossary.runModes.intro') }}</p>
+      <p>{{ t('glossary.runModes.tour') }}</p>
+      <p>{{ t('glossary.runModes.sleep') }}</p>
+      <p>{{ t('glossary.runModes.rush') }}</p>
+      <p>{{ t('glossary.runModes.over') }}</p>
+      <p>{{ t('glossary.runModes.weather') }}</p>
+      <ul class="rows">
+        <li
+          v-for="m in RUN_MODS"
+          :key="m"
+        >
+          <span><b>{{ t(`mods.${m}.name`) }}</b> – {{ t(`mods.${m}.text`) }}</span>
+        </li>
+      </ul>
+      <p class="muted">
+        {{ t('glossary.runModes.save') }}
+      </p>
     </section>
     <button
       type="button"

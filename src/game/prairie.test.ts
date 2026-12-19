@@ -299,16 +299,16 @@ describe('the tornado cloud (plan 10)', () => {
     expect(r.x1 - r.x0).toBeGreaterThan(CLOUD_WIDTH * cloudScale(w.player.r));
   });
 
-  it('loses a stage for each half second of moving; Momentum keeps stage 1', () => {
+  it('loses a stage for each TWISTER_LOSE of moving; Momentum keeps stage 1', () => {
     const w = quiet('tornadoCloud');
     run(w, TWISTER_STAGE_AT[3] + 0.1);
     expect(twisterStage(w)).toBe(3);
     const move = (sec: number, ww: World) => {
       for (let t = 0, dir = 1; t < sec - 1e-9; t += 0.05, dir = ww.player.x > FIELD_W - 60 ? -1 : ww.player.x < 60 ? 1 : dir) step(ww, 0.05, { dx: dir * 12, dy: 0 });
     };
-    move(1.05, w);
+    move(2 * TWISTER_LOSE + 0.05, w);
     expect(twisterStage(w)).toBe(1);
-    move(1, w);
+    move(1.5 * TWISTER_LOSE, w);
     expect(twisterStage(w)).toBe(0);
     const m = quiet('tornadoCloud', 1, { inertia: 1 });
     run(m, TWISTER_STAGE_AT[3] + 0.1);
@@ -335,7 +335,7 @@ describe('the tornado cloud (plan 10)', () => {
     expect(part).toBeLessThan(1);
     expect(twisterStage(w)).toBe(3);
     // just past the stage's loss: the funnel shrank and the bar starts full again
-    move(TWISTER_LOSE);
+    move(TWISTER_LOSE - 0.1);
     expect(twisterStage(w)).toBe(2);
     expect(twisterHold(w)!).toBeGreaterThan(part);
     move(2);
@@ -378,7 +378,7 @@ describe('the tornado cloud (plan 10)', () => {
     expect(twisterStage(w)).toBe(3);
     // 120 Hz frames, a pointer event every other frame, the finger at about 150 px/s
     let dir = 1;
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < Math.round((2 * TWISTER_LOSE + 0.17) * 120); i++) {
       if (w.player.x > FIELD_W - 60) dir = -1;
       if (w.player.x < 60) dir = 1;
       step(w, 1 / 120, { dx: i % 2 ? 0 : (dir * 2.5) / w.stats.move, dy: 0 });
@@ -419,7 +419,7 @@ describe('the tornado cloud (plan 10)', () => {
     expect(twisterStage(w)).toBe(3);
     run(w, 2);
     expect(twisterStage(w)).toBe(3);
-    for (let t = 0; t < 0.6; t += 0.05) step(w, 0.05, { dx: -12, dy: 0 });
+    for (let t = 0; t < TWISTER_LOSE + 0.1; t += 0.05) step(w, 0.05, { dx: -12, dy: 0 });
     expect(twisterStage(w)).toBe(2);
   });
 

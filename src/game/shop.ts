@@ -17,7 +17,10 @@ export const REROLL_BASE = 8;
 export const REROLL_GROWTH = 1.5;
 
 export const rerollCost = (rerolls: number) => Math.round(REROLL_BASE * REROLL_GROWTH ** rerolls);
-export const priceOf = (card: CardDef) => PRICES[card.rarity];
+/** Überladung (plan 13): its price rises by a quarter with every level bought. */
+export const OVER_PRICE = 50;
+export const OVER_GROWTH = 1.25;
+export const priceOf = (card: CardDef, levels: Levels = {}) => (card.overcharge ? Math.round(OVER_PRICE * OVER_GROWTH ** (levels[card.id] ?? 0)) : PRICES[card.rarity]);
 
 export interface Shop {
   /** The offers; null where a card was bought (sold out until the next reroll or shop). */
@@ -35,6 +38,10 @@ export interface ShopContext {
   /** Before the boss the shop holds at least one epic card. */
   guarantee?: Rarity;
   random?: () => number;
+  /** The world tour: Überladung once nothing else can be offered (plan 13). */
+  overcharge?: boolean;
+  /** The world tour: every reroll costs this much more (+1 coin per world, plan 13). */
+  rerollExtra?: number;
 }
 
 /**
@@ -47,7 +54,7 @@ const atMax = (c: CardDef, levels: Levels) => (levels[c.id] ?? 0) >= c.max;
 function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
   const keep = shop.offers.map((c, i) => (shop.locked[i] && c && !atMax(c, levels) ? c : null));
   const free = keep.filter((c) => !c).length;
-  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, ctx.campaign, keep.filter((c): c is CardDef => !!c).map((c) => c.id));
+  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, ctx.campaign, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge);
   const offers = keep.map((c) => c ?? fresh.shift() ?? null);
   return { offers, locked: offers.map((c, i) => !!c && keep[i] === c), rerolls: shop.rerolls };
 }
@@ -60,7 +67,7 @@ export function openShop(levels: Levels, kept: (CardId | null)[], ctx: ShopConte
 
 /** Reroll every offer that is not locked; returns null when the coins do not reach. */
 export function reroll(shop: Shop, levels: Levels, coins: number, ctx: ShopContext): { shop: Shop; coins: number } | null {
-  const cost = rerollCost(shop.rerolls);
+  const cost = rerollCost(shop.rerolls) + (ctx.rerollExtra ?? 0);
   if (coins < cost) return null;
   const next = fill({ ...shop, rerolls: shop.rerolls + 1 }, levels, ctx);
   return { shop: next, coins: coins - cost };
@@ -77,7 +84,8 @@ export const soldOut = (shop: Shop) => shop.offers.every((c) => !c);
  */
 export function buy(shop: Shop, i: number, levels: Levels, coins: number, ctx?: ShopContext): { shop: Shop; levels: Levels; coins: number; refilled: boolean } | null {
   const card = shop.offers[i];
-  if (!card || coins < priceOf(card) || !canTake(card, levels)) return null;
+  const price = card ? priceOf(card, levels) : 0;
+  if (!card || coins < price || !canTake(card, levels)) return null;
   const offers = shop.offers.slice();
   offers[i] = null;
   const locked = shop.locked.slice();
@@ -86,7 +94,7 @@ export function buy(shop: Shop, i: number, levels: Levels, coins: number, ctx?: 
   let next: Shop = { ...shop, offers, locked };
   const refilled = !!ctx && soldOut(next);
   if (refilled) next = fill(next, after, ctx);
-  return { shop: next, levels: after, coins: coins - priceOf(card), refilled };
+  return { shop: next, levels: after, coins: coins - price, refilled };
 }
 
 export function toggleLock(shop: Shop, i: number): Shop {

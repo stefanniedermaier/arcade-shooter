@@ -125,7 +125,7 @@ export function bloom(w: World, e: Enemy): void {
   const look = lookOf(e);
   e.end = 'saved';
   w.blooms++;
-  w.score += flower.points;
+  w.score += Math.round(flower.points * (w.run?.points ?? 1));
   if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + flower.charge);
   w.bloomFx.push({ x: e.x, y: e.y, kind: e.kind, look, life: BLOOM_TIME });
   // freed animals fly or swim off; only flowers stay in the meadow, and only every MEADOW_EVERY-th of them, up to the

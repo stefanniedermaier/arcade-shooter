@@ -1,5 +1,6 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
 import type { Difficulty } from './difficulty';
+import { RUN_MODES, rushRank, tourRank, validateRun, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
 
 /** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
 export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud';
@@ -11,7 +12,8 @@ export type SaveLocale = 'de' | 'en';
 /** Plan 09 §3: one versioned save in one key; this module is the only one that touches `localStorage`. */
 export const SAVE_KEY = 'cumulo.save';
 export const BACKUP_KEY = 'cumulo.save.backup';
-export const SAVE_VERSION = 1;
+/** Version 2 (2026-12-19): the world tour's and the boss rush's records and checkpoints (plans 13, 14). */
+export const SAVE_VERSION = 2;
 /** Import size limit in characters (plan 09 §3.3). */
 export const MAX_IMPORT = 64 * 1024;
 
@@ -37,6 +39,12 @@ export interface SaveData {
   /** The same for wins on "Einfach" (2026-12-14); they are kept apart, so they do not open "Schwer". */
   clearedEasy: Partial<Record<CampaignId, Partial<Record<AvatarId, string>>>>;
   totals: { runs: number; bossesDefeated: number; points: number };
+  /** The world tour's records per cloud (plan 13). */
+  tour: Partial<Record<AvatarId, TourRecord>>;
+  /** The boss rush's records per cloud (plan 14). */
+  rush: Partial<Record<AvatarId, RushRecord>>;
+  /** One checkpoint per mode, taken after every shop; a hit deletes it. */
+  resume: Partial<Record<RunMode, RunState>>;
 }
 
 /** Colour theme of the menus (design concept B, 2026-12-09): follow the system or fixed light or dark. */
@@ -62,6 +70,9 @@ export function emptySave(): SaveData {
     clearedHard: {},
     clearedEasy: {},
     totals: { runs: 0, bossesDefeated: 0, points: 0 },
+    tour: {},
+    rush: {},
+    resume: {},
   };
 }
 
@@ -117,6 +128,26 @@ export function validate(raw: unknown): SaveData {
         const won = list.filter((e) => isObj(e) && e.reached === 'boss').map((e) => date((e as Record<string, unknown>).date)).sort()[0];
         if (won) (out.cleared[c] ??= {})[a] = won;
       }
+    }
+  }
+  if (isObj(raw.tour)) {
+    for (const a of ALL_AVATARS) {
+      const r = raw.tour[a];
+      if (!isObj(r)) continue;
+      out.tour[a] = { lap: Math.max(1, num(r.lap, 99)), world: Math.min(7, Math.max(1, num(r.world, 7))), wave: Math.min(5, num(r.wave, 5)), best: num(r.best, 1e10), ...(r.done ? { done: date(r.done) } : {}) };
+    }
+  }
+  if (isObj(raw.rush)) {
+    for (const a of ALL_AVATARS) {
+      const r = raw.rush[a];
+      if (!isObj(r)) continue;
+      out.rush[a] = { pass: Math.max(1, num(r.pass, 99)), fight: Math.min(14, Math.max(1, num(r.fight, 14))), best: num(r.best, 1e10), ...(num(r.fastest, 1e6) ? { fastest: num(r.fastest, 1e6) } : {}), ...(r.done ? { done: date(r.done) } : {}) };
+    }
+  }
+  if (isObj(raw.resume)) {
+    for (const m of RUN_MODES) {
+      const run = validateRun(raw.resume[m]);
+      if (run && run.mode === m) out.resume[m] = run;
     }
   }
   if (isObj(raw.totals)) out.totals = { runs: num(raw.totals.runs, 1e7), bossesDefeated: num(raw.totals.bossesDefeated, 1e7), points: num(raw.totals.points, 1e12) };
@@ -262,6 +293,47 @@ export function loadDifficulty(): Difficulty {
   return d.selected.difficulty === 'hard' && hardUnlocked(d) ? 'hard' : 'normal';
 }
 export const saveDifficulty = (v: Difficulty): void => { update((d) => { d.selected.difficulty = v; }); };
+
+// ---- World tour and boss rush (plans 13, 14)
+
+/** Both modes open once every campaign's boss has fallen on "Normal" or "Schwer" (the same as "Schwer"). */
+export const modesUnlocked = (d: SaveData = load()): boolean => hardUnlocked(d);
+export const loadTourRecords = () => load().tour;
+export const loadRushRecords = () => load().rush;
+
+/**
+ * A tour that ended (or a lap finished): the furthest point and the best points count if they beat the cloud's record;
+ * `done` marks the first full pass. A run that ends is counted with the others.
+ */
+export function recordTour(avatar: AvatarId, at: { lap: number; world: number; wave: number }, points: number, done = false, ended = true): void {
+  update((d) => {
+    const old = d.tour[avatar];
+    const further = !old || tourRank(at) > tourRank(old);
+    d.tour[avatar] = { ...(further ? at : { lap: old.lap, world: old.world, wave: old.wave }), best: Math.max(old?.best ?? 0, Math.floor(points)), ...(old?.done || done ? { done: old?.done ?? today() } : {}) };
+    if (ended) {
+      d.totals.runs++;
+      d.totals.points += Math.max(0, Math.floor(points));
+    }
+  });
+}
+
+/** The rush's record: furthest fight, best points; a full pass of pass 1 may set the fastest time. */
+export function recordRush(avatar: AvatarId, at: { pass: number; fight: number }, points: number, fastest?: number, done = false, ended = true): void {
+  update((d) => {
+    const old = d.rush[avatar];
+    const further = !old || rushRank(at) > rushRank(old);
+    const best = fastest && (!old?.fastest || fastest < old.fastest) ? Math.round(fastest) : old?.fastest;
+    d.rush[avatar] = { ...(further ? at : { pass: old.pass, fight: old.fight }), best: Math.max(old?.best ?? 0, Math.floor(points)), ...(best ? { fastest: best } : {}), ...(old?.done || done ? { done: old?.done ?? today() } : {}) };
+    if (ended) {
+      d.totals.runs++;
+      d.totals.points += Math.max(0, Math.floor(points));
+    }
+  });
+}
+
+export const loadResume = (mode: RunMode): RunState | null => load().resume[mode] ?? null;
+export const saveResume = (run: RunState): void => { update((d) => { d.resume[run.mode] = { ...run, levels: { ...run.levels }, kept: [...run.kept], mods: [...run.mods] }; }); };
+export const clearResume = (mode: RunMode): void => { update((d) => { delete d.resume[mode]; }); };
 
 // ---- Export, import, delete (plan 09 §3.2 – §3.5)
 

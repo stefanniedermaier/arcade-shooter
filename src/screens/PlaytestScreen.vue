@@ -6,10 +6,17 @@ import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar, type CampaignId } from '../ga
 import { defaultPlaytest, type PlaytestOptions } from '../game/playtest';
 import { ALL_AVATARS, type AvatarId } from '../game/save';
 import { SECTION_COUNT } from '../game/waves';
+import { FIGHTS, MODS, RUSH_STEPS, TOUR_ORDER, TOUR_STAGE, newRun, pickMods, type ModId, type RunMode, type RunState } from '../game/modes';
+import { MID_OF } from '../game/midboss';
 import ScreenHeader from './ScreenHeader.vue';
 
 const props = defineProps<{ campaign: CampaignId; avatar: AvatarId }>();
-const emit = defineEmits<{ (e: 'back'): void; (e: 'start', o: { campaign: CampaignId; avatar: AvatarId; boss: boolean; options: PlaytestOptions }): void }>();
+const emit = defineEmits<{ (e: 'back'): void; (e: 'start', o: { campaign: CampaignId; avatar: AvatarId; boss: boolean; options: PlaytestOptions; run?: RunState }): void }>();
+/** The world tour or the boss rush (plans 13, 14): a start world or fight and a start lap or pass. */
+const mode = ref<'campaign' | RunMode>('campaign');
+const startAt = ref(0);
+const startRound = ref(1);
+const fights = Array.from({ length: FIGHTS }, (_, i) => i);
 const { t } = useI18n();
 const campaign = ref<CampaignId>(props.campaign);
 const avatar = ref<AvatarId>(props.avatar);
@@ -18,7 +25,7 @@ const bossTest = ref(false);
 const sections = Array.from({ length: SECTION_COUNT + 1 }, (_, i) => i + 1);
 /** What really plays (every cloud may play every campaign since 2026-12-09). */
 const playing = computed(() => playableAvatar(campaign.value, avatar.value));
-const cards = computed(() => CARDS.filter((c) => (!c.avatar || [c.avatar].flat().includes(playing.value)) && !CAMPAIGN_DEFS[campaign.value].excluded.includes(c.id)));
+const cards = computed(() => CARDS.filter((c) => !c.overcharge && (!c.avatar || [c.avatar].flat().includes(playing.value)) && !CAMPAIGN_DEFS[campaign.value].excluded.includes(c.id)));
 const levelOf = (id: CardId) => opts.levels[id] ?? 0;
 function setLevel(id: CardId, max: number, v: number) {
   const n = Math.max(0, Math.min(max, Math.floor(v) || 0));
@@ -28,6 +35,19 @@ function setLevel(id: CardId, max: number, v: number) {
 function go() {
   const levels = { ...opts.levels };
   for (const id of Object.keys(levels) as CardId[]) if (!cards.value.some((c) => c.id === id)) delete levels[id];
+  if (mode.value !== 'campaign') {
+    const r = newRun(mode.value, avatar.value);
+    const run: RunState = { ...r, at: startAt.value, round: startRound.value, levels: { ...opts.levels }, opening: 'none' };
+    if (mode.value === 'tour') {
+      // `?mods=fog,thunder` sets the world's weather (test aid)
+      const forced = (new URLSearchParams(location.search).get('mods') ?? '').split(',').filter((m): m is ModId => MODS.includes(m as ModId));
+      run.mods = forced.length ? forced : pickMods(TOUR_ORDER[run.at], run.round);
+      // "Start at" picks the step of the stage: wave 2, 4, the mid-boss (3), wave 5 or the boss
+      run.step = Math.max(0, TOUR_STAGE.findIndex((st) => st.section === opts.section));
+    }
+    emit('start', { campaign: campaign.value, avatar: avatar.value, boss: false, options: { ...opts, levels: { ...opts.levels } }, run });
+    return;
+  }
   emit('start', { campaign: campaign.value, avatar: playing.value, boss: bossTest.value, options: { ...opts, levels } });
 }
 </script>
@@ -80,6 +100,44 @@ function go() {
         >{{ n > SECTION_COUNT ? t('boss') : t('section', { n }) }}</option>
       </select>
     </label>
+    <label class="field">
+      {{ t('playtest.mode') }}
+      <select v-model="mode">
+        <option value="campaign">{{ t('playtest.campaignMode') }}</option>
+        <option value="tour">{{ t('modes.tour.title') }}</option>
+        <option value="rush">{{ t('modes.rush.title') }}</option>
+      </select>
+    </label>
+    <template v-if="mode !== 'campaign'">
+      <label class="field">
+        {{ mode === 'tour' ? t('playtest.startWorld') : t('playtest.startFight') }}
+        <select v-model.number="startAt">
+          <template v-if="mode === 'tour'">
+            <option
+              v-for="(c, i) in TOUR_ORDER"
+              :key="c"
+              :value="i"
+            >{{ i + 1 }} – {{ t(`campaigns.${c}`) }}</option>
+          </template>
+          <template v-else>
+            <option
+              v-for="i in fights"
+              :key="i"
+              :value="i"
+            >{{ i + 1 }} – {{ RUSH_STEPS[i].kind === 'mid' ? t(`mid.names.${MID_OF[RUSH_STEPS[i].campaign]}`) : t(`campaignBosses.${RUSH_STEPS[i].campaign}`) }}</option>
+          </template>
+        </select>
+      </label>
+      <label class="field">
+        {{ mode === 'tour' ? t('playtest.startLap') : t('playtest.startPass') }}
+        <input
+          v-model.number="startRound"
+          type="number"
+          min="1"
+          max="9"
+        >
+      </label>
+    </template>
     <label class="row">
       <input
         v-model="bossTest"
