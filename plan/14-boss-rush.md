@@ -2,7 +2,7 @@
 
 Owner, 2026-12-19: a second new mode besides the world tour (plan 13): **first all mid-bosses, then all bosses. Whoever
 beats them all gets another pass with a higher difficulty.** The owner's decisions (same day): a **draft with 40
-coins** to start, **time counts**, the **build is kept** into the next pass, and it opens once **every boss has
+coins** to start (later the same day replaced by a start in the shop with 120 coins and two free rerolls), **time counts**, the **build is kept** into the next pass, and it opens once **every boss has
 fallen**. Owner, the same day: build it and ship it in release 0.8.0 – **implemented** (see *Built* at the end).
 
 ## Idea
@@ -39,9 +39,10 @@ Counting: *Durchgang 1 · Kampf 3/14*. A pass takes about 25 minutes (mid-bosses
 
 ## The build: a start without waves
 
-The campaign builds the cloud over five waves; the rush has none. So it starts with a **draft**: three picks of 1 of 3
-cards (like the boss test level, `TEST_PICKS`, one of them a sure rare card) and 40 coins for the first shop. After
-that the coins of the fights pay for the shops. The draft is shown as *Ausrüstung wählen* before the first fight.
+The campaign builds the cloud over five waves; the rush has none. So it starts **in the shop with 120 coins and two
+free rerolls**, a rare card sure among the offers (*Ausrüstung kaufen*, the next fight named below). After that the
+coins of the fights pay for the shops. (The first draft – three free picks of 1 of 3 and 40 coins – was dropped by the
+owner on 2026-12-19: buying with more coins and rerolling for free gives the same build with a real choice.)
 
 ## Difficulty
 
@@ -84,22 +85,23 @@ Most of it is shared with the tour (plan 13), so the two modes are built togethe
   – for the campaign, the tour (`TOUR_STEPS`) and the rush (`RUSH_STEPS`); the pass or lap counter and its factors.
 - `sim.ts`: the creators take the run's factors (`hpScale`, `paceScale`); `createMidWorld` and `createBossWorld` exist.
 - `PlayField.vue` / the run state: one run across several worlds (fresh PlayField per world with the run handed over),
-  the draft, the shop between fights, banners, win screens with *Weiter*.
+  the start shop, the shop between fights, banners, win screens with *Weiter*.
 - `save.ts`: `tour` and `rush` records, one checkpoint per mode.
 - Tests: the rush's order (7 mid-bosses, then 7 bosses), factors per pass, rewards and shops between fights, records,
-  checkpoint; a bot with a typical draft beats the mid-bosses of pass 1.
+  checkpoint; a bot with a typical start build beats the mid-bosses of pass 1.
 
 ## Milestones
 
 Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleeping cards):
 
-1. Rush sequence, draft, shops between fights, HUD *Durchgang · Kampf*, win screen and next pass.
+1. Rush sequence, start shop, shops between fights, HUD *Durchgang · Kampf*, win screen and next pass.
 2. Balance of pass 1 (bot fights, par times), the time bonus.
 3. Records, statistics, sharing, checkpoint.
 
 ## Decided (owner, 2026-12-19)
 
-1. Start: a draft of three cards (1 of 3 each, one a sure rare card) plus 40 coins.
+1. Start: a draft of three cards (1 of 3 each, one a sure rare card) plus 40 coins. *Changed by the owner the same
+   day: no draft; the start shop with more coins (120) and two free rerolls.*
 2. Time counts: a time bonus per fight and the fastest full pass as a record.
 3. The next pass keeps the build and the coins.
 4. Opens together with the world tour, once every campaign's boss has fallen.
@@ -107,8 +109,10 @@ Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleepin
 ## Built (0.8.0)
 
 - The rush runs on the same run state as the tour (`src/game/modes.ts`, `RUSH_STEPS`: the seven mid-bosses in campaign
-  order, then the seven bosses). The start is a draft of three cards (1 of 3 each, the second a sure rare card) and
-  the first shop with 40 coins; after every fight the shop opens (a sure rare card after a mid-boss).
+  order, then the seven bosses). It starts in the shop with **120 coins and two free rerolls** and a sure rare card
+  (`RUSH_COINS.start`, `RUSH_FREE_REROLLS`; the reroll button shows *gratis ×2*, after them the usual fee from its
+  start). Owner, 2026-12-19: the first build – a draft of three free cards plus 40 coins before the shop – made no
+  sense; more coins and free rerolls instead. After every fight the shop opens (a sure rare card after a mid-boss).
 - Rewards per fight: 30 coins after a mid-boss, 60 after a boss; the mid-bosses scatter no coins in the rush.
 - Time: par 45 s for a mid-boss and 110 s for a boss, a time bonus of 20 points per second under par (`timeBonus`);
   the fight-won screen shows the time, the bonus and the coins. The record keeps the best points, the furthest fight
@@ -117,6 +121,6 @@ Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleepin
   faster, minions with twice the health from pass 3. Bosses later in the order have slightly more health (+5 % per
   place). Points rise per pass as in the tour. The build and the coins are kept.
 - Checkpoint and *Fortsetzen*, records per cloud, sharing, Playtest panel (start fight and pass) as in the tour.
-- The bot beat the seven mid-bosses of pass 1 with a modest draft in 41–59 s each, so the par of 45 s is reachable
+- The bot beat the seven mid-bosses of pass 1 with a modest start build (three cards) in 41–59 s each, so the par of 45 s is reachable
   with a good build.
 

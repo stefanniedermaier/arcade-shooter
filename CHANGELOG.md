@@ -10,8 +10,8 @@
   (from lap 3 two) weather modifier per world: Nebelbank, Föhnsturm, Hitzeglocke, Sauerregen, Smogdecke,
   Gewitterfront, Kältewelle, Goldregen. Cards a world forbids sleep there (greyed in *Meine Upgrades*); when every
   card is maxed, four *Überladung* cards can be bought without end. Enemy cap 36 in the laps with extra enemies.
-- Boss rush (owner; plan 14): a second new mode, open with the tour. A draft of three cards (one a sure rare) and 40
-  coins, then the seven mid-bosses and the seven bosses one after another with a shop between the fights; 30 / 60
+- Boss rush (owner; plan 14): a second new mode, open with the tour. It starts in the shop with 120 coins, two free
+  rerolls and a sure rare card (owner: instead of a first draft of three free cards and 40 coins), then the seven mid-bosses and the seven bosses one after another with a shop between the fights; 30 / 60
   coins per mid-boss / boss and a time bonus of 20 points per second under par (45 s / 110 s). Whoever beats all of
   them gets the next pass with the same build: more boss health, faster bosses and shots, tougher minions.
 - Start page (owner): *Spielen* is now *Kampagnen*; under it *Weltreise* and *Bosskampf* side by side, with the best

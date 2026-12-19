@@ -35,13 +35,19 @@ watch(() => props.ready, async (r) => {
 function start() {
   if (props.ready) emit('start');
 }
+/**
+ * Enter or Space starts the run, and nothing else may see that key: the play field behind would take the same Enter to
+ * confirm its overlay – a run's opening shop would close at once (plans 13, 14). So the loading screen listens first
+ * (capture) and stops the key there.
+ */
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   e.preventDefault();
+  e.stopImmediatePropagation();
   start();
 }
-onMounted(() => window.addEventListener('keydown', onKey));
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+onMounted(() => window.addEventListener('keydown', onKey, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 </script>
 
 <template>

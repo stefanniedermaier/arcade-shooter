@@ -39,7 +39,7 @@ on which difficulty.
 **More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
 all seven worlds in a row, three waves, the mid-boss and the boss each, the build carried over; after the full pass
 laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless-mode.md)). The **Bosskampf** / boss
-rush – a draft of three cards, then all mid-bosses and all bosses against the clock, and a harder pass with the same
+rush – a start in the shop with 120 coins and two free rerolls, then all mid-bosses and all bosses against the clock, and a harder pass with the same
 build for whoever beats them all ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.
 
 Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad.

@@ -33,8 +33,8 @@ export const RUSH_STEPS: RunStep[] = [
 ];
 export const FIGHTS = RUSH_STEPS.length;
 
-/** What opens first when a world of a run starts: nothing, the shop of a world change, or the rush's draft. */
-export type RunOpening = 'none' | 'shop' | 'draft';
+/** What opens first when a world of a run starts: nothing, or the shop (a world change, the rush's start). */
+export type RunOpening = 'none' | 'shop';
 
 /** A weather modifier of the tour's later laps (plan 13). */
 export type ModId = 'fog' | 'foehn' | 'heat' | 'acid' | 'smog' | 'thunder' | 'cold' | 'gold';
@@ -123,14 +123,14 @@ export function rushFactors(fight: number, pass: number): RunFactors {
   return { hp: 1, bossHp: grow * p.hp, pace: p.pace, fire: 1, shotSpeed: p.shotSpeed, minionHp: p.minionHp, extras: false, points: roundPoints(pass), rush: true, mods: [] };
 }
 
-/** Rush rewards (plan 14): coins after a mid-boss and after a boss, the draft's coins, par times for the time bonus. */
-export const RUSH_COINS = { mid: 30, boss: 60, draft: 40 };
+/** Rush rewards (plan 14): coins after a mid-boss and after a boss, the coins to start with, par times for the time bonus. */
+export const RUSH_COINS = { mid: 30, boss: 60, start: 120 };
+/** The rush starts in the shop with this many free rerolls (owner, 2026-12-19: instead of a draft of three cards). */
+export const RUSH_FREE_REROLLS = 2;
 export const RUSH_PAR = { mid: 45, boss: 110 };
 /** Time bonus: this many points per second below the par time (times the pass's points). */
 export const TIME_BONUS = 20;
 export const timeBonus = (kind: 'mid' | 'boss', seconds: number, pass: number) => Math.round(Math.max(0, RUSH_PAR[kind] - seconds) * TIME_BONUS * roundPoints(pass));
-/** The rush's draft: three picks of 1 of 3, one with a sure rare card. */
-export const DRAFT: { guarantee?: 'rare'; section: number }[] = [{ section: 3 }, { guarantee: 'rare', section: 4 }, { section: 5 }];
 
 /** The state of a run, handed from world to world (and kept as the checkpoint). */
 export interface RunState {
@@ -155,9 +155,9 @@ export interface RunState {
   opening: RunOpening;
 }
 
-/** A new run: the tour starts with wave A of the City, the rush with the draft. */
+/** A new run: the tour starts with wave A of the City, the rush in the shop with its start coins. */
 export function newRun(mode: RunMode, avatar: AvatarId): RunState {
-  return { mode, avatar, round: 1, at: 0, step: 0, levels: {}, coins: mode === 'rush' ? RUSH_COINS.draft : 0, score: 0, kills: 0, charge: 0, kept: [], mods: [], time: 0, opening: mode === 'rush' ? 'draft' : 'none' };
+  return { mode, avatar, round: 1, at: 0, step: 0, levels: {}, coins: mode === 'rush' ? RUSH_COINS.start : 0, score: 0, kills: 0, charge: 0, kept: [], mods: [], time: 0, opening: mode === 'rush' ? 'shop' : 'none' };
 }
 
 /** The step the run is at. */
@@ -187,11 +187,11 @@ export function advance(r: RunState, random: () => number = Math.random): { next
   return { next, finished };
 }
 
-/** The shop's sure rarity at the start of a world: the tour's world change an epic, the rush a rare from fight 7 on and an
- * epic after the last fight of a pass. */
+/** The shop's sure rarity at the start of a world: the tour's world change an epic; the rush's start a rare, a rare from
+ * fight 7 on and an epic after the last fight of a pass. */
 export function openingGuarantee(r: RunState): 'rare' | 'epic' | undefined {
   if (r.mode === 'tour') return 'epic';
-  if (r.at === 0 && r.round > 1) return 'epic';
+  if (r.at === 0) return r.round > 1 ? 'epic' : 'rare';
   return r.at >= 6 ? 'rare' : undefined;
 }
 
@@ -220,7 +220,8 @@ export function validateRun(raw: unknown): RunState | null {
   }
   const kept = Array.isArray(raw.kept) ? raw.kept.slice(0, 4).map((k) => (typeof k === 'string' && CARD_IDS.has(k) ? (k as CardId) : null)) : [];
   const mods = Array.isArray(raw.mods) ? raw.mods.filter((m): m is ModId => MODS.includes(m as ModId)).slice(0, 2) : [];
-  const opening = raw.opening === 'shop' || raw.opening === 'draft' ? raw.opening : 'none';
+  // a checkpoint from before 2026-12-19 may still say 'draft': the rush's start is the shop now
+  const opening = raw.opening === 'shop' || raw.opening === 'draft' ? 'shop' : 'none';
   return {
     mode,
     avatar: raw.avatar as AvatarId,

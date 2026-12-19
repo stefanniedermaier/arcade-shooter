@@ -26,13 +26,13 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { DRAFT, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_COINS, RUSH_FREE_REROLLS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
-import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
+import { buy, keptCards, openShop, priceOf, reroll, rerollPrice, toggleLock, type Shop, type ShopContext } from './shop';
 import { coinLife } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
@@ -76,7 +76,7 @@ const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): vo
 const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
-/** A run's world that opens with the shop (a world change) or the rush's draft: an empty world shows behind it. */
+/** A run's world that opens with the shop (a world change, the rush's start): an empty world shows behind it. */
 let prelude = !!run && run.opening !== 'none';
 const status = ref<Status>(props.bossTest || prelude ? 'cleared' : 'playing');
 const kills = ref(0);
@@ -362,19 +362,13 @@ function runWorld(r: RunState): World {
   w.coins = r.coins;
   return w;
 }
-/** The empty world behind a run's opening shop or draft. */
+/** The empty world behind a run's opening shop. */
 function preludeWorld(r: RunState): World {
   const w = createWorld([], r.levels, r.kills, startSection, r.charge, avatar, campaign, r.score);
   applyRun(w, runFactors(r));
   w.coins = r.coins;
   w.status = 'cleared';
   return w;
-}
-/** The rush's draft (plan 14): three picks of 1 of 3 before the first fight; then the shop with the draft's coins. */
-const draftStep = ref(run?.opening === 'draft' ? 0 : -1);
-function draftOffer() {
-  const p = DRAFT[draftStep.value];
-  offer.value = offerCards(world.levels, Math.random, 3, p.guarantee, avatar, p.section, campaign);
 }
 /** How a run's world ended, for its overlay: a fight or world won, a pass or lap finished; the next state waits in `nextRun`. */
 const runEnd = ref<{ kind: 'fight' | 'world' | 'rushDone' | 'tourDone'; bonus: number; time: number; next: RunState } | null>(null);
@@ -657,6 +651,7 @@ const shopContext = (): ShopContext => (run
     avatar: world.avatar, campaign, section: Math.min(SECTION_COUNT, world.section + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
     overcharge: run.mode === 'tour', rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0,
+    freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
   }
   : { avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
 function buyOffer(i: number) {
@@ -789,7 +784,9 @@ const shopAhead = computed(() => {
 });
 const leaveLabel = computed(() => (run?.mode === 'rush' ? t('run.toFight') : toBoss.value ? t('shop.toBoss') : t('shop.next')));
 /** The reroll fee: the tour adds a coin per world (plan 13). */
-const rerollNow = computed(() => rerollCost(shop.value?.rerolls ?? 0) + (run?.mode === 'tour' ? worldsPlayed(run) : 0));
+const rerollNow = computed(() => rerollPrice(shop.value?.rerolls ?? 0, shopContext()));
+/** Free rerolls left in this shop (the rush's start). */
+const freeLeft = computed(() => Math.max(0, (shopContext().freeRerolls ?? 0) - (shop.value?.rerolls ?? 0)));
 const runEndTitle = computed(() => {
   const e = runEnd.value;
   if (!e || !run) return '';
@@ -852,18 +849,6 @@ function next(levels: Levels) {
 
 /** The boss test level: a free pick of 1 of 3, then the next pick or the boss. */
 function pickCard(id: CardId) {
-  if (run && draftStep.value >= 0) {
-    world.levels = takeCard(world.levels, id);
-    if (++draftStep.value < DRAFT.length) {
-      draftOffer();
-      return;
-    }
-    // the draft is done: the first shop, with the draft's coins
-    draftStep.value = -1;
-    offer.value = [];
-    shop.value = openShop(world.levels, kept, shopContext());
-    return;
-  }
   if (props.bossTest) {
     testLevels = takeCard(testLevels, id);
     if (++testStep.value < TEST_PICKS.length) {
@@ -880,11 +865,10 @@ function pickCard(id: CardId) {
   next(takeCard(world.levels, id));
 }
 
-// a run's world that opens with the shop or the draft (plans 13, 14)
+// a run's world that opens with the shop (plans 13, 14)
 if (run && prelude) {
   kept = [...run.kept];
-  if (draftStep.value >= 0) draftOffer();
-  else shop.value = openShop(world.levels, kept, shopContext());
+  shop.value = openShop(world.levels, kept, shopContext());
 }
 
 /** Thundercell's inner flicker: shown until `until`, next one at `next` (game seconds). */
@@ -3437,7 +3421,7 @@ screen.orientation?.addEventListener('change', onBlur);
           type="button"
           class="reroll"
           :disabled="rerollNow > coins || shop.offers.every((c, i) => c && shop!.locked[i])"
-          :aria-label="t('shop.rerollFor', { n: rerollNow })"
+          :aria-label="freeLeft ? t('shop.rerollFree', { n: freeLeft }) : t('shop.rerollFor', { n: rerollNow })"
           @click="rerollShop"
         >
           <svg
@@ -3488,7 +3472,14 @@ screen.orientation?.addEventListener('change', onBlur);
             r="1.4"
           /></svg>
           <span>{{ t('shop.reroll') }}</span>
-          <b class="cost"><span
+          <b
+            v-if="freeLeft"
+            class="cost free"
+          >{{ t('shop.free', { n: freeLeft }) }}</b>
+          <b
+            v-else
+            class="cost"
+          ><span
             class="coin"
             aria-hidden="true"
           />{{ rerollNow }}</b>
@@ -3511,7 +3502,7 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2>
-        {{ draftStep >= 0 ? t('run.draft', { n: draftStep + 1, total: DRAFT.length }) : t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
+        {{ t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
       </h2>
       <p>{{ t('pickCard') }}</p>
       <button
@@ -3695,6 +3686,7 @@ button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; 
 .dice rect { fill: var(--surface); stroke: currentColor; stroke-width: 1.8; }
 .dice circle { fill: currentColor; }
 .reroll .cost { display: inline-flex; align-items: center; color: var(--accent-ink); }
+.reroll .cost.free { color: var(--success); font-weight: 700; }
 .refilled { margin: 0; color: var(--accent-ink); font-weight: 600; }
 .shop .boss-ahead { margin: 0; color: var(--accent-ink); font-weight: 600; }
 .shop .owned-btn { min-height: 0; padding: 6px var(--sp-3); font-size: var(--fs-small); }

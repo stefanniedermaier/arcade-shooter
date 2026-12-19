@@ -22,7 +22,7 @@ link to each other, nothing more.
 | 11 | [Prairie campaign](11-prairie-campaign.md) | implemented | Monoculture plains on straw paper, dust fronts that swallow the cloud's shots, chemicals and machine enemies, Giant Combine boss with three phases, Tornadowolke unlock |
 | 12 | [Mid-bosses](12-mid-bosses.md) | implemented | One mid-boss per campaign in a wave of its own between waves 3 and 4 (only on Schwer), unique attacks and looks, one or two phases, warnings for every line, coins and a sure rare card |
 | 13 | [World tour (endless mode)](13-endless-mode.md) | implemented (open: balance playtests of lap 1) | All seven worlds in a row with three waves, the mid-boss and the boss each, one difficulty, laps 2, 3, … with weather modifiers, sleeping cards, overcharge cards, checkpoint, records |
-| 14 | [Boss rush](14-boss-rush.md) | implemented | All mid-bosses, then all bosses; draft of three cards and 40 coins, shops between fights, par times and a time bonus, harder passes with the build kept, checkpoint, records |
+| 14 | [Boss rush](14-boss-rush.md) | implemented | All mid-bosses, then all bosses; a start in the shop with 120 coins and two free rerolls, shops between fights, par times and a time bonus, harder passes with the build kept, checkpoint, records |
 
 ## Backlog
 
