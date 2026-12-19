@@ -2,14 +2,15 @@
 
 ## Unreleased
 
-- Mid-bosses (owner; plan 12): every campaign has one between waves 3 and 4, on *Normal* and *Schwer* (not on
-  *Einfach*); wave 3 only ends once it is beaten. **Stauwurm** (city: a bus with armoured cars in tow, honk rings, cars
+- Mid-bosses (owner; plan 12): on *Schwer* every campaign has a mid-boss wave of its own between waves 3 and 4 – after
+  wave 3's shop, with its own shop after it (*Zwischenboss besiegt*); the HUD says *Zwischenboss* instead of the wave.
+  (A first draft brought it at the end of wave 3 on *Normal* too.) **Stauwurm** (city: a bus with armoured cars in tow, honk rings, cars
   that break loose), **Borkenkäfer-Königin** (forest: egg clutches that hatch, arcing resin, a dive up a marked lane),
   **Pistenwalze** (mountains: walls of black snow with a gap), **Geisternetz** (ocean: armoured while its buoys hold
   it, fishing lines, a spinning spiral), **Riesenbohrer** (mine: digs, breaks through where a dust ring marks it, blast
   charges), **Lasershow** (night: sweeping beams, a grid of lines through the cloud) and **Ballenpresse** (prairie: bales
   as cover, burning bales). Every line or lane is announced before it hurts; the HUD shows its health with the phase
-  mark and its name, a banner names it as it comes. Beaten: 1500 points, 30 coins, and a rare card is sure in the shop.
+  mark and its name, a banner names it as it comes. Beaten: 1500 points, 30 coins, and a rare card is sure in its shop.
   On *Schwer* it has `HARD.bossHp` times the hit points and runs faster, like a boss.
 - Tornado cloud, stronger funnel (owner): the lowest stage is now as strong as the second was – 36 % of the field
   long, 1.3 cloud widths, 5 dps; the damage of the other stages is scaled by the same 5/3 (now 5 / 8 / 13 / 18 dps,

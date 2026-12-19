@@ -14,7 +14,7 @@ import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
-import { MID_PHASE_AT, MID_SECTION, midHealth, type MidKind } from './midboss';
+import { MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
@@ -27,7 +27,7 @@ import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, unlock, type AvatarId } from './save';
 import { DUST_H, type DustFront } from './dust';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -128,6 +128,8 @@ const bossHp = ref<number | null>(null);
 const midHp = ref<number | null>(null);
 const midKind = ref<MidKind | null>(null);
 const midIntro = ref(false);
+/** The running world is the mid-boss wave (between waves 3 and 4, only on "Schwer"). */
+const midWave = ref(false);
 /** Phase of the running mid-boss, for its sprite (the queen spreads her wings). */
 let midPhase = 1;
 /** The avatar this run's boss unlocked for the first time, for the message after the win. */
@@ -325,20 +327,20 @@ function emberNest(g: Graphics, x: number, y: number, r: number, n: number, time
 const KEY_SPEED = 260;
 let app: Application | undefined;
 let destroyed = false;
-// `?mid` (with `?section=3`): wave 3 without its enemies, the mid-boss comes at once (test aid, plan 12)
+// `?mid` (with `?section=3`): the run starts with the mid-boss wave, on any difficulty (test aid, plan 12)
 const MID_NOW = new URLSearchParams(location.search).has('mid');
 // `?midHp=0.4`: the mid-boss arrives with that share of its hit points (its second phase)
 const START_MID_HP = Number(new URLSearchParams(location.search).get('midHp'));
 let midHpSet = false;
-/** A section's world (after section 5 the boss's) on this run's difficulty. */
-function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number): World {
+/** A section's world (after section 5 the boss's, with `mid` the mid-boss wave after section 3) on this run's difficulty. */
+function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number, mid = false): World {
   if (n > SECTION_COUNT) return createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
-  const mid = n === MID_SECTION && MID_NOW;
-  const w = createWorld(mid ? [] : buildSection(n, campaign, hard), levels, kills, n, charge, avatar, campaign, points, hard, easy);
-  if (mid) w.length = 1;
-  return w;
+  if (mid) return createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
+  return createWorld(buildSection(n, campaign, hard), levels, kills, n, charge, avatar, campaign, points, hard, easy);
 }
-let world = props.bossTest ? testPickWorld() : withLog(freshWorld(startSection, startLevels, 0, 0, 0));
+const startMid = MID_NOW && startSection === MID_SECTION;
+let world = props.bossTest ? testPickWorld() : withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
+midWave.value = world.midWave;
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
 if (world.boss && startBossHp > 0 && startBossHp < 1) setBossHealth(world.boss, startBossHp);
@@ -576,12 +578,13 @@ function restart() {
     charge.value = 0;
     return;
   }
-  world = withLog(freshWorld(startSection, startLevels, 0, 0, 0));
+  world = withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
   score.value = 0;
   section.value = startSection;
+  midWave.value = world.midWave;
   offer.value = [];
   shop.value = null;
   coins.value = 0;
@@ -639,8 +642,11 @@ function leaveShop() {
   next(world.levels);
 }
 function next(levels: Levels) {
-  world = carry(freshWorld(world.section + 1, levels, world.kills, world.special.charge, world.score), world);
+  // on "Schwer" the mid-boss wave comes after wave 3 (plan 12); after it, wave 4
+  const mid = world.section === MID_SECTION && !world.midWave && midDue(hard);
+  world = carry(freshWorld(mid ? world.section : world.section + 1, levels, world.kills, world.special.charge, world.score, mid), world);
   section.value = world.section;
+  midWave.value = world.midWave;
   // a short grace at the start of every section
   world.invulnerable = PICK_GRACE;
   status.value = world.status;
@@ -681,7 +687,7 @@ watch([paused, status], () => {
 const announce = computed(() => {
   if (status.value === 'dead') return canRetryWave.value ? t('hitTaken') : t('runEnded');
   if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${hardOpened.value ? ` – ${t('difficulty.opened')}` : ''}`;
-  if (status.value === 'cleared') return t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
+  if (status.value === 'cleared') return midWave.value ? t('mid.cleared') : t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
   if (resumeLeft.value > 0) return t('resumeIn', { n: resumeCount.value });
   if (midIntro.value && midKind.value) return t('mid.bar', { name: t(`mid.names.${midKind.value}`) });
   return paused.value ? t('paused') : '';
@@ -2577,7 +2583,7 @@ screen.orientation?.addEventListener('change', onBlur);
       :class="{ forest: forest || prairie, mountains }"
     >
       <div class="hud-label">
-        {{ section > SECTION_COUNT ? t('boss') : t('waveOf', { n: section, total: SECTION_COUNT }) }}<span
+        {{ section > SECTION_COUNT ? t('boss') : midWave ? t('mid.title') : t('waveOf', { n: section, total: SECTION_COUNT }) }}<span
           v-if="hard"
           class="hud-hard"
         ><DifficultyBadge
@@ -2593,7 +2599,7 @@ screen.orientation?.addEventListener('change', onBlur);
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-valuenow="Math.round((bossHp ?? midHp ?? wave) * 100)"
-        :aria-label="section > SECTION_COUNT ? t('boss') : midKind ? t('mid.bar', { name: t(`mid.names.${midKind}`) }) : t('waveOf', { n: section, total: SECTION_COUNT })"
+        :aria-label="section > SECTION_COUNT ? t('boss') : midWave && midKind ? t('mid.bar', { name: t(`mid.names.${midKind}`) }) : t('waveOf', { n: section, total: SECTION_COUNT })"
       >
         <div
           class="hud-fill"
@@ -2905,7 +2911,7 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2 id="shop-title">
-        {{ t('sectionClearedOf', { n: section, total: SECTION_COUNT }) }}
+        {{ midWave ? t('mid.cleared') : t('sectionClearedOf', { n: section, total: SECTION_COUNT }) }}
       </h2>
       <p
         v-if="section >= SECTION_COUNT"

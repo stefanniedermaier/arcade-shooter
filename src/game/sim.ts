@@ -17,7 +17,7 @@ import { onePerPart } from './zones';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
-import { MID_OF, midArmoured, midDue, midFxHits, midPop, stepMid, type MidFx, type MidState } from './midboss';
+import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidState } from './midboss';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
 
 export { makeEnemy };
@@ -284,6 +284,8 @@ export interface World {
   boss: Boss | null;
   /** The mid-boss between waves 3 and 4 (plan 12): due, running, beaten, or none in this world; its state, lines and snow walls. */
   midState: 'none' | 'pending' | 'active' | 'done';
+  /** This world is the mid-boss wave between waves 3 and 4 (its `section` is 3). */
+  midWave: boolean;
   mid: MidState | null;
   midFx: MidFx[];
   midWalls?: { t: number; y: number; gap: number }[];
@@ -490,7 +492,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     section,
     length: SECTION_LENGTHS[Math.min(section, SECTION_LENGTHS.length) - 1],
     boss: null,
-    midState: midDue(section, easy && !hard) && MID_OF[campaign] ? 'pending' : 'none',
+    midState: 'none',
+    midWave: false,
     mid: null,
     midFx: [],
     special: { charge, active: 0, afterglow: 0 },
@@ -1174,6 +1177,16 @@ export function createBossWorld(levels: Levels, kills: number, charge = 0, avata
   const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge, avatar, campaign, score, hard, easy);
   w.length = Infinity;
   w.boss = createBoss(campaign);
+  return w;
+}
+
+/** The mid-boss wave between waves 3 and 4 (plan 12): no script, the mid-boss comes after a moment of calm. */
+export const MID_CALM = 1;
+export function createMidWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false): World {
+  const w = createWorld([], levels, kills, MID_SECTION, charge, avatar, campaign, score, hard, easy);
+  w.length = MID_CALM;
+  w.midWave = true;
+  w.midState = 'pending';
   return w;
 }
 

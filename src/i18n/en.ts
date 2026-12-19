@@ -29,7 +29,7 @@ export default {
   difficulty: {
     title: 'Difficulty',
     levels: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
-    about: { easy: 'Enemies fire a little less often, bosses fall a little sooner, more coins. After a hit you can retry the wave as it stood when it began.', normal: 'The game as it is meant to be.', hard: 'Enemies are tougher and fire more often, more enemies, bosses last longer and attack faster.' },
+    about: { easy: 'Enemies fire a little less often, bosses fall a little sooner, more coins. After a hit you can retry the wave as it stood when it began.', normal: 'The game as it is meant to be.', hard: 'Enemies are tougher and fire more often, more enemies, a mid-boss after wave 3, bosses last longer and attack faster.' },
     locked: 'Hard opens once every boss has been beaten on Normal ({n} of {total}).',
     cleared: { easy: 'Beaten on Easy', normal: 'Beaten on Normal', hard: 'Beaten on Hard' },
     clearedInfo: { easy: 'Beat this campaign\'s boss with it on Easy', normal: 'Beat this campaign\'s boss with it on Normal', hard: 'Beat this campaign\'s boss with it on Hard' },
@@ -157,6 +157,7 @@ export default {
   mid: {
     title: 'Mid-boss',
     bar: 'Mid-boss: {name}',
+    cleared: 'Mid-boss beaten',
     names: {
       jamBus: 'Traffic Jam Worm',
       beetleQueen: 'Bark Beetle Queen',

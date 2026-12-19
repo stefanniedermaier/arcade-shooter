@@ -7,9 +7,9 @@ import { addEnemy, makeEnemy } from './spawn';
 import type { Enemy, World } from './sim';
 
 /**
- * Mid-bosses (owner, 2026-12-19; plan 12): every campaign has one, and it comes between waves 3 and 4 – once wave 3's
- * script has run out and its last enemy is gone – on "Normal" and "Schwer", never on "Einfach". Wave 3 only ends when
- * it is beaten. Each has its own look, attacks and mechanic and one or two phases:
+ * Mid-bosses (owner, 2026-12-19; plan 12): every campaign has one, in a wave of its own between waves 3 and 4 (after
+ * wave 3's shop, with a shop after it), only on "Schwer". The wave ends when it is beaten. Each has its own look,
+ * attacks and mechanic and one or two phases:
  *
  * - City, **Stauwurm** (traffic-jam worm): a bus with four cars in tow snakes through the lower field. The cars are
  *   armoured, only the bus takes damage. Honking ripples down the line as soot rings; from half health the last car
@@ -29,7 +29,7 @@ import type { Enemy, World } from './sim';
  *
  * Every attack that is not a plain shot is announced first (`MidFx` with `tele`). Hit points (×10 scale) are a
  * starting value for playtests; on "Schwer" a mid-boss has `HARD.bossHp` times as many and runs `HARD.bossPace` faster,
- * like the bosses, and the "Schwer" factor for ordinary enemies does not apply.
+ * like the bosses, and the "Schwer" factor for ordinary enemies does not apply (test worlds may run it on other levels).
  */
 
 export type MidKind = MidBossKind;
@@ -45,7 +45,7 @@ export const MID_OF: Record<CampaignId, MidKind> = {
   prairie: 'balePress',
 };
 export const MID_KINDS = Object.values(MID_OF);
-/** The mid-boss comes after this wave's script. */
+/** The mid-boss wave comes after this wave (and counts as this wave for its tuning). */
 export const MID_SECTION = 3;
 /** Share of its hit points at which a mid-boss with two phases turns to the second. */
 export const MID_PHASE_AT = 0.5;
@@ -130,13 +130,13 @@ function minion(w: World, kind: EnemyKind, x: number, y: number): Enemy {
   return p;
 }
 
-/** The mid-boss is due in this world: wave 3 of a run on "Normal" or "Schwer". */
-export function midDue(section: number, easy: boolean): boolean {
-  return section === MID_SECTION && !easy;
+/** A run has the mid-boss wave after wave 3 only on "Schwer" (owner, 2026-12-19: its own wave, only on "Schwer"). */
+export function midDue(hard: boolean): boolean {
+  return hard;
 }
 
 /**
- * Brings the mid-boss once the wave's script has spawned everything and the field is clear; call every step. Returns
+ * Brings the mid-boss once its wave has started (a moment of calm first) and the field is clear; call every step. Returns
  * whether it arrived this step.
  */
 export function stepMidArrival(w: World): boolean {

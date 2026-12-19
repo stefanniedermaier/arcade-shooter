@@ -1,20 +1,23 @@
 # 12 – Mid-bosses
 
 Owner, 2026-12-19: every campaign gets a mid-boss that comes **between waves 3 and 4** – on *Normal* and *Schwer*,
-never on *Einfach*. Each has its own look, attacks and mechanic, and one or two phases.
+never on *Einfach*. Each has its own look, attacks and mechanic, and one or two phases. The same day the owner made
+it **a wave of its own, only on *Schwer***.
 
 ## Rules
 
-- **When:** wave 3's script has spawned everything and the field is clear (no enemy, cable or belt left). Then the
-  mid-boss rises from below the field, its name shows for 2.5 s (banner, screen-reader announcement), and the wave bar
-  becomes its health bar with its name under it. Wave 3 only ends – and the shop opens – once it is beaten.
+- **When:** only on *Schwer*, as a wave of its own after wave 3 and its shop (`createMidWorld`: no script, its
+  `section` stays 3 for the tuning). After a second of calm the mid-boss rises from below the field, its name shows for
+  2.5 s (banner, screen-reader announcement), the HUD says *Zwischenboss* instead of the wave, and the wave bar becomes
+  its health bar with its name under it. The wave ends once it is beaten; its shop (*Zwischenboss besiegt*) follows,
+  then wave 4. (The first version brought it at the end of wave 3 on *Normal* and *Schwer*.)
 - **Phases:** a mid-boss with two phases turns at half its health (the bar's mark), with a short golden flash. The
   ghost net turns when its three buoys are gone instead.
 - **Warnings:** every attack that is not a plain shot is announced first: a dashed, pulsing line (lasers, fishing
   lines, snow walls) or a lane / ring (something will race up here, the drill breaks through here). Only live lines hurt.
 - **Hit points** (×10 scale, see `enemies.ts`): 2200–4800, about a fifth to a third of a boss (an aiming rain cloud with two cards needs about 40–50 s). Not scaled by the wave; on *Schwer*
   `HARD.bossHp` times as many and `HARD.bossPace` faster, like the bosses. Its minions are tuned like the wave's enemies.
-- **Reward:** points (1500), a pile of 30 coins, and the shop after wave 3 is sure to offer a rare card.
+- **Reward:** points (1500), a pile of 30 coins, and its shop is sure to offer a rare card.
 - **Armour** marks the block like a dust front: the jam's cars (while hooked on), the ghost net (while a buoy holds it),
   the drill (underground it is not even there).
 
@@ -35,4 +38,4 @@ never on *Einfach*. Each has its own look, attacks and mechanic, and one or two 
 `src/game/midboss.ts` (state, arrival, armour, the seven step functions), hooks in `sim.ts` (`stepMid` after the
 enemies moved, `midArmoured` in `hurt`, `midPop` in `addKill`, `midFxHits` with the player hits, `sectionDone` waits),
 sprites in `scripts/sprites/lib.js` (`MID`), the lines and the HUD in `PlayField.vue`. Test aids: `?section=3&mid`
-starts wave 3 without its enemies, `&midHp=0.4` in the second phase.
+starts with the mid-boss wave on any difficulty, `&midHp=0.4` in its second phase.

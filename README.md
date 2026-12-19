@@ -13,8 +13,8 @@ offline-capable PWA – no ads, no account, no tracking. Live at <https://cumulo
 
 The cloud drifts along the top of the field and fires on its own; pollution rises from below. A run is one
 campaign: five sections, each followed by the shop (coins buy upgrade cards; a cloud's base weapon and a
-matching card complete a synergy), then the boss. On *Normal* and *Schwer* a mid-boss comes between sections 3
-and 4 – one per campaign with its own attacks and one or two phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
+matching card complete a synergy), then the boss. On *Schwer* a mid-boss wave of its own comes between sections 3
+and 4 – one mid-boss per campaign with its own attacks and one or two phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
 special and cards; every cloud may play every campaign.
 
 | Campaign | Boss (mid-boss) | Unlocks | Plan |
@@ -33,7 +33,7 @@ menus, save data, PWA, legal pages, SEO and accessibility: [plan 09](plan/09-app
 **Difficulty** (chosen in the campaign choice, `src/game/difficulty.ts`): *Einfach* / Easy – enemies fire less
 often, bosses have less health, more coins, and after a hit the wave can be retried as it stood when it began;
 *Normal*; *Schwer* / Hard – opens once every boss has fallen on Normal: tougher enemies that fire more often, more
-small enemies and 15 % more regular ones, bosses with more health that attack faster. The device remembers which cloud beat which campaign
+small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosses with more health that attack faster. The device remembers which cloud beat which campaign
 on which difficulty.
 
 Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad.
@@ -68,7 +68,7 @@ generated files are committed, and the output is deterministic: every sprite has
 | `?debug=1` (or seven taps on the version in the footer) | shows the playtest panel: campaign, cloud, section, boss test level, invulnerable, cards |
 | `?section=N` | starts at section N (1–5, 6 = the boss) |
 | `?bossHp=0.3` | starts the boss with that share of its health (to reach later phases) |
-| `?section=3&mid` | wave 3 without its enemies: the mid-boss comes at once; `&midHp=0.4` starts it in its second phase |
+| `?section=3&mid` | starts with the mid-boss wave (on any difficulty); `&midHp=0.4` starts it in its second phase |
 | `?cards=sunBehind,whirlwind:3` | starts the run with these cards |
 | `?hitboxes=1` | outlines every collision circle |
 

@@ -3,13 +3,13 @@ import { CAMPAIGNS } from './campaigns';
 import { ENEMY_DEFS } from './enemies';
 import { HARD } from './difficulty';
 import { MID_OF, MID_SECTION, midDue, midHealth } from './midboss';
-import { createWorld, sectionDone, step } from './sim';
+import { MID_CALM, createMidWorld, createWorld, sectionDone, step } from './sim';
 import { SECTION_COUNT } from './waves';
 
 const still = { dx: 0, dy: 0 };
-/** A world of wave 3 whose script has run out and whose field is clear: the mid-boss comes in the next step. */
-const ready = (campaign: (typeof CAMPAIGNS)[number], hard = false, easy = false) => {
-  const w = createWorld([], {}, 0, MID_SECTION, 0, 'rainCloud', campaign, 0, hard, easy);
+/** The mid-boss wave past its moment of calm: the mid-boss comes in the next step. */
+const ready = (campaign: (typeof CAMPAIGNS)[number], hard = false) => {
+  const w = createMidWorld({}, 0, 0, 'rainCloud', campaign, 0, hard);
   w.time = w.length;
   w.invulnerable = Infinity;
   return w;
@@ -17,17 +17,29 @@ const ready = (campaign: (typeof CAMPAIGNS)[number], hard = false, easy = false)
 
 /** Mid-bosses between waves 3 and 4 (owner, 2026-12-19; plan 12). */
 describe('mid-bosses', () => {
-  it('come in wave 3 on "Normal" and "Schwer", never on "Einfach" or in other waves', () => {
-    for (let n = 1; n <= SECTION_COUNT; n++) {
-      expect(midDue(n, false)).toBe(n === MID_SECTION);
-      expect(midDue(n, true)).toBe(false);
-    }
+  it('come in a wave of their own after wave 3, only on "Schwer"; no ordinary wave has one', () => {
+    expect(midDue(true)).toBe(true);
+    expect(midDue(false)).toBe(false);
     for (const c of CAMPAIGNS) {
-      expect(ready(c).midState).toBe('pending');
-      expect(ready(c, true).midState).toBe('pending');
-      expect(ready(c, false, true).midState).toBe('none');
-      expect(createWorld([], {}, 0, 2, 0, 'rainCloud', c).midState).toBe('none');
+      const w = createMidWorld({}, 0, 0, 'rainCloud', c, 0, true);
+      expect(w.midWave).toBe(true);
+      expect(w.section).toBe(MID_SECTION);
+      expect(w.script).toEqual([]);
+      expect(w.midState).toBe('pending');
+      for (let n = 1; n <= SECTION_COUNT; n++) for (const hard of [false, true]) {
+        const o = createWorld([], {}, 0, n, 0, 'rainCloud', c, 0, hard);
+        expect(o.midState).toBe('none');
+        expect(o.midWave).toBe(false);
+      }
     }
+  });
+
+  it('arrives after a moment of calm', () => {
+    const w = createMidWorld({}, 0, 0, 'rainCloud', 'city', 0, true);
+    for (let t = 0; t < MID_CALM - 0.1; t += 1 / 60) step(w, 1 / 60, still);
+    expect(w.midState).toBe('pending');
+    for (let t = 0; t < 0.2; t += 1 / 60) step(w, 1 / 60, still);
+    expect(w.midState).toBe('active');
   });
 
   it('gives every campaign its own mid-boss', () => {
@@ -35,7 +47,7 @@ describe('mid-bosses', () => {
     for (const c of CAMPAIGNS) expect(MID_OF[c]).toBeTruthy();
   });
 
-  it('holds wave 3 open until it is beaten, and on "Schwer" it is tougher like a boss', () => {
+  it('holds its wave open until it is beaten, and on "Schwer" it is tougher like a boss', () => {
     for (const c of CAMPAIGNS) {
       const w = ready(c);
       expect(sectionDone(w)).toBe(false);
