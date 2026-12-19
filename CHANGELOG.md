@@ -14,8 +14,10 @@
   coins, then the seven mid-bosses and the seven bosses one after another with a shop between the fights; 30 / 60
   coins per mid-boss / boss and a time bonus of 20 points per second under par (45 s / 110 s). Whoever beats all of
   them gets the next pass with the same build: more boss health, faster bosses and shots, tougher minions.
-- Both modes: a checkpoint after every shop (*Fortsetzen* in the campaign choice; save version 2), records per cloud
-  in the campaign and cloud choice, a share text, the Playtest panel with mode, start world / fight and lap / pass
+- Start page (owner): *Spielen* is now *Kampagnen*; under it *Weltreise* and *Bosskampf* side by side, with the best
+  record or, while locked, how many bosses have fallen.
+- Both modes: a checkpoint after every shop (*Fortsetzen* on the start page; save version 2), records per cloud
+  on the start page and in the cloud choice, a share text, the Playtest panel with mode, start world / fight and lap / pass
   (`?mods=` forces modifiers), the Weather Guide and the static hub page explain them.
 - Mid-bosses (owner; plan 12): on *Schwer* every campaign has a mid-boss wave of its own between waves 3 and 4 – after
   wave 3's shop, with its own shop after it (*Zwischenboss besiegt*); the HUD says *Zwischenboss* instead of the wave.

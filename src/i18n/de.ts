@@ -22,7 +22,7 @@ const de: typeof en = {
     open: 'Playtest',
   },
   subtitle: 'Clear Skies',
-  play: 'Spielen',
+  play: 'Kampagnen',
   about: 'Über',
   menu: 'Menü',
   imprint: 'Impressum',
@@ -183,8 +183,8 @@ const de: typeof en = {
   upgrades: { open: 'Meine Upgrades', title: 'Deine Upgrades', none: 'Noch keine Upgrades in diesem Lauf.', synergies: 'Aktive Synergien', asleep: 'ruht in dieser Welt – ohne Wirkung', overLevel: 'Stufe {n}' },
   /** The world tour and the boss rush (plans 13, 14). */
   modes: {
-    title: 'Weitere Modi',
-    locked: 'Besiege alle Bosse ({n} von {total})',
+    lockedShort: 'Gesperrt · {n}/{total} Bosse',
+    lockedHint: 'Weltreise und Bosskampf öffnen sich, sobald jeder Boss auf „Normal“ oder „Schwer“ gefallen ist.',
     noRecord: 'Noch kein Rekord',
     overwriteTitle: 'Gespeicherter Lauf',
     overwrite: 'Es gibt einen gespeicherten Lauf ({at}). Ein neuer Lauf überschreibt ihn.',

@@ -20,7 +20,7 @@ export default {
     open: 'Playtest',
   },
   subtitle: 'Clear Skies',
-  play: 'Play',
+  play: 'Campaigns',
   about: 'About',
   menu: 'Menu',
   imprint: 'Imprint',
@@ -181,8 +181,8 @@ export default {
   upgrades: { open: 'My upgrades', title: 'Your upgrades', none: 'No upgrades in this run yet.', synergies: 'Active synergies', asleep: 'asleep in this world – no effect', overLevel: 'level {n}' },
   /** The world tour and the boss rush (plans 13, 14). */
   modes: {
-    title: 'More modes',
-    locked: 'Beat every boss ({n} of {total})',
+    lockedShort: 'Locked · {n}/{total} bosses',
+    lockedHint: 'World Tour and Boss Rush open once every boss has fallen on “Normal” or “Hard”.',
     noRecord: 'No record yet',
     overwriteTitle: 'Saved run',
     overwrite: 'There is a saved run ({at}). A new run overwrites it.',

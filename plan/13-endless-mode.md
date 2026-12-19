@@ -24,7 +24,8 @@ as always.
 
 - Opens once **every campaign's boss has fallen** on *Normal* or *Schwer* (`cleared`, any cloud) – the tour needs every
   world, and every boss should be known before. Until then the menu shows it locked with the hint *Besiege alle Bosse*.
-- A tile **Weltreise** in the campaign choice after the seven campaigns (its picture: the seven worlds as a strip).
+- A button **Weltreise** on the start page under *Kampagnen* (owner, 2026-12-19: the modes are reached from the start
+  page, and *Spielen* is called *Kampagnen*; first built as a tile in the campaign choice).
   The cloud choice follows as usual: any unlocked cloud.
 - **One difficulty of its own** (owner): no slider. It starts at *Normal*'s values and rises along the tour (below);
   the *Schwer* factors do not apply.
@@ -103,7 +104,7 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 - Points as in the campaigns; in lap 2 ×1.5, lap 3 ×2, …
 - Saved per cloud (no longer per campaign): **furthest point** (lap, world, wave), **best points**, and the date of the
   **first full pass**. New field `tour` in the save data, a new save version with a migration.
-- The campaign choice shows the record on the *Weltreise* tile (*Bestes: Welt 5/7* or a medal for a full pass); the
+- The start page shows the record on the *Weltreise* button (*Bestes: Welt 5/7* or a medal for a full pass); the
   statistics page gets a *Weltreise* row per cloud.
 - The win screen after lap 1: the seven healed worlds as a strip, the points, the cards, *Beenden* / *Weiter*. Sharing
   gets a *Weltreise* card (the cloud, *Weltreise geschafft* or *bis Welt 5*).
@@ -173,7 +174,9 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 - Overcharge cards (*Überladung*: damage +8 %, rate +5 %, special charge +6 %, coins +5 % per level, epic, 50 coins
   growing 25 % per level) are offered once the normal pool is spent; the reroll costs 1 more per world.
 - An enemy cap of 36 on the field in laps with the extra enemies.
-- Checkpoint after every shop (`resume` in the save, save version 2), the campaign choice offers *Fortsetzen*; records
+- Start page: *Kampagnen*, then *Weltreise* and *Bosskampf* side by side with the best record (locked: *Gesperrt · 4/7
+  Bosse* and a hint), a *Fortsetzen* button per checkpoint, and a question before a new run overwrites one.
+- Checkpoint after every shop (`resume` in the save, save version 2), the start page offers *Fortsetzen*; records
   per cloud (best lap, world and points). The Playtest panel has the mode, start world and start lap; `?mods=fog,smog`
   forces modifiers.
 - Not yet done: a full bot tour for the balance of lap 1 – the factors are tested, the mid-bosses were played by the

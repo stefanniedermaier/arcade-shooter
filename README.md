@@ -36,7 +36,7 @@ often, bosses have less health, more coins, and after a hit the wave can be retr
 small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosses with more health that attack faster. The device remembers which cloud beat which campaign
 on which difficulty.
 
-**More modes** (open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
+**More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
 all seven worlds in a row, three waves, the mid-boss and the boss each, the build carried over; after the full pass
 laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless-mode.md)). The **Bosskampf** / boss
 rush – a draft of three cards, then all mid-bosses and all bosses against the clock, and a harder pass with the same

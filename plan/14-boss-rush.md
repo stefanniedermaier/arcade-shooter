@@ -15,7 +15,7 @@ pass) and with a clear goal. The run ends with the first hit (Cloud Cover aside)
 
 - Opens together with the world tour: once **every campaign's boss has fallen** on *Normal* or *Schwer* – every fight
   in the rush has been seen before.
-- A tile **Bosskampf** in the campaign choice next to *Weltreise*; then the cloud choice: any unlocked cloud.
+- A button **Bosskampf** on the start page next to *Weltreise* (first built as a tile in the campaign choice); then the cloud choice: any unlocked cloud.
 - One difficulty of its own, like the tour (pass 1 at *Normal*'s values, see below); no slider.
 - The Playtest panel gets *Bosskampf*, a start fight and a start pass.
 
@@ -68,7 +68,7 @@ that the coins of the fights pay for the shops. The draft is shown as *Ausrüstu
 - Saved per cloud: **furthest fight** (pass, fight), **best points**, **fastest full pass** (time of pass 1) and the
   date of the first full pass. New field `rush` in the save data, with the tour's migration (one save version for
   both modes).
-- The campaign choice shows the record on the tile, the statistics page a *Bosskampf* row per cloud, sharing gets a
+- The start page shows the record on the button, the statistics page a *Bosskampf* row per cloud, sharing gets a
   *Bosskampf* card (*Durchgang 2 geschafft*, *bis Kampf 11*).
 
 ## Checkpoint

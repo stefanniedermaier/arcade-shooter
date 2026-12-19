@@ -17,6 +17,7 @@ const PlayField = defineAsyncComponent({
 });
 import AboutScreen from './screens/AboutScreen.vue';
 import CampaignScreen from './screens/CampaignScreen.vue';
+import ModeButtons from './screens/ModeButtons.vue';
 import CloudScreen from './screens/CloudScreen.vue';
 import DataScreen from './screens/DataScreen.vue';
 import LegalScreen from './screens/LegalScreen.vue';
@@ -109,9 +110,11 @@ function go(s: Screen) {
 }
 function back() {
   if (history.state?.s) history.back();
-  else screen.value = PARENT[screen.value];
+  else screen.value = parentOf(screen.value);
 }
-const onPop = () => { screen.value = PARENT[screen.value]; };
+/** A mode's cloud choice is reached from the start page (plans 13, 14), a campaign's from the campaign choice. */
+const parentOf = (s: Screen): Screen => (s === 'cloud' && mode.value ? 'start' : PARENT[s]);
+const onPop = () => { screen.value = parentOf(screen.value); };
 onMounted(() => window.addEventListener('popstate', onPop));
 onBeforeUnmount(() => window.removeEventListener('popstate', onPop));
 
@@ -291,6 +294,10 @@ function exit() {
         >
           {{ t('play') }}
         </button>
+        <ModeButtons
+          @mode="pickMode"
+          @resume="resumeMode"
+        />
         <button
           type="button"
           class="icon-btn"
@@ -377,8 +384,6 @@ function exit() {
         :current="campaign"
         @back="back"
         @pick="pickCampaign"
-        @mode="pickMode"
-        @resume="resumeMode"
       />
       <CloudScreen
         v-else-if="screen === 'cloud'"
