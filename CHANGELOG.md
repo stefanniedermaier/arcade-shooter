@@ -32,6 +32,9 @@
   rings to the field's top-left corner. Those arcs were drawn as a start point plus Pixi's arc, which adds the start
   point again; the stroke over the repeated point got NaN corners that such GPUs draw towards the origin. Arcs are now
   drawn as short straight pieces from one start point (`arcPath`).
+- Fix (owner's report): the night's mid-boss wave (boss rush fight 6, the Laser Show on *Schwer*) hung on the
+  countdown – the wave has no stars, but its constellation's figure was still drawn and its lines pointed at missing
+  stars, which stopped every frame. No stars now means no constellation art.
 
 ## 0.8.0 – world tour and boss rush, mid-bosses on Schwer, stronger tornado funnel, Schwer enemies 15 % less health
 

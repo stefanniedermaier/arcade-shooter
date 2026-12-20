@@ -2622,7 +2622,8 @@ async function startField(): Promise<void> {
       // star, and once complete its further stars, golden lines and its name
       const cs = world.stars;
       const done = cs.length > 0 && cs.every((c) => c.lit);
-      const art = CONSTELLATION_ART[world.section - 1];
+      // no stars, no constellation art either (the night's mid-boss wave has none: its lines would point at missing stars)
+      const art = cs.length ? CONSTELLATION_ART[world.section - 1] : undefined;
       const litShare = cs.length ? cs.filter((c) => c.lit).length / cs.length : 0;
       figureSprite.visible = !!art && !!textures[art.figure] && !world.boss;
       if (figureSprite.visible) {
