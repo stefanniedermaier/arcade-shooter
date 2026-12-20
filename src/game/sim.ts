@@ -1205,6 +1205,8 @@ export function createMidWorld(levels: Levels, kills: number, charge = 0, avatar
   w.length = MID_CALM;
   w.midWave = true;
   w.midState = 'pending';
+  // the mid-boss wave shows no constellation of its own (owner, 2026-12-20: the Laser Show draws none)
+  w.stars = [];
   return w;
 }
 

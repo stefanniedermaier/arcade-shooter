@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CONSTELLATION_ART, CONSTELLATION_NAMES } from './night';
 import { Application, Container, Graphics, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
-import { BOIL_MS, boltPath, loadSprites, maxSpriteRes, spriteUrl } from './sprites';
+import { BOIL_MS, boltPath, loadSprites, maxSpriteRes, preloadSprites, spriteUrl } from './sprites';
 import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -26,7 +26,7 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_COINS, RUSH_FREE_REROLLS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_COINS, RUSH_FREE_REROLLS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
@@ -72,7 +72,7 @@ const flat = light || ocean || mine || night || prairie;
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = prairie ? COMBINE_MARKS : night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
-const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void; (e: 'advance', run: RunState): void }>();
+const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void; (e: 'advance', run: RunState, quick?: boolean): void }>();
 const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
@@ -648,7 +648,7 @@ function carry(next: World, prev: World): World {
 // tour's boss an epic, after a mid-boss a rare; the tour offers Überladung and its rerolls cost a coin more per world
 const shopContext = (): ShopContext => (run
   ? {
-    avatar: world.avatar, campaign, section: Math.min(SECTION_COUNT, world.section + 1),
+    avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, world.section + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
     overcharge: run.mode === 'tour', rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0,
     freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
@@ -698,6 +698,13 @@ function syncRun(r: RunState) {
 function nextRunStep() {
   if (!run) return;
   syncRun(run);
+  if (handoff) {
+    // the rush's shop after a fight: the next fight is a play field of its own, its sprites were drawn meanwhile
+    run.opening = 'none';
+    if (!testRun) saveResume(run);
+    emit('advance', JSON.parse(JSON.stringify(run)) as RunState, true);
+    return;
+  }
   if (prelude) prelude = false;
   else run.step++;
   runRev.value++;
@@ -818,10 +825,31 @@ async function shareRun() {
   shareNote.value = result === 'copied' ? t('share.copied') : '';
   sharing.value = false;
 }
-/** On to the next world or fight (App.vue loads it and hands the run on). */
+/**
+ * On to the next world or fight (App.vue loads it and hands the run on). The rush goes straight to its shop here instead
+ * (owner, 2026-12-20): the next fight's sprites are drawn while the shop is open, and leaving it starts the fight –
+ * with a loading screen only if they are not ready yet.
+ */
 function goOn() {
-  if (runEnd.value) emit('advance', runEnd.value.next);
+  const e = runEnd.value;
+  if (!e) return;
+  if (run?.mode === 'rush') {
+    Object.assign(run, e.next);
+    runEnd.value = null;
+    prelude = true;
+    handoff = true;
+    kept = [...run.kept];
+    runRev.value++;
+    shop.value = openShop(world.levels, kept, shopContext());
+    preloadSprites(spriteRes, runCampaign(run));
+    return;
+  }
+  emit('advance', e.next);
 }
+/** The rush's shop after a fight is open in the fight's play field: leaving it hands the run to the next one. */
+let handoff = false;
+/** The size the sprites were drawn at (the next fight's are drawn ahead at the same). */
+let spriteRes = 1;
 /** Stop after a finished lap or pass: the run counts as ended, its checkpoint goes. */
 function stopRun() {
   if (run && !testRun) {
@@ -1034,7 +1062,8 @@ async function startField(): Promise<void> {
   const fit0 = fitField(created.screen.width, created.screen.height);
   // the loading screen's bar: drawing the sprites is most of the wait
   // (capped by the phone's memory) and only this campaign's: a Redmi Note 8 did not start with all of them at 3×
-  const textures = await loadSprites(Math.min(maxSpriteRes(), Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)), campaign, (k) => emit('progress', 0.1 + 0.85 * k));
+  spriteRes = Math.min(maxSpriteRes(), Math.max(1, (window.devicePixelRatio || 1) * fit0.scale));
+  const textures = await loadSprites(spriteRes, campaign, (k) => emit('progress', 0.1 + 0.85 * k));
   if (destroyed) return;
   // upload every texture to the GPU now: once there, nothing the browser does to the canvases later can blank a sprite
   for (const source of new Set(Object.values(textures).flat().map((tx) => tx.source))) created.renderer.texture.initSource(source);

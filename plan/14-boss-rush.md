@@ -111,7 +111,9 @@ Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleepin
 - The rush runs on the same run state as the tour (`src/game/modes.ts`, `RUSH_STEPS`: the seven mid-bosses in campaign
   order, then the seven bosses). It starts in the shop with **120 coins and two free rerolls** and a sure rare card
   (`RUSH_COINS.start`, `RUSH_FREE_REROLLS`; the reroll button shows *gratis ×2*, after them the usual fee from its
-  start). Owner, 2026-12-19: the first build – a draft of three free cards plus 40 coins before the shop – made no
+  start). Owner, 2026-12-20: after a fight the shop opens at once in the fight's field, and the next fight's sprites
+  are drawn meanwhile (`preloadSprites`); leaving the shop starts the fight without a loading screen – it shows only
+  if the drawing is not done 0.6 s later. Owner, 2026-12-19: the first build – a draft of three free cards plus 40 coins before the shop – made no
   sense; more coins and free rerolls instead. After every fight the shop opens (a sure rare card after a mid-boss).
 - Rewards per fight: 30 coins after a mid-boss, 60 after a boss; the mid-bosses scatter no coins in the rush.
 - Time: par 45 s for a mid-boss and 110 s for a boss, a time bonus of 20 points per second under par (`timeBonus`);

@@ -167,8 +167,16 @@ export function midArmoured(w: World, e: Enemy): boolean {
   if (e.kind === 'jamCar' && e.part && !e.loose) return true;
   if (e === m.e && m.kind === 'ghostNet' && m.parts.some((p) => p.hp > 0)) return true;
   if (e === m.e && m.under) return true;
+  if (e === m.e && arriving(m)) return true;
   return false;
 }
+
+/** Still on its way in to its starting place: it cannot be hurt yet (owner, 2026-12-20). */
+export function arriving(m: MidState): boolean {
+  return m.kind === 'jamBus' ? m.t < JAM_ENTER : m.mode === 'enter';
+}
+/** Seconds the jam bus takes to drive in from below. */
+const JAM_ENTER = 2.5;
 
 /** A minion of a mid-boss is down: a hay bale bursts into chaff (or fire). */
 export function midPop(w: World, e: Enemy): void {
@@ -248,15 +256,17 @@ export function stepMid(w: World, dt: number): void {
   m.flash = Math.max(0, m.flash - dt);
   for (let i = 0; i < m.cd.length; i++) m.cd[i] -= d;
   // a mid-boss with two phases turns at half health (the ghost net turns when its buoys are gone)
-  if (m.phase === 1 && m.kind !== 'ghostNet' && e.hp <= m.maxHp * MID_PHASE_AT) turn(m);
-  if (m.phase === 1 && m.kind === 'ghostNet' && m.parts.every((p) => p.hp <= 0)) turn(m);
+  if (m.phase === 1 && m.kind !== 'ghostNet' && e.hp <= m.maxHp * MID_PHASE_AT) turn(w, m);
+  if (m.phase === 1 && m.kind === 'ghostNet' && m.parts.every((p) => p.hp <= 0)) turn(w, m);
   if ((e.stun ?? 0) > 0) return; // Thunderclap holds it a moment
   STEP[m.kind](w, m, d);
   // parts are gone with their enemy
   m.parts = m.parts.filter((p) => p.hp > 0);
 }
 
-function turn(m: MidState): void {
+function turn(w: World, m: MidState): void {
+  // a sweep in progress ends with the phase (its beams would otherwise hang on the spot)
+  w.midFx = w.midFx.filter((f) => !f.sweep);
   m.phase = 2;
   m.flash = 0.6;
   m.mode = 'idle';
@@ -291,6 +301,19 @@ function rise(m: MidState, y: number, d: number, speed = 90): boolean {
 
 type Step = (w: World, m: MidState, d: number) => void;
 
+/** Beetle queen's resin: launch speed and the pull back down. */
+const RESIN_SPEED = 330;
+const RESIN_GRAV = 130;
+/** Giant drill: seconds the dust ring marks the spot before it breaks through. */
+const DRILL_WARN = 1;
+/**
+ * Laser Show: how long the two beams burn and how fast they turn (rad/s). Owner, 2026-12-20: the first beams (3.2 s at
+ * 0.55, about 100°) were far too harmless – now they turn about 210°, so the cloud has to circle with them, best close
+ * to the rig where that is a short way.
+ */
+const SWEEP_LIVE = 4;
+const SWEEP_TURN = 0.9;
+
 const STEP: Record<MidKind, Step> = {
   /* City: the bus snakes along a figure of eight, the cars follow its way at fixed delays */
   jamBus(w, m, d) {
@@ -299,7 +322,7 @@ const STEP: Record<MidKind, Step> = {
     const px = FIELD_W / 2 + 120 * Math.sin(0.45 * s);
     const py = 450 + 45 * Math.sin(0.9 * s);
     // it drives in from below over the first 2.5 s
-    const k = Math.min(1, s / 2.5);
+    const k = Math.min(1, s / JAM_ENTER);
     e.x = e.baseX = px;
     e.y = py * k + (FIELD_H + 60) * (1 - k);
     m.trail.push({ t: s, x: e.x, y: e.y });
@@ -328,7 +351,7 @@ const STEP: Record<MidKind, Step> = {
       }
       want += GAP;
     }
-    if (s < 2.5) return;
+    if (s < JAM_ENTER) return;
     // Hupkonzert: a honk runs down the line, each car a ring of soot
     if (m.cd[0] <= 0 && m.honk < 0) {
       m.honk = 0;
@@ -412,10 +435,11 @@ const STEP: Record<MidKind, Step> = {
       }
       m.cd[0] = m.phase === 1 ? 5 : 6;
     }
-    // resin: a fan of five drops flung at the cloud that arc back down
+    // resin: a fan of five drops flung at the cloud that arc back down – high enough to reach almost to the top edge
+    // (owner, 2026-12-20; straight up it climbs about 420 units from the queen at y 440)
     if (m.cd[1] <= 0 && m.mode === 'idle') {
       const a = aimAt(w, e.x, e.y);
-      for (let i = 0; i < 5; i++) shot(w, e, e.x, e.y - e.r * 0.6, a + (i / 4 - 0.5) * 0.9, 230, { grav: 140, life: 4 });
+      for (let i = 0; i < 5; i++) shot(w, e, e.x, e.y - e.r * 0.6, a + (i / 4 - 0.5) * 0.9, RESIN_SPEED, { grav: RESIN_GRAV, life: 6.5 });
       m.cd[1] = 2.6;
     }
     if (m.phase === 2) {
@@ -469,12 +493,14 @@ const STEP: Record<MidKind, Step> = {
       for (let i = 0; i < walls; i++) {
         const gap = 60 + rnd(w) * (FIELD_W - 120);
         const wy = e.y - e.r - 8;
-        const delay = 1.1 + i * 1.1;
+        // phase 2's second wall follows 20 % further behind (owner, 2026-12-20)
+        const delay = 1.1 + i * 1.32;
         w.midFx.push({ x0: 4, y0: wy, x1: gap - 42, y1: wy, w: 4, tele: delay, live: 0, look: 'wall', harmless: true });
         w.midFx.push({ x0: gap + 42, y0: wy, x1: FIELD_W - 4, y1: wy, w: 4, tele: delay, live: 0, look: 'wall', harmless: true });
         (w.midWalls ??= []).push({ t: delay, y: wy, gap });
       }
-      m.cd[1] = m.phase === 1 ? 8 : 6.5;
+      // phase 1: a wall every 4 s (owner, 2026-12-20: twice as often as the first 8 s)
+      m.cd[1] = m.phase === 1 ? 4 : 6.5;
     }
     for (const wall of w.midWalls ?? []) {
       wall.t -= d;
@@ -545,12 +571,20 @@ const STEP: Record<MidKind, Step> = {
       dig(w, m, true);
       return;
     }
+    // turning to phase 2 (it is always up when it is hurt) goes straight on with sinking – it used to wait here
+    if (m.mode === 'idle') {
+      if (m.under) dig(w, m, false);
+      else {
+        m.mode = 'sink';
+        m.modeT = 0.6;
+      }
+    }
     m.modeT -= d;
     if (m.mode === 'under' && m.modeT <= 0) {
       // the spot is marked by a ring of dust before it breaks through
       m.mode = 'warn';
-      m.modeT = 1.2;
-      w.midFx.push({ x0: m.tx, y0: m.ty, x1: m.tx, y1: m.ty, w: e.r + 8, tele: 1.2, live: 0, look: 'ring', harmless: true });
+      m.modeT = DRILL_WARN;
+      w.midFx.push({ x0: m.tx, y0: m.ty, x1: m.tx, y1: m.ty, w: e.r + 8, tele: DRILL_WARN, live: 0, look: 'ring', harmless: true });
     } else if (m.mode === 'warn' && m.modeT <= 0) {
       m.mode = 'up';
       m.modeT = 3.6;
@@ -581,7 +615,8 @@ const STEP: Record<MidKind, Step> = {
       m.burstCd -= d;
       if (m.burstCd <= 0 && m.burst < 2) {
         const a = aimAt(w, e.x, e.y);
-        for (const da of [-0.12, 0.12]) shot(w, e, e.x, e.y - e.r, a + da, 150, { shape: 'spike' });
+        // two bits beside the cloud and a third straight at it (owner, 2026-12-20)
+        for (const da of [-0.12, 0, 0.12]) shot(w, e, e.x, e.y - e.r, a + da, 150, { shape: 'spike' });
         m.burst++;
         m.burstCd = 1.4;
       }
@@ -616,7 +651,7 @@ const STEP: Record<MidKind, Step> = {
       if (sweepDue) {
         // Lichtfächer: two opposite beams, first faint, then they burn and turn
         m.mode = 'sweep';
-        m.modeT = 1.4 + 3.2;
+        m.modeT = 1.4 + SWEEP_LIVE;
         m.angle = aimAt(w, e.x, e.y) + Math.PI / 2;
         m.spin = -m.spin;
       } else {
@@ -634,8 +669,8 @@ const STEP: Record<MidKind, Step> = {
     }
     if (m.mode === 'sweep') {
       m.modeT -= d;
-      const warm = Math.max(0, m.modeT - 3.2);
-      if (warm <= 0) m.angle += m.spin * 0.55 * d;
+      const warm = Math.max(0, m.modeT - SWEEP_LIVE);
+      if (warm <= 0) m.angle += m.spin * SWEEP_TURN * d;
       w.midFx = w.midFx.filter((f) => !f.sweep);
       if (m.modeT > 0) {
         for (const off of [0, Math.PI]) {
@@ -705,7 +740,8 @@ const STEP: Record<MidKind, Step> = {
 /** The drill goes underground: out of the enemy list (no target, no contact) until it surfaces at the marked spot. */
 function dig(w: World, m: MidState, first: boolean): void {
   m.mode = 'under';
-  m.modeT = first ? 0.3 : m.phase === 1 ? 2 : 1.1;
+  // it comes back up much sooner than it first did (owner, 2026-12-20: 2 s / 1.1 s underground before)
+  m.modeT = first ? 0.3 : m.phase === 1 ? 0.5 : 0.3;
   m.under = true;
   w.enemies = w.enemies.filter((o) => o !== m.e);
 }

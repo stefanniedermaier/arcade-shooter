@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
 import { ENEMY_DEFS } from './enemies';
 import { HARD } from './difficulty';
-import { MID_OF, MID_SECTION, midDue, midHealth } from './midboss';
+import { MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
 import { MID_CALM, createMidWorld, createWorld, sectionDone, step } from './sim';
 import { SECTION_COUNT } from './waves';
 
@@ -117,5 +117,60 @@ describe('mid-bosses', () => {
     w.shots.push({ x: net.x, y: net.y + 4, vx: 0, vy: 0, r: 4, dmg: 50 });
     step(w, 1 / 60, still);
     expect(net.hp).toBe(hp);
+  });
+  it('cannot be hurt until it has reached its starting place (owner, 2026-12-20)', () => {
+    for (const c of CAMPAIGNS) {
+      const w = ready(c);
+      step(w, 1 / 60, still);
+      const m = w.mid!;
+      expect(arriving(m) || m.under, c).toBe(true);
+      const hp = m.e.hp;
+      if (w.enemies.includes(m.e)) {
+        w.shots.push({ x: m.e.x, y: m.e.y, vx: 0, vy: 0, r: 4, dmg: 50 });
+        step(w, 1 / 60, still);
+        expect(m.e.hp, c).toBe(hp);
+      }
+      for (let i = 0; i < 60 * 12 && arriving(m); i++) step(w, 1 / 60, still);
+      expect(arriving(m), c).toBe(false);
+    }
+  });
+
+  it('shows no constellation in the night\'s mid-boss wave', () => {
+    expect(createMidWorld({}, 0, 0, 'rainCloud', 'night').stars).toEqual([]);
+  });
+
+  it('flings the queen\'s resin almost to the top edge', () => {
+    const w = ready('forest');
+    w.player.x = 180;
+    w.player.y = 100;
+    let top = Infinity;
+    for (let i = 0; i < 60 * 12; i++) {
+      step(w, 1 / 60, still);
+      for (const s of w.enemyShots) if (s.grav) top = Math.min(top, s.y);
+    }
+    expect(top).toBeLessThan(80);
+  });
+
+  it('keeps the drill digging and surfacing in phase 2 (it used to stand still)', () => {
+    const w = ready('mine');
+    step(w, 1 / 60, still);
+    const m = w.mid!;
+    for (let i = 0; i < 60 * 6 && m.mode !== 'up'; i++) step(w, 1 / 60, still);
+    expect(m.mode).toBe('up');
+    m.e.hp = Math.floor(m.maxHp * 0.45);
+    step(w, 1 / 60, still);
+    expect(m.phase).toBe(2);
+    const seen = new Set<string>();
+    let surfaced = 0;
+    let wasUnder = false;
+    for (let i = 0; i < 60 * 15; i++) {
+      step(w, 1 / 60, still);
+      w.enemyShots = [];
+      seen.add(m.mode);
+      if (wasUnder && !m.under) surfaced++;
+      wasUnder = m.under;
+    }
+    expect(seen.has('idle') && seen.size === 1).toBe(false);
+    expect(surfaced).toBeGreaterThanOrEqual(2);
   });
 });

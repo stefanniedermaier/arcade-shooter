@@ -19,18 +19,19 @@ it **a wave of its own, only on *Schwer***.
   `HARD.bossHp` times as many and `HARD.bossPace` faster, like the bosses. Its minions are tuned like the wave's enemies.
 - **Reward:** points (1500), a pile of 30 coins, and its shop is sure to offer a rare card.
 - **Armour** marks the block like a dust front: the jam's cars (while hooked on), the ghost net (while a buoy holds it),
-  the drill (underground it is not even there).
+  the drill (underground it is not even there). Every mid-boss also shrugs off hits until it has reached its starting
+  place (owner, 2026-12-20; `arriving`).
 
 ## The seven
 
 | Campaign | Mid-boss | Phase 1 | Phase 2 |
 | -------- | -------- | ------- | ------- |
 | City | **Stauwurm** – a bus with four armoured cars in tow snaking through the lower field | *Hupkonzert*: a honk runs down the line, each vehicle a ring of six soot balls | *Auffahrunfall*: the last car breaks loose and races up its marked lane (now it can be shot); the bus fires aimed bursts of three |
-| Forest | **Borkenkäfer-Königin** – a crowned queen beetle | *Gelege*: egg clutches that hatch into three bark beetles after 4 s unless shot; resin fans that arc back down | wings spread; *Sturzflug*: she marks a lane at the cloud and dives up it |
-| Mountains | **Pistenwalze** – a snow groomer driving along the ground | soot snowballs from the roof cannon; *Schneewand*: a wall of black snow with one gap rises up the field, announced along the ground | two walls one after the other, with different gaps; every second snowball a big one |
+| Forest | **Borkenkäfer-Königin** – a crowned queen beetle | *Gelege*: egg clutches that hatch into three bark beetles after 4 s unless shot; resin fans that arc back down, flung almost to the top edge (owner, 2026-12-20) | wings spread; *Sturzflug*: she marks a lane at the cloud and dives up it |
+| Mountains | **Pistenwalze** – a snow groomer driving along the ground | soot snowballs from the roof cannon; *Schneewand*: a wall of black snow with one gap rises up the field, announced along the ground, every 4 s (owner, 2026-12-20: twice as often as the first 8 s) | two walls one after the other, with different gaps and 20 % more room between them (owner, 2026-12-20); every second snowball a big one |
 | Ocean | **Geisternetz** – a ghost net held by three buoys, armoured while one is left | *Geisterleine*: a buoy casts a marked fishing line at the cloud that snaps tight; slow rings of microplastic | the net spins and sheds a double spiral; lines from the net itself |
-| Mine | **Riesenbohrer** – a giant drill | digs underground (no target), a dust ring marks where it breaks through, flinging six coal lumps; up for 3.6 s with drill-bit shots, then it sinks | shorter underground, and two blast charges each time it surfaces |
-| Night | **Lasershow** – a laser rig | *Lichtfächer*: two opposite beams warm up, then sweep round it; a ring of light between sweeps | *Raster*: lines along and across the cloud and a slanted one, marked, then they flash; aimed light shots; every third time a sweep |
+| Mine | **Riesenbohrer** – a giant drill | digs underground (no target), a dust ring marks where it breaks through, flinging six coal lumps; up for 3.6 s with drill-bit shots (two beside the cloud, one straight at it), then it sinks; back up soon (0.5 s underground and a 1 s dust ring; owner, 2026-12-20, was 2 s and 1.2 s) | even shorter underground (0.3 s), and two blast charges each time it surfaces (it used to stand still after the turn – fixed) |
+| Night | **Lasershow** – a laser rig | *Lichtfächer*: two opposite beams warm up, then sweep round it – 4 s at 0.9 rad/s, about 210° (owner, 2026-12-20: the first 100° were far too harmless); a ring of light between sweeps. The night's mid-boss wave shows no constellation | *Raster*: lines along and across the cloud and a slanted one, marked, then they flash; aimed light shots; every third time a sweep |
 | Prairie | **Ballenpresse** – a baler driving along the field | ejects hay bales that rise as cover and burst into chaff when shot | burning bales that burst into fire rings on their own after 2.4 s; a stream of grain at the cloud |
 
 ## Code

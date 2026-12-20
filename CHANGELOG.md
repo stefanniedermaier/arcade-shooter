@@ -16,6 +16,9 @@
   them gets the next pass with the same build: more boss health, faster bosses and shots, tougher minions.
 - Start page (owner): *Spielen* is now *Kampagnen*; under it *Weltreise* and *Bosskampf* side by side, with the best
   record or, while locked, how many bosses have fallen.
+- Boss rush, no loading screen between fights (owner, 2026-12-20): after a fight the shop opens straight away while the
+  next world's sprites are drawn in the background; the loading screen only shows if they are not ready 0.6 s after
+  *Zum Kampf*. Enter on a loading screen only starts the run now (it also closed a run's opening shop).
 - Both modes: a checkpoint after every shop (*Fortsetzen* on the start page; save version 2), records per cloud
   on the start page and in the cloud choice, a share text, the Playtest panel with mode, start world / fight and lap / pass
   (`?mods=` forces modifiers), the Weather Guide and the static hub page explain them.
@@ -29,6 +32,11 @@
   as cover, burning bales). Every line or lane is announced before it hurts; the HUD shows its health with the phase
   mark and its name, a banner names it as it comes. Beaten: 1500 points, 30 coins, and a rare card is sure in its shop.
   On *Schwer* it has `HARD.bossHp` times the hit points and runs faster, like a boss.
+- Mid-boss tuning (owner, 2026-12-20): every mid-boss shrugs off hits until it has reached its starting place. Bark
+  beetle queen: her resin flies almost to the top edge. Snow groomer: walls every 4 s in phase 1 (was 8 s), 20 % more
+  room between the two walls of phase 2. Giant drill: back up much sooner (0.5 s / 0.3 s underground, 1 s dust ring),
+  a third drill bit straight at the cloud, and it no longer stands still after turning to phase 2. Laser Show: its
+  beams turn about 210° (was 100°), and the night's mid-boss wave shows no constellation.
 - Tornado cloud, stronger funnel (owner): the lowest stage is now as strong as the second was – 36 % of the field
   long, 1.3 cloud widths, 5 dps; the damage of the other stages is scaled by the same 5/3 (now 5 / 8 / 13 / 18 dps,
   was 3 / 5 / 8 / 11), their length and width spread evenly up to the unchanged stage 3 (only Supercell reaches the
