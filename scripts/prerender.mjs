@@ -274,6 +274,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
       `<section><h2>${esc(fill(G.bossHeading, { boss }))}</h2><div class="hero"><img src="/guide/img/${c}.jpg" alt="${esc(boss)}" width="240" height="192" style="width:min(240px,45%);height:auto;border-radius:8px"><p>${esc(t.bossTips[c])}</p></div>
 <p>${esc(fill(G.unlocks, { boss, cloud: t.avatars[unlock] })).replace(esc(t.avatars[unlock]), `<a href="${pre}/weather-guide/${SLUG[unlock]}/">${esc(t.avatars[unlock])}</a>`)}</p></section>`,
       `<section><h2>${esc(G.foesHeading)}</h2><ul class="foes">${roster(c).map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`,
+      ((r) => `<section><h2>${esc(G.hardHeading)}</h2><ul class="foes">${r.hard.map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`)(T.campaignRoster(c)),
       ((r) => `<section><h2>${esc(fill(G.midHeading, { name: t.mid.names[r.mid] }))}</h2><ul class="foes"><li>${foePic(r.mid)}<p>${esc(t.midTips[r.mid])}</p></li>${r.midParts.map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`
         + (r.features.length ? `<section><h2>${esc(G.featuresHeading)}</h2><ul class="foes">${r.features.map((f) => `<li><p><b>${esc(t.features[f].name)}</b><br>${esc(t.features[f].tip)}</p></li>`).join('')}</ul></section>` : ''))(T.campaignRoster(c)),
       `<p>${esc(G.allCampaigns)}: ${others}</p>`,

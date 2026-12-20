@@ -100,7 +100,7 @@ export const MINECART = { every: 5, first: 2, tele: 1.2, speed: 320, r: 12, coal
 /** Fireworks: seconds between salvos, first, the line shown, rockets' climb, sparks' speeds and life. */
 export const FIREWORKS = { every: 5, first: 1.5, tele: 1, climb: 240, sparks: [100, 160], life: 2, spread: 50 };
 /** Motion lamp: cone, trigger speed and time, light on, the line it fires (delay, shots, gap, speed), pause. */
-export const MOTION = { half: 0.42, fast: 120, need: 0.3, on: 2, delay: 0.8, shots: 4, gap: 0.07, speed: 190, rest: 2 };
+export const MOTION = { half: 0.3, fast: 120, need: 0.3, on: 2, delay: 0.8, shots: 4, gap: 0.07, speed: 190, rest: 2 };
 /** Locusts: lag of the ghost, cruise speed, gathering, dash (every, time, speed), bugs in all and when they scatter, life. */
 export const LOCUSTS = { lag: 1.2, speed: 70, every: 4, gather: 0.8, dash: 0.45, dashSpeed: 300, bugs: 12, scatter: 4, life: 20 };
 /** Dust devil: height, catching reach, shots it holds, seconds held, glow, fling speed, rest, life. */

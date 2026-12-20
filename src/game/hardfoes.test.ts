@@ -317,3 +317,16 @@ describe('hard-only enemies (plan 15)', () => {
     expect(FIELD_H).toBeGreaterThan(0);
   });
 });
+
+describe('hard-only enemies in the texts (plan 15)', () => {
+  it('the loading screen names them on "Schwer", the guide in a section of their own', async () => {
+    const { sectionKinds, campaignRoster } = await import('./tips');
+    for (const c of CAMPAIGNS) {
+      expect(sectionKinds(c, 4).some((k) => ENEMY_DEFS[k].hard)).toBe(false);
+      expect(sectionKinds(c, 4, true)).toEqual(expect.arrayContaining(HARD_FOES[c]));
+      expect(sectionKinds(c, 5, true)).not.toContain('rocket');
+      expect(campaignRoster(c).hard).toEqual(HARD_FOES[c]);
+      expect(campaignRoster(c).foes.some((k) => ENEMY_DEFS[k].hard)).toBe(false);
+    }
+  });
+});

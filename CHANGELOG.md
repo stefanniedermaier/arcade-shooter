@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.0 – hard-only enemies: two of their own per campaign on Schwer and in the world tour from lap 2
+
+- Hard-only enemies (owner, 2026-12-20, plan 15): every campaign gets two enemies of its own that only come on *Schwer*
+  and in the world tour from lap 2, each with a new mechanic – City: *Smog-Ampel* (red light stops every enemy shot,
+  then they fly on 20 % faster), *Laubbläser-Drohne* (a blowing cone that pushes the cloud and turns its drops aside);
+  Forest: *Dornenranke* (vines that grow towards the cloud, stand as walls and swallow drops), *Zunderschwamm* (sets
+  buds on fire, burning buds shoot flames and spread); Mountains: *Eisspiegel* (reflects drops off its mirror face),
+  *Raureif-Geist* (frost trail the cloud slides on, ice needle crosses); Ocean: *Vollgesogener Schwamm* (soaks up drops
+  and bursts into a ring), *Treibmine* (chained mine with a trigger ring, bursts into shots and an oil slick); Mine:
+  *Rüttelplatte* (quake rings with a gap that changes sides), *Grubenlore* (rails across the field, carts down the lit
+  branch throw coal); Starry night: *Feuerwerksbatterie* (rockets burst into sideways sparks at the cloud's height),
+  *Bewegungsmelder* (fast flight in its cone turns the light on and draws a line of shots); Prairie:
+  *Heuschreckenschwarm* (follows the cloud's path with a lag and dashes), *Staubteufel* (catches enemy shots and flings
+  them back together).
+- They replace extra enemies from wave 2 on (one in waves 2–3, two in wave 4, three in wave 5), never two of a kind at
+  once, pay points but no coins, and are not pushed by Orkan, the ring, the twister, the funnel or gust shots. Every
+  attack is telegraphed.
+- New sprites (MIT) for all of them; loading-screen tips (only on *Schwer* / tour lap 2+), the guide lists them per
+  campaign under *Nur auf „Schwer“*, run stats name vines, quakes and carts as causes.
+- Test aid: `?debug=1&foe=<kind>` adds a foe to any wave.
+
 ## 0.8.1 – hotfix: boss rush balance and start in the shop, no loading screen between rush fights, tour bosses pay 100 coins, every card in every campaign, mid-boss tuning, more loading screen tips, Clear-Cutter flame and phone streak fixes
 
 - Boss rush start (owner): the rush starts in the shop with 120 coins, two free rerolls and a sure rare card, instead of

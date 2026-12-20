@@ -23,6 +23,7 @@ link to each other, nothing more.
 | 12 | [Mid-bosses](12-mid-bosses.md) | implemented | One mid-boss per campaign in a wave of its own between waves 3 and 4 (only on Schwer), unique attacks and looks, one or two phases, warnings for every line, coins and a sure rare card |
 | 13 | [World tour (endless mode)](13-endless-mode.md) | implemented (open: balance playtests of lap 1) | All seven worlds in a row with three waves, the mid-boss and the boss each, one difficulty, laps 2, 3, … with weather modifiers, overcharge cards, checkpoint, records |
 | 14 | [Boss rush](14-boss-rush.md) | implemented | All mid-bosses, then all bosses; a start in the shop with 120 coins and two free rerolls, shops between fights, par times and a time bonus, harder passes with the build kept, checkpoint, records |
+| 15 | [Hard-only enemies](15-hard-foes.md) | implemented | Two enemies of its own per campaign, only on *Schwer* and in the world tour from lap 2: new mechanics (frozen shots, vines, reflections, frost, quakes, rails, motion sensor, swallowed shots …), no coins, not pushed, tips and guide entries |
 
 ## Backlog
 
