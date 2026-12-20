@@ -18,7 +18,7 @@ import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spa
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidState } from './midboss';
-import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, type ModId, type RunFactors } from './modes';
+import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, RUSH_FUNNEL_BOSS, type ModId, type RunFactors } from './modes';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
 
 export { makeEnemy };
@@ -716,9 +716,10 @@ function stepCurtain(w: World, dt: number): void {
     if (!e.inCurtain && !(veil && (e.veil ?? 0) > 0 && e.hp > 0)) continue;
     // Solar Storm: dazzled, the aim is thrown off (Verweht without the push)
     if (storm && e.inCurtain) e.gust = GUST_TIME;
-    hurt(w, e, dmg, false);
+    hurt(w, e, w.run?.rush && (e.mid || e.part) ? dmg * RUSH_FUNNEL_BOSS : dmg, false);
   }
-  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
+  const bossDmg = w.run?.rush ? dmg * RUSH_FUNNEL_BOSS : dmg;
+  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(bossDmg, w.rand));
 }
 
 // ---- Tornado cloud (plan 10): a funnel below the cloud that grows in stages while the cloud stands still.
@@ -880,9 +881,10 @@ function stepTwister(w: World, dt: number, speed: number): void {
       e.gust = GUST_TIME;
       e.y += TWISTER_LIFT;
     }
-    hurt(w, e, dmg, false);
+    hurt(w, e, w.run?.rush && (e.mid || e.part) ? dmg * RUSH_FUNNEL_BOSS : dmg, false);
   }
-  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
+  const bossDmg = w.run?.rush ? dmg * RUSH_FUNNEL_BOSS : dmg;
+  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(bossDmg, w.rand));
 }
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.

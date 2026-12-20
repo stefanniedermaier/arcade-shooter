@@ -424,8 +424,9 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
   // once the slots are full, only level-ups of the owned projectile types are offered
   const fits = (c: CardDef) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar));
   let pool = CATALOGUE.filter(fits);
-  // the world tour (plan 13): once every card the shop could offer is at its last level, Überladung takes their place
-  if (overcharge && pool.length === 0 && !CATALOGUE.some((c) => exclude.includes(c.id))) pool = CARDS.filter((c) => c.overcharge && fits(c));
+  // the world tour and the boss rush (plans 13, 14): once fewer cards are left than the shop has places to fill,
+  // Überladung joins them, so no tile stays empty (owner, 2026-12-20; before, only once every card was at its last level)
+  if (overcharge && pool.length < count) pool = [...pool, ...CARDS.filter((c) => c.overcharge && fits(c))];
   if (overcharge && guarantee && pool.every((c) => c.overcharge)) guarantee = undefined;
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {

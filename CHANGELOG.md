@@ -34,6 +34,11 @@
   On *Schwer* it has `HARD.bossHp` times the hit points and runs faster, like a boss.
 - Fix (owner's report): beating the Clear-Cutter could still end the run – its burner flame kept burning through the
   boss's collapse. The flame now goes out when it falls, and nothing can hit the cloud while any boss collapses.
+- Boss rush balance (owner, after a video of pass 3 with an empty shop): boss hit points double per pass (×2, ×4, ×8, …
+  instead of ×1.5, ×2.25, +50 %); fight rewards ×0.75 in pass 2 and ×0.5 from pass 3; one weather modifier per fight
+  in pass 2, two from pass 3 (without *Sauerregen* and *Goldregen*); the tornado cloud's funnel deals 20 % less to
+  bosses and mid-bosses in the rush. *Überladung* comes to the rush too, and in both modes it now fills the shop as
+  soon as fewer ordinary cards are left than places – no empty tiles.
 - Fix (owner's video): on some phones long dark streaks ran from the Smoke Dragon's throat and from the maelstrom's oil
   rings to the field's top-left corner. Those arcs were drawn as a start point plus Pixi's arc, which adds the start
   point again; the stroke over the repeated point got NaN corners that such GPUs draw towards the origin. Arcs are now

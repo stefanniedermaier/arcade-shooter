@@ -26,7 +26,7 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_COINS, RUSH_FREE_REROLLS, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
@@ -651,7 +651,7 @@ const shopContext = (): ShopContext => (run
   ? {
     avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, world.section + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
-    overcharge: run.mode === 'tour', rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0,
+    overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0,
     freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
   }
   : { avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
@@ -729,7 +729,7 @@ function runWon() {
   let bonus = 0;
   const time = world.time;
   if (run.mode === 'rush') {
-    world.coins += RUSH_COINS[st.kind === 'boss' ? 'boss' : 'mid'];
+    world.coins += rushReward(st.kind === 'boss' ? 'boss' : 'mid', run.round);
     bonus = timeBonus(st.kind === 'boss' ? 'boss' : 'mid', time, run.round);
     world.score += bonus;
     run.time += time;
@@ -808,7 +808,7 @@ const nextUp = computed(() => {
   return e.next.mode === 'tour' ? t('run.nextWorld', { name: stepName(e.next) }) : t('run.nextFight', { name: stepName(e.next) });
 });
 /** The coins a won fight or world paid: the rush's per fight, the tour's per boss. */
-const runReward = computed(() => (run?.mode === 'tour' ? TOUR_BOSS_COINS : run && runStep(run).kind === 'boss' ? RUSH_COINS.boss : RUSH_COINS.mid));
+const runReward = computed(() => (run?.mode === 'tour' ? TOUR_BOSS_COINS : run ? rushReward(runStep(run).kind === 'boss' ? 'boss' : 'mid', run.round) : 0));
 /** Seconds as m:ss. */
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 /** Sharing a run (plans 13, 14): the cloud and how far it came. */

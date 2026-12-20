@@ -95,8 +95,8 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 28 shops in lap 1 (four per stage) are far more than one campaign's 5, so:
 
 - Coins per wave stay as in the campaign (the stage has fewer waves, so the shop rhythm stays the same).
-- **Überladung** (overcharge): once every card the shop could offer is at its last level, it offers *Überladung*
-  cards – +8 % damage, +5 % fire rate, +6 % special charge, +5 % coin value – that stack without a cap but get 25 %
+- **Überladung** (overcharge): once fewer cards are left than the shop has places to fill, *Überladung* fills them
+  (owner, 2026-12-20, with the boss rush; first only once every card the shop could offer was at its last level) – – +8 % damage, +5 % fire rate, +6 % special charge, +5 % coin value – that stack without a cap but get 25 %
   dearer each time. Realistically from world 5 on.
 - Rerolls get dearer by 1 coin per world.
 

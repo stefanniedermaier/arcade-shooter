@@ -5,7 +5,7 @@ import { CARDS, OVER, computeStats, offerCards, type Levels } from './cards';
 import { MID_OF } from './midboss';
 import { ENEMY_DEFS } from './enemies';
 import {
-  FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_STEPS, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
+  FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_FUNNEL_BOSS, RUSH_MODS, RUSH_STEPS, rushReward, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
   roundPoints, runStep, rushFactors, timeBonus, tourFactors, tourWave, validateRun, worldsPlayed, type RunState,
 } from './modes';
 import { emptySave, load, loadResume, migrate, recordRush, recordTour, saveResume, clearResume, SAVE_KEY } from './save';
@@ -79,15 +79,15 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
 
   it('makes every pass of the rush harder as the plan\'s table says, and fights grow within each half', () => {
     expect(passFactors(1)).toEqual({ hp: 1, pace: 1, shotSpeed: 1, minionHp: 1 });
-    expect(passFactors(2)).toEqual({ hp: 1.5, pace: 1.2, shotSpeed: 1.1, minionHp: 1 });
-    expect(passFactors(3)).toEqual({ hp: 2.25, pace: 1.35, shotSpeed: 1.1, minionHp: 2 });
-    expect(passFactors(4).hp).toBeCloseTo(3.375);
+    expect(passFactors(2)).toEqual({ hp: 2, pace: 1.2, shotSpeed: 1.1, minionHp: 1 });
+    expect(passFactors(3)).toEqual({ hp: 4, pace: 1.35, shotSpeed: 1.1, minionHp: 2 });
+    expect(passFactors(4).hp).toBe(8);
     expect(passFactors(4).pace).toBeCloseTo(1.45);
     expect(passFactors(9).pace).toBe(1.6);
     expect(rushFactors(0, 1).bossHp).toBe(1);
     expect(rushFactors(6, 1).bossHp).toBeCloseTo(1.3);
     expect(rushFactors(7, 1).bossHp).toBe(1);
-    expect(rushFactors(13, 2).bossHp).toBeCloseTo(1.95);
+    expect(rushFactors(13, 2).bossHp).toBeCloseTo(2.6);
   });
 
   it('gives a time bonus below the par time only, times the pass', () => {
@@ -181,7 +181,7 @@ describe('cards in the modes', () => {
     for (const c of CAMPAIGNS) expect(createWorld([], levels, 0, 2, 0, 'rainCloud', c).stats, c).toEqual(computeStats(levels, 2));
   });
 
-  it('offers Überladung in the tour only once nothing else can be offered; it stacks and gets dearer', () => {
+  it('offers Überladung (tour and rush) once fewer cards are left than places to fill; it stacks and gets dearer', () => {
     const all: Levels = {};
     for (const c of CARDS) if (!c.overcharge) all[c.id] = c.max;
     expect(offerCards(all, seq(1), 3, undefined, 'rainCloud', 5)).toEqual([]);
@@ -203,6 +203,47 @@ describe('cards in the modes', () => {
     const bought = buy(shop, i, all, 500, { avatar: 'rainCloud', campaign: 'city', section: 5, overcharge: true })!;
     expect(bought.coins).toBe(500 - OVER_PRICE);
     expect(bought.levels[shop.offers[i]!.id]).toBe(1);
+    // two ordinary cards left: they are offered, and Überladung fills the other places
+    const almost: Levels = { ...all };
+    const left = CARDS.filter((c) => !c.overcharge && !c.avatar && !c.projectile && !c.requires).slice(0, 2);
+    for (const c of left) almost[c.id] = c.max - 1;
+    const mixed = offerCards(almost, seq(3), 4, undefined, 'rainCloud', 5, [], true);
+    expect(mixed).toHaveLength(4);
+    expect(left.every((c) => mixed.includes(c))).toBe(true);
+    expect(mixed.filter((c) => c.overcharge)).toHaveLength(2);
+    expect(offerCards(almost, seq(3), 4, undefined, 'rainCloud', 5)).toHaveLength(2);
+  });
+
+  it('rush balance (owner, 2026-12-20): rewards shrink per pass, weather from pass 2, the funnel deals less to bosses', () => {
+    expect([1, 2, 3, 4].map((p) => rushReward('boss', p))).toEqual([60, 45, 30, 30]);
+    expect([1, 2, 3].map((p) => rushReward('mid', p))).toEqual([30, 23, 15]);
+    expect(RUSH_MODS).not.toContain('acid');
+    expect(RUSH_MODS).not.toContain('gold');
+    const r = newRun('rush', 'tornadoCloud');
+    expect(advance(r, seq(1)).next.mods).toEqual([]);
+    const pass2 = advance({ ...r, at: FIGHTS - 1 }, seq(1)).next;
+    expect(pass2.round).toBe(2);
+    expect(pass2.mods).toHaveLength(1);
+    const pass3 = advance({ ...r, round: 3, at: 2 }, seq(5)).next;
+    expect(pass3.mods).toHaveLength(2);
+    expect(pass3.mods.every((m) => RUSH_MODS.includes(m) && modFits(m, RUSH_STEPS[3].campaign))).toBe(true);
+    expect(rushFactors(3, 3, pass3.mods).mods).toEqual(pass3.mods);
+    // the tornado's funnel at the same stage: 80 % against a boss in the rush
+    const hurtBy = (rush: boolean) => {
+      const w = createBossWorld({}, 0, 0, 'tornadoCloud', 'city');
+      if (rush) applyRun(w, rushFactors(7, 1));
+      else applyRun(w, { ...rushFactors(7, 1), rush: false });
+      w.invulnerable = Infinity;
+      w.rand = seq(4);
+      w.twister.stage = 3;
+      w.twister.still = 99;
+      const before = w.boss!.core.hp;
+      for (let t = 0; t < 3; t += 1 / 60) step(w, 1 / 60, still);
+      return before - w.boss!.core.hp;
+    };
+    const full = hurtBy(false);
+    expect(full).toBeGreaterThan(0);
+    expect(hurtBy(true) / full).toBeCloseTo(RUSH_FUNNEL_BOSS, 1);
   });
 
   it('makes the tour\'s rerolls a coin dearer per world', () => {
@@ -288,7 +329,7 @@ describe('a run\'s worlds in the simulation', () => {
   it('runs a boss of the run with its pace and hit points', () => {
     const w = applyRun(createBossWorld({}, 0, 0, 'rainCloud', 'city'), rushFactors(7, 3));
     expect(w.run!.pace).toBe(1.35);
-    expect(w.run!.bossHp).toBe(2.25);
+    expect(w.run!.bossHp).toBe(4);
     w.invulnerable = Infinity;
     for (let t = 0; t < 2; t += 1 / 60) step(w, 1 / 60, still);
     expect(w.status).toBe('playing');

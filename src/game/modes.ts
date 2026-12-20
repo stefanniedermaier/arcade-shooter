@@ -62,9 +62,14 @@ export const GOLD_LIFE = 5;
 
 /** How many modifiers a world of lap `lap` draws: none in lap 1, one in lap 2, two from lap 3 on. */
 export const modCount = (lap: number) => (lap <= 1 ? 0 : lap === 2 ? 1 : 2);
-/** Draw the modifiers of a world; only ones that fit it. */
-export function pickMods(campaign: CampaignId, lap: number, random: () => number = Math.random): ModId[] {
-  const pool = MODS.filter((m) => modFits(m, campaign));
+/**
+ * The rush draws its weather from these (owner, 2026-12-20): Sauerregen and Goldregen work on waves and scattered coins,
+ * and a rush fight has neither.
+ */
+export const RUSH_MODS: ModId[] = MODS.filter((m) => m !== 'acid' && m !== 'gold');
+/** Draw the modifiers of a world or rush fight (`rush`: from `RUSH_MODS`); only ones that fit its campaign. */
+export function pickMods(campaign: CampaignId, lap: number, random: () => number = Math.random, rush = false): ModId[] {
+  const pool = (rush ? RUSH_MODS : MODS).filter((m) => modFits(m, campaign));
   const out: ModId[] = [];
   for (let i = 0; i < modCount(lap) && pool.length > 0; i++) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
   return out;
@@ -80,7 +85,8 @@ export function pickMods(campaign: CampaignId, lap: number, random: () => number
  * - `minionHp`: hit points of what bosses and mid-bosses send (×);
  * - `extras`: waves send the extra enemies of "Schwer";
  * - `points`: points count this many times;
- * - `rush`: the world is a fight of the boss rush (no coins scattered, the reward is paid directly).
+ * - `rush`: the world is a fight of the boss rush (no coins scattered, the reward is paid directly; the tornado's funnel
+ *   deals `RUSH_FUNNEL_BOSS` of its damage to bosses and mid-bosses).
  */
 export interface RunFactors { hp: number; bossHp: number; pace: number; fire: number; shotSpeed: number; minionHp: number; extras: boolean; points: number; rush: boolean; mods: ModId[] }
 
@@ -109,22 +115,34 @@ export function tourFactors(world: number, lap: number, mods: ModId[] = []): Run
   };
 }
 
-/** Hit points, pace and extras of a pass of the rush (plan 14's table). */
+/**
+ * Hit points, pace and extras of a pass of the rush (plan 14's table). Boss hit points double per pass (owner,
+ * 2026-12-20; they rose ×1.5, ×2.25, … before, and a full build deals 15 to 57 times the damage of none).
+ */
 export function passFactors(pass: number): { hp: number; pace: number; shotSpeed: number; minionHp: number } {
-  const hp = pass <= 1 ? 1 : pass === 2 ? 1.5 : 2.25 * 1.5 ** (pass - 3);
+  const hp = 2 ** (Math.max(1, pass) - 1);
   const pace = pass <= 1 ? 1 : pass === 2 ? 1.2 : Math.min(1.6, 1.35 + 0.1 * (pass - 3));
   return { hp, pace, shotSpeed: pass >= 2 ? 1.1 : 1, minionHp: pass >= 3 ? 2 : 1 };
 }
 
 /** Fight n (0-based) of pass `pass`: rising gently within its half, ×(1 + 0.05·(n − 1)), times the pass. */
-export function rushFactors(fight: number, pass: number): RunFactors {
+export function rushFactors(fight: number, pass: number, mods: ModId[] = []): RunFactors {
   const p = passFactors(pass);
   const grow = 1 + 0.05 * (fight % WORLDS);
-  return { hp: 1, bossHp: grow * p.hp, pace: p.pace, fire: 1, shotSpeed: p.shotSpeed, minionHp: p.minionHp, extras: false, points: roundPoints(pass), rush: true, mods: [] };
+  return { hp: 1, bossHp: grow * p.hp, pace: p.pace, fire: 1, shotSpeed: p.shotSpeed, minionHp: p.minionHp, extras: false, points: roundPoints(pass), rush: true, mods };
 }
 
 /** Rush rewards (plan 14): coins after a mid-boss and after a boss, the coins to start with, par times for the time bonus. */
 export const RUSH_COINS = { mid: 30, boss: 60, start: 120 };
+/**
+ * The fight rewards shrink in later passes (owner, 2026-12-20): ×0.75 in pass 2, ×0.5 from pass 3 – all cards cost about
+ * 1850 coins, and at full pay the build was complete early in pass 3.
+ */
+export const rushCoinScale = (pass: number) => (pass <= 1 ? 1 : pass === 2 ? 0.75 : 0.5);
+export const rushReward = (kind: 'mid' | 'boss', pass: number) => Math.round(RUSH_COINS[kind] * rushCoinScale(pass));
+/** The tornado's funnel deals this share of its damage to bosses and mid-bosses in the rush (owner, 2026-12-20: they stand
+ * still, so the funnel stays at its top stage). */
+export const RUSH_FUNNEL_BOSS = 0.8;
 /**
  * The world tour pays this many coins for each boss, straight onto the counter (owner, 2026-12-20: a boss used to leave
  * nothing – its fight has no coin budget, and the world ends the moment it falls).
@@ -171,7 +189,7 @@ export function runStep(r: RunState): RunStep {
   return { ...TOUR_STAGE[r.step], campaign: TOUR_ORDER[r.at] };
 }
 export const runCampaign = (r: RunState): CampaignId => runStep(r).campaign;
-export const runFactors = (r: RunState): RunFactors => (r.mode === 'rush' ? rushFactors(r.at, r.round) : tourFactors(r.at, r.round, r.mods));
+export const runFactors = (r: RunState): RunFactors => (r.mode === 'rush' ? rushFactors(r.at, r.round, r.mods) : tourFactors(r.at, r.round, r.mods));
 /** The tour's wave number within the stage (1 to 3), 0 for the mid-boss and the boss. */
 export function tourWave(step: number): number {
   return TOUR_STAGE[step]?.kind === 'wave' ? TOUR_STAGE.slice(0, step + 1).filter((s) => s.kind === 'wave').length : 0;
@@ -188,7 +206,7 @@ export function advance(r: RunState, random: () => number = Math.random): { next
   const finished = r.at + 1 >= last;
   const round = finished ? r.round + 1 : r.round;
   const at = finished ? 0 : r.at + 1;
-  const next: RunState = { ...r, round, at, step: 0, opening: 'shop', mods: r.mode === 'tour' ? pickMods(TOUR_ORDER[at], round, random) : [], time: finished ? 0 : r.time };
+  const next: RunState = { ...r, round, at, step: 0, opening: 'shop', mods: r.mode === 'tour' ? pickMods(TOUR_ORDER[at], round, random) : pickMods(RUSH_STEPS[at].campaign, round, random, true), time: finished ? 0 : r.time };
   return { next, finished };
 }
 

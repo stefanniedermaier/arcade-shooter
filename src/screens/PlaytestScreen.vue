@@ -38,10 +38,10 @@ function go() {
   if (mode.value !== 'campaign') {
     const r = newRun(mode.value, avatar.value);
     const run: RunState = { ...r, at: startAt.value, round: startRound.value, levels: { ...opts.levels }, opening: 'none' };
+    // `?mods=fog,thunder` sets the world's or fight's weather (test aid)
+    const forced = (new URLSearchParams(location.search).get('mods') ?? '').split(',').filter((m): m is ModId => MODS.includes(m as ModId));
+    run.mods = forced.length ? forced : mode.value === 'tour' ? pickMods(TOUR_ORDER[run.at], run.round) : pickMods(RUSH_STEPS[run.at].campaign, run.round, Math.random, true);
     if (mode.value === 'tour') {
-      // `?mods=fog,thunder` sets the world's weather (test aid)
-      const forced = (new URLSearchParams(location.search).get('mods') ?? '').split(',').filter((m): m is ModId => MODS.includes(m as ModId));
-      run.mods = forced.length ? forced : pickMods(TOUR_ORDER[run.at], run.round);
       // "Start at" picks the step of the stage: wave 2, 4, the mid-boss (3), wave 5 or the boss
       run.step = Math.max(0, TOUR_STAGE.findIndex((st) => st.section === opts.section));
     }

@@ -56,9 +56,12 @@ owner on 2026-12-19: buying with more coins and rerolling for free gives the sam
 | Pass | Hit points | Pace | Extra |
 | ---- | ---------- | ---- | ----- |
 | 1 | ×1 | ×1 | – |
-| 2 | ×1.5 (as *Schwer*'s `bossHp`) | ×1.2 (as `bossPace`) | enemy shots +10 % faster |
-| 3 | ×2.25 | ×1.35 | the bosses' minions (pipe drones, bales, sparks …) twice as tough |
-| 4+ | ×1.5 per pass | +0.1 per pass (cap ×1.6) | – |
+| 2 | ×2 | ×1.2 (as `bossPace`) | enemy shots +10 % faster; one weather modifier per fight; rewards ×0.75 |
+| 3 | ×4 | ×1.35 | the bosses' minions (pipe drones, bales, sparks …) twice as tough; two modifiers; rewards ×0.5 |
+| 4+ | ×2 per pass | +0.1 per pass (cap ×1.6) | – |
+
+  (Owner, 2026-12-20: hit points were ×1.5, ×2.25, +50 % per pass, with no weather and full rewards – see *Later
+  passes* below.)
 
   Every pass beaten counts as a record; there is no last pass.
 
@@ -119,7 +122,7 @@ Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleepin
 - Time: par 45 s for a mid-boss and 110 s for a boss, a time bonus of 20 points per second under par (`timeBonus`);
   the fight-won screen shows the time, the bonus and the coins. The record keeps the best points, the furthest fight
   and the fastest full pass.
-- Pass 2+: boss hit points ×1.5, then ×2.25 and +50 % per pass; bosses act 20 % faster (up to 60 %), their shots 10 %
+- Pass 2+: boss hit points ×2 per pass (owner, 2026-12-20; ×1.5, ×2.25, +50 % per pass before); bosses act 20 % faster (up to 60 %), their shots 10 %
   faster, minions with twice the health from pass 3. Bosses later in the order have slightly more health (+5 % per
   place). Points rise per pass as in the tour. The build and the coins are kept.
 - Checkpoint and *Fortsetzen*, records per cloud, sharing, Playtest panel (start fight and pass) as in the tour.
@@ -127,7 +130,7 @@ Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleepin
   with a good build.
 
 
-## Later passes: balance (concept, owner's video 2026-12-20 – open, to be decided)
+## Later passes: balance (owner's video 2026-12-20 – decided and built the same day, the tornado lever included)
 
 **What the video shows:** pass 3 with the tornado cloud – every shop tile reads *Gekauft*, and the bosses melt. The
 shop is empty because all 29 cards with their 55 levels cost about **1850 coins**, and a pass pays **630** (7 × 30 +
@@ -148,25 +151,28 @@ falls in about a tenth of the time a pass-1 boss took. The tornado is a special 
 is big, so the funnel stays at stage 3 – with no card it already deals 169 against 66 for the rain cloud (×2.6), the
 most of all clouds; its build multiplies less (×14.5), so fully built it is level with the others (~2450).
 
-**Proposal (four levers, meant together):**
+**Built (four levers together, plus the tornado's):**
 
-1. **The shop is never empty:** the four *Überladung* cards come to the rush too, once fewer than four other cards
-   can be offered (as in the tour: +damage, +rate, +charge, +coins; price 50 × 1.25ⁿ). The coins keep a use, and the
+1. **The shop is never empty:** the four *Überladung* cards come to the rush too, and in both modes they fill the
+   places as soon as fewer ordinary cards are left than places to fill (before: in the tour only once none was left;
+   +damage, +rate, +charge, +coins; price 50 × 1.25ⁿ). The coins keep a use, and the
    price curve slows the build down by itself.
 2. **Boss health ×2 per pass instead of ×1.5:** 1, 2, 4, 8, … (`passFactors.hp`), pace and shots as now. Compared
    with the table: time to kill stays roughly level in passes 1–3 (HP/damage ≈ 0.5 → 0.33 → 0.33) and rises from
    pass 4 (≈ 0.4, then 0.55, …), so a run ends there instead of never.
-3. **Fewer coins in later passes:** the fight rewards and the minions' drops ×0.75 in pass 2 and ×0.5 from pass 3, so
+3. **Fewer coins in later passes:** the fight rewards ×0.75 in pass 2 and ×0.5 from pass 3 (`rushReward`; rush fights
+   scatter no coins), so
    the build is complete in pass 4 at the earliest, not in pass 3.
 4. **Weather from pass 2:** one modifier per fight from the tour's list in pass 2, two from pass 3 (fitting the
-   world, as in the tour; *Goldregen* left out). Later passes then differ in what they ask of the player, not only in
+   world, as in the tour; `RUSH_MODS` leaves out *Sauerregen* and *Goldregen*, which work on waves and scattered
+   coins). Later passes then differ in what they ask of the player, not only in
    numbers.
 
-**Tornado (optional, after a test with 1–4):** the funnel deals 20 % less to boss parts and mid-bosses, or it grows
-its stages 30 % slower while a boss is on the field. Only if it still leads clearly once 1–4 are in.
+**Tornado (owner: built with the rest):** in the rush the funnel deals 20 % less to boss parts and mid-bosses
+(`RUSH_FUNNEL_BOSS` 0.8); the campaigns and the tour are unchanged.
 
 **Rejected for now:** a card limit (slots) or selling cards – a bigger change to every mode; health that follows the
 player's build directly – opaque, and it punishes buying.
 
-**Check after building it:** bot runs of passes 1–4 with rain, tornado and aurora clouds and a planned buying order;
+**Still to check:** bot runs of passes 1–4 with rain, tornado and aurora clouds and a planned buying order;
 fight times against par; when the build is complete.
