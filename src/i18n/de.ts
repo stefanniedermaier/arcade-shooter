@@ -576,7 +576,7 @@ const de: typeof en = {
     reload: 'Neu laden',
     back: 'Zurück',
   },
-  loading: { title: 'Wird vorbereitet …', tip: 'Tipp', boss: 'Boss', start: 'Tippen zum Starten', startKey: 'Tippen oder Enter zum Starten' },
+  loading: { title: 'Wird vorbereitet …', tip: 'Tipp', boss: 'Boss', mid: 'Zwischenboss', feature: 'Besonderheit', mod: 'Wetterlage', start: 'Tippen zum Starten', startKey: 'Tippen oder Enter zum Starten' },
   foes: {
     smogPuff: { name: 'Smogwolke', tip: 'Steigt langsam und schießt nicht – aber mehrere bilden eine Wand. Halte dir eine Gasse frei.' },
     sootFlake: { name: 'Rußflocke', tip: 'Kommt schnell, in V- oder Wellenformation. Eine breite Tropfenfront räumt ganze Schwärme ab.' },
@@ -634,6 +634,13 @@ const de: typeof en = {
     stubbleFire: { name: 'Stoppelfeuer', tip: 'Ein Fleck am Boden glüht kurz, dann lodert er auf: Ring aus 6 Glutfunken und zwei Flammenzungen. Lösch ihn, solange er glüht.' },
     pivotArm: { name: 'Kreisberegner (Elite)', tip: 'Dreht sich und sprüht eine Spirale aus 10 Tropfen, jede dritte Runde dazu einen Ring. Folge der Spirale um ihn herum.' },
     moth: { name: 'Nachtfalter', tip: 'Umkreist eine Lampe und ist harmlos – Schüsse fliegen hindurch. Lösch seine Lampe, dann fliegt er frei davon.' },
+    pipeDrone: { name: 'Rohrdrohne', tip: 'Später lösen sich die Seitenrohre des Fabrikschlots und schweben als Drohnen über dem Feld. Jede feuert alle 2,4 s einen gezielten Fächer aus 3 Glutfunken – bleib in Bewegung.' },
+    beltLump: { name: 'Kohle vom Band', tip: 'Das Förderband trägt sie an seiner Linie entlang und wirft sie am Ende im Bogen ab. Meide das Ende des Bandes.' },
+    pellet: { name: 'Düngerkügelchen', tip: 'Fliegen schnell nach oben, wenn ein Düngersack platzt. Nicht direkt über dem Sack stehen.' },
+    bale: { name: 'Strohballen', tip: 'Die Haspel des Riesenmähdreschers wirft Reihen aus 5 Ballen mit einer Lücke – die Lücke wird kurz vorher gezeigt. Flieg hindurch.' },
+    jamCar: { name: 'Panzerwagen', tip: 'Hängt am Stauwurm und hält jeden Treffer aus. Reißt er los, rast er seine markierte Spur hinauf – dann kannst du ihn treffen.' },
+    beetleEgg: { name: 'Käfergelege', tip: 'Die Königin legt es ab; nach 4 s schlüpfen drei Borkenkäfer. Zerschieß es vorher.' },
+    netBuoy: { name: 'Netzboje', tip: 'Solange eine Boje hält, ist das Geisternetz gepanzert. Von ihr fliegt eine markierte Angelleine nach dir – raus aus der Linie.' },
   },
   share: {
     button: 'Teilen',
@@ -681,6 +688,8 @@ const de: typeof en = {
     bossHeading: 'Boss: {boss}',
     unlocks: 'Die Belohnung für den Sieg: die {cloud}.',
     foesHeading: 'Gegner und wie du sie besiegst',
+    midHeading: 'Zwischenboss auf „Schwer“: {name}',
+    featuresHeading: 'Besonderheiten',
     allCampaigns: 'Alle Kampagnen',
     campaignText: {
       city: 'Smog über den Dächern: fünf Abschnitte mit Smogwolken, Rußflocken, Abgasdrohnen, Plastiktüten und -flaschen, Schornsteinen am Boden und dem Öltropfen als Elite. Die erste Kampagne und der Maßstab für alle anderen.',
@@ -691,6 +700,31 @@ const de: typeof en = {
       prairie: 'Eine endlose Monokultur unter weitem Himmel: Staubfronten steigen über das Feld und schlucken deine Schüsse – jeder Schuss wäscht eine Lücke hinein, von oben bis unten. Feldspritzen, Sprühflugzeuge, Stoppelfeuer und Kreisberegner kämpfen für das Feld.',
       night: 'Lichtverschmutzung über einem Dorf am Hügel: Skybeamer färben die Wolke rot, bis sie entdeckt ist, Showdrohnen bilden Figuren, und jede gelöschte Lampe lässt einen Stern eines Sternbilds leuchten. Die Nachtfalter sind harmlos.',
     },
+  },
+  /** Loading screen tips for the mid-bosses (plan 12). */
+  midTips: {
+    jamBus: 'Ein Bus mit vier Panzerwagen im Schlepp. Erst läuft ein Hupkonzert die Kolonne entlang – jedes Fahrzeug ein Ring aus Rußkugeln. Später reißt der letzte Wagen los und rast seine markierte Spur hinauf, und der Bus schießt gezielte Dreiersalven.',
+    beetleQueen: 'Ihre Gelege schlüpfen nach 4 s zu Borkenkäfern – zerschieß sie vorher. Ihr Harz fliegt im Bogen fast bis zum oberen Rand und fällt wieder herab. Später markiert sie eine Bahn zur Wolke und stürzt sie hinauf: raus aus der Bahn.',
+    groomer: 'Fährt unten über die Piste und schießt Rußschneebälle. Alle 4 s steigt eine Wand aus Schwarzschnee mit einer Lücke auf – am Boden angekündigt. Später zwei Wände hintereinander mit verschiedenen Lücken.',
+    ghostNet: 'Gepanzert, solange eine seiner drei Bojen hält – erst die Bojen. Sie werfen markierte Leinen nach dir, dazu Ringe aus Mikroplastik. Später dreht sich das Netz und wirft eine Doppelspirale.',
+    megaDrill: 'Gräbt sich ein; ein Staubring zeigt, wo er durchbricht – dort fliegen Kohlebrocken. Oben feuert er drei Bohrköpfe, einen direkt auf dich, dann taucht er ab. Später legt er bei jedem Auftauchen zwei Sprengladungen.',
+    laserRig: 'Zwei Strahlen wärmen sich auf und schwenken dann etwa 210° um die Anlage – lies die Drehrichtung und such dir früh einen Platz, den sie nicht erreichen. Später blitzen markierte Linien längs und quer durch die Wolke auf: Raster lesen, dann ausweichen.',
+    balePress: 'Fährt über das Feld und wirft Heuballen aus, die aufsteigen und dich decken – getroffen platzen sie in Spreu. Später brennen die Ballen und platzen nach 2,4 s von selbst zu Feuerringen, und ein Körnerstrahl zielt auf dich.',
+  },
+  /** Loading screen tips for what is special about a level (tips.ts, `FEATURES`). */
+  features: {
+    meadow: { name: 'Durstige Blumen', tip: 'Blumen schlucken deine Tropfen, tun dir aber nichts – du fliegst einfach darüber. Gieß sie, bis sie blühen: Punkte, Ladung für den Spezialangriff (4 %, die Sonnenblume 10 %) und freie Bahn zu den Gegnern.' },
+    iceShell: { name: 'Eispanzer', tip: 'Ab Abschnitt 3 stecken manche Gegner in einem Eisblock. Tropfen, Flocken und der Regenbogenstrahl machen am Eis nur halben Schaden, Blitze und durchschlagende Geschosse vollen. Eingefroren schießt der Gegner nicht; befreit ist er 2 s unterkühlt.' },
+    animals: { name: 'Tiere in Not', tip: 'Fische, Möwen, Schildkröten und Delfine schlucken deine Tropfen, tun dir aber nichts. Nur das Plastik nimmt Schaden: Spül es ab, dann sind sie frei – Punkte und Ladung für den Spezialangriff (4 %, der Delfin 10 %).' },
+    shadow: { name: 'Schatten auf dem Wasser', tip: 'Die Wolke wirft einen weichen Schatten aufs Meer. Er zeigt dir genau, wo sie steht – nützlich beim Ausweichen.' },
+    current: { name: 'Strömung', tip: 'Ab Abschnitt 4 dreht die Strömung: Gegner und Tiere treiben in einem sanften Bogen zur Seite. Ziel ein wenig voraus.' },
+    gusts: { name: 'Grubenböen', tip: 'Ab Abschnitt 2 steigen Böen aus der Grube. Die Windfahne am Rand und Staubstreifen kündigen sie 1 s vorher an. Sie wehen gegnerische Schüsse und leichte Gegner zur Seite – deine Schüsse fliegen gerade, die Wolke bleibt, wo sie ist.' },
+    constellations: { name: 'Sternbilder', tip: 'Jedes gelöschte Licht hinterlässt einen Stern am Himmel. Sind alle fünf Sterne des Sternbilds eines Abschnitts an, verbinden sie sich: 15 % Ladung für den Spezialangriff und 500 Punkte.' },
+    spotted: { name: 'Erkannt', tip: 'Im Strahl eines Skybeamers färbt sich die Wolke in 0,8 s rot, dann ist sie erkannt und die Schützen zielen auf sie. Verlass den Strahl früh: Die Farbe geht zurück, und nach 0,5 s schießen sie nur noch dorthin, wo sie dich zuletzt gesehen haben.' },
+    dustFronts: { name: 'Staubfronten', tip: 'Ab Abschnitt 2 steigen Staubwände über das Feld und schlucken deine Schüsse – jeder Schuss wäscht eine Lücke von oben bis unten hinein. Gegnerschüsse fliegen durch. Ein steter Strom bohrt sich am schnellsten durch.' },
+    shopLock: { name: 'Karten sperren', tip: 'Im Shop hältst du eine Karte mit dem Schloss fest: Sie bleibt beim Neuwürfeln liegen und wartet auch im nächsten Shop auf dich.' },
+    synergy: { name: 'Synergien', tip: 'Die Grundwaffe deiner Wolke und eine passende Karte ergeben zusammen eine Synergie mit eigenem Effekt. Welche Karten passen, steht in der Wetterkunde.' },
+    special: { name: 'Spezialangriff', tip: 'Treffer, Blüten und befreite Tiere laden den Spezialangriff. Ist er voll, tippe auf die Spezial-Taste, auf die Wolke oder mit zwei Fingern aufs Feld – auf der Tastatur mit der Leertaste.' },
   },
   bossTips: {
     city: 'Der Fabrikschlot: Triff zuerst die Öffnung und die Seitenrohre. Später fliegen die Rohre als Drohnen, und am Ende glüht der ganze Schlot.',

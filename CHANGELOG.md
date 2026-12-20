@@ -39,6 +39,12 @@
   in pass 2, two from pass 3 (without *Sauerregen* and *Goldregen*); the tornado cloud's funnel deals 20 % less to
   bosses and mid-bosses in the rush. *Überladung* comes to the rush too, and in both modes it now fills the shop as
   soon as fewer ordinary cards are left than places – no empty tiles.
+- Loading screen tips (owner, 2026-12-20): besides the section's enemies and the boss they now tell of the mid-boss
+  (in the tour and the rush), of what a boss sends (pipe drones, hay bales), of the moths with their lamps, of each
+  level's features (thirsty flowers, ice shells, animals in need, the sea's shadow and current, pit gusts,
+  constellations, being spotted, dust fronts) and the run's weather, plus three general hints (locking cards,
+  synergies, the special). Every enemy has a name and a tip now (the run statistics showed raw ids for some). The
+  campaign guide pages list the mid-boss with its parts and the features; the moths were listed under the prairie.
 - Fix (owner's video): on some phones long dark streaks ran from the Smoke Dragon's throat and from the maelstrom's oil
   rings to the field's top-left corner. Those arcs were drawn as a start point plus Pixi's arc, which adds the start
   point again; the stroke over the repeated point got NaN corners that such GPUs draw towards the origin. Arcs are now

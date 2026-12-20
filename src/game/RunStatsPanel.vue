@@ -14,7 +14,7 @@ const note = ref('');
 
 const pct = (n: number) => `${Math.round(n * 100)} %`;
 const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString();
-const foe = (id: string) => (te(`foes.${id}.name`) ? t(`foes.${id}.name`) : id);
+const foe = (id: string) => (te(`foes.${id}.name`) ? t(`foes.${id}.name`) : te(`mid.names.${id}`) ? t(`mid.names.${id}`) : id);
 const card = (id: string) => (te(`cards.${id}.name`) ? t(`cards.${id}.name`) : id);
 const source = (id: string) => (te(`stats.src.${id}`) ? t(`stats.src.${id}`) : id);
 const sectionName = (s: number | 'boss') => (s === 'boss' ? t('stats.boss') : String(s));

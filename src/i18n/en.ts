@@ -574,7 +574,7 @@ export default {
     reload: 'Reload',
     back: 'Back',
   },
-  loading: { title: 'Getting ready…', tip: 'Tip', boss: 'Boss', start: 'Tap to start', startKey: 'Tap or press Enter to start' },
+  loading: { title: 'Getting ready…', tip: 'Tip', boss: 'Boss', mid: 'Mid-boss', feature: 'Good to know', mod: 'Weather', start: 'Tap to start', startKey: 'Tap or press Enter to start' },
   foes: {
     smogPuff: { name: 'Smog puff', tip: 'Rises slowly and shoots nothing – but a few of them make a wall. Keep a lane open.' },
     sootFlake: { name: 'Soot flake', tip: 'Comes fast, in V or wave formations. A wide drop front clears whole swarms.' },
@@ -632,6 +632,13 @@ export default {
     stubbleFire: { name: 'Stubble Fire', tip: 'A patch of ground glows, then flares up: a ring of 6 embers and two tongues of flame. Put it out while it glows.' },
     pivotArm: { name: 'Pivot Arm (elite)', tip: 'Turns and sprays a spiral of 10 drops, every third turn a ring as well. Follow the spiral round it.' },
     moth: { name: 'Moth', tip: 'Circles a lamp and is harmless – shots pass through it. Put out its lamp and it flies off free.' },
+    pipeDrone: { name: 'Pipe Drone', tip: 'Later the Factory Stack\'s side pipes break off and hover over the field as drones. Each fires an aimed fan of 3 embers every 2.4 s – keep moving.' },
+    beltLump: { name: 'Belt Coal', tip: 'The conveyor carries it along its line and throws it off at the end in an arc. Keep away from the end of the belt.' },
+    pellet: { name: 'Fertiliser Pellet', tip: 'Shoots up fast when a fertiliser sack bursts. Do not stand right above the sack.' },
+    bale: { name: 'Hay Bale', tip: 'The Giant Combine\'s reel throws rows of 5 bales with one gap – the gap shows a moment before. Fly through it.' },
+    jamCar: { name: 'Armoured Car', tip: 'Hangs on the Traffic Jam Worm and shrugs off every hit. Once it breaks loose it races up its marked lane – then you can hit it.' },
+    beetleEgg: { name: 'Beetle Clutch', tip: 'The queen lays it; after 4 s three bark beetles hatch. Shoot it before that.' },
+    netBuoy: { name: 'Net Buoy', tip: 'While one buoy holds, the Ghost Net is armoured. A marked fishing line flies from it at you – leave the line.' },
   },
   share: {
     button: 'Share',
@@ -679,6 +686,8 @@ export default {
     bossHeading: 'Boss: {boss}',
     unlocks: 'The reward for the win: the {cloud}.',
     foesHeading: 'Enemies and how to beat them',
+    midHeading: 'Mid-boss on "Hard": {name}',
+    featuresHeading: 'Good to know',
     allCampaigns: 'All campaigns',
     campaignText: {
       city: 'Smog over the rooftops: five sections of smog puffs, soot flakes, exhaust drones, plastic bags and bottles, smokestacks on the ground and the oil drop as elite. The first campaign and the measure of every other one.',
@@ -689,6 +698,31 @@ export default {
       prairie: 'An endless monoculture under a wide sky: dust fronts rise across the field and swallow your shots – every shot washes a gap into them, from top to bottom. Field sprayers, crop dusters, stubble fires and pivot arms fight for the field.',
       night: 'Light pollution over a hill village: searchlights tint the cloud red until it is seen, show drones form shapes, and every lamp you put out lights a star of a constellation. The moths are harmless.',
     },
+  },
+  /** Loading screen tips for the mid-bosses (plan 12). */
+  midTips: {
+    jamBus: 'A bus with four armoured cars in tow. First a honk runs down the line – every vehicle a ring of soot balls. Later the last car breaks loose and races up its marked lane, and the bus fires aimed bursts of three.',
+    beetleQueen: 'Her egg clutches hatch into bark beetles after 4 s – shoot them first. Her resin arcs almost to the top edge and falls back down. Later she marks a lane at the cloud and dives up it: leave the lane.',
+    groomer: 'Drives along the bottom of the slope and fires soot snowballs. Every 4 s a wall of black snow with one gap rises – announced along the ground. Later two walls one after the other with different gaps.',
+    ghostNet: 'Armoured while one of its three buoys holds – buoys first. They cast marked lines at you, with rings of microplastic. Later the net spins and sheds a double spiral.',
+    megaDrill: 'Digs in; a dust ring shows where it breaks through – coal lumps fly there. Up top it fires three drill bits, one straight at you, then it sinks. Later it drops two blast charges every time it surfaces.',
+    laserRig: 'Two beams warm up, then sweep about 210° round the rig – read the direction and find a spot they will not reach in good time. Later marked lines flash along and across the cloud: read the grid, then dodge.',
+    balePress: 'Drives across the field and ejects hay bales that rise as cover – hit, they burst into chaff. Later the bales burn and burst into fire rings on their own after 2.4 s, and a stream of grain aims at you.',
+  },
+  /** Loading screen tips for what is special about a level (tips.ts, `FEATURES`). */
+  features: {
+    meadow: { name: 'Thirsty Flowers', tip: 'Flowers soak up your drops but never hurt you – you float right over them. Water them until they bloom: points, special charge (4 %, the sunflower 10 %) and a clear line to the enemies.' },
+    iceShell: { name: 'Ice Shell', tip: 'From section 3 some enemies come frozen in a block of ice. Drops, flakes and the rainbow beam do half damage to ice, lightning and piercing shots full. A frozen enemy does not shoot; set free it stays chilled for 2 s.' },
+    animals: { name: 'Animals in Need', tip: 'Fish, gulls, turtles and dolphins soak up your drops but never hurt you. Only the plastic takes damage: wash it off and they are free – points and special charge (4 %, the dolphin 10 %).' },
+    shadow: { name: 'Shadow on the Water', tip: 'The cloud casts a soft shadow on the sea. It shows you exactly where the cloud is – handy for dodging.' },
+    current: { name: 'Current', tip: 'From section 4 the current turns: enemies and animals drift sideways in a gentle curve. Aim a little ahead.' },
+    gusts: { name: 'Pit Gusts', tip: 'From section 2 gusts rise out of the pit. The windsock on the rim and dust streaks announce them 1 s ahead. They blow enemy shots and light enemies sideways – your shots fly straight and the cloud stays put.' },
+    constellations: { name: 'Constellations', tip: 'Every light you put out leaves a star in the sky. Once all five stars of a section\'s constellation are lit they join up: 15 % special charge and 500 points.' },
+    spotted: { name: 'Spotted', tip: 'Inside a sky beamer\'s beam the cloud turns red over 0.8 s, then it is spotted and the shooters aim at it. Leave the beam early: the colour fades, and after 0.5 s they only fire where they last saw you.' },
+    dustFronts: { name: 'Dust Fronts', tip: 'From section 2 walls of dust rise over the field and swallow your shots – every shot washes a gap into them from top to bottom. Enemy shots fly through. A steady stream cuts through fastest.' },
+    shopLock: { name: 'Locking Cards', tip: 'In the shop the lock holds a card: it stays when you reroll and waits for you in the next shop too.' },
+    synergy: { name: 'Synergies', tip: 'Your cloud\'s base weapon and a fitting card make a synergy with an effect of its own. The Weather Guide lists which cards fit.' },
+    special: { name: 'Special', tip: 'Hits, blooms and freed animals charge your special. When it is full, tap the special button, the cloud, or the field with two fingers – on a keyboard press Space.' },
   },
   bossTips: {
     city: 'The Factory Stack: first hit the opening and the side pipes. Later the pipes fly as drones, and in the end the glow spreads over the whole stack.',

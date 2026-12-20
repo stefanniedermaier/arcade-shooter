@@ -266,6 +266,8 @@ function exit() {
       :campaign="fieldCampaign"
       :avatar="playing_avatar"
       :section="startSection"
+      :mid="!!run && runStep(run).kind === 'mid'"
+      :mods="run?.mods"
       :progress="loader.progress"
       :ready="loader.ready"
       @start="loader = null"
