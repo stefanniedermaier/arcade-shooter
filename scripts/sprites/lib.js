@@ -784,6 +784,86 @@ const baler=()=>pencil(rect(-32,-18,56,32,4),{c:'#5a8a3a',d:'#2a4a16',ol:'#a8d07
  [-20,-14,-8].map((x)=>line(`M${x} -12l1 -4`,'#c8a83a',.9)).join('')+wheel(-14,17,8)+wheel(12,17,8)+ember(8,-4,.7);
 return {bus,car,queen,egg,groomer,net,buoy,drill,rig,baler};
 })();
-return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
+/* Hard-only enemies (plan 15): two per campaign on "Schwer"; drawn like the rest, evil things with ember eyes */
+const HARD=(function(){
+const rect=(x,y,w,h,rx=0)=>`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${rx?` rx="${f(rx)}"`:''}/>`;
+const line=(d,c,w,op=1)=>`<path d="${d}" stroke="${c}" stroke-width="${f(w)}" fill="none" stroke-linecap="round" opacity="${op}"/>`;
+const STEEL={c:'#8a9098',d:'#3a4048',ol:'#d0d6dc',gap:1.2,sh:[2,2],bg:'#2a3038'};
+const DARK={c:'#55535f',d:'#2a2830',ol:'#9a97a8',gap:1.2,sh:[2,2],bg:'#1e1d24'};
+/* City: a sooty pedestrian light on a pole, its three lamps dark (the game lights the one that is on) and a smoke flag */
+const ampel=()=>pencil(rect(-2.5,0,5,24),DARK)+pencil(rect(-10,-33,20,34,5),{c:'#3e3c46',d:'#16151c',ol:'#8a87a0',gap:1.3,sh:[4,4],bg:'#121118'})+
+ [-25,-16,-7].map((y)=>`<circle cx="0" cy="${y}" r="4.2" fill="#24232c" stroke="#5a5870" stroke-width="1"/>`).join('')+
+ `<g opacity=".65">${pencil(circ([[12,-34,3.5],[17,-39,4.5]]),{c:'#7a7268',gap:2,base:[.3,.6]})}</g>`+
+ pencil(rect(-8,22,16,3,1),DARK)+ember(0,-38,.4);
+/* a drone with an orange leaf-blower tube pointing up (the game turns it towards its cone), leaves at the nozzle */
+const blower=()=>pencil(rect(-14,-4,28,14,5),{c:'#d8b032',d:'#7a5e10',ol:'#ffe48a',gap:1.4,sh:[4,4],bg:'#3a2e08'})+
+ [-10,-2,6].map((x)=>line(`M${x} -4l4 14`,'#2a2208',1.6,.7)).join('')+
+ line('M-14 0h-8M14 0h8','#2a2830',1.6)+line('M-26 -2h8M18 -2h8','#9a97a8',1.4,.8)+
+ pencil(rect(-4,-22,8,20,2),{c:'#e0782a',d:'#7a3410',ol:'#ffb47a',gap:1.2,sh:[2,2],bg:'#3a1a06'})+
+ pencil(`<path d="M-6 -22h12l2 -4h-16z"/>`,DARK)+
+ `<g opacity=".8">${pencil(`<path d="M-8 -30l-3 -5l5 1z"/><path d="M5 -32l5 -4l-1 5z"/>`,{c:'#a88a3a',gap:1.2,base:[.5,.9]})}</g>`+ember(0,3,.5);
+/* Forest: the knobbly root of a bramble with thorny stubs (the vines are drawn by the game) */
+const bramble=()=>pencil(`<path d="M-18 10C-22 -2 -10 -12 0 -10C12 -12 22 -2 18 10C14 18 -14 18 -18 10z"/>`,{c:'#7a4e2a',d:'#33200e',ol:'#c08a5a',gap:1.5,sh:[5,5],bg:'#1e1206'})+
+ pencil(`<path d="M-4 -10C-6 -18 -2 -22 2 -26C4 -20 6 -16 4 -10z"/>`,{c:'#3e6a2e',d:'#1a3410',ol:'#8ac06a',gap:1.2,sh:[2,2],bg:'#0e1a08'})+
+ line('M-12 -4l-6 -5M12 -4l6 -5M-16 6l-7 1M16 6l7 1M0 -22l-5 -2M3 -16l5 -1','#2a1608',1.6)+ember(0,3,.65);
+/* a hoof-shaped tinder fungus, brown, its rim glowing orange, sparks rising */
+const tinder=()=>pencil(`<path d="M-18 4C-18 -18 18 -18 18 4C18 10 8 12 0 12S-18 10 -18 4z"/>`,{c:'#8a5a32',d:'#3a2210',ol:'#d09a6a',gap:1.5,sh:[5,5],bg:'#221206'})+
+ line('M-15 6C-6 12 6 12 15 6','#ff8a2a',3,.9)+line('M-11 -6C-4 -10 4 -10 11 -6M-7 -12C-2 -14 2 -14 7 -12','#3a2210',1.2,.7)+
+ glow(0,8,12,'#ff6a1a',.35)+line('M-6 -18l-1 -5M3 -19l2 -6M9 -16l3 -4','#ffb04a',1.4,.9)+ember(0,-1,.6);
+/* Mountains: a hexagonal ice plate, rough on the back, one smooth shining edge on top: its mirror face */
+const mirror=()=>{const hex='<path d="M18 0L9 15.6L-9 15.6L-18 0L-9 -15.6L9 -15.6z"/>';
+ return pencil(hex,{c:'#b4d4e8',d:'#5a84a4',ol:'#eef8ff',gap:1.4,sh:[5,5],bg:'#2a4a64'})+
+ line('M-12 4l8 4M4 10l7 -3M-6 -6l6 3','#3a6484',1.2,.7)+glow(0,-15,10,'#ffffff',.55)+
+ line('M-9 -15.6L9 -15.6','#ffffff',3.4)+line('M-6 -13L6 -13','#d8f4ff',1.2,.8)+ember(0,2,.55,'#a8e4ff')};
+/* a ghost of ice crystals, see-through white and blue, two cold eyes */
+const rime=()=>`<g opacity=".88">`+pencil(`<path d="M-14 14C-18 -6 -10 -20 0 -20S18 -6 14 14C11 10 8 10 6 14C4 10 1 10 0 14C-2 10 -5 10 -7 14C-9 10 -12 10 -14 14z"/>`,{c:'#d8ecf8',d:'#7aa4c4',ol:'#ffffff',gap:1.5,sh:[5,5],base:[.45,.85],bg:'#9ec4dc'})+`</g>`+
+ line('M-20 16l-4 3M20 16l4 3M-22 6l-5 0M22 6l5 0','#e8f6ff',1.2,.8)+line('M0 -4v6M-3 -1h6','#ffffff',1,.7)+
+ glow(-5,-8,5,'#8ad8ff',.7)+glow(5,-8,5,'#8ad8ff',.7)+`<circle cx="-5" cy="-8" r="2.2" fill="#e0f8ff"/><circle cx="5" cy="-8" r="2.2" fill="#e0f8ff"/>`;
+/* Ocean: a yellow kitchen sponge with a green scrub side, holes, dripping */
+const sponge=()=>pencil(rect(-18,-13,36,22,5),{c:'#e0c040',d:'#8a7014',ol:'#fff0a0',gap:1.4,sh:[5,5],bg:'#4a3c08'})+
+ pencil(rect(-18,7,36,7,3),{c:'#4a8a3a',d:'#1e4416',ol:'#9ad07a',gap:1.1,sh:[2,2],bg:'#12260a'})+
+ [[-10,-6,2.6],[1,-8,2],[9,-2,3],[-3,2,2],[12,-9,1.6]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#7a6010" stroke-width="1.1"/>`).join('')+
+ line('M-11 16v4M2 17v5M12 16v3','#6fc0ff',1.6,.9)+ember(0,-3,.55);
+/* an old rusty sea mine full of oil, spikes all round, a red lamp on top (the game makes it blink) */
+const mine=()=>{let sp='';for(let i=0;i<8;i++){const a=i*Math.PI/4;sp+=`M${f(Math.cos(a)*12)} ${f(Math.sin(a)*12)}L${f(Math.cos(a)*17)} ${f(Math.sin(a)*17)}`}
+ return line(sp,'#3a2a1e',2.4)+pencil(circ([[0,0,12.5]]),{c:'#8a4e2a',d:'#3a1e0c',ol:'#d08a5a',gap:1.4,sh:[5,5],bg:'#241006'})+
+ line('M-9 4C-4 8 4 8 9 4','#2a160a',1.2,.7)+`<circle cx="0" cy="-12" r="2.6" fill="#5a1410" stroke="#2a0a08" stroke-width="1"/>`+ember(0,0,.55)};
+/* Mine: a heavy vibrating plate, a yellow motor box, a handle bar, dust at its edges */
+const thumper=()=>pencil(rect(-20,6,40,10,3),{c:'#8a6a3a',d:'#3a2a12',ol:'#d0aa6a',gap:1.3,sh:[3,3],bg:'#221808'})+
+ pencil(rect(-12,-10,24,17,4),{c:'#d8b032',d:'#7a5e10',ol:'#ffe48a',gap:1.3,sh:[4,4],bg:'#3a2e08'})+
+ line('M-8 -10L-14 -26H14L8 -10','#2a2830',2.2)+line('M-15 -26H15','#55535f',3)+
+ `<g opacity=".6">${pencil(circ([[-22,16,4],[22,16,4]]),{c:'#8a7a62',gap:2,base:[.3,.6]})}</g>`+ember(0,-2,.55);
+/* the minecart's switch box: a steel box with a lever and a lamp (the game lights it before each cart) */
+const box=()=>pencil(rect(-13,-10,26,22,3),STEEL)+pencil(rect(-10,-7,20,7,1),DARK)+
+ line('M4 -10L10 -22','#3a3634',2.4)+pencil(circ([[10,-23,3]]),{c:'#c84a3a',d:'#6a1e14',ol:'#f0a090',gap:1,sh:[1,1]})+
+ `<circle cx="-7" cy="-14" r="3" fill="#3a3410" stroke="#1a1608" stroke-width="1"/>`+line('M-13 12h26','#2a2420',1.6)+ember(0,4,.45);
+/* a rusty minecart full of coal, sparks under its wheels */
+const cart=()=>pencil(`<path d="M-15 -6h30l-4 13h-22z"/>`,{c:'#8a5a32',d:'#3a2210',ol:'#d09a6a',gap:1.3,sh:[3,3],bg:'#221206'})+
+ pencil(`<path d="M-13 -6C-10 -12 -4 -13 0 -9C4 -14 11 -12 13 -6z"/>`,{c:'#3a3436',d:'#121010',ol:'#7a7276',gap:1.1,sh:[2,2],bg:'#141212'})+
+ [-7,7].map((x)=>`<circle cx="${x}" cy="9" r="3.4" fill="#2a2624" stroke="#6a625a" stroke-width="1"/>`).join('')+line('M-11 12l-3 2M11 12l3 2','#ffb04a',1.4,.9);
+/* Night: a carton fireworks battery with three tubes and gold stars */
+const fireworks=()=>pencil(rect(-18,-4,36,22,2),{c:'#7a4aa8',d:'#3a1e5a',ol:'#c8a0f0',gap:1.4,sh:[4,4],bg:'#1e0e30'})+
+ pencil(rect(-14,-16,8,13),{c:'#c84a3a',d:'#6a1e14',ol:'#f0a090',gap:1.1,sh:[2,2],bg:'#3a100a'})+
+ pencil(rect(-4,-20,8,17),{c:'#e0c040',d:'#8a7014',ol:'#fff0a0',gap:1.1,sh:[2,2],bg:'#4a3c08'})+
+ pencil(rect(6,-14,8,11),{c:'#3a9a9a',d:'#145050',ol:'#8ae0e0',gap:1.1,sh:[2,2],bg:'#0a2a2a'})+
+ `<path d="M-8 7l1.6 3.2 3.4.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#ffd84a" stroke="#8a6a10" stroke-width=".7"/>`+
+ line('M18 14C24 14 24 20 28 18','#c8b890',1.2)+ember(8,7,.45);
+/* a little rocket with a red cap and a spark at its tail */
+const rocket=()=>pencil(`<path d="M0 -12L4 -6V8H-4V-6z"/>`,{c:'#e0c040',d:'#8a7014',ol:'#fff0a0',gap:1,sh:[1,1],bg:'#4a3c08'})+
+ pencil(`<path d="M0 -13L4 -6H-4z"/>`,{c:'#c84a3a',d:'#6a1e14',ol:'#f0a090',gap:1,sh:[1,1]})+line('M0 8v6','#8a6a3a',1)+glow(0,13,5,'#ffd84a',.8);
+/* a modern yard lamp with a sensor eye under its head (the game draws its light and cone) */
+const lamp=()=>pencil(rect(-2.5,-8,5,30),DARK)+pencil(`<path d="M-14 -16h28l-5 9h-18z"/>`,{c:'#4a3a6a',d:'#1e1630',ol:'#a090c8',gap:1.2,sh:[3,3],bg:'#120c1e'})+
+ `<circle cx="0" cy="-4" r="3.2" fill="#3a0c0c" stroke="#e04a3a" stroke-width="1.2"/>`+pencil(rect(-8,20,16,3,1),DARK)+ember(0,-12,.4);
+/* Prairie: one locust (the game draws the swarm), and the whole swarm for the pictures */
+const bug=(x,y,a,s=1)=>`<g transform="translate(${f(x)} ${f(y)}) rotate(${f(a)}) scale(${s})">`+line('M-6 0h11','#5a7a2a',3.6)+line('M-6 0h11','#2a3a10',1)+
+ line('M-1 0l-4 -5M2 0l4 -5','#c8d8a0',1.1,.85)+`<circle cx="5" cy="0" r="1.4" fill="#ff9a3a"/></g>`;
+const locust=()=>bug(0,0,0,1.4);
+const locusts=()=>Array.from({length:12},(_,i)=>bug(-18+((i*7)%36),-16+((i*23)%32),(i*47)%60-30)).join('');
+/* a narrow dust devil of dust and chaff, straws circling in it */
+const devil=()=>`<g opacity=".85">`+pencil(`<path d="M-16 -18C-6 -24 10 -22 16 -18C14 -10 8 -6 6 0C4 6 2 10 2 18H-2C-3 10 -5 4 -8 -2C-11 -8 -16 -12 -16 -18z"/>`,{c:'#c8aa6a',d:'#7a5e2a',ol:'#f0dca8',gap:1.6,sh:[5,5],base:[.4,.8]})+`</g>`+
+ line('M-14 -16C-4 -12 6 -12 14 -16M-9 -6C-3 -3 3 -3 7 -6M-4 4C-1 6 1 6 3 4','#7a5e2a',1.2,.8)+line('M-20 -10l6 2M18 -4l-6 1M-10 10l4 -1','#e0c878',1.2,.9)+ember(0,-12,.5);
+return {ampel,blower,bramble,tinder,mirror,rime,sponge,mine,thumper,box,cart,fireworks,rocket,lamp,locust,locusts,devil};
+})();
+return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, HARD, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };
 })();
