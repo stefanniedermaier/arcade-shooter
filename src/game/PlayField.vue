@@ -38,6 +38,7 @@ import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
 import { bossPortrait, share } from '../share';
+import { arcPath } from './arcPath';
 
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean; run?: RunState }>();
@@ -2122,11 +2123,12 @@ async function startField(): Promise<void> {
           if (o.pieces[j] <= 0) continue;
           const a0 = Math.PI + (j * Math.PI) / OIL_PIECES;
           const a1 = a0 + Math.PI / OIL_PIECES;
-          // each arc starts with a moveTo: without it the path ran on from the last point drawn, a straight oil-wide
-          // streak across the field (owner's screenshot, 2026-12-14)
+          // each arc is a sub-path of its own (arcPath): without a moveTo the path ran on from the last point drawn, a
+          // straight oil-wide streak across the field (owner's screenshot, 2026-12-14); with moveTo plus Pixi's arc the
+          // start point came twice, NaN vertices that a phone drew as streaks to the corner (owner's video, 2026-12-20)
           const r1 = o.r - OIL_W * 0.2;
-          maelFx.moveTo(CENTRE.x + Math.cos(a0) * o.r, CENTRE.y + Math.sin(a0) * o.r).arc(CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
-          maelFx.moveTo(CENTRE.x + Math.cos(a0 + 0.02) * r1, CENTRE.y + Math.sin(a0 + 0.02) * r1).arc(CENTRE.x, CENTRE.y, r1, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
+          arcPath(maelFx, CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
+          arcPath(maelFx, CENTRE.x, CENTRE.y, r1, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
         }
       }
       // the pull: arrows towards the eye while it warns, then swirl lines while it pulls
@@ -2200,7 +2202,7 @@ async function startField(): Promise<void> {
           // the smoke veil: a dashed ring of smoke around the throat
           for (let k = 0; k < 10; k++) {
             const a0 = (k / 10) * Math.PI * 2 + world.time * 0.4;
-            hearthLayer.moveTo(part.x + Math.cos(a0) * (part.r + 1), part.y + Math.sin(a0) * (part.r + 1)).arc(part.x, part.y, part.r + 1, a0, a0 + 0.42);
+            arcPath(hearthLayer, part.x, part.y, part.r + 1, a0, a0 + 0.42);
           }
           hearthLayer.stroke({ width: 3, color: 0x4a423a, alpha: 0.9 });
         }
@@ -2242,7 +2244,7 @@ async function startField(): Promise<void> {
         const a0 = -Math.PI / 2 - DRAGON_SWEEP * 0.8;
         for (let k = 0; k < 12; k++) {
           const a = a0 + (k / 12) * DRAGON_SWEEP;
-          hearthLayer.moveTo(tail.x + Math.cos(a) * 90, tail.y - 24 + Math.sin(a) * 90).arc(tail.x, tail.y - 24, 90, a, a + DRAGON_SWEEP / 24);
+          arcPath(hearthLayer, tail.x, tail.y - 24, 90, a, a + DRAGON_SWEEP / 24);
         }
         hearthLayer.stroke({ width: 2.4, color: 0xc4561e, alpha: 0.5 + 0.4 * Math.sin(world.time * 20) });
       }
@@ -2422,13 +2424,13 @@ async function startField(): Promise<void> {
       const cx = world.player.x;
       const cy = world.player.y + BEAM_TWIN_DROP * s;
       const rr = BEAM_TWIN_OFFSET * s;
-      beamLayer.moveTo(cx - rr, cy).arc(cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14 });
+      arcPath(beamLayer, cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14 });
       RAINBOW.forEach((c, k) => {
         const r = rr + (2.5 - k) * 1.7 * BEAM_WIDTH;
         // a hair past the feet, so no seam shows where the beams start
-        beamLayer.moveTo(cx - r, cy).arc(cx, cy, r, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
+        arcPath(beamLayer, cx, cy, r, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
       });
-      beamLayer.moveTo(cx - rr, cy).arc(cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
+      arcPath(beamLayer, cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
     }
     // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits; red runs on the
     // outside of both feet like the arc above the cloud, so the left beam's bands are mirrored

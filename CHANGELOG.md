@@ -34,6 +34,10 @@
   On *Schwer* it has `HARD.bossHp` times the hit points and runs faster, like a boss.
 - Fix (owner's report): beating the Clear-Cutter could still end the run – its burner flame kept burning through the
   boss's collapse. The flame now goes out when it falls, and nothing can hit the cloud while any boss collapses.
+- Fix (owner's video): on some phones long dark streaks ran from the Smoke Dragon's throat and from the maelstrom's oil
+  rings to the field's top-left corner. Those arcs were drawn as a start point plus Pixi's arc, which adds the start
+  point again; the stroke over the repeated point got NaN corners that such GPUs draw towards the origin. Arcs are now
+  drawn as short straight pieces from one start point (`arcPath`).
 - Every card in every campaign (owner, 2026-12-20): the forest and the ocean offer the lightning cards (*Wetterleuchten*,
   *Elektrisiert*) and the starry night *Sonne im Rücken*; the campaign texts and the guide no longer say otherwise.
 - Mid-boss tuning (owner, 2026-12-20): every mid-boss shrugs off hits until it has reached its starting place. Bark

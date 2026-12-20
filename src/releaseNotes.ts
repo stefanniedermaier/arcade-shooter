@@ -25,6 +25,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Mid-bosses: on "Hard" every campaign has a wave of its own between waves 3 and 4 with a mid-boss – the Traffic Jam Worm, Bark Beetle Queen, Snow Groomer, Ghost Net, Giant Drill, Laser Show and Baler, each with its own attacks and one or two phases. Every line is announced before it hurts; beaten, it leaves coins and a sure rare card in the shop.',
       'Tornado cloud: the funnel is stronger – its lowest stage is as strong as the second was, the others scaled with it – and moving costs a stage only every 0.7 s.',
       '"Hard": regular enemies have 15 % fewer hit points again.',
+      'Fixed: on some phones dark streaks ran across the field in the fights against the Smoke Dragon and the Garbage Maelstrom.',
     ],
     de: [
       'Jedes Upgrade gibt es jetzt in jeder Welt – auch Blitzkarten im Wald und auf dem Meer.',
@@ -34,6 +35,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Zwischenbosse: Auf „Schwer“ hat jede Kampagne zwischen Welle 3 und 4 eine eigene Welle mit einem Zwischenboss – Stauwurm, Borkenkäfer-Königin, Pistenwalze, Geisternetz, Riesenbohrer, Lasershow und Ballenpresse, jeder mit eigenen Angriffen und ein oder zwei Phasen. Jede Linie wird angekündigt, bevor sie trifft; besiegt, gibt es Münzen und eine sichere seltene Karte im Shop.',
       'Tornadowolke: Der Rüssel ist stärker – die niedrigste Stufe so stark wie bisher die zweite, die übrigen entsprechend – und Bewegung kostet nur alle 0,7 s eine Stufe.',
       '„Schwer“: Normale Gegner haben wieder 15 % weniger Lebenspunkte.',
+      'Behoben: Auf manchen Handys liefen in den Kämpfen gegen den Rauchdrachen und den Müll-Mahlstrom dunkle Streifen über das Feld.',
     ],
   },
   {
