@@ -167,6 +167,31 @@ describe('mid-bosses', () => {
     expect(q.e.y).toBeLessThan(FIELD_H - q.e.r);
   });
 
+  it('lets the tornado\'s full funnel neither blow the queen away (Water Funnel) nor freeze her for good (Ice Funnel)', () => {
+    const w = createMidWorld({ wetness: 1, chilled: 1 }, 0, 0, 'tornadoCloud', 'forest', 0, false);
+    w.time = w.length;
+    w.invulnerable = Infinity;
+    step(w, 1 / 60, still);
+    const m = w.mid!;
+    for (let i = 0; i < 60 * 12 && arriving(m); i++) step(w, 1 / 60, still);
+    const home = m.e.y;
+    // phase 2 at once, the cloud right above her with the funnel full grown
+    m.e.hp = Math.round(m.maxHp * 0.4);
+    let dived = false, lowest = 0;
+    for (let i = 0; i < 60 * 10; i++) {
+      w.player.x = m.e.x;
+      w.twister.stage = 3;
+      w.twister.still = 99;
+      m.e.hp = Math.max(m.e.hp, Math.round(m.maxHp * 0.4));
+      step(w, 1 / 60, still);
+      dived ||= m.mode === 'dive';
+      lowest = Math.max(lowest, m.e.y);
+    }
+    expect(m.phase).toBe(2);
+    expect(dived).toBe(true);
+    expect(lowest).toBeLessThan(home + 30);
+  });
+
   it('shows no constellation in the night\'s mid-boss wave', () => {
     expect(createMidWorld({}, 0, 0, 'rainCloud', 'night').stars).toEqual([]);
   });

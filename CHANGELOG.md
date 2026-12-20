@@ -26,7 +26,7 @@
   beams turn about 210° (was 100°), and the night's mid-boss wave shows no constellation.
 - Fix (owner's report): the bark beetle queen could stay under the field's edge and, in phase 2, stop attacking. Orkan
   pushed her (and every mid-boss and its parts) down like an ordinary enemy, and her sway never brought her back up; a
-  stun stopped her on her way in; and with Eisschlot (ice funnel) a mid-boss froze again the moment it thawed, so it never acted.
+  stun stopped her on her way in; with Wasserrüssel (water funnel) the full funnel blew her, wet, down to the field's bottom; and with Eisschlot (ice funnel) a mid-boss froze again the moment it thawed, so it never acted.
   Orkan, gusts, the rings' pull and the funnel's lift and freeze now leave mid-bosses and their parts alone, a stun no
   longer holds one on its way in, and the queen climbs back to her place if anything pushed her lower.
 - Loading screen tips (owner, 2026-12-20): besides the section's enemies and the boss they now tell of the mid-boss
