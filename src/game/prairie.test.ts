@@ -36,7 +36,6 @@ describe('the prairie campaign rules (plan 11)', () => {
   it('lets every cloud play and unlocks the tornado cloud', () => {
     expect(CAMPAIGNS).toContain('prairie');
     const def = CAMPAIGN_DEFS.prairie;
-    expect(def.excluded).toEqual([]);
     expect(playableAvatar('prairie', 'auroraCloud')).toBe('auroraCloud');
     expect(def.unlocks).toBe('tornadoCloud');
     expect(unlock('tornadoCloud')).toBe(true);
@@ -430,9 +429,9 @@ describe('the tornado cloud (plan 10)', () => {
       expect(en.cards[id].desc).toBeTruthy();
     }
     for (let i = 0; i < 100; i++) {
-      const ids = offerCards({}, Math.random, 3, undefined, 'tornadoCloud', 3, 'prairie').map((c) => c.id);
+      const ids = offerCards({}, Math.random, 3, undefined, 'tornadoCloud', 3).map((c) => c.id);
       expect(ids).not.toContain('whirlwind');
-      const rain = offerCards({}, Math.random, 3, undefined, 'rainCloud', 3, 'prairie').map((c) => c.id);
+      const rain = offerCards({}, Math.random, 3, undefined, 'rainCloud', 3).map((c) => c.id);
       expect(rain).not.toContain('touchdown');
     }
   });

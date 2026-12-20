@@ -180,7 +180,7 @@ const de: typeof en = {
   runEnded: 'Run vorbei',
   sectionCleared: 'Abschnitt geschafft',
   sectionClearedOf: 'Abschnitt {n} von {total} geschafft',
-  upgrades: { open: 'Meine Upgrades', title: 'Deine Upgrades', none: 'Noch keine Upgrades in diesem Lauf.', synergies: 'Aktive Synergien', asleep: 'ruht in dieser Welt – ohne Wirkung', overLevel: 'Stufe {n}' },
+  upgrades: { open: 'Meine Upgrades', title: 'Deine Upgrades', none: 'Noch keine Upgrades in diesem Lauf.', synergies: 'Aktive Synergien', overLevel: 'Stufe {n}' },
   /** The world tour and the boss rush (plans 13, 14). */
   modes: {
     lockedShort: 'Gesperrt · {n}/{total} Bosse',
@@ -411,7 +411,6 @@ const de: typeof en = {
       title: 'Weltreise und Bosskampf',
       intro: 'Zwei Modi öffnen sich, sobald jeder Boss einmal auf „Normal“ oder „Schwer“ gefallen ist. Beide haben einen eigenen Schwierigkeitsgrad ohne Regler; der Aufbau – Karten, Münzen, Punkte – zieht von Welt zu Welt mit.',
       tour: 'Weltreise: alle sieben Welten nacheinander. In jeder Welt Welle 2, Welle 4, der Zwischenboss, Welle 5 und der Boss, dazwischen der Laden. Beim Weltwechsel gibt es einen Laden mit sicherer epischer Karte. Nach der Prärie ist die erste Runde geschafft; wer will, spielt Runde 2, 3, … – härter und mit Wetterlagen.',
-      sleep: 'Ruhende Karten: Was eine Welt nicht erlaubt (Blitzkarten im Wald und auf dem Meer, „Sonne dahinter“ in der Sternennacht), behältst du, es wirkt dort aber nicht und ist grau markiert.',
       rush: 'Bosskampf: erst die sieben Zwischenbosse, dann die sieben Bosse, jeder in seiner Welt. Du startest im Laden mit 120 Münzen und zwei Gratis-Würfen; nach jedem Kampf gibt es Münzen (30 bzw. 60) und den Laden. Schnelle Kämpfe bringen einen Zeitbonus. Wer alle schafft, spielt den nächsten Durchgang mit demselben Aufbau – härter.',
       over: 'Überladung: Hat der Laden auf der Weltreise nichts mehr anzubieten, bietet er Überladungs-Karten an – +8 % Schaden, +5 % Feuerrate, +6 % Ladetempo oder +5 % Münzwert je Stufe, ohne Obergrenze, jede Stufe ein Viertel teurer.',
       weather: 'Wetterlagen ab Runde 2 (eine je Welt, ab Runde 3 zwei):',
@@ -682,13 +681,12 @@ const de: typeof en = {
     bossHeading: 'Boss: {boss}',
     unlocks: 'Die Belohnung für den Sieg: die {cloud}.',
     foesHeading: 'Gegner und wie du sie besiegst',
-    excluded: 'Hier nicht im Shop: {cards}.',
     allCampaigns: 'Alle Kampagnen',
     campaignText: {
       city: 'Smog über den Dächern: fünf Abschnitte mit Smogwolken, Rußflocken, Abgasdrohnen, Plastiktüten und -flaschen, Schornsteinen am Boden und dem Öltropfen als Elite. Die erste Kampagne und der Maßstab für alle anderen.',
-      forest: 'Ein trockener Wald voller durstiger Blumen: Gieße die Knospen, bis sie blühen und die Wiese füllen, während Borkenkäfer, Glutfunken, Zündhölzer, Einweggrills und Glasscherben ihn in Brand setzen wollen. Keine Blitze: Ein Blitz würde einen Waldbrand auslösen.',
+      forest: 'Ein trockener Wald voller durstiger Blumen: Gieße die Knospen, bis sie blühen und die Wiese füllen, während Borkenkäfer, Glutfunken, Zündhölzer, Einweggrills und Glasscherben ihn in Brand setzen wollen.',
       mountains: 'Schnee und Eis über den Pisten: Schwarzschnee, Rußschneebälle in Eispanzern, die nur durchdringende Schüsse und Blitze mit vollem Schaden knacken, Gondeln an ihren Seilen, Schneekanonen und der Rußyeti.',
-      ocean: 'Das Meer von oben: Befreie Fische, Möwen, Schildkröten und Delfine aus dem Plastik, während Ölflecken, Quallentüten, Giftfässer und Bohrinseln auf dich feuern. Keine Blitze über einem Meer voller Tiere.',
+      ocean: 'Das Meer von oben: Befreie Fische, Möwen, Schildkröten und Delfine aus dem Plastik, während Ölflecken, Quallentüten, Giftfässer und Bohrinseln auf dich feuern.',
       mine: 'Ein Tagebau in Terrassen: Böen wehen die gegnerischen Schüsse zur Seite (die Windfahne am Rand warnt dich), Kohlebrocken fliegen im Bogen, Sprengladungen platzen und Förderbänder werfen ihre Ladung am Ende ab.',
       prairie: 'Eine endlose Monokultur unter weitem Himmel: Staubfronten steigen über das Feld und schlucken deine Schüsse – jeder Schuss wäscht eine Lücke hinein, von oben bis unten. Feldspritzen, Sprühflugzeuge, Stoppelfeuer und Kreisberegner kämpfen für das Feld.',
       night: 'Lichtverschmutzung über einem Dorf am Hügel: Skybeamer färben die Wolke rot, bis sie entdeckt ist, Showdrohnen bilden Figuren, und jede gelöschte Lampe lässt einen Stern eines Sternbilds leuchten. Die Nachtfalter sind harmlos.',

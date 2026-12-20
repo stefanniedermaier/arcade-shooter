@@ -36,19 +36,17 @@ const lamp = (x: number, y: number) => {
 };
 
 describe('the night campaign rules (plan 08 §4)', () => {
-  it('has no Sonne im Rücken, lets every cloud play, unlocks the aurora cloud', () => {
+  it('offers Sonne im Rücken too (every card everywhere since 2026-12-20), lets every cloud play, unlocks the aurora cloud', () => {
     expect(CAMPAIGNS).toContain('night');
     const def = CAMPAIGN_DEFS.night;
-    expect(def.excluded).toEqual(['sunBehind']);
     expect(playableAvatar('night', 'rainbowCloud')).toBe('rainbowCloud');
     expect(playableAvatar('night', 'thundercell')).toBe('thundercell');
     expect(def.unlocks).toBe('auroraCloud');
     expect(unlock('auroraCloud')).toBe(true);
     expect(loadUnlocked()).toContain('auroraCloud');
-    for (let i = 0; i < 80; i++) {
-      expect(offerCards({}, Math.random, 3, undefined, 'rainCloud', 3, 'night').map((c) => c.id)).not.toContain('sunBehind');
-      expect(offerCards({}, Math.random, 3, undefined, 'auroraCloud', 3, 'night').map((c) => c.id)).not.toContain('sunBehind');
-    }
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 3)) seen.add(c.id);
+    expect(seen.has('sunBehind')).toBe(true);
   });
 });
 

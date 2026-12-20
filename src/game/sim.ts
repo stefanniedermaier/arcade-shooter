@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, activeLevels, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import { SWEEP_PAD, inFlame, type CutterState } from './cutter';
@@ -491,8 +491,7 @@ export function beltLampGreen(w: World, lane: BeltLane): boolean {
 }
 
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false): World {
-  // a card the campaign does not take sleeps here (world tour, plan 13): it has no effect
-  const stats = computeStats(activeLevels(levels, campaign), baseDrops(avatar));
+  const stats = computeStats(levels, baseDrops(avatar));
   return {
     time: 0,
     status: 'playing',
@@ -1231,7 +1230,7 @@ function struck(w: World, cause: string, shot?: { r: number }): void {
 
 /** A world's numbers from its active cards (sleeping ones left out), with the run's factors and weather. */
 export function refreshStats(w: World): void {
-  w.stats = computeStats(activeLevels(w.levels, w.campaign), baseDrops(w.avatar));
+  w.stats = computeStats(w.levels, baseDrops(w.avatar));
   // Hitzeglocke: the special charges faster (its faster enemy shots: see runShotSpeed)
   if (hasMod(w, 'heat')) w.stats.chargeRate *= HEAT_CHARGE;
   w.player.r = w.stats.hitbox;
@@ -1405,7 +1404,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   }
 }
 
-const lv = (w: World, id: CardId) => activeLevels(w.levels, w.campaign)[id] ?? 0;
+const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
 
 // ---- Rainbow cloud (plan 01 §5): a continuous beam straight down that stops at the first thing it touches.
 /** The beam hits twice as often as the rain cloud's drops fall, each time for half a drop, so a single target takes the same damage per second. */
@@ -1576,7 +1575,7 @@ export function sectionDone(w: World): boolean {
 
 /** Synergies of plan 02 §5: active as soon as the cloud with that base weapon owns the card. */
 export function synergy(w: World, id: SynergyId): boolean {
-  return SYNERGIES[id](activeLevels(w.levels, w.campaign), w.avatar);
+  return SYNERGIES[id](w.levels, w.avatar);
 }
 
 /** Sunshower: the drop itself stays blue, its two droplets are red and yellow – the rainbow's ends. */

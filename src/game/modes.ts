@@ -1,4 +1,4 @@
-import { CAMPAIGNS, CAMPAIGN_DEFS, type CampaignId } from './campaigns';
+import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { CARDS, type CardId, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
 
@@ -125,6 +125,11 @@ export function rushFactors(fight: number, pass: number): RunFactors {
 
 /** Rush rewards (plan 14): coins after a mid-boss and after a boss, the coins to start with, par times for the time bonus. */
 export const RUSH_COINS = { mid: 30, boss: 60, start: 120 };
+/**
+ * The world tour pays this many coins for each boss, straight onto the counter (owner, 2026-12-20: a boss used to leave
+ * nothing – its fight has no coin budget, and the world ends the moment it falls).
+ */
+export const TOUR_BOSS_COINS = 100;
 /** The rush starts in the shop with this many free rerolls (owner, 2026-12-19: instead of a draft of three cards). */
 export const RUSH_FREE_REROLLS = 2;
 export const RUSH_PAR = { mid: 45, boss: 110 };
@@ -194,11 +199,6 @@ export function openingGuarantee(r: RunState): 'rare' | 'epic' | undefined {
   if (r.at === 0) return r.round > 1 ? 'epic' : 'rare';
   return r.at >= 6 ? 'rare' : undefined;
 }
-
-// ---- Sleeping cards: a card a world does not take is kept but has no effect there (plan 13)
-
-/** The cards of `levels` that sleep in `campaign`. */
-export const sleepingCards = (levels: Levels, campaign: CampaignId): CardId[] => CAMPAIGN_DEFS[campaign].excluded.filter((id) => (levels[id] ?? 0) > 0);
 
 // ---- Checkpoint (validated like the rest of the save)
 

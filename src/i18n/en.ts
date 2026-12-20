@@ -178,7 +178,7 @@ export default {
   runEnded: 'Run over',
   sectionCleared: 'Section cleared',
   sectionClearedOf: 'Section {n} of {total} cleared',
-  upgrades: { open: 'My upgrades', title: 'Your upgrades', none: 'No upgrades in this run yet.', synergies: 'Active synergies', asleep: 'asleep in this world – no effect', overLevel: 'level {n}' },
+  upgrades: { open: 'My upgrades', title: 'Your upgrades', none: 'No upgrades in this run yet.', synergies: 'Active synergies', overLevel: 'level {n}' },
   /** The world tour and the boss rush (plans 13, 14). */
   modes: {
     lockedShort: 'Locked · {n}/{total} bosses',
@@ -409,7 +409,6 @@ export default {
       title: 'World tour and boss rush',
       intro: 'Two modes open once every boss has fallen on “Normal” or “Hard”. Both have one difficulty of their own, without a slider; the build – cards, coins, points – carries over from world to world.',
       tour: 'World tour: all seven worlds in a row. In every world wave 2, wave 4, the mid-boss, wave 5 and the boss, with the shop in between. A world change brings a shop with a sure epic card. After the prairie the first lap is done; if you like, laps 2, 3, … follow – harder and with weather.',
-      sleep: 'Sleeping cards: what a world does not allow (lightning cards in the forest and on the sea, “Sun Behind” in the starry night) you keep, but it has no effect there and is greyed.',
       rush: 'Boss rush: first the seven mid-bosses, then the seven bosses, each in its world. You start in the shop with 120 coins and two free rerolls; every fight pays coins (30 or 60) and opens the shop. Fast fights give a time bonus. Beat them all and the next pass follows with the same build – harder.',
       over: 'Overcharge: once the world tour\'s shop has nothing left to offer, it offers overcharge cards – +8 % damage, +5 % fire rate, +6 % charge speed or +5 % coin value per level, without a cap, every level a quarter dearer.',
       weather: 'Weather from lap 2 (one per world, two from lap 3):',
@@ -680,13 +679,12 @@ export default {
     bossHeading: 'Boss: {boss}',
     unlocks: 'The reward for the win: the {cloud}.',
     foesHeading: 'Enemies and how to beat them',
-    excluded: 'Not offered in the shop here: {cards}.',
     allCampaigns: 'All campaigns',
     campaignText: {
       city: 'Smog over the rooftops: five sections of smog puffs, soot flakes, exhaust drones, plastic bags and bottles, smokestacks on the ground and the oil drop as elite. The first campaign and the measure of every other one.',
-      forest: 'A dry forest full of thirsty flowers: water the buds until they bloom and fill the meadow, while bark beetles, ember sprites, matchsticks, disposable grills and glass shards try to set it alight. No lightning here: a bolt would start a forest fire.',
+      forest: 'A dry forest full of thirsty flowers: water the buds until they bloom and fill the meadow, while bark beetles, ember sprites, matchsticks, disposable grills and glass shards try to set it alight.',
       mountains: 'Snow and ice above the ski runs: black snow, soot snowballs frozen in ice shells that only piercing shots and lightning crack at full damage, gondolas on their cables, snow cannons and the soot yeti.',
-      ocean: 'The sea seen from above: free the fish, gulls, turtles and dolphins trapped in plastic, while oil slicks, jelly bags, toxic drums and oil rigs fire at you. No lightning over a sea full of animals.',
+      ocean: 'The sea seen from above: free the fish, gulls, turtles and dolphins trapped in plastic, while oil slicks, jelly bags, toxic drums and oil rigs fire at you.',
       mine: 'An open-pit mine in terraces: gusts blow the enemy shots sideways (the windsock on the rim warns you), coal lumps fly in arcs, blast charges burst and conveyor belts drop their load at the end.',
       prairie: 'An endless monoculture under a wide sky: dust fronts rise across the field and swallow your shots – every shot washes a gap into them, from top to bottom. Field sprayers, crop dusters, stubble fires and pivot arms fight for the field.',
       night: 'Light pollution over a hill village: searchlights tint the cloud red until it is seen, show drones form shapes, and every lamp you put out lights a star of a constellation. The moths are harmless.',

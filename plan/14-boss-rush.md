@@ -29,7 +29,7 @@ Fixed order, as the campaigns:
 | 8–14 | Factory Stack, Clear-Cutter, Smoke Dragon, Garbage Maelstrom, Bucket-Wheel Excavator, Light Eater, Giant Combine | City … Prairie |
 
 Each fight takes place in its world (background, the world's mechanics such as the mine's wind or the prairie's dust
-fronts, the card rules: lightning cards sleep in the Forest and the Ocean, as in the tour). Between two fights:
+fronts, every card works everywhere since 2026-12-20). Between two fights:
 
 1. the fight's reward: points and coins (mid-boss 30 coins, boss 60), the world heals for a moment;
 2. the **shop** (from fight 7 on with a sure rare card, after fight 14 a sure epic one);

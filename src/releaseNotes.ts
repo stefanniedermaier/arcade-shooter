@@ -18,6 +18,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
     version: '0.8.0',
     date: '2026-12-19',
     en: [
+      'Every upgrade can now be found in every world – lightning cards in the forest and on the sea too.',
       'New mode "World Tour": all seven worlds in a row – three waves, the mid-boss and the boss each – with one build. Finish the first lap, then go on with harder laps and weather such as fog, smog or a thunderstorm front. Opens once every boss has fallen.',
       'New mode "Boss Rush": start in the shop with 120 coins and two free rerolls, then beat all mid-bosses and all bosses against the clock. Beat them all and the next pass is harder – with the same build.',
       'Both modes save after every shop, so you can continue later.',
@@ -26,6 +27,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       '"Hard": regular enemies have 15 % fewer hit points again.',
     ],
     de: [
+      'Jedes Upgrade gibt es jetzt in jeder Welt – auch Blitzkarten im Wald und auf dem Meer.',
       'Neuer Modus „Weltreise“: Alle sieben Welten nacheinander – je drei Wellen, Zwischenboss und Boss – mit einem einzigen Aufbau. Schaff die erste Runde und mach dann mit härteren Runden und Wetterlagen wie Nebel, Smog oder Gewitterfront weiter. Öffnet sich, sobald alle Bosse besiegt sind.',
       'Neuer Modus „Bosskampf“: Start im Laden mit 120 Münzen und zwei Gratis-Würfen, dann alle Zwischenbosse und alle Bosse gegen die Uhr. Wer alle schafft, bekommt einen härteren Durchgang – mit demselben Aufbau.',
       'Beide Modi speichern nach jedem Shop, du kannst später weitermachen.',

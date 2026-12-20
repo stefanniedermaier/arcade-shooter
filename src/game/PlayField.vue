@@ -26,7 +26,7 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_COINS, RUSH_FREE_REROLLS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_COINS, RUSH_FREE_REROLLS, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
@@ -122,7 +122,7 @@ const testStep = ref(0);
 let testLevels: Levels = { ...startLevels };
 function testOffer() {
   const p = TEST_PICKS[testStep.value];
-  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, avatar, p.section, campaign);
+  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, avatar, p.section);
 }
 /** A paused world that only shows the card pick of the boss test level. */
 function testPickWorld() {
@@ -732,7 +732,7 @@ function runWon() {
     bonus = timeBonus(st.kind === 'boss' ? 'boss' : 'mid', time, run.round);
     world.score += bonus;
     run.time += time;
-  }
+  } else world.coins += TOUR_BOSS_COINS;
   syncRun(run);
   const passTime = run.time;
   const { next, finished } = advance(run);
@@ -806,7 +806,8 @@ const nextUp = computed(() => {
   if (!e) return '';
   return e.next.mode === 'tour' ? t('run.nextWorld', { name: stepName(e.next) }) : t('run.nextFight', { name: stepName(e.next) });
 });
-const rushReward = computed(() => (run && runStep(run).kind === 'boss' ? RUSH_COINS.boss : RUSH_COINS.mid));
+/** The coins a won fight or world paid: the rush's per fight, the tour's per boss. */
+const runReward = computed(() => (run?.mode === 'tour' ? TOUR_BOSS_COINS : run && runStep(run).kind === 'boss' ? RUSH_COINS.boss : RUSH_COINS.mid));
 /** Seconds as m:ss. */
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 /** Sharing a run (plans 13, 14): the cloud and how far it came. */
@@ -3031,7 +3032,6 @@ screen.orientation?.addEventListener('change', onBlur);
       v-if="showUpgrades && ((paused && status === 'playing') || (status === 'cleared' && shop))"
       :levels="world.levels"
       :avatar="world.avatar"
-      :campaign="run ? campaign : undefined"
       @close="showUpgrades = false"
     />
     <div
@@ -3088,8 +3088,8 @@ screen.orientation?.addEventListener('change', onBlur);
           · {{ t('run.timeBonus', { n: runEnd.bonus }) }}
         </template>
       </p>
-      <p v-if="run?.mode === 'rush'">
-        {{ t('run.reward', { n: rushReward }) }}
+      <p>
+        {{ t('run.reward', { n: runReward }) }}
       </p>
       <p
         v-if="runEnd.kind === 'rushDone' && run?.round === 1"

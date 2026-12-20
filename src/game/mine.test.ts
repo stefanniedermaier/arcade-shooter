@@ -34,7 +34,6 @@ describe('the mine campaign rules (plan 07 §4)', () => {
   it('lets every avatar play without removing a card, and unlocks the gust cloud', () => {
     expect(CAMPAIGNS).toContain('mine');
     const def = CAMPAIGN_DEFS.mine;
-    expect(def.excluded).toEqual([]);
     for (const a of ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud'] as const) expect(playableAvatar('mine', a)).toBe(a);
     expect(def.unlocks).toBe('gustCloud');
     expect(unlock('gustCloud')).toBe(true);

@@ -221,7 +221,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
     `<section><h2>${esc(g.mods)}</h2><p class="muted">${esc(g.modsIntro)}</p><ul>${T.MODS.map((m) => row(icon(T.modIcon(m)).replace('class="ic"', 'class="ic small"'), esc(g.mod[m]))).join('')}</ul></section>`,
     `<section><h2>${esc(g.statuses)}</h2><ul>${['nass', 'chill', 'gust', 'ice'].map((s) => `<li><p>${named(g.status[s].name, g.status[s].text)}</p></li>`).join('')}</ul></section>`,
     `<section><h2>${esc(g.hud)}</h2><ul>${['wave', 'score', 'coins', 'funnel', 'special', 'pause'].map((h) => `<li><p>${named(g.hudItem[h].name, g.hudItem[h].text)}</p></li>`).join('')}</ul></section>`,
-    `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'sleep', 'rush', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
+    `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'rush', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
     `<section id="clouds"><h2>${esc(G.cloudPages)}</h2><ul class="clouds">${T.ALL_AVATARS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="64" height="64" loading="lazy"><p><a href="${pre}/weather-guide/${SLUG[a]}/">${esc(fill(G.cloudHeading, { cloud: t.avatars[a] }))}</a></p></li>`).join('')}</ul></section>`,
   ].join('\n');
   weatherPage({ lang, t, path: 'weather-guide/', title: G.weatherTitle, desc: g.intro, h1: g.title, body: hub });
@@ -268,14 +268,12 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
   const G = t.guide, pre = lang === 'de' ? '/de' : '';
   for (const c of CAMPAIGNS) {
     const campaign = t.campaigns[c], boss = t.campaignBosses[c], unlock = T.CAMPAIGN_DEFS[c].unlocks;
-    const out = T.CAMPAIGN_DEFS[c].excluded.map((id) => t.cards[id].name);
     const others = CAMPAIGNS.filter((o) => o !== c).map((o) => `<a href="${pre}/guide/${CAMPAIGN_SLUG[o]}/">${esc(t.campaigns[o])}</a>`).join(' · ');
     const body = [
       `<p>${esc(G.campaignText[c])}</p>`,
       `<section><h2>${esc(fill(G.bossHeading, { boss }))}</h2><div class="hero"><img src="/guide/img/${c}.jpg" alt="${esc(boss)}" width="240" height="192" style="width:min(240px,45%);height:auto;border-radius:8px"><p>${esc(t.bossTips[c])}</p></div>
 <p>${esc(fill(G.unlocks, { boss, cloud: t.avatars[unlock] })).replace(esc(t.avatars[unlock]), `<a href="${pre}/weather-guide/${SLUG[unlock]}/">${esc(t.avatars[unlock])}</a>`)}</p></section>`,
       `<section><h2>${esc(G.foesHeading)}</h2><ul class="foes">${roster(c).map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`,
-      out.length ? `<p class="muted">${esc(fill(G.excluded, { cards: out.join(', ') }))}</p>` : '',
       `<p>${esc(G.allCampaigns)}: ${others}</p>`,
     ].join('\n');
     weatherPage({

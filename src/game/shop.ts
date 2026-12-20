@@ -56,7 +56,7 @@ const atMax = (c: CardDef, levels: Levels) => (levels[c.id] ?? 0) >= c.max;
 function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
   const keep = shop.offers.map((c, i) => (shop.locked[i] && c && !atMax(c, levels) ? c : null));
   const free = keep.filter((c) => !c).length;
-  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, ctx.campaign, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge);
+  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge);
   const offers = keep.map((c) => c ?? fresh.shift() ?? null);
   return { offers, locked: offers.map((c, i) => !!c && keep[i] === c), rerolls: shop.rerolls };
 }

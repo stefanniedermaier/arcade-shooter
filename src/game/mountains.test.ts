@@ -595,12 +595,12 @@ describe('hail cloud (plan 05 §8)', () => {
     step(w, 0.001, idle);
     expect(w.shots).toHaveLength(HAIL_BASE_STONES + 1);
     const seen = new Set<string>();
-    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'hailCloud', 3, 'mountains')) seen.add(c.id);
+    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'hailCloud', 3)) seen.add(c.id);
     expect(seen.has('broadFront')).toBe(true);
     expect(seen.has('spray')).toBe(false);
     for (const id of ['graupel', 'iceCore', 'whiteout']) expect(seen.has(id)).toBe(true);
     const others = new Set<string>();
-    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 3, 'mountains')) others.add(c.id);
+    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 3)) others.add(c.id);
     for (const id of ['graupel', 'iceCore', 'whiteout']) expect(others.has(id)).toBe(false);
     expect(others.has('hailShower')).toBe(true);
   });
@@ -711,7 +711,6 @@ describe('campaign, unlock and texts', () => {
 
   it('the mountains allow every avatar and remove no card; the Smoke Dragon unlocks the hail cloud', () => {
     expect(CAMPAIGN_DEFS.mountains.unlocks).toBe('hailCloud');
-    expect(CAMPAIGN_DEFS.mountains.excluded).toEqual([]);
     for (const a of ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud'] as const) expect(playableAvatar('mountains', a)).toBe(a);
     expect(playableAvatar('forest', 'hailCloud')).toBe('hailCloud');
     expect(playableAvatar('forest', 'thundercell')).toBe('thundercell');

@@ -3,7 +3,6 @@ export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'so
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
-import { CAMPAIGN_DEFS, type CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 export type Rarity = 'common' | 'rare' | 'epic';
 export type Category = 'projectile' | 'weapon' | 'element' | 'control' | 'special' | 'risk';
@@ -417,13 +416,13 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
  * Offer `count` different cards, weighted by rarity (see rarityWeights), never cards at their maximum.
  * `guarantee`: at least one offered card has this rarity or better (rare after an elite, epic
  * before the boss), as far as the pool has one. `random` returns a number in [0, 1). `exclude`: cards already on offer
- * (the shop's locked ones).
+ * (the shop's locked ones). Every card may be offered in every campaign (owner, 2026-12-20).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, campaign: CampaignId = 'city', exclude: CardId[] = [], overcharge = false): CardDef[] {
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, exclude: CardId[] = [], overcharge = false): CardDef[] {
   const WEIGHTS = rarityWeights(section);
   const slots = projectileSlots(levels);
   // once the slots are full, only level-ups of the owned projectile types are offered
-  const fits = (c: CardDef) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && !CAMPAIGN_DEFS[campaign].excluded.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar));
+  const fits = (c: CardDef) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar));
   let pool = CATALOGUE.filter(fits);
   // the world tour (plan 13): once every card the shop could offer is at its last level, Überladung takes their place
   if (overcharge && pool.length === 0 && !CATALOGUE.some((c) => exclude.includes(c.id))) pool = CARDS.filter((c) => c.overcharge && fits(c));
@@ -444,15 +443,6 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
     if (better.length > 0) picked[picked.length - 1] = better[Math.floor(random() * better.length)];
   }
   return picked;
-}
-
-/** The cards of `levels` that have an effect in `campaign`: one the campaign does not take sleeps there (plan 13). */
-export function activeLevels(levels: Levels, campaign: CampaignId): Levels {
-  const out = CAMPAIGN_DEFS[campaign].excluded.filter((id) => (levels[id] ?? 0) > 0);
-  if (out.length === 0) return levels;
-  const active = { ...levels };
-  for (const id of out) delete active[id];
-  return active;
 }
 
 export function takeCard(levels: Levels, id: CardId): Levels {

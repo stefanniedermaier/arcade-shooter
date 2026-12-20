@@ -1,7 +1,7 @@
 declare const process: { env: Record<string, string | undefined> };
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
-import { CARDS, OVER, activeLevels, computeStats, offerCards, type Levels } from './cards';
+import { CARDS, OVER, computeStats, offerCards, type Levels } from './cards';
 import { MID_OF } from './midboss';
 import { ENEMY_DEFS } from './enemies';
 import {
@@ -176,25 +176,19 @@ describe('records and checkpoints in the save (save version 2)', () => {
 });
 
 describe('cards in the modes', () => {
-  it('lets a card the world does not take sleep there: kept, no effect', () => {
-    const levels: Levels = { heatLightning: 2, fatDrops: 1 };
-    expect(activeLevels(levels, 'city')).toBe(levels);
-    expect(activeLevels(levels, 'forest')).toEqual({ fatDrops: 1 });
-    const forest = createWorld([], levels, 0, 2, 0, 'rainCloud', 'forest');
-    const city = createWorld([], levels, 0, 2, 0, 'rainCloud', 'city');
-    expect(forest.levels.heatLightning).toBe(2);
-    expect(forest.stats).toEqual(computeStats({ fatDrops: 1 }, 2));
-    expect(city.stats.damage).toBe(forest.stats.damage);
+  it('lets every card work in every world (no sleeping cards since 2026-12-20)', () => {
+    const levels: Levels = { heatLightning: 2, fatDrops: 1, sunBehind: 1 };
+    for (const c of CAMPAIGNS) expect(createWorld([], levels, 0, 2, 0, 'rainCloud', c).stats, c).toEqual(computeStats(levels, 2));
   });
 
   it('offers Überladung in the tour only once nothing else can be offered; it stacks and gets dearer', () => {
     const all: Levels = {};
     for (const c of CARDS) if (!c.overcharge) all[c.id] = c.max;
-    expect(offerCards(all, seq(1), 3, undefined, 'rainCloud', 5, 'city')).toEqual([]);
-    const over = offerCards(all, seq(1), 3, 'epic', 'rainCloud', 5, 'city', [], true);
+    expect(offerCards(all, seq(1), 3, undefined, 'rainCloud', 5)).toEqual([]);
+    const over = offerCards(all, seq(1), 3, 'epic', 'rainCloud', 5, [], true);
     expect(over).toHaveLength(3);
     expect(over.every((c) => c.overcharge)).toBe(true);
-    expect(offerCards({}, seq(1), 3, undefined, 'rainCloud', 5, 'city', [], true).some((c) => c.overcharge)).toBe(false);
+    expect(offerCards({}, seq(1), 3, undefined, 'rainCloud', 5, [], true).some((c) => c.overcharge)).toBe(false);
     const card = CARDS.find((c) => c.id === 'overDamage')!;
     expect(priceOf(card)).toBe(OVER_PRICE);
     expect(priceOf(card, { overDamage: 2 })).toBe(Math.round(OVER_PRICE * 1.25 ** 2));

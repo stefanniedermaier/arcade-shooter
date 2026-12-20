@@ -418,18 +418,18 @@ describe('evil enemies', () => {
 });
 
 describe('cards in the forest', () => {
-  it('lightning cards are never offered (#1 Wetterleuchten, #14 Elektrisiert), the rest of the pool is', () => {
+  it('offers the lightning cards too (every card everywhere since 2026-12-20)', () => {
     const seen = new Set<string>();
-    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 1 + (i % 5), 'forest')) seen.add(c.id);
-    expect(seen.has('heatLightning')).toBe(false);
-    expect(seen.has('charged')).toBe(false);
+    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 1 + (i % 5))) seen.add(c.id);
+    expect(seen.has('heatLightning')).toBe(true);
+    expect(seen.has('charged')).toBe(true);
     expect(seen.has('quench')).toBe(true);
     expect(seen.has('snowFlurry')).toBe(true);
   });
 
   it('the City still offers them', () => {
     const seen = new Set<string>();
-    for (let i = 0; i < 600; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 3, 'city')) seen.add(c.id);
+    for (let i = 0; i < 600; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 3)) seen.add(c.id);
     expect(seen.has('heatLightning')).toBe(true);
     expect(seen.has('charged')).toBe(true);
   });

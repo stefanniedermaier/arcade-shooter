@@ -8,7 +8,7 @@
   difficulty of its own that rises along the tour. Beating the Giant Combine ends lap 1 (*Weltreise geschafft*);
   *Weiter* starts lap 2, 3, … – tougher enemies and bosses, more fire, the *Schwer* extra enemies, more points, and one
   (from lap 3 two) weather modifier per world: Nebelbank, Föhnsturm, Hitzeglocke, Sauerregen, Smogdecke,
-  Gewitterfront, Kältewelle, Goldregen. Cards a world forbids sleep there (greyed in *Meine Upgrades*); when every
+  Gewitterfront, Kältewelle, Goldregen. Every boss pays 100 coins (owner, 2026-12-20; it left none before). When every
   card is maxed, four *Überladung* cards can be bought without end. Enemy cap 36 in the laps with extra enemies.
 - Boss rush (owner; plan 14): a second new mode, open with the tour. It starts in the shop with 120 coins, two free
   rerolls and a sure rare card (owner: instead of a first draft of three free cards and 40 coins), then the seven mid-bosses and the seven bosses one after another with a shop between the fights; 30 / 60
@@ -32,6 +32,8 @@
   as cover, burning bales). Every line or lane is announced before it hurts; the HUD shows its health with the phase
   mark and its name, a banner names it as it comes. Beaten: 1500 points, 30 coins, and a rare card is sure in its shop.
   On *Schwer* it has `HARD.bossHp` times the hit points and runs faster, like a boss.
+- Every card in every campaign (owner, 2026-12-20): the forest and the ocean offer the lightning cards (*Wetterleuchten*,
+  *Elektrisiert*) and the starry night *Sonne im Rücken*; the campaign texts and the guide no longer say otherwise.
 - Mid-boss tuning (owner, 2026-12-20): every mid-boss shrugs off hits until it has reached its starting place. Bark
   beetle queen: her resin flies almost to the top edge. Snow groomer: walls every 4 s in phase 1 (was 8 s), 20 % more
   room between the two walls of phase 2. Giant drill: back up much sooner (0.5 s / 0.3 s underground, 1 s dust ring),
