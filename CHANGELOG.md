@@ -1,12 +1,16 @@
 # Changelog
 
-## 0.8.1 – hotfix: boss rush balance and start in the shop, no loading screen between rush fights, tour bosses pay 100 coins, every card in every campaign, mid-boss tuning, more loading screen tips, Clear-Cutter flame and phone streak fixes
+## 0.8.1 – hotfix: boss rush balance and start in the shop, no loading screen between rush fights and tour worlds, tour bosses pay 100 coins, every card in every campaign, mid-boss tuning, more loading screen tips, Clear-Cutter flame and phone streak fixes
 
 - Boss rush start (owner): the rush starts in the shop with 120 coins, two free rerolls and a sure rare card, instead of
   a first draft of three free cards and 40 coins.
 - Boss rush, no loading screen between fights (owner, 2026-12-20): after a fight the shop opens straight away while the
   next world's sprites are drawn in the background; the loading screen only shows if they are not ready 0.6 s after
   *Zum Kampf*. Enter on a loading screen only starts the run now (it also closed a run's opening shop).
+- World tour, no loading screen between worlds (owner, 2026-12-20): as in the rush, *Weiter* after a beaten boss (and
+  after a finished lap) opens the next world's shop at once, in the old play field, while the next world's sprites are
+  drawn in the background; leaving the shop starts the next world, with the loading screen only if they are not ready
+  0.6 s later. The handed-over shop weighs rarities as the next world's opening shop did.
 - Boss rush balance (owner, after a video of pass 3 with an empty shop): boss hit points double per pass (×2, ×4, ×8, …
   instead of ×1.5, ×2.25, +50 %); fight rewards ×0.75 in pass 2 and ×0.5 from pass 3; one weather modifier per fight
   in pass 2, two from pass 3 (without *Sauerregen* and *Goldregen*); the tornado cloud's funnel deals 20 % less to

@@ -149,7 +149,7 @@ function resumeMode(m: RunMode) {
   if (r) startMode(r);
 }
 /**
- * The next world or fight of the run: a fresh play field behind the loading screen. `quick` (the rush's next fight, its
+ * The next world or fight of the run: a fresh play field behind the loading screen. `quick` (the next world or fight, its
  * sprites drawn during the shop): no loading screen – the fight starts as soon as the field is ready, and the loading
  * screen only shows if that takes longer than a moment (owner, 2026-12-20).
  */

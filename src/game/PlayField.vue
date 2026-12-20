@@ -649,7 +649,8 @@ function carry(next: World, prev: World): World {
 // tour's boss an epic, after a mid-boss a rare; the tour offers Überladung and its rerolls cost a coin more per world
 const shopContext = (): ShopContext => (run
   ? {
-    avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, world.section + 1),
+    // the shop handed over after a win weighs rarities as the next world's opening shop would (its first step's section)
+    avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, (handoff ? runStep(run).section : world.section) + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
     overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0,
     freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
@@ -700,7 +701,7 @@ function nextRunStep() {
   if (!run) return;
   syncRun(run);
   if (handoff) {
-    // the rush's shop after a fight: the next fight is a play field of its own, its sprites were drawn meanwhile
+    // the shop after a won fight or world: the next one is a play field of its own, its sprites were drawn meanwhile
     run.opening = 'none';
     if (!testRun) saveResume(run);
     emit('advance', JSON.parse(JSON.stringify(run)) as RunState, true);
@@ -828,27 +829,27 @@ async function shareRun() {
   sharing.value = false;
 }
 /**
- * On to the next world or fight (App.vue loads it and hands the run on). The rush goes straight to its shop here instead
- * (owner, 2026-12-20): the next fight's sprites are drawn while the shop is open, and leaving it starts the fight –
- * with a loading screen only if they are not ready yet.
+ * On to the next world or fight: the shop opens here at once (owner, 2026-12-20; the tour too since 0.8.1), the next
+ * world's sprites are drawn while it is open, and leaving it hands the run to App.vue, which starts the next play field –
+ * with a loading screen only if the sprites are not ready yet.
  */
 function goOn() {
   const e = runEnd.value;
   if (!e) return;
-  if (run?.mode === 'rush') {
+  if (run) {
     Object.assign(run, e.next);
     runEnd.value = null;
     prelude = true;
     handoff = true;
     kept = [...run.kept];
     runRev.value++;
+    // the shop shows over a cleared world (a beaten boss left it 'won')
+    world.status = status.value = 'cleared';
     shop.value = openShop(world.levels, kept, shopContext());
     preloadSprites(spriteRes, runCampaign(run));
-    return;
   }
-  emit('advance', e.next);
 }
-/** The rush's shop after a fight is open in the fight's play field: leaving it hands the run to the next one. */
+/** The shop after a won fight or world is open in the old play field: leaving it hands the run to the next one. */
 let handoff = false;
 /** The size the sprites were drawn at (the next fight's are drawn ahead at the same). */
 let spriteRes = 1;
