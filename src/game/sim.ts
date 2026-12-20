@@ -863,7 +863,8 @@ function stepTwister(w: World, dt: number, speed: number): void {
     const inside = e.hp > 0 && !ENEMY_DEFS[e.kind].moth && e.y - e.r < FIELD_H && inRect(rect, e.x, e.y, e.r);
     e.inFunnel = inside ? (e.inFunnel ?? 0) + dt : 0;
     // Ice Funnel: an enemy that stays a second in the funnel at stage 3 freezes for a second
-    if (ice && inside && stage >= 3 && (e.chill ?? 0) > 0 && e.inFunnel >= ICE_FUNNEL_AFTER && !(e.stun && e.stun > 0)) {
+    // (not a mid-boss or its parts: in the funnel they would freeze again the moment they thaw and never act – owner's report)
+    if (ice && inside && stage >= 3 && !e.mid && !e.part && (e.chill ?? 0) > 0 && e.inFunnel >= ICE_FUNNEL_AFTER && !(e.stun && e.stun > 0)) {
       e.stun = ICE_FUNNEL_FREEZE;
       e.inFunnel = 0;
     }
@@ -877,7 +878,7 @@ function stepTwister(w: World, dt: number, speed: number): void {
   for (const e of w.enemies) {
     if (!(e.inFunnel ?? 0) || e.hp <= 0) continue;
     // stage 3 lifts small enemies (Verweht); Water Funnel: wet ones of any size
-    if (stage >= 3 && (e.r <= RING_SMALL || (water && (e.nass ?? 0) > 0)) && !ENEMY_DEFS[e.kind].ground && !ENEMY_DEFS[e.kind].fuse) {
+    if (stage >= 3 && !e.mid && !e.part && (e.r <= RING_SMALL || (water && (e.nass ?? 0) > 0)) && !ENEMY_DEFS[e.kind].ground && !ENEMY_DEFS[e.kind].fuse) {
       e.gust = GUST_TIME;
       e.y += TWISTER_LIFT;
     }
@@ -957,12 +958,13 @@ function fireFan(w: World, storm: boolean): void {
   }
 }
 
-/** Orkan pushes every non-boss enemy on screen down towards the pit; Gale Warning: a pushed enemy that hits another hurts both. */
+/** Orkan pushes every non-boss enemy on screen down towards the pit (not a mid-boss or its parts: they keep their own
+ * way – the bark beetle queen stayed under the field's edge); Gale Warning: a pushed enemy that hits another hurts both. */
 function stepGusts(w: World, dt: number): void {
   w.src = 'gale';
   if (w.special.active > 0) {
     for (const e of w.enemies) {
-      if (e.hp <= 0 || ENEMY_DEFS[e.kind].ground || ENEMY_DEFS[e.kind].cable || e.y - e.r >= FIELD_H) continue;
+      if (e.hp <= 0 || e.mid || e.part || ENEMY_DEFS[e.kind].ground || ENEMY_DEFS[e.kind].cable || e.y - e.r >= FIELD_H) continue;
       // a hovering drone (the Factory Stack's pipe drones too) is pushed down but stays in the field, where it can be hit
       const floor = (e.hoverLeft ?? 0) > 0 ? Math.max(e.y, FIELD_H - e.r - HOVER_FLOOR) : Infinity;
       e.y = Math.min(floor, e.y + HURRICANE_PUSH * dt);
@@ -1070,7 +1072,7 @@ function stepRings(w: World, dt: number): void {
   const iceSwirl = synergy(w, 'iceSwirl');
   const surge = synergy(w, 'stormSurge');
   for (const e of w.enemies) {
-    if (e.hp <= 0 || e.y - e.r >= FIELD_H || (e.ice ?? 0) > 0) continue;
+    if (e.hp <= 0 || e.mid || e.part || e.y - e.r >= FIELD_H || (e.ice ?? 0) > 0) continue;
     if (e.r > RING_SMALL && !(iceSwirl && (e.chill ?? 0) > 0)) continue;
     const p = pull * (surge && (e.nass ?? 0) > 0 ? STORM_SURGE_PULL : 1);
     for (const r of w.rings) {
@@ -1875,7 +1877,7 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   if (st.chill) e.chill = CHILL_TIME;
   // Freezing Rain: a wet enemy that gets chilled freezes for 1 s
   if (st.chill && !wasChilled && (e.nass ?? 0) > 0 && synergy(w, 'freezingRain')) e.stun = 1;
-  if (st.gust && e.r <= 14) {
+  if (st.gust && e.r <= 14 && !e.mid && !e.part) {
     if (!e.gust) e.y += 14; // pushed back, away from the cloud
     e.gust = GUST_TIME;
   }
@@ -2479,7 +2481,7 @@ export function step(w: World, dt: number, input: Input): void {
         hurt(w, e, dmg, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));
         onHit(w, sh, e);
         // a gust of the gust cloud pushes small enemies back (Verweht); Gale Warning lets them crash into others
-        if (sh.kind === 'gust' && e.hp > 0 && e.r <= RING_SMALL) {
+        if (sh.kind === 'gust' && e.hp > 0 && e.r <= RING_SMALL && !e.mid && !e.part) {
           // Driving Rain: wet enemies fly further
           if (!e.gust) e.y += 16 * ((e.nass ?? 0) > 0 && synergy(w, 'drivingRain') ? DRIVING_RAIN_PUSH : 1);
           e.gust = GUST_TIME;

@@ -24,6 +24,11 @@
   room between the two walls of phase 2. Giant drill: back up much sooner (0.5 s / 0.3 s underground, 1 s dust ring),
   a third drill bit straight at the cloud, and it no longer stands still after turning to phase 2. Laser Show: its
   beams turn about 210° (was 100°), and the night's mid-boss wave shows no constellation.
+- Fix (owner's report): the bark beetle queen could stay under the field's edge and, in phase 2, stop attacking. Orkan
+  pushed her (and every mid-boss and its parts) down like an ordinary enemy, and her sway never brought her back up; a
+  stun stopped her on her way in; and with Eisschlot (ice funnel) a mid-boss froze again the moment it thawed, so it never acted.
+  Orkan, gusts, the rings' pull and the funnel's lift and freeze now leave mid-bosses and their parts alone, a stun no
+  longer holds one on its way in, and the queen climbs back to her place if anything pushed her lower.
 - Loading screen tips (owner, 2026-12-20): besides the section's enemies and the boss they now tell of the mid-boss
   (in the tour and the rush), of what a boss sends (pipe drones, hay bales), of the moths with their lamps, of each
   level's features (thirsty flowers, ice shells, animals in need, the sea's shadow and current, pit gusts,

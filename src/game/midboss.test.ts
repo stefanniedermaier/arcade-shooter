@@ -5,6 +5,7 @@ import { HARD } from './difficulty';
 import { MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
 import { MID_CALM, createMidWorld, createWorld, sectionDone, step } from './sim';
 import { SECTION_COUNT } from './waves';
+import { FIELD_H } from './field';
 
 const still = { dx: 0, dy: 0 };
 /** The mid-boss wave past its moment of calm: the mid-boss comes in the next step. */
@@ -133,6 +134,37 @@ describe('mid-bosses', () => {
       for (let i = 0; i < 60 * 12 && arriving(m); i++) step(w, 1 / 60, still);
       expect(arriving(m), c).toBe(false);
     }
+  });
+
+  it('keeps the bark beetle queen on her way: neither Orkan nor a stun on the way in holds her (owner\'s report)', () => {
+    const arrive = (w: ReturnType<typeof ready>) => {
+      step(w, 1 / 60, still);
+      for (let i = 0; i < 60 * 12 && arriving(w.mid!); i++) {
+        w.mid!.e.stun = 1; // stunned again and again while she rises
+        step(w, 1 / 60, still);
+      }
+      return w.mid!;
+    };
+    // a stun does not stop her from reaching her place
+    const w = ready('forest');
+    const m = arrive(w);
+    expect(arriving(m)).toBe(false);
+    m.e.stun = 0;
+    // Orkan does not push her down
+    const g = createMidWorld({}, 0, 0, 'gustCloud', 'forest', 0, false);
+    g.time = g.length;
+    g.invulnerable = Infinity;
+    const q = arrive(g);
+    q.e.stun = 0;
+    const y = q.e.y;
+    g.special.active = 3;
+    for (let i = 0; i < 60; i++) step(g, 1 / 60, still);
+    expect(q.e.y).toBeLessThanOrEqual(y + 1);
+    // pushed below her place anyway, she climbs back to it
+    q.e.y = FIELD_H + 30;
+    g.special.active = 0;
+    for (let i = 0; i < 60 * 5; i++) step(g, 1 / 60, still);
+    expect(q.e.y).toBeLessThan(FIELD_H - q.e.r);
   });
 
   it('shows no constellation in the night\'s mid-boss wave', () => {
