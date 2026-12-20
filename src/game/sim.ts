@@ -17,6 +17,7 @@ import { onePerPart } from './zones';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
+import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidState } from './midboss';
 import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, RUSH_FUNNEL_BOSS, type ModId, type RunFactors } from './modes';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
@@ -61,6 +62,9 @@ export interface Shot {
   /** Playtest statistics: the card a derived player shot comes from (droplets, splinters, spray), and the enemy kind an enemy shot comes from. */
   src?: DamageSource;
   from?: EnemyKind;
+  /** Hard-only enemies (plan 15): stopped by the smog light's red, held in a dust devil's whirl. */
+  frozen?: boolean;
+  hold?: Enemy;
 }
 
 export interface Enemy {
@@ -145,6 +149,9 @@ export interface Enemy {
   pop?: 'chaff' | 'fire';
   popT?: number;
   hatch?: number;
+  /** A hard-only enemy's own state (hardfoes.ts), and the fire a tinder fungus lit on a bud: next volley, spread, hits to douse. */
+  foe?: FoeState;
+  burn?: { cd: number; spread: number; hits: number };
 }
 
 /** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
@@ -404,6 +411,8 @@ export interface World {
   /** Playtest only: the run's balancing statistics (runStats), and where the damage being dealt now comes from. */
   log?: RunLog;
   src: DamageSource;
+  /** The hard-only enemies' effects on the field (plan 15): lights, vines, frost, quakes, rails, oil. */
+  foes: FoeWorld;
 }
 
 /** After a card pick the cloud cannot be hit for this long, to find its bearings again. */
@@ -567,6 +576,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     dustCd: DUST_FIRST,
     twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0, speed: 0 },
     magnet: 1,
+    foes: newFoeWorld(),
   };
 }
 
@@ -877,7 +887,7 @@ function stepTwister(w: World, dt: number, speed: number): void {
   for (const e of w.enemies) {
     if (!(e.inFunnel ?? 0) || e.hp <= 0) continue;
     // stage 3 lifts small enemies (Verweht); Water Funnel: wet ones of any size
-    if (stage >= 3 && (e.r <= RING_SMALL || (water && (e.nass ?? 0) > 0)) && !ENEMY_DEFS[e.kind].ground && !ENEMY_DEFS[e.kind].fuse) {
+    if (stage >= 3 && (e.r <= RING_SMALL || (water && (e.nass ?? 0) > 0)) && !ENEMY_DEFS[e.kind].ground && !ENEMY_DEFS[e.kind].fuse && !ENEMY_DEFS[e.kind].hard) {
       e.gust = GUST_TIME;
       e.y += TWISTER_LIFT;
     }
@@ -962,7 +972,7 @@ function stepGusts(w: World, dt: number): void {
   w.src = 'gale';
   if (w.special.active > 0) {
     for (const e of w.enemies) {
-      if (e.hp <= 0 || ENEMY_DEFS[e.kind].ground || ENEMY_DEFS[e.kind].cable || e.y - e.r >= FIELD_H) continue;
+      if (e.hp <= 0 || ENEMY_DEFS[e.kind].ground || ENEMY_DEFS[e.kind].cable || ENEMY_DEFS[e.kind].hard || e.y - e.r >= FIELD_H) continue;
       // a hovering drone (the Factory Stack's pipe drones too) is pushed down but stays in the field, where it can be hit
       const floor = (e.hoverLeft ?? 0) > 0 ? Math.max(e.y, FIELD_H - e.r - HOVER_FLOOR) : Infinity;
       e.y = Math.min(floor, e.y + HURRICANE_PUSH * dt);
@@ -1070,7 +1080,7 @@ function stepRings(w: World, dt: number): void {
   const iceSwirl = synergy(w, 'iceSwirl');
   const surge = synergy(w, 'stormSurge');
   for (const e of w.enemies) {
-    if (e.hp <= 0 || e.y - e.r >= FIELD_H || (e.ice ?? 0) > 0) continue;
+    if (e.hp <= 0 || e.y - e.r >= FIELD_H || (e.ice ?? 0) > 0 || ENEMY_DEFS[e.kind].hard) continue;
     if (e.r > RING_SMALL && !(iceSwirl && (e.chill ?? 0) > 0)) continue;
     const p = pull * (surge && (e.nass ?? 0) > 0 ? STORM_SURGE_PULL : 1);
     for (const r of w.rings) {
@@ -1124,7 +1134,7 @@ function stepRings(w: World, dt: number): void {
     if (ring) e.ringAt = w.time;
     // the funnel hits with the whole of its damage per second; the rings with one hit per tick
     const dmg = (ring ? RING_DAMAGE * st.damage : 0) + (fun ? (FUNNEL_DPS * RING_TICK * st.damage) : 0);
-    if (fun && e.r <= RING_SMALL) {
+    if (fun && e.r <= RING_SMALL && !ENEMY_DEFS[e.kind].hard) {
       e.gust = GUST_TIME;
       e.baseX += (e.x >= w.player.x ? 1 : -1) * FUNNEL_THROW;
     }
@@ -1875,7 +1885,7 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   if (st.chill) e.chill = CHILL_TIME;
   // Freezing Rain: a wet enemy that gets chilled freezes for 1 s
   if (st.chill && !wasChilled && (e.nass ?? 0) > 0 && synergy(w, 'freezingRain')) e.stun = 1;
-  if (st.gust && e.r <= 14) {
+  if (st.gust && e.r <= 14 && !ENEMY_DEFS[e.kind].hard) {
     if (!e.gust) e.y += 14; // pushed back, away from the cloud
     e.gust = GUST_TIME;
   }
@@ -2035,9 +2045,12 @@ export function step(w: World, dt: number, input: Input): void {
 
   const px = w.player.x;
   const py = w.player.y;
-  w.player.x = clamp(w.player.x + input.dx * w.stats.move, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
-  w.player.y = clamp(w.player.y + input.dy * w.stats.move, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
+  // the hard-only enemies (plan 15): the cloud glides on frost and is pushed in a leaf blower's cone
+  const [mx, my] = foeMove(w, input.dx * w.stats.move, input.dy * w.stats.move, dt);
+  w.player.x = clamp(w.player.x + mx, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
+  w.player.y = clamp(w.player.y + my, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
   const moved = dt > 0 ? Math.hypot(w.player.x - px, w.player.y - py) / dt : 0;
+  w.foes.speed = moved;
 
   // Wolkenbruch runs down; otherwise the special charges on its own (and by kills, see addKill).
   const sp = w.special;
@@ -2099,16 +2112,19 @@ export function step(w: World, dt: number, input: Input): void {
     if (w.run?.extras && w.enemies.length >= RUN_ENEMY_CAP) break;
     const s = w.script[w.nextSpawn++];
     const def = ENEMY_DEFS[s.kind];
+    // a hard-only enemy comes only while none of its kind is on the field (plan 15)
+    if (def.hard && w.enemies.some((o) => o.kind === s.kind && o.hp > 0)) continue;
     // a gondola first shows its cable for a second (plan 05 §5): `x` is the side it comes from, `y` the cable's height
     if (def.cable) w.cables.push({ y: s.y ?? 250, dir: s.x < FIELD_W / 2 ? 1 : -1, left: CABLE_TELEGRAPH, kind: s.kind, ice: s.ice });
     // a conveyor belt crosses the field diagonally from the terrace on `x`'s side for a while
     else if (def.belt) w.belts.push({ ...laneOf(w, s), left: def.belt.time, cd: 0 }); else {
-      // a blast charge is laid on a terrace at height `y`, everything else comes from below
-      const e = makeEnemy(s.kind, s.x, def.fuse ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
+      // a blast charge is laid on a terrace at height `y`, a sea mine rises to it, everything else comes from below
+      const fixed = !!(def.ground || def.fuse || def.anchor);
+      const e = makeEnemy(s.kind, s.x, def.fuse || def.anchor ? (s.y ?? 300) : def.ground ? GROUND_Y - def.r - 6 : FIELD_H + def.r + 4, s.ice);
       tuneEnemy(w, e);
       if (s.vx !== undefined) e.bvx = s.vx;
       if (s.star) e.star = true;
-      addEnemy(w, e, !!(def.ground || def.fuse), !!(def.ground || def.fuse));
+      addEnemy(w, e, fixed, fixed);
       // moths circle every second lamp of these kinds (the searchlight only from section 3)
       if (w.campaign === 'night' && MOTH_HOSTS.includes(s.kind) && (s.kind !== 'skyBeamer' || w.section >= 3) && w.mothCount++ % 2 === 0) {
         const moth = makeEnemy('moth', e.x + 20, e.y);
@@ -2267,6 +2283,11 @@ export function step(w: World, dt: number, input: Input): void {
       e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
       continue;
     }
+    // a hard-only enemy moves and attacks on its own (plan 15)
+    if (def.hard) {
+      stepFoe(w, e, dt * slowF, born);
+      continue;
+    }
     if (def.hover && e.hoverLeft === undefined && e.y <= def.hover.y) {
       e.hoverLeft = def.hover.time;
       e.hoverY = e.y;
@@ -2403,10 +2424,18 @@ export function step(w: World, dt: number, input: Input): void {
   // the mid-boss between waves 3 and 4 (plan 12): it arrives, moves and attacks
   if (w.midState === 'pending' || w.midState === 'active' || w.midFx.length > 0) stepMid(w, dt);
   if (w.run) stepRun(w, dt);
+  stepFoes(w, dt, (x, y) => markBlock(w, x, y));
   const st = w.stats;
   const shotPace = runShotSpeed(w);
   const wallRect = isTornado(w) && lv(w, 'wallCloud') > 0 ? twisterRect(w) : null;
+  const red = w.foes.light === 'red';
   for (const es of w.enemyShots) {
+    // the smog light's red stops every shot where it is; a dust devil moves the shots it holds itself (plan 15)
+    if (es.hold) continue;
+    if (red && !es.shape) {
+      es.frozen = true;
+      continue;
+    }
     // Haze: enemy shots close to the cloud slow down
     const slip = lv(w, 'slipstream') > 0 && es.y > w.player.y && Math.abs(es.x - w.player.x) <= st.shelfWidth / 2 ? SLIPSTREAM : 1;
     // Wall Cloud: shots inside the tornado's funnel are slowed
@@ -2473,13 +2502,26 @@ export function step(w: World, dt: number, input: Input): void {
         if (sh.wet) e.nass = NASS_TIME;
         const wasGust = (e.gust ?? 0) > 0;
         let dmg = sh.dmg ?? BASE_DAMAGE;
+        // a hard-only enemy may throw the shot back, soak it up or be doused by it (plan 15)
+        const share = ENEMY_DEFS[e.kind].hard || e.burn ? foeShot(w, sh, e) : 1;
+        if (share <= 0) {
+          markBlock(w, sh.x, sh.y);
+          if ((sh.pierce ?? 0) > 0 && !e.burn) {
+            sh.pierce!--;
+            sh.hit?.add(e);
+            continue;
+          }
+          sh.r = -1;
+          break;
+        }
+        dmg *= share;
         // Black Ice: chilled enemies take more from hail; Diamond Dust: flakes in the curtain hit twice as hard
         if (sh.kind === 'hail' && (e.chill ?? 0) > 0 && synergy(w, 'blackIce')) dmg *= CHILL_BONUS;
         if (sh.kind === 'flake' && e.inCurtain && synergy(w, 'diamondDust')) dmg *= DIAMOND_DUST_BONUS;
         hurt(w, e, dmg, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));
         onHit(w, sh, e);
         // a gust of the gust cloud pushes small enemies back (Verweht); Gale Warning lets them crash into others
-        if (sh.kind === 'gust' && e.hp > 0 && e.r <= RING_SMALL) {
+        if (sh.kind === 'gust' && e.hp > 0 && e.r <= RING_SMALL && !ENEMY_DEFS[e.kind].hard) {
           // Driving Rain: wet enemies fly further
           if (!e.gust) e.y += 16 * ((e.nass ?? 0) > 0 && synergy(w, 'drivingRain') ? DRIVING_RAIN_PUSH : 1);
           e.gust = GUST_TIME;
@@ -2571,6 +2613,9 @@ export function step(w: World, dt: number, input: Input): void {
     }
     // a mid-boss's lines: lasers, fishing lines
     if (w.midFx.length > 0 && midFxHits(w, (x, y, r) => hitsPlayer(w, x, y, r))) struck(w, `mid:${w.mid?.kind ?? '?'}`);
+    // the hard-only enemies' vines, quake rings and carts (plan 15)
+    const foe = foeHits(w, (x, y, r) => hitsPlayer(w, x, y, r));
+    if (foe) struck(w, foe);
   }
 
   const inField = (s: Shot) => s.y > -10 && s.y < FIELD_H + 10 && s.x > -10 && s.x < FIELD_W + 10;

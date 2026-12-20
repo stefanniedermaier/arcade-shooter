@@ -39,6 +39,7 @@ import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, sav
 import RunStatsPanel from './RunStatsPanel.vue';
 import { bossPortrait, share } from '../share';
 import { arcPath } from './arcPath';
+import { BLOWER, BRAMBLE, DEVIL, MOTION, RIME, SEA_MINE, SPONGE, THUMPER, blowerCone, bugsLeft, ghost, lampCone, mirrorAngle, vineGrown } from './hardfoes';
 
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean; run?: RunState }>();
@@ -343,11 +344,19 @@ const MID_NOW = new URLSearchParams(location.search).has('mid');
 // `?midHp=0.4`: the mid-boss arrives with that share of its hit points (its second phase)
 const START_MID_HP = Number(new URLSearchParams(location.search).get('midHp'));
 let midHpSet = false;
+// `?foe=sponge`: test aid for the hard-only enemies (plan 15)
+const FOE_TEST = new URLSearchParams(location.search).get('foe') as EnemyKind | null;
 /** A section's world (after section 5 the boss's, with `mid` the mid-boss wave after section 3) on this run's difficulty. */
 function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number, mid = false): World {
   if (n > SECTION_COUNT) return createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
   if (mid) return createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
-  return createWorld(buildSection(n, campaign, hard), levels, kills, n, charge, avatar, campaign, points, hard, easy);
+  const script = buildSection(n, campaign, hard);
+  // `?foe=sponge` (test aid, plan 15): that hard-only enemy comes early and twice more in every wave
+  if (FOE_TEST && ENEMY_DEFS[FOE_TEST]?.hard) {
+    script.push(...[1, 19, 37].map((t, i) => ({ t, kind: FOE_TEST, x: ENEMY_DEFS[FOE_TEST].ground ? (i % 2 ? 264 : 96) : i % 2 ? 230 : 130, y: FOE_TEST === 'seaMine' ? 330 : FOE_TEST === 'minecart' ? 440 : undefined })));
+    script.sort((p, q) => p.t - q.t);
+  }
+  return createWorld(script, levels, kills, n, charge, avatar, campaign, points, hard, easy);
 }
 const startMid = MID_NOW && startSection === MID_SECTION;
 
@@ -1144,6 +1153,9 @@ async function startField(): Promise<void> {
   // the skyline sprite reaches down to the bottom edge of the field
   const bossLayer = new Container();
   const enemyLayer = new Container();
+  /** Hard-only enemies (plan 15): frost, oil, rails, vines and cones under the enemies; carts and locusts as sprites. */
+  const foeUnder = new Graphics();
+  const foeLayer = new Container();
   const shellLayer = new Container();
   const shotLayer = new Container();
   // enemy shots get a layer of their own, the topmost of the play (over the cloud too): what can hit the player is never hidden
@@ -1451,6 +1463,240 @@ async function startField(): Promise<void> {
       }
     }
   }
+  /** A hard-only enemy's sprite (plan 15): turned, swollen or glowing by what it is doing. */
+  function foeLook(sp: Sprite, e: Enemy): void {
+    const f = e.foe;
+    const pulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin(world.time * 18);
+    if (e.burn) sp.tint = pulse > 0.5 ? 0xffa050 : 0xff7a30;
+    if (!f) return;
+    if (e.kind === 'leafBlower') {
+      const c = blowerCone(e);
+      sp.rotation = c ? c.a + Math.PI / 2 : 0;
+      if (c?.blowing && !calm) sp.position.x += Math.sin(world.time * 50) * 0.8;
+    } else if (e.kind === 'iceMirror') sp.rotation = mirrorAngle(e) + Math.PI / 2;
+    else if (e.kind === 'sponge') {
+      sp.scale.set(e.r / ENEMY_DEFS.sponge.r);
+      const full = f.n / SPONGE.full;
+      sp.tint = full >= SPONGE.wobble ? 0xc8d070 : full > 0.4 ? 0xe8e090 : sp.tint;
+      if (full >= SPONGE.wobble && !calm) sp.rotation = Math.sin(world.time * 26) * 0.12;
+    } else if (e.kind === 'dustDevil') {
+      sp.rotation = calm ? 0 : Math.sin(world.time * 9) * 0.12;
+      if (f.ph === 'glow') sp.tint = pulse > 0.5 ? 0xffd070 : 0xffb050;
+    } else if ((e.kind === 'tinder' || e.kind === 'rime' || e.kind === 'thumper' || e.kind === 'fireworks') && f.tele > 0) {
+      sp.tint = e.kind === 'rime' ? 0xc8f0ff : 0xffc080;
+      sp.scale.set(1.08 + 0.06 * pulse);
+    } else if (e.kind === 'seaMine' && f.ph === 'blink') sp.tint = pulse > 0.5 ? 0xff6050 : 0xffffff;
+    else if (e.kind === 'minecart' && world.foes.rails && world.foes.rails.tele > 0) sp.tint = pulse > 0.5 ? 0xffe090 : 0xffffff;
+    else if (e.kind === 'rocket') sp.rotation = 0;
+  }
+
+  /**
+   * The hard-only enemies' marks (plan 15): every attack is shown before it comes (dashed while announced), what stays on
+   * the field is drawn under the enemies (frost, oil, rails, vines), lights and cones over them.
+   */
+  function drawFoes(w: World): void {
+    const g = foeUnder;
+    g.clear();
+    const fw = w.foes;
+    const pulse = calm ? 0.6 : 0.45 + 0.3 * Math.sin(w.time * 14);
+    const ink = light ? 0x2a2630 : 0xe8e4f0;
+    // frost patches and oil slicks
+    for (const p of fw.frost) g.circle(p.x, p.y, RIME.r).fill({ color: 0xdff4ff, alpha: 0.28 * Math.min(1, p.left) });
+    for (const p of fw.frost) if ((p.x * 7 + p.y * 3) % 5 < 1) g.circle(p.x + 4, p.y - 3, 1.4).fill({ color: 0xffffff, alpha: 0.8 * Math.min(1, p.left) });
+    for (const o of fw.oil) {
+      const k = Math.min(1, o.left / 0.5);
+      g.ellipse(o.x, o.y, SEA_MINE.oilR, SEA_MINE.oilR * 0.7).fill({ color: 0x14100c, alpha: 0.75 * k });
+      g.ellipse(o.x - 6, o.y - 4, 9, 4).fill({ color: 0x8a6ac8, alpha: 0.35 * k });
+    }
+    // rails: two rails with ties; the branch the next cart takes lights up
+    const rl = fw.rails;
+    if (rl) {
+      const fade = 1 - rl.gone / 0.4;
+      const legs: [[number, number], [number, number], number][] = [[rl.pts[0], rl.pts[1], -1], [rl.pts[1], rl.pts[2], 0], [rl.pts[1], rl.pts[3], 1]];
+      for (const [a, b, br] of legs) {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const nx = -(b[1] - a[1]) / len * 4, ny = (b[0] - a[0]) / len * 4;
+        for (let t = 6; t < len; t += 12) {
+          const x = a[0] + ((b[0] - a[0]) * t) / len, y = a[1] + ((b[1] - a[1]) * t) / len;
+          g.moveTo(x - nx * 1.6, y - ny * 1.6).lineTo(x + nx * 1.6, y + ny * 1.6);
+        }
+        g.stroke({ width: 2.4, color: 0x5a4028, alpha: 0.8 * fade });
+        const lit = br === rl.lit && (rl.tele > 0 || (rl.cart?.leg === 1));
+        if (lit) g.moveTo(a[0], a[1]).lineTo(b[0], b[1]).stroke({ width: 12, color: 0xffd070, alpha: (rl.tele > 0 ? pulse : 0.5) * 0.5 * fade, cap: 'round' });
+        for (const s of [-1, 1]) g.moveTo(a[0] + nx * s, a[1] + ny * s).lineTo(b[0] + nx * s, b[1] + ny * s);
+        g.stroke({ width: 1.6, color: 0x9aa2ac, alpha: 0.9 * fade });
+      }
+      // the switch's lamp, the cart (it races nose first)
+      g.circle(rl.pts[1][0], rl.pts[1][1], 4).fill({ color: rl.tele > 0 ? 0xffd070 : 0x6a5a3a, alpha: fade });
+    }
+    const cart = rl?.cart;
+    foeCarts.sync(cart ? [{ x: cart.x, y: cart.y, a: 0 }] : [], (sp, c) => {
+      sp.position.set(c.x, c.y);
+      const [a, b] = cart!.leg === 0 ? [rl!.pts[0], rl!.pts[1]] : [rl!.pts[1], rl!.pts[2 + rl!.lit]];
+      sp.rotation = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      sp.scale.set(1, Math.abs(sp.rotation) > Math.PI / 2 ? -1 : 1);
+    });
+    // vines: the path they will take dashed, then the thorny vine; withering, it fades
+    for (const v of fw.vines) {
+      if (v.tele > 0) {
+        for (let i = 1; i < v.pts.length; i += 2) g.moveTo(v.pts[i - 1][0], v.pts[i - 1][1]).lineTo(v.pts[i][0], v.pts[i][1]);
+        g.stroke({ width: 3, color: 0x5aa83a, alpha: pulse });
+        continue;
+      }
+      const pts = vineGrown(v);
+      const k = Math.min(1, v.wither / BRAMBLE.wither);
+      const path = () => { g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); };
+      path();
+      g.stroke({ width: BRAMBLE.w * 2 + 3, color: 0x1a2e10, alpha: 0.9 * k, cap: 'round', join: 'round' });
+      path();
+      g.stroke({ width: BRAMBLE.w * 2 - 1, color: 0x3e6a2e, alpha: k, cap: 'round', join: 'round' });
+      for (let i = 2; i < pts.length; i += 2) {
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+        const a = Math.atan2(y1 - y0, x1 - x0) + (i % 4 ? 1 : -1) * 1.9;
+        g.moveTo(x1, y1).lineTo(x1 + Math.cos(a) * 8, y1 + Math.sin(a) * 8);
+      }
+      g.stroke({ width: 1.6, color: 0x1a2e10, alpha: k });
+      const tip = pts[pts.length - 1];
+      if (v.grown < v.len) g.circle(tip[0], tip[1], 4).fill({ color: 0xe04a3a, alpha: k });
+    }
+    // quake rings, with their gap; the thumper's ground shakes before it stamps
+    for (const q of fw.quakes) {
+      const half = THUMPER.gap / 2;
+      arcPath(g, q.x, q.y, q.r, q.gap + half, q.gap - half + Math.PI * 2);
+      g.stroke({ width: THUMPER.w * 2 + 4, color: 0x8a6a3a, alpha: 0.35 });
+      arcPath(g, q.x, q.y, q.r, q.gap + half, q.gap - half + Math.PI * 2);
+      g.stroke({ width: THUMPER.w, color: 0xd8b070, alpha: 0.95 });
+    }
+    const o = teleLayer;
+    for (const e of w.enemies) {
+      const f = e.foe;
+      if (e.hp <= 0) continue;
+      if (e.burn) {
+        // a burning bud: flames lick up around it
+        o.circle(e.x, e.y - 2, e.r + 5 + 2 * pulse).fill({ color: 0xff7a2a, alpha: 0.28 });
+        for (let i = 0; i < e.burn.hits; i++) o.circle(e.x - 6 + i * 6, e.y - e.r - 6, 2).fill({ color: 0xffd070, alpha: 0.9 });
+      }
+      if (!f || e.riseTo !== undefined) continue;
+      switch (e.kind) {
+        case 'smogAmpel': {
+          const l = fw.light;
+          const ly = l === 'red' ? -25 : l === 'amber' ? -16 : -7;
+          const c = l === 'red' ? 0xff3a2a : l === 'amber' ? 0xffc030 : 0x4ae06a;
+          o.circle(e.x, e.y + ly, 8).fill({ color: c, alpha: 0.35 });
+          o.circle(e.x, e.y + ly, 3.6).fill({ color: c, alpha: 1 });
+          // amber: every enemy shot gets a yellow rim, they are about to stop
+          if (l === 'amber') for (const s of w.enemyShots) o.circle(s.x, s.y, s.r + 3).stroke({ width: 2, color: 0xffc030, alpha: pulse });
+          if (l === 'red') for (const s of w.enemyShots) if (s.frozen) o.circle(s.x, s.y, s.r + 2.5).stroke({ width: 1.4, color: 0xff3a2a, alpha: 0.6 });
+          break;
+        }
+        case 'leafBlower': {
+          const c = blowerCone(e);
+          if (!c) break;
+          const a0 = c.a - BLOWER.half, a1 = c.a + BLOWER.half;
+          const L = BLOWER.len;
+          const pts = [c.x, c.y, c.x + Math.cos(a0) * L, c.y + Math.sin(a0) * L, c.x + Math.cos(a1) * L, c.y + Math.sin(a1) * L];
+          if (c.blowing) {
+            g.poly(pts).fill({ color: 0xe8e0c8, alpha: 0.13 });
+            for (let i = 0; i < 6; i++) {
+              const t = ((w.time * 1.6 + i / 6) % 1) * L;
+              const a = c.a + (((i * 37) % 10) / 10 - 0.5) * BLOWER.half * 1.6;
+              g.moveTo(c.x + Math.cos(a) * t, c.y + Math.sin(a) * t).lineTo(c.x + Math.cos(a) * (t + 18), c.y + Math.sin(a) * (t + 18));
+            }
+            g.stroke({ width: 1.6, color: 0xf0ead8, alpha: 0.6 });
+          } else {
+            g.poly(pts).fill({ color: 0xffb070, alpha: 0.06 });
+            dashed(o, pts[0], pts[1], pts[2], pts[3], 2, 0xffb070, pulse);
+            dashed(o, pts[0], pts[1], pts[4], pts[5], 2, 0xffb070, pulse);
+          }
+          break;
+        }
+        case 'tinder':
+          if (f.tele > 0 && f.target) {
+            // the arc of sparks towards the bud
+            const t = f.target;
+            const cx = (e.x + t.x) / 2, cy = Math.min(e.y, t.y) - 40;
+            for (let i = 0; i < 10; i += 2) {
+              const p = (k: number) => [(1 - k) ** 2 * e.x + 2 * (1 - k) * k * cx + k * k * t.x, (1 - k) ** 2 * e.y + 2 * (1 - k) * k * cy + k * k * t.y];
+              const [x0, y0] = p(i / 10), [x1, y1] = p((i + 1) / 10);
+              o.moveTo(x0, y0).lineTo(x1, y1);
+            }
+            o.stroke({ width: 2, color: 0xff9a3a, alpha: pulse });
+            o.circle(t.x, t.y, t.r + 4).stroke({ width: 2, color: 0xff9a3a, alpha: pulse });
+          }
+          break;
+        case 'rime':
+          if (f.tele > 0) for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2 + ((f.n + 1) % 2 ? Math.PI / 4 : 0);
+            dashed(o, e.x, e.y, e.x + Math.cos(a) * 40, e.y + Math.sin(a) * 40, 1.6, 0xc8f0ff, pulse);
+          }
+          break;
+        case 'seaMine': {
+          // its chain to the sea floor and the faint ring of its trigger
+          g.moveTo(e.x, e.y + e.r).lineTo(e.x, FIELD_H).stroke({ width: 2, color: 0x9a8a72, alpha: 0.6 });
+          const blink = f.ph === 'blink';
+          o.circle(e.x, e.y, SEA_MINE.reach).stroke({ width: blink ? 2 : 1.2, color: blink ? 0xff5040 : ink, alpha: blink ? pulse : 0.18 });
+          o.circle(e.x, e.y - 12, blink ? 4 : 2.4).fill({ color: 0xff3a2a, alpha: blink ? pulse + 0.3 : 0.7 });
+          break;
+        }
+        case 'thumper':
+          if (f.tele > 0) {
+            o.ellipse(e.x, e.y + e.r * 0.6, 30 + 8 * pulse, 8).fill({ color: 0xd8b070, alpha: 0.35 });
+            dashed(o, e.x + Math.cos(f.a) * 30, e.y + Math.sin(f.a) * 30, e.x + Math.cos(f.a) * 160, e.y + Math.sin(f.a) * 160, 3, 0x6ae0a0, pulse);
+          }
+          break;
+        case 'fireworks':
+          if (f.tele > 0) dashed(o, 0, f.y, FIELD_W, f.y, 2, 0xffd84a, pulse);
+          break;
+        case 'rocket':
+          o.moveTo(e.x, e.y + 8).lineTo(e.x, Math.min(FIELD_H, e.y + 40)).stroke({ width: 1.6, color: 0xffd84a, alpha: 0.6 });
+          g.moveTo(0, f.y).lineTo(FIELD_W, f.y).stroke({ width: 1, color: 0xffd84a, alpha: 0.25 });
+          break;
+        case 'motionLamp': {
+          const c = lampCone(e);
+          const L = FIELD_H;
+          const pts = [c.x, c.y, c.x + Math.cos(c.a - MOTION.half) * L, c.y + Math.sin(c.a - MOTION.half) * L, c.x + Math.cos(c.a + MOTION.half) * L, c.y + Math.sin(c.a + MOTION.half) * L];
+          if (f.ph === 'on') g.poly(pts).fill({ color: 0xfff8e0, alpha: 0.16 });
+          else {
+            const k = f.ph === 'idle' ? Math.min(1, f.t / MOTION.need) : 0;
+            g.poly(pts).fill({ color: 0xffd84a, alpha: 0.03 + 0.08 * k });
+            dashed(g, pts[0], pts[1], pts[2], pts[3], 1.2, 0xffd84a, 0.25 + 0.5 * k);
+            dashed(g, pts[0], pts[1], pts[4], pts[5], 1.2, 0xffd84a, 0.25 + 0.5 * k);
+          }
+          o.circle(e.x, e.y - 4, f.ph === 'on' ? 6 : 3).fill({ color: f.ph === 'on' ? 0xffffff : 0xe04a3a, alpha: 0.9 });
+          break;
+        }
+        case 'dustDevil': {
+          if (f.ph === 'in' || f.ph === 'leave') break;
+          dashed(o, e.x - 30, e.y, e.x + 30, e.y, 1, 0xd8b070, 0.3);
+          if (f.ph === 'glow') for (const s of w.enemyShots) if (s.hold === e) o.circle(s.x, s.y, s.r + 4).fill({ color: 0xffc040, alpha: 0.35 + 0.3 * pulse });
+          if (f.ph === 'catch') o.circle(e.x, e.y, DEVIL.reach).stroke({ width: 1, color: 0xd8b070, alpha: 0.15 });
+          break;
+        }
+      }
+    }
+    // the locust swarm: bug by bug, bunched up while gathering; its ghost marks where it heads
+    const bugs: { x: number; y: number; a: number }[] = [];
+    for (const e of w.enemies) {
+      if (e.kind !== 'locusts' || e.hp <= 0) continue;
+      const n = bugsLeft(e);
+      const tight = e.foe?.ph === 'gather' ? 0.5 : 1;
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4 + w.time * (2 + (i % 3));
+        const rr = (6 + ((i * 7) % 13)) * tight;
+        bugs.push({ x: e.x + Math.cos(a) * rr, y: e.y + Math.sin(a * 1.3) * rr * 0.8, a: e.foe?.ph === 'dash' ? e.foe.a : a + Math.PI / 2 });
+      }
+      if (e.foe && e.foe.ph !== 'leave') {
+        const gp = ghost(w);
+        o.circle(gp.x, gp.y, 14).stroke({ width: 1.4, color: 0x8ac04a, alpha: e.foe.ph === 'gather' ? pulse : 0.35 });
+        if (e.foe.ph === 'gather') dashed(o, e.x, e.y, gp.x, gp.y, 2, 0x8ac04a, pulse);
+      }
+    }
+    foeBugs.sync(bugs, (sp, b) => {
+      sp.position.set(b.x, b.y);
+      sp.rotation = b.a;
+      sp.scale.set(1.3);
+    });
+  }
   function drawFunnel(w: World, dt: number): void {
     const on = isTornado(w) && w.status !== 'dead';
     funnelSprite.visible = on;
@@ -1513,7 +1759,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, enemyLayer, shellLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, enemyLayer, shellLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -1622,7 +1868,10 @@ async function startField(): Promise<void> {
   else if (mountains) bossLayer.addChild(...dragonSprites, hearthLayer);
   else if (forest) bossLayer.addChild(cutBody, cutRoof, ...cutSaws, cutBurner, ...cutBlades);
   else bossLayer.addChild(...pipeSprites, towerSprite, meltGlow, lidSprite);
-  const kinds = (Object.keys(ENEMY_DEFS) as EnemyKind[]).filter((k) => !ENEMY_DEFS[k].belt);
+  // the locust swarm is drawn bug by bug (foeBugs)
+  const kinds = (Object.keys(ENEMY_DEFS) as EnemyKind[]).filter((k) => !ENEMY_DEFS[k].belt && k !== 'locusts');
+  const foeCarts = new Pool<{ x: number; y: number; a: number }>(foeLayer, () => textures.cart ?? []);
+  const foeBugs = new Pool<{ x: number; y: number; a: number }>(foeLayer, () => textures.locust ?? []);
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
   const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : k === 'beetleQueen' && midPhase === 2 ? textures.beetleQueenWings : textures[k]);
   const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
@@ -2321,6 +2570,9 @@ async function startField(): Promise<void> {
       if (e.kind === 'ghostNet') sp.rotation = midPhase === 2 ? e.age * 2.1 : Math.sin(e.age) * 0.15;
       if (e.kind === 'megaDrill' && world.mid?.mode === 'up' && world.mid.modeT > 3.2 && !calm) sp.rotation = Math.sin(world.time * 60) * 0.05;
       if (e.mid && world.mid && world.mid.flash > 0 && !a11y.reduceFlashing) sp.tint = 0xffd070;
+      // hard-only enemies (plan 15): the blower's tube points along its cone, the mirror turns, the sponge swells,
+      // announced attacks glow, a burning bud turns orange
+      if (ENEMY_DEFS[e.kind].hard || e.burn) foeLook(sp, e);
       sp.alpha = (e.ice ?? 0) > 0 ? 0.85 : 1;
     });
     // ice blocks over the frozen enemies; the enemy shows through, its eyes glowing
@@ -2377,6 +2629,7 @@ async function startField(): Promise<void> {
     drawDust(world);
     drawFunnel(world, dt);
     drawMid(world);
+    drawFoes(world);
     drawRun(world);
     // accessibility options (plan 09 §8.3): outlines for contrast, symbols for statuses (not colour alone)
     if (a11y.contrast) {

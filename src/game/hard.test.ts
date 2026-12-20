@@ -4,10 +4,10 @@ import { bossZones } from './boss';
 import { sectionPressure } from './balance';
 import { ELITE_COINS, dropCoins } from './coins';
 import { makeEnemy } from './spawn';
-import { ENEMY_DEFS, type EnemyKind } from './enemies';
+import { ENEMY_DEFS, HARD_FOES, type EnemyKind } from './enemies';
 import { EASY, HARD, sectionTuning } from './difficulty';
 import { createBossWorld, createWorld, step } from './sim';
-import { SECTION_COUNT, SECTION_LENGTHS, buildSection, isNormal, isSmall, withExtras } from './waves';
+import { HARD_FOE_AT, SECTION_COUNT, SECTION_LENGTHS, buildSection, isNormal, isSmall, withExtras } from './waves';
 
 /** Difficulty "Schwer" (2026-12-13): more enemy fire, more small enemies, a tougher and faster boss. */
 describe('difficulty "Schwer"', () => {
@@ -29,12 +29,16 @@ describe('difficulty "Schwer"', () => {
       expect(small(hard), `${c} ${n}`).toBeGreaterThan(small(normal));
       expect(sturdy(hard), `${c} ${n}`).toBeGreaterThanOrEqual(sturdy(normal));
       normals += sturdy(normal);
-      hardNormals += sturdy(hard);
-      expect(hard.length - small(hard) - sturdy(hard)).toBe(normal.length - small(normal) - sturdy(normal));
+      hardNormals += sturdy(hard) + hard.filter((s) => ENEMY_DEFS[s.kind].hard).length;
+      // the hard-only enemies (plan 15) take the place of extra ones: A from wave 2 (twice in wave 5), B from wave 4
+      const foes = hard.filter((s) => ENEMY_DEFS[s.kind].hard);
+      expect(foes.map((s) => s.kind), `${c} ${n}`).toEqual(HARD_FOE_AT[n - 1].flatMap((shares, ab) => shares.map((t) => ({ t, k: HARD_FOES[c][ab] }))).sort((a, b) => a.t - b.t).map((f) => f.k));
+      expect(normal.some((s) => ENEMY_DEFS[s.kind].hard)).toBe(false);
+      expect(hard.length - small(hard) - sturdy(hard) - foes.length).toBe(normal.length - small(normal) - sturdy(normal));
       expect(hard.every((s, i) => i === 0 || hard[i - 1].t <= s.t)).toBe(true);
       expect(Math.max(...hard.map((s) => s.t))).toBeLessThan(SECTION_LENGTHS[n - 1]);
     }
-    // over all campaigns: about 15 % more normal enemies (a few late extras fall past a section's last spawn time)
+    // over all campaigns: about 15 % more normal enemies, the hard-only ones counted with them (a few late extras fall past a section's last spawn time)
     expect(hardNormals / normals).toBeGreaterThan(1 + HARD.normalExtra - 0.03);
     expect(hardNormals / normals).toBeLessThan(1 + HARD.normalExtra + 0.03);
   });
@@ -48,7 +52,7 @@ describe('difficulty "Schwer"', () => {
       { t: 5, kind: 'smokestack', x: 100 },
     ]);
     expect(out).toHaveLength(6);
-    expect(out[2]).toEqual({ t: 2 + HARD.extraDelay, kind: 'smogPuff', x: 230 });
+    expect(out[2]).toEqual({ t: 2 + HARD.extraDelay, kind: 'smogPuff', x: 230, extra: true });
     expect((['sunflower', 'oilDrop', 'smokestack'] as const).map(isSmall)).toEqual([false, false, false]);
   });
 

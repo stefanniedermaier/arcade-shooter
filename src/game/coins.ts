@@ -41,10 +41,10 @@ export interface Coin {
   caught?: boolean;
 }
 
-/** The points an enemy is worth in coins: flowers and animals are saved, not defeated, so they drop none. */
+/** The points an enemy is worth in coins: flowers and animals are saved, not defeated, so they drop none; nor do the hard-only enemies (plan 15). */
 export function coinPoints(kind: EnemyKind): number {
   const def = ENEMY_DEFS[kind];
-  return def.flower || ANIMALS.includes(kind) ? 0 : (def.points ?? def.hp);
+  return def.flower || def.hard || ANIMALS.includes(kind) ? 0 : (def.points ?? def.hp);
 }
 
 /**

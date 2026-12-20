@@ -15,6 +15,20 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.9.0',
+    date: '2026-12-20',
+    en: [
+      'New on Hard: every world has two enemies of its own with new attacks – a smog light that freezes shots, vines that grow towards you, an ice mirror that reflects your drops, a sea mine, a plate compactor, rails with mine carts, fireworks, a motion lamp, a locust swarm and more.',
+      'They also come in the World Tour from lap 2. They drop no coins, and every attack is announced first.',
+      'The loading screen and the Weather Guide explain each of them.',
+    ],
+    de: [
+      'Neu auf „Schwer“: Jede Welt hat zwei eigene Gegner mit neuen Angriffen – eine Smog-Ampel, die Schüsse einfriert, Dornenranken, die auf dich zuwachsen, ein Eisspiegel, der deine Tropfen zurückwirft, eine Treibmine, eine Rüttelplatte, Schienen mit Grubenloren, Feuerwerk, ein Bewegungsmelder, ein Heuschreckenschwarm und mehr.',
+      'Sie kommen auch in der Weltreise ab Runde 2. Sie lassen keine Münzen fallen, und jeder Angriff wird vorher angezeigt.',
+      'Ladebildschirm und Wetterkunde erklären jeden von ihnen.',
+    ],
+  },
+  {
     version: '0.8.1',
     date: '2026-12-20',
     en: [

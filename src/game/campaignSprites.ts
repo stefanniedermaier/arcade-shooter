@@ -7,44 +7,44 @@ import type { CampaignId } from './campaigns';
  */
 export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
   city: [
-    'jamBus', 'jamCar',
+    'jamBus', 'jamCar', 'smogAmpel', 'leafBlower',
     'bgCity', 'bgClean', 'bgSmog',
     'smogPuff', 'sootFlake', 'exhaustDrone', 'plasticBag', 'plasticBottle', 'smokestack', 'oilDrop', 'pipeDrone',
     'stackLid', 'stackPipeL', 'stackPipeR', 'stackTower',
   ],
   forest: [
-    'beetleQueen', 'beetleQueenWings', 'beetleEgg',
+    'beetleQueen', 'beetleQueenWings', 'beetleEgg', 'bramble', 'tinder',
     'bgMeadow', 'bgHaze', 'bgTrees',
     'bud', 'budOpen', 'bellflower', 'bellflowerOpen', 'dandelion', 'dandelionOpen', 'sunflower', 'sunflowerOpen',
     'barkBeetle', 'emberSprite', 'matchstick', 'grill', 'glassShard', 'emberCone',
     'cutterArmL', 'cutterArmR', 'cutterBlade', 'cutterBody', 'cutterRoof', 'cutterBurner', 'cutterFlame', 'cutterSawL', 'cutterSawR',
   ],
   mountains: [
-    'groomer',
+    'groomer', 'iceMirror', 'rime',
     'bgFrost', 'bgFoehn', 'bgRidge', 'bgRidgeClean',
     'blackSnow', 'snowball', 'snowballBig', 'cup', 'gondola', 'cabin', 'cannon', 'yeti',
     'dragonBody', 'dragonHead', 'dragonTail', 'dragonWingF', 'dragonWingN',
   ],
   ocean: [
-    'ghostNet', 'netBuoy',
+    'ghostNet', 'netBuoy', 'sponge', 'seaMine',
     'bgSea', 'bgOil', 'bgWaves', 'seaSwell', 'seaRipple',
     'fish', 'fishFree', 'gull', 'gullFree', 'turtle', 'turtleFree', 'dolphin', 'dolphinFree',
     'microplastic', 'oilSlick', 'jellyBag', 'toxicDrum', 'oilRig', 'plasticIslet', 'maelstromSpiral', 'trashKnot',
   ],
   mine: [
-    'megaDrill',
+    'megaDrill', 'thumper', 'minecart', 'cart',
     'bgMine', 'bgDust', 'bgTerraces', 'bgTerracesGreen',
     'coalLump', 'beltLump', 'dustPlume', 'briquette', 'dumpTruck', 'blastCharge', 'smoulderingSeam',
     'excBoom', 'excCab', 'excHull', 'excWheel', 'vaneMast', 'vaneSock', 'beltBox', 'beltBoxOpen',
   ],
   night: [
-    'laserRig',
+    'laserRig', 'fireworks', 'rocket', 'motionLamp',
     'bgNight', 'bgDome', 'bgHill', 'conUrsaMinor', 'conCassiopeia', 'conCygnus', 'conOrion', 'conLyra',
     'showDrone', 'skyLantern', 'adDrone', 'flashCamera', 'skyBeamer', 'mirrorBall', 'moth', 'mothFree',
     'lightScreen', 'lightArm', 'lightArmBroken', 'lightStump', 'lightWreck', 'sparkShot',
   ],
   prairie: [
-    'balePress',
+    'balePress', 'locust', 'locusts', 'dustDevil',
     'bgPrairie', 'bgHazePrairie', 'bgFields', 'bgFieldsHealed', 'dustBand',
     'chaffSwirl', 'fertiliserSack', 'pellet', 'sprayCan', 'fieldSprayer', 'cropDuster', 'stubbleFire', 'pivotArm', 'bale',
     'poisonShot', 'grainShot', 'combBody', 'combReelHalf', 'combAuger', 'combFlap', 'combDrum',
