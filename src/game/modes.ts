@@ -94,16 +94,28 @@ export interface RunFactors { hp: number; bossHp: number; pace: number; fire: nu
 export const roundPoints = (round: number) => (round <= 1 ? 1 : 0.5 + 0.5 * round);
 
 /**
- * The tour (plan 13): world k of lap 1 has enemy hit points ×(1 + 0.12·(k − 1)), bosses and mid-bosses ×(1 + 0.1·(k − 1));
- * each further lap multiplies hit points by 1.25, boss hit points by 1.3, the time between volleys by 0.9 (down to 0.6)
- * and adds the extra enemies of "Schwer".
+ * Lap 1 of the tour (plan 13): enemy hit points of world k (×). Steep at first and flatter later (owner, 2026-12-20,
+ * after a video of world 5 with every card at its last level: the old ×(1 + 0.12·(k − 1)) let the build outgrow the
+ * enemies – a bot's damage grows about ×4 to ×8 by world 2 and ×15 by world 4, when most builds are complete).
+ */
+export const TOUR_HP = [1, 2, 3, 4.2, 5.4, 6.6, 8];
+/** Lap 1: boss and mid-boss hit points of world k (×). */
+export const TOUR_BOSS_HP = [1, 1.9, 2.7, 3.2, 3.6, 4, 4.4];
+/** Later laps go on from the end of lap 1: +4 % per world, and ×1.25 enemy and ×1.3 boss hit points per further lap. */
+export const LAP_WORLD = 0.04;
+
+/**
+ * The tour (plan 13): lap 1 rises along `TOUR_HP` and `TOUR_BOSS_HP`; laps 2, 3, … start where lap 1 ended, grow
+ * by `LAP_WORLD` per world and multiply hit points by 1.25 (bosses 1.3) per lap, the time between volleys by 0.9 (down
+ * to 0.6), and add the extra enemies of "Schwer".
  */
 export function tourFactors(world: number, lap: number, mods: ModId[] = []): RunFactors {
-  const k = world + 1;
+  const k = Math.min(world, TOUR_HP.length - 1);
   const more = Math.max(0, lap - 1);
+  const later = (end: number, grow: number) => end * (1 + LAP_WORLD * world) * grow ** (more - 1);
   return {
-    hp: (1 + 0.12 * (k - 1)) * 1.25 ** more,
-    bossHp: (1 + 0.1 * (k - 1)) * 1.3 ** more,
+    hp: more === 0 ? TOUR_HP[k] : later(TOUR_HP[TOUR_HP.length - 1], 1.25),
+    bossHp: more === 0 ? TOUR_BOSS_HP[k] : later(TOUR_BOSS_HP[TOUR_BOSS_HP.length - 1], 1.3),
     pace: 1,
     fire: Math.max(0.6, 0.9 ** more),
     shotSpeed: 1,

@@ -374,7 +374,7 @@ const de: typeof en = {
     squall: { name: 'Schauerböe', desc: 'Stößt ein Tropfen einen Gegner zurück, spritzen Tröpfchen auf Gegner daneben.' },
     thundershower: { name: 'Gewitterregen', desc: 'Tropfen machen nass; Blitze machen gegen nasse Gegner 50 % mehr Schaden und springen zwischen ihnen, bis zu 3-mal.' },
     sunshower: { name: 'Sonnenregen', desc: 'Tropfen, die den Sonnenstrahl kreuzen, teilen sich in 3 bunte Tröpfchen.' },
-    highVoltage: { name: 'Hochspannung', desc: 'Funken zählen als Kettenblitz und springen so oft weiter wie er.' },
+    highVoltage: { name: 'Hochspannung', desc: 'Funken zählen als Kettenblitz und springen einmal weiter.' },
     shock: { name: 'Stromschlag', desc: 'Der Kettenblitz springt zuerst zu nassen Gegnern und verliert dabei keinen Schaden.' },
     hailstorm: { name: 'Hagelgewitter', desc: 'Hagelkörner sind geladen und entladen beim Treffer einen Funken.' },
     halo: { name: 'Halo', desc: 'Der Strahl kühlt; unterkühlte Gegner nimmt er 25 % härter. (Ein Halo ist ein Lichtring an Eiskristallen.)' },

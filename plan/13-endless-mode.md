@@ -60,13 +60,16 @@ more.*
 
 ## Difficulty along the tour
 
-Lap 1 must be winnable, so it rises gently and steadily:
+Lap 1 must be winnable, but it has to keep up with the build:
 
 - Each world plays with its own section tuning (`sectionTuning(campaign, section)`) – the worlds already differ.
-- On top, enemy hit points ×(1 + 0.12·(k − 1)) for world k (City ×1, Prairie ×1.72): over 28 shops the build grows
-  much faster than in one campaign, and without this the later worlds would melt away.
-- Bosses and mid-bosses ×(1 + 0.1·(k − 1)) hit points, so the Combine is a real final boss (×1.6) but not a wall.
-  The mid-bosses keep their own hit points (plan 12, tuned for wave 3 with about two cards) times this factor.
+- On top, enemy hit points of world k follow `TOUR_HP` = ×1, 2, 3, 4.2, 5.4, 6.6, 8 and bosses and mid-bosses
+  `TOUR_BOSS_HP` = ×1, 1.9, 2.7, 3.2, 3.6, 4, 4.4 (owner, 2026-12-20, after a video of world 5 of lap 1 with every
+  card at its last level and *Überladung* running: enemies and bosses melted, the thundercell's from world 2 or 3).
+  The first version rose by only 12 % (bosses 10 %) per world; the bots measured a build's damage at ×4 to ×8 by
+  world 2 and far more against waves once it is complete (world 3 to 4), so the curve is steep at first and flatter
+  later. The mid-bosses keep their own hit points (plan 12) times the boss factor.
+- Later laps start where lap 1 ended (×8, bosses ×4.4), +4 % per world, ×1.25 (bosses ×1.3) per further lap.
 - Balance target: a bot with the typical cards of each point in the tour reaches the Prairie boss; checked in
   `balance.ts` like the clouds are now, with the same bot rules.
 

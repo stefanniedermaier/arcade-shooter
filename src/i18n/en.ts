@@ -372,7 +372,7 @@ export default {
     squall: { name: 'Squall', desc: 'When a drop pushes an enemy back, droplets splash on to the enemies next to it.' },
     thundershower: { name: 'Thundershower', desc: 'Drops make enemies wet; bolts deal 50 % more to wet enemies and jump between them, up to 3 times.' },
     sunshower: { name: 'Sunshower', desc: 'Drops that cross the sun beam split into 3 coloured droplets.' },
-    highVoltage: { name: 'High Voltage', desc: 'Sparks count as chain lightning and jump on as often as it does.' },
+    highVoltage: { name: 'High Voltage', desc: 'Sparks count as chain lightning and jump on once more.' },
     shock: { name: 'Shock', desc: 'The chain lightning jumps to wet enemies first and loses no damage on them.' },
     hailstorm: { name: 'Hailstorm', desc: 'Hailstones are charged and discharge a spark on hit.' },
     halo: { name: 'Halo', desc: 'The beam chills; it hits chilled enemies 25 % harder. (A halo is a ring of light on ice crystals.)' },

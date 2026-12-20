@@ -1652,9 +1652,15 @@ function spark(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy)
   w.src = was;
 }
 
+/**
+ * High Voltage: a spark jumps this many times (a plain spark once). It jumped as often as the chain lightning until
+ * 2026-12-20 (owner, after a video of the tour): every jump of a bolt could set off a spark, and every spark jumped four
+ * times again – with Flashover at full damage – so a full thundercell melted the tour's waves and bosses.
+ */
+export const HIGH_VOLTAGE_JUMPS = 2;
+
 function sparkChain(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy, more = 0): void {
-  // High Voltage: sparks jump on like the chain lightning
-  const jumps = (synergy(w, 'highVoltage') ? w.stats.chainJumps : 1) + more;
+  const jumps = (synergy(w, 'highVoltage') ? HIGH_VOLTAGE_JUMPS : 1) + more;
   const done = new Set<Enemy>(skip ? [skip] : []);
   let from = e;
   for (let j = 0; j < jumps; j++) {

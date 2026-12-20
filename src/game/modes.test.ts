@@ -6,7 +6,7 @@ import { MID_OF } from './midboss';
 import { ENEMY_DEFS } from './enemies';
 import {
   FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_FUNNEL_BOSS, RUSH_MODS, RUSH_STEPS, rushReward, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
-  roundPoints, runStep, rushFactors, timeBonus, tourFactors, tourWave, validateRun, worldsPlayed, type RunState,
+  roundPoints, runStep, rushFactors, timeBonus, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState,
 } from './modes';
 import { emptySave, load, loadResume, migrate, recordRush, recordTour, saveResume, clearResume, SAVE_KEY } from './save';
 import { OVER_PRICE, buy, openShop, priceOf, reroll, rerollCost, rerollPrice } from './shop';
@@ -62,14 +62,21 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
     expect(r.next).toMatchObject({ round: 2, at: 0, time: 0, coins: RUSH_COINS.start });
   });
 
-  it('tunes the tour gently along lap 1 and harder from lap 2 on', () => {
+  it('tunes the tour along lap 1 with the build and goes on from there in later laps', () => {
     expect(tourFactors(0, 1)).toMatchObject({ hp: 1, bossHp: 1, fire: 1, extras: false, points: 1 });
+    const hp = [0, 1, 2, 3, 4, 5, 6].map((k) => tourFactors(k, 1).hp);
+    expect(hp).toEqual(TOUR_HP);
+    for (let k = 1; k < 7; k++) expect(tourFactors(k, 1).bossHp).toBeGreaterThan(tourFactors(k - 1, 1).bossHp);
     const prairie = tourFactors(6, 1);
-    expect(prairie.hp).toBeCloseTo(1.72);
-    expect(prairie.bossHp).toBeCloseTo(1.6);
+    expect(prairie.hp).toBe(8);
+    expect(prairie.bossHp).toBeCloseTo(4.4);
+    // lap 2 starts where lap 1 ended, and does not fall back
     const lap2 = tourFactors(0, 2);
-    expect(lap2.hp).toBeCloseTo(1.25);
-    expect(lap2.bossHp).toBeCloseTo(1.3);
+    expect(lap2.hp).toBeCloseTo(8);
+    expect(lap2.bossHp).toBeCloseTo(4.4);
+    expect(tourFactors(6, 2).hp).toBeCloseTo(8 * 1.24);
+    expect(tourFactors(0, 3).hp).toBeCloseTo(8 * 1.25);
+    expect(tourFactors(0, 3).bossHp).toBeCloseTo(4.4 * 1.3);
     expect(lap2.fire).toBeCloseTo(0.9);
     expect(lap2.extras).toBe(true);
     expect(lap2.points).toBe(1.5);
@@ -284,7 +291,7 @@ describe('a run\'s worlds in the simulation', () => {
   it('scales enemy hit points and fire by the run on top of the section', () => {
     const plain = createWorld(buildSection(2, 'city'), {}, 0, 2, 0, 'rainCloud', 'city');
     const run = applyRun(createWorld(buildSection(2, 'city'), {}, 0, 2, 0, 'rainCloud', 'city'), tourFactors(6, 2));
-    expect(run.tune.hp).toBeCloseTo(plain.tune.hp * 1.72 * 1.25);
+    expect(run.tune.hp).toBeCloseTo(plain.tune.hp * tourFactors(6, 2).hp);
     expect(run.tune.fire).toBeCloseTo(plain.tune.fire * 0.9);
     const extras = buildSection(2, 'city', true).length;
     expect(extras).toBeGreaterThan(plain.script.length);
