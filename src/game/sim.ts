@@ -2529,8 +2529,11 @@ export function step(w: World, dt: number, input: Input): void {
   }
   viaShot = false;
 
-  // One hit ends the run (not during the grace after a card pick), unless Cloud Cover takes it.
-  if (w.invulnerable <= 0) {
+  // One hit ends the run (not during the grace after a card pick), unless Cloud Cover takes it. Nothing hurts once the
+  // boss has fallen: it collapses for COLLAPSE_TIME, and the Clear-Cutter's flame used to linger and end a won run
+  // (owner's report, 2026-12-20, world tour).
+  const bossDown = !!w.boss && w.boss.core.hp <= 0;
+  if (w.invulnerable <= 0 && !bossDown) {
     for (const e of w.enemies) {
       if (e.hp <= 0 || ENEMY_DEFS[e.kind].flower) continue; // flowers are harmless: the cloud floats over them
       if (hitsPlayer(w, e.x, e.y, e.r)) {
@@ -2550,7 +2553,7 @@ export function step(w: World, dt: number, input: Input): void {
       }
     }
     // the Clear-Cutter's flame cone
-    if (w.boss?.cut && inFlame(w.boss, w.player.x, w.player.y, Math.max(0, w.player.r - SWEEP_PAD))) {
+    if (w.boss?.cut && w.boss.core.hp > 0 && inFlame(w.boss, w.player.x, w.player.y, Math.max(0, w.player.r - SWEEP_PAD))) {
       struck(w, 'boss:cutter:flame');
     }
     // the Garbage Maelstrom's rising oil rings

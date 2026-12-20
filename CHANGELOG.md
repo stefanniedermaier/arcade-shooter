@@ -32,6 +32,8 @@
   as cover, burning bales). Every line or lane is announced before it hurts; the HUD shows its health with the phase
   mark and its name, a banner names it as it comes. Beaten: 1500 points, 30 coins, and a rare card is sure in its shop.
   On *Schwer* it has `HARD.bossHp` times the hit points and runs faster, like a boss.
+- Fix (owner's report): beating the Clear-Cutter could still end the run – its burner flame kept burning through the
+  boss's collapse. The flame now goes out when it falls, and nothing can hit the cloud while any boss collapses.
 - Every card in every campaign (owner, 2026-12-20): the forest and the ocean offer the lightning cards (*Wetterleuchten*,
   *Elektrisiert*) and the starry night *Sonne im Rücken*; the campaign texts and the guide no longer say otherwise.
 - Mid-boss tuning (owner, 2026-12-20): every mid-boss shrugs off hits until it has reached its starting place. Bark

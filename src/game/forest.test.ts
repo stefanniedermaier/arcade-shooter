@@ -636,6 +636,21 @@ describe('Clear-Cutter', () => {
     expect(w.status).toBe('dead');
   });
 
+  it('a fallen Clear-Cutter hurts nothing while it collapses: its flame goes out (owner\'s report, 2026-12-20)', () => {
+    const w = boss();
+    const b = w.boss!;
+    cutPart(b, 'sawL').hp = 0;
+    cutPart(b, 'sawR').hp = 0;
+    step(w, 0.05, idle);
+    w.invulnerable = 0;
+    b.cut!.sweep = { a: Math.atan2(w.player.y - flameAt(b).y, w.player.x - flameAt(b).x), t: 0 };
+    b.core.hp = 0;
+    for (const p of b.cut!.parts) p.hp = 0;
+    for (let i = 0; i < 60 * 3 && w.status === 'playing'; i++) step(w, 1 / 60, idle);
+    expect(w.status).toBe('won');
+    expect(b.cut!.sweep).toBeNull();
+  });
+
   it('a share of health starts in the later phases (?bossHp=)', () => {
     const w = boss();
     setBossHealth(w.boss!, 0.5);

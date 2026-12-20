@@ -200,6 +200,8 @@ export function stepBoss(w: World, dt: number): void {
       for (const e of w.enemies) if (e.hp > 0 && ENEMY_DEFS[e.kind].flower) bloom(w, e);
     }
     b.down += dt;
+    // the Clear-Cutter's flame goes out with it (it used to keep burning through the collapse)
+    if (b.cut) b.cut.sweep = null;
     w.enemyShots = [];
     w.enemies = [];
     w.dust = [];
