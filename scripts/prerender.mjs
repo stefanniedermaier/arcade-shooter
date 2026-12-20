@@ -13,7 +13,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'cumulo-prerender-'));
 const out = join(tmp, 'texts.mjs');
 await build({
   stdin: { contents: "export { default as en } from './src/i18n/en'; export { default as de } from './src/i18n/de'; export { LEGAL } from './src/legal';"
-    + " export { CATALOGUE as CARDS, synergiesOf } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save';"
+    + " export { CATALOGUE as CARDS, synergiesOf } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save'; export { campaignRoster } from './src/game/tips';"
     + " export { BASE_GLYPH, EXTRA_SIGNS, ICON_DEFS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from './src/game/cardIcons';", resolveDir: root, loader: 'ts' },
   bundle: true, format: 'esm', outfile: out, logLevel: 'silent',
 });
@@ -221,7 +221,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
     `<section><h2>${esc(g.mods)}</h2><p class="muted">${esc(g.modsIntro)}</p><ul>${T.MODS.map((m) => row(icon(T.modIcon(m)).replace('class="ic"', 'class="ic small"'), esc(g.mod[m]))).join('')}</ul></section>`,
     `<section><h2>${esc(g.statuses)}</h2><ul>${['nass', 'chill', 'gust', 'ice'].map((s) => `<li><p>${named(g.status[s].name, g.status[s].text)}</p></li>`).join('')}</ul></section>`,
     `<section><h2>${esc(g.hud)}</h2><ul>${['wave', 'score', 'coins', 'funnel', 'special', 'pause'].map((h) => `<li><p>${named(g.hudItem[h].name, g.hudItem[h].text)}</p></li>`).join('')}</ul></section>`,
-    `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'sleep', 'rush', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
+    `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'rush', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
     `<section id="clouds"><h2>${esc(G.cloudPages)}</h2><ul class="clouds">${T.ALL_AVATARS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="64" height="64" loading="lazy"><p><a href="${pre}/weather-guide/${SLUG[a]}/">${esc(fill(G.cloudHeading, { cloud: t.avatars[a] }))}</a></p></li>`).join('')}</ul></section>`,
   ].join('\n');
   weatherPage({ lang, t, path: 'weather-guide/', title: G.weatherTitle, desc: g.intro, h1: g.title, body: hub });
@@ -249,7 +249,6 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
  * One page per campaign (2026-12-10): what it is about, its enemies with a picture and a tip each, the boss with its
  * portrait and tip, the cloud it unlocks and the cards the shop leaves out there. /guide/<campaign>/ in both languages.
  */
-const FIRST_FOE = { city: 'smogPuff', forest: 'bud', mountains: 'blackSnow', ocean: 'fish', mine: 'coalLump', night: 'showDrone', prairie: 'chaffSwirl' };
 const foeImg = join(root, 'dist', 'guide', 'img', 'foes');
 mkdirSync(foeImg, { recursive: true });
 const sprites = join(root, 'src', 'assets', 'sprites');
@@ -259,23 +258,24 @@ const foePic = (k) => {
   copyFileSync(join(sprites, file), join(foeImg, `${k}.svg`));
   return `<img src="/guide/img/foes/${k}.svg" alt="" width="56" height="56" loading="lazy">`;
 };
+/** In the order of the texts (owner, 2026-12-20: from `campaignRoster` – it was a slice of the texts by campaign, which
+ * put the moths into the prairie). */
 const roster = (c) => {
-  const keys = Object.keys(en.foes), at = keys.indexOf(FIRST_FOE[c]);
-  const next = CAMPAIGNS.map((o) => keys.indexOf(FIRST_FOE[o])).filter((i) => i > at);
-  return keys.slice(at, next.length ? Math.min(...next) : keys.length);
+  const kinds = T.campaignRoster(c).foes;
+  return Object.keys(en.foes).filter((k) => kinds.includes(k));
 };
 for (const [lang, t] of [['en', en], ['de', de]]) {
   const G = t.guide, pre = lang === 'de' ? '/de' : '';
   for (const c of CAMPAIGNS) {
     const campaign = t.campaigns[c], boss = t.campaignBosses[c], unlock = T.CAMPAIGN_DEFS[c].unlocks;
-    const out = T.CAMPAIGN_DEFS[c].excluded.map((id) => t.cards[id].name);
     const others = CAMPAIGNS.filter((o) => o !== c).map((o) => `<a href="${pre}/guide/${CAMPAIGN_SLUG[o]}/">${esc(t.campaigns[o])}</a>`).join(' · ');
     const body = [
       `<p>${esc(G.campaignText[c])}</p>`,
       `<section><h2>${esc(fill(G.bossHeading, { boss }))}</h2><div class="hero"><img src="/guide/img/${c}.jpg" alt="${esc(boss)}" width="240" height="192" style="width:min(240px,45%);height:auto;border-radius:8px"><p>${esc(t.bossTips[c])}</p></div>
 <p>${esc(fill(G.unlocks, { boss, cloud: t.avatars[unlock] })).replace(esc(t.avatars[unlock]), `<a href="${pre}/weather-guide/${SLUG[unlock]}/">${esc(t.avatars[unlock])}</a>`)}</p></section>`,
       `<section><h2>${esc(G.foesHeading)}</h2><ul class="foes">${roster(c).map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`,
-      out.length ? `<p class="muted">${esc(fill(G.excluded, { cards: out.join(', ') }))}</p>` : '',
+      ((r) => `<section><h2>${esc(fill(G.midHeading, { name: t.mid.names[r.mid] }))}</h2><ul class="foes"><li>${foePic(r.mid)}<p>${esc(t.midTips[r.mid])}</p></li>${r.midParts.map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`
+        + (r.features.length ? `<section><h2>${esc(G.featuresHeading)}</h2><ul class="foes">${r.features.map((f) => `<li><p><b>${esc(t.features[f].name)}</b><br>${esc(t.features[f].tip)}</p></li>`).join('')}</ul></section>` : ''))(T.campaignRoster(c)),
       `<p>${esc(G.allCampaigns)}: ${others}</p>`,
     ].join('\n');
     weatherPage({

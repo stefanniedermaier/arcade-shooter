@@ -55,7 +55,8 @@ characteristic waves (wave 1 is the gentle introduction, wave 3 is close to 2). 
 The world's own rules stay: the Forest and the Ocean take no lightning cards, the Night no *Sonne dahinter*. In the
 tour such a card is **kept but sleeps** in that world (greyed in the HUD card list and the shop's *Deine Karten*, no
 effect), and the shop there does not offer it. The world's special mechanics (wind, dust fronts, constellations, the
-current) work as in the campaign.
+current) work as in the campaign. *Owner, 2026-12-20: every card is allowed in every world – no card sleeps any
+more.*
 
 ## Difficulty along the tour
 
@@ -94,8 +95,8 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 28 shops in lap 1 (four per stage) are far more than one campaign's 5, so:
 
 - Coins per wave stay as in the campaign (the stage has fewer waves, so the shop rhythm stays the same).
-- **Überladung** (overcharge): once every card the shop could offer is at its last level, it offers *Überladung*
-  cards – +8 % damage, +5 % fire rate, +6 % special charge, +5 % coin value – that stack without a cap but get 25 %
+- **Überladung** (overcharge): once fewer cards are left than the shop has places to fill, *Überladung* fills them
+  (owner, 2026-12-20, with the boss rush; first only once every card the shop could offer was at its last level) – – +8 % damage, +5 % fire rate, +6 % special charge, +5 % coin value – that stack without a cap but get 25 %
   dearer each time. Realistically from world 5 on.
 - Rerolls get dearer by 1 coin per world.
 
@@ -169,8 +170,10 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
   3. Points ×1, then ×1.5, ×2, … per lap.
 - All eight modifiers are built. **Nebelbank** is drawn as a veil of fog beyond 220 px around the cloud instead of
   delaying shots (a delay would hide warnings); the others as in the table.
-- Sleeping cards: kept, greyed in *Meine Upgrades* with *ruht in dieser Welt*, no effect (`activeLevels`), never
-  offered there.
+- Sleeping cards: built first (greyed in *Meine Upgrades*, no effect), then dropped on 2026-12-20 – the owner allowed
+  every card in every world.
+- A beaten boss pays 100 coins straight onto the counter (`TOUR_BOSS_COINS`, owner 2026-12-20; it left none before:
+  the boss fight has no coin budget and the world ends the moment it falls); the win screen shows *+100 Münzen*.
 - Overcharge cards (*Überladung*: damage +8 %, rate +5 %, special charge +6 %, coins +5 % per level, epic, 50 coins
   growing 25 % per level) are offered once the normal pool is spent; the reroll costs 1 more per world.
 - An enemy cap of 36 on the field in laps with the extra enemies.

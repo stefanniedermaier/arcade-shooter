@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ELITE_COINS } from './coins';
 import { CARDS, SYNERGIES, offerCards, type Levels } from './cards';
-import { CAMPAIGNS, CAMPAIGN_DEFS, NO_LIGHTNING, playableAvatar } from './campaigns';
+import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { FUNNEL_HALF, RING_INTERVAL_FACTOR, RING_LIFE, OCEAN_DRIFT, activateSpecial, applyCard, createBossWorld, createWorld, hitsPlayer, ringRadius, step, type World } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth, stepBoss } from './boss';
 import { DEEP_HP, EYE_HP, HEAL, KNOT_HP, MAELSTROM_HP, CENTRE, OIL_PIECES, OIL_PIECE_HP, PULL_EVERY, PULL_FLOOR, PULL_TIME, RAM, RIDE_DY, SUCK_GAP, SURFACE_APART, SURFACE_WARN, deepKnots, eyeOpen, eyePart, inOil, knots, knotsDown, maelstromPhase, maelstromVeil, pullState } from './maelstrom';
@@ -30,19 +30,14 @@ const run = (w: World, secs: number) => {
 const drop = (x: number, y: number, dmg = 10, pierce = 0) => ({ x, y, vx: 0, vy: 0, r: 5, dmg, pierce, hit: new Set<object>() });
 
 describe('the ocean campaign rules (plan 06 §7)', () => {
-  it('the lightning cards are never offered; every cloud may play (the thundercell too, since 2026-12-09)', () => {
+  it('offers the lightning cards too (every card everywhere since 2026-12-20); every cloud may play', () => {
     expect(CAMPAIGNS).toContain('ocean');
-    const def = CAMPAIGN_DEFS.ocean;
-    expect(def.excluded).toEqual(NO_LIGHTNING);
     expect(playableAvatar('ocean', 'thundercell')).toBe('thundercell');
     expect(playableAvatar('ocean', 'swirlCloud')).toBe('swirlCloud');
-    for (const avatar of ['rainCloud', 'rainbowCloud', 'hailCloud', 'swirlCloud'] as const) {
-      for (let i = 0; i < 60; i++) {
-        const ids = offerCards({}, Math.random, 3, undefined, avatar, 1 + (i % 5), 'ocean').map((c) => c.id);
-        expect(ids).not.toContain('heatLightning');
-        expect(ids).not.toContain('charged');
-      }
-    }
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 1 + (i % 5))) seen.add(c.id);
+    expect(seen.has('heatLightning')).toBe(true);
+    expect(seen.has('charged')).toBe(true);
   });
 
   it('unlocks the swirl cloud, which may play every campaign', () => {

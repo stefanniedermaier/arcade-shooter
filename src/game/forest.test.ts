@@ -418,18 +418,18 @@ describe('evil enemies', () => {
 });
 
 describe('cards in the forest', () => {
-  it('lightning cards are never offered (#1 Wetterleuchten, #14 Elektrisiert), the rest of the pool is', () => {
+  it('offers the lightning cards too (every card everywhere since 2026-12-20)', () => {
     const seen = new Set<string>();
-    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 1 + (i % 5), 'forest')) seen.add(c.id);
-    expect(seen.has('heatLightning')).toBe(false);
-    expect(seen.has('charged')).toBe(false);
+    for (let i = 0; i < 400; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 1 + (i % 5))) seen.add(c.id);
+    expect(seen.has('heatLightning')).toBe(true);
+    expect(seen.has('charged')).toBe(true);
     expect(seen.has('quench')).toBe(true);
     expect(seen.has('snowFlurry')).toBe(true);
   });
 
   it('the City still offers them', () => {
     const seen = new Set<string>();
-    for (let i = 0; i < 600; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 3, 'city')) seen.add(c.id);
+    for (let i = 0; i < 600; i++) for (const c of offerCards({}, Math.random, 3, undefined, 'rainCloud', 3)) seen.add(c.id);
     expect(seen.has('heatLightning')).toBe(true);
     expect(seen.has('charged')).toBe(true);
   });
@@ -634,6 +634,21 @@ describe('Clear-Cutter', () => {
     b.cut!.sweep = { a: Math.atan2(w.player.y - flameAt(b).y, w.player.x - flameAt(b).x), t: 0 };
     step(w, 0.001, idle);
     expect(w.status).toBe('dead');
+  });
+
+  it('a fallen Clear-Cutter hurts nothing while it collapses: its flame goes out (owner\'s report, 2026-12-20)', () => {
+    const w = boss();
+    const b = w.boss!;
+    cutPart(b, 'sawL').hp = 0;
+    cutPart(b, 'sawR').hp = 0;
+    step(w, 0.05, idle);
+    w.invulnerable = 0;
+    b.cut!.sweep = { a: Math.atan2(w.player.y - flameAt(b).y, w.player.x - flameAt(b).x), t: 0 };
+    b.core.hp = 0;
+    for (const p of b.cut!.parts) p.hp = 0;
+    for (let i = 0; i < 60 * 3 && w.status === 'playing'; i++) step(w, 1 / 60, idle);
+    expect(w.status).toBe('won');
+    expect(b.cut!.sweep).toBeNull();
   });
 
   it('a share of health starts in the later phases (?bossHp=)', () => {

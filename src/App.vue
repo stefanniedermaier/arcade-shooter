@@ -148,15 +148,35 @@ function resumeMode(m: RunMode) {
   const r = loadResume(m);
   if (r) startMode(r);
 }
-/** The next world or fight of the run: a fresh play field behind the loading screen. */
-function advanceRun(r: RunState) {
+/**
+ * The next world or fight of the run: a fresh play field behind the loading screen. `quick` (the rush's next fight, its
+ * sprites drawn during the shop): no loading screen – the fight starts as soon as the field is ready, and the loading
+ * screen only shows if that takes longer than a moment (owner, 2026-12-20).
+ */
+function advanceRun(r: RunState, quick = false) {
   run.value = r;
   runKey.value++;
   failure.value = null;
-  loader.value = { progress: 0, ready: false };
+  loader.value = { progress: 0, ready: false, quiet: quick };
+  if (quick) {
+    const key = runKey.value;
+    window.setTimeout(() => {
+      // still the same field and still loading: show the loading screen after all
+      if (runKey.value === key && loader.value?.quiet) loader.value.quiet = false;
+    }, QUIET_WAIT);
+  }
+}
+/** How long a quick start waits for the field before it shows the loading screen after all (ms). */
+const QUIET_WAIT = 600;
+/** The play field is ready: a quick start begins at once, otherwise the loading screen offers the start. */
+function fieldReady() {
+  const l = loader.value;
+  if (!l) return;
+  if (l.quiet) loader.value = null;
+  else l.ready = true;
 }
 /** Loading screen at the start of a run (null once the player started it): how far the sprites are, and whether all is ready. */
-const loader = ref<{ progress: number; ready: boolean } | null>(null);
+const loader = ref<{ progress: number; ready: boolean; quiet?: boolean } | null>(null);
 /** Why the play field could not start (renderer, sprites, GPU); shown with a reload instead of a stuck loading screen. */
 const failure = ref<string | null>(null);
 function reload() {
@@ -208,7 +228,7 @@ function exit() {
       :hold="!!loader"
       :run="run ?? undefined"
       @progress="(p: number) => loader && (loader.progress = p)"
-      @ready="loader && (loader.ready = true)"
+      @ready="fieldReady"
       @failed="(reason: string) => (failure = reason)"
       @exit="exit"
       @advance="advanceRun"
@@ -242,10 +262,12 @@ function exit() {
       </button>
     </div>
     <LoadingScreen
-      v-else-if="playing && loader"
+      v-else-if="playing && loader && !loader.quiet"
       :campaign="fieldCampaign"
       :avatar="playing_avatar"
       :section="startSection"
+      :mid="!!run && runStep(run).kind === 'mid'"
+      :mods="run?.mods"
       :progress="loader.progress"
       :ready="loader.ready"
       @start="loader = null"

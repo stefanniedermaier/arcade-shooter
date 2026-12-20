@@ -77,7 +77,7 @@ This is the only campaign about a pollution you cannot touch: **light**.
   cannot play** here – a rainbow needs the sun. The avatar choice shows it greyed out with *"Kein
   Regenbogen ohne Sonne"* / *"No rainbow without the sun"*.
 - For the same reason card **#3 *Sonne im Rücken*** is **not offered** (and so no *Sonnenregen*
-  synergy).
+  synergy). *Lifted by the owner on 2026-12-20: every card is offered in every campaign.*
 - All other unlocked avatars may play, **including the thundercell** (decided 2026-12-04: lightning
   at night is fine), and the Polarlichtwolke after the unlock.
 

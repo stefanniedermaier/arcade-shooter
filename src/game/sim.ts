@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, activeLevels, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import { SWEEP_PAD, inFlame, type CutterState } from './cutter';
@@ -18,7 +18,7 @@ import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spa
 import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidState } from './midboss';
-import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, type ModId, type RunFactors } from './modes';
+import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, RUSH_FUNNEL_BOSS, type ModId, type RunFactors } from './modes';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
 
 export { makeEnemy };
@@ -491,8 +491,7 @@ export function beltLampGreen(w: World, lane: BeltLane): boolean {
 }
 
 export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = {}, kills = 0, section = 1, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false): World {
-  // a card the campaign does not take sleeps here (world tour, plan 13): it has no effect
-  const stats = computeStats(activeLevels(levels, campaign), baseDrops(avatar));
+  const stats = computeStats(levels, baseDrops(avatar));
   return {
     time: 0,
     status: 'playing',
@@ -717,9 +716,10 @@ function stepCurtain(w: World, dt: number): void {
     if (!e.inCurtain && !(veil && (e.veil ?? 0) > 0 && e.hp > 0)) continue;
     // Solar Storm: dazzled, the aim is thrown off (Verweht without the push)
     if (storm && e.inCurtain) e.gust = GUST_TIME;
-    hurt(w, e, dmg, false);
+    hurt(w, e, w.run?.rush && (e.mid || e.part) ? dmg * RUSH_FUNNEL_BOSS : dmg, false);
   }
-  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
+  const bossDmg = w.run?.rush ? dmg * RUSH_FUNNEL_BOSS : dmg;
+  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(bossDmg, w.rand));
 }
 
 // ---- Tornado cloud (plan 10): a funnel below the cloud that grows in stages while the cloud stands still.
@@ -881,9 +881,10 @@ function stepTwister(w: World, dt: number, speed: number): void {
       e.gust = GUST_TIME;
       e.y += TWISTER_LIFT;
     }
-    hurt(w, e, dmg, false);
+    hurt(w, e, w.run?.rush && (e.mid || e.part) ? dmg * RUSH_FUNNEL_BOSS : dmg, false);
   }
-  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
+  const bossDmg = w.run?.rush ? dmg * RUSH_FUNNEL_BOSS : dmg;
+  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(bossDmg, w.rand));
 }
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
@@ -1205,6 +1206,8 @@ export function createMidWorld(levels: Levels, kills: number, charge = 0, avatar
   w.length = MID_CALM;
   w.midWave = true;
   w.midState = 'pending';
+  // the mid-boss wave shows no constellation of its own (owner, 2026-12-20: the Laser Show draws none)
+  w.stars = [];
   return w;
 }
 
@@ -1229,7 +1232,7 @@ function struck(w: World, cause: string, shot?: { r: number }): void {
 
 /** A world's numbers from its active cards (sleeping ones left out), with the run's factors and weather. */
 export function refreshStats(w: World): void {
-  w.stats = computeStats(activeLevels(w.levels, w.campaign), baseDrops(w.avatar));
+  w.stats = computeStats(w.levels, baseDrops(w.avatar));
   // Hitzeglocke: the special charges faster (its faster enemy shots: see runShotSpeed)
   if (hasMod(w, 'heat')) w.stats.chargeRate *= HEAT_CHARGE;
   w.player.r = w.stats.hitbox;
@@ -1403,7 +1406,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   }
 }
 
-const lv = (w: World, id: CardId) => activeLevels(w.levels, w.campaign)[id] ?? 0;
+const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
 
 // ---- Rainbow cloud (plan 01 §5): a continuous beam straight down that stops at the first thing it touches.
 /** The beam hits twice as often as the rain cloud's drops fall, each time for half a drop, so a single target takes the same damage per second. */
@@ -1574,7 +1577,7 @@ export function sectionDone(w: World): boolean {
 
 /** Synergies of plan 02 §5: active as soon as the cloud with that base weapon owns the card. */
 export function synergy(w: World, id: SynergyId): boolean {
-  return SYNERGIES[id](activeLevels(w.levels, w.campaign), w.avatar);
+  return SYNERGIES[id](w.levels, w.avatar);
 }
 
 /** Sunshower: the drop itself stays blue, its two droplets are red and yellow – the rainbow's ends. */
@@ -2528,8 +2531,11 @@ export function step(w: World, dt: number, input: Input): void {
   }
   viaShot = false;
 
-  // One hit ends the run (not during the grace after a card pick), unless Cloud Cover takes it.
-  if (w.invulnerable <= 0) {
+  // One hit ends the run (not during the grace after a card pick), unless Cloud Cover takes it. Nothing hurts once the
+  // boss has fallen: it collapses for COLLAPSE_TIME, and the Clear-Cutter's flame used to linger and end a won run
+  // (owner's report, 2026-12-20, world tour).
+  const bossDown = !!w.boss && w.boss.core.hp <= 0;
+  if (w.invulnerable <= 0 && !bossDown) {
     for (const e of w.enemies) {
       if (e.hp <= 0 || ENEMY_DEFS[e.kind].flower) continue; // flowers are harmless: the cloud floats over them
       if (hitsPlayer(w, e.x, e.y, e.r)) {
@@ -2549,7 +2555,7 @@ export function step(w: World, dt: number, input: Input): void {
       }
     }
     // the Clear-Cutter's flame cone
-    if (w.boss?.cut && inFlame(w.boss, w.player.x, w.player.y, Math.max(0, w.player.r - SWEEP_PAD))) {
+    if (w.boss?.cut && w.boss.core.hp > 0 && inFlame(w.boss, w.player.x, w.player.y, Math.max(0, w.player.r - SWEEP_PAD))) {
       struck(w, 'boss:cutter:flame');
     }
     // the Garbage Maelstrom's rising oil rings

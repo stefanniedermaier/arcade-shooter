@@ -4,21 +4,29 @@ import { useI18n } from 'vue-i18n';
 import type { CampaignId } from '../game/campaigns';
 import { loadA11y, type AvatarId } from '../game/save';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
-import { pickTip, tipPicture } from '../game/tips';
+import type { ModId } from '../game/modes';
+import { pickTip, tipPicture, type Tip } from '../game/tips';
 
 /**
  * Loading screen at the start of a run: the player's cloud rains while the sprites are drawn, a progress bar,
- * and a tip on a random enemy of the section the run starts in (the boss in the boss fight). Once everything is
+ * and a tip on where the run starts (`tips.ts`): an enemy or a feature of the section, the boss or mid-boss, the run's
+ * weather. Once everything is
  * ready, a tap (or Enter / Space) starts the run, so the tip can be read in peace.
  */
-const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; section: number; progress: number; ready: boolean }>();
+const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; section: number; progress: number; ready: boolean; mid?: boolean; mods?: ModId[] }>();
 const emit = defineEmits<{ (e: 'start'): void }>();
 const { t } = useI18n();
 
-const tip = pickTip(props.campaign, props.section);
-const picture = tipPicture(tip).map(spriteUrl).find(Boolean);
-const name = tip.kind === 'boss' ? t(`campaignBosses.${tip.campaign}`) : t(`foes.${tip.id}.name`);
-const text = tip.kind === 'boss' ? t(`bossTips.${tip.campaign}`) : t(`foes.${tip.id}.tip`);
+const tip = pickTip(props.campaign, props.section, Math.random, { mid: props.mid, mods: props.mods });
+const picture = (tipPicture(tip).map(spriteUrl).find(Boolean)) ?? (tip.kind === 'feature' ? spriteUrl(cloudSprite(props.avatar, props.campaign)) : undefined);
+const TIP_TEXT: { [K in Tip['kind']]: (tip: Extract<Tip, { kind: K }>) => [label: string, name: string, text: string] } = {
+  boss: (x) => [t('loading.boss'), t(`campaignBosses.${x.campaign}`), t(`bossTips.${x.campaign}`)],
+  mid: (x) => [t('loading.mid'), t(`mid.names.${x.id}`), t(`midTips.${x.id}`)],
+  feature: (x) => [t('loading.feature'), t(`features.${x.id}.name`), t(`features.${x.id}.tip`)],
+  mod: (x) => [t('loading.mod'), t(`mods.${x.id}.name`), t(`mods.${x.id}.text`)],
+  enemy: (x) => [t('loading.tip'), t(`foes.${x.id}.name`), t(`foes.${x.id}.tip`)],
+};
+const [label, name, text] = (TIP_TEXT[tip.kind] as (x: Tip) => [string, string, string])(tip);
 
 const cloud = spriteUrl(cloudSprite(props.avatar, props.campaign));
 const light = props.campaign === 'forest' || props.campaign === 'mountains' || props.campaign === 'prairie';
@@ -35,13 +43,19 @@ watch(() => props.ready, async (r) => {
 function start() {
   if (props.ready) emit('start');
 }
+/**
+ * Enter or Space starts the run, and nothing else may see that key: the play field behind would take the same Enter to
+ * confirm its overlay – a run's opening shop would close at once (plans 13, 14). So the loading screen listens first
+ * (capture) and stops the key there.
+ */
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   e.preventDefault();
+  e.stopImmediatePropagation();
   start();
 }
-onMounted(() => window.addEventListener('keydown', onKey));
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+onMounted(() => window.addEventListener('keydown', onKey, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 </script>
 
 <template>
@@ -95,7 +109,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         alt=""
       >
       <div>
-        <small class="tip-label">{{ tip.kind === 'boss' ? t('loading.boss') : t('loading.tip') }}</small>
+        <small class="tip-label">{{ label }}</small>
         <h2 class="tip-name">
           {{ name }}
         </h2>
