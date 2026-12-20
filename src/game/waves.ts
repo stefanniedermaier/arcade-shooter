@@ -1,6 +1,6 @@
 import type { CampaignId } from './campaigns';
 import { FIELD_W } from './field';
-import { ENEMY_DEFS, type EnemyKind } from './enemies';
+import { ENEMY_DEFS, HARD_FOES, type EnemyKind } from './enemies';
 import { CITY_THIN, CITY_THINNED, HARD } from './difficulty';
 
 export interface Spawn {
@@ -16,6 +16,8 @@ export interface Spawn {
   vx?: number;
   /** A marked enemy with a star glint: when it goes out, it lights a star of the constellation (plan 08 §3). */
   star?: boolean;
+  /** One of "Schwer"'s extra enemies (withExtras): a hard-only enemy takes the place of one (plan 15). */
+  extra?: boolean;
 }
 
 /** Section lengths in seconds (plan 03 §2, shortened to 45–60 s by decision). */
@@ -742,7 +744,7 @@ export function isSmall(kind: EnemyKind): boolean {
  * its own score. */
 export function isNormal(kind: EnemyKind): boolean {
   const d = ENEMY_DEFS[kind];
-  return d.hp > 0 && !isSmall(kind) && !d.flower && !d.ground && !d.elite && !d.cable && !d.belt && !d.ballistic && !d.points;
+  return d.hp > 0 && !d.hard && !isSmall(kind) && !d.flower && !d.ground && !d.elite && !d.cable && !d.belt && !d.ballistic && !d.points;
 }
 
 /** "Schwer": every `HARD.extraEvery`th small enemy and `HARD.normalExtra` of the normal ones (spread evenly, rounded)
@@ -763,8 +765,37 @@ export function withExtras(spawns: Spawn[]): Spawn[] {
     // mirrored; near the middle the mirror would land on the first one, so it moves aside
     let x = FIELD_W - s.x;
     if (Math.abs(x - s.x) < 60) x = s.x < FIELD_W / 2 ? s.x + 60 : s.x - 60;
-    out.push({ t: s.t + HARD.extraDelay, kind: s.kind, x, ...(s.ice ? { ice: true } : {}) });
+    out.push({ t: s.t + HARD.extraDelay, kind: s.kind, x, extra: true, ...(s.ice ? { ice: true } : {}) });
   }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+/**
+ * When the hard-only enemies come (plan 15), as shares of the wave's length: A from wave 2 on (twice in wave 5), B from
+ * wave 4 on. Each takes the place of the extra normal enemy (else the extra one) nearest that moment, so a wave on
+ * "Schwer" brings no more enemies than before.
+ */
+export const HARD_FOE_AT: [number[], number[]][] = [[[], []], [[0.35], []], [[0.35], []], [[0.3], [0.58]], [[0.22, 0.72], [0.48]]];
+
+export function withHardFoes(spawns: Spawn[], n: number, campaign: CampaignId): Spawn[] {
+  const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  const len = SECTION_LENGTHS[i];
+  const out = [...spawns];
+  HARD_FOE_AT[i].forEach((shares, ab) => {
+    const kind = HARD_FOES[campaign][ab];
+    for (const [j, share] of shares.entries()) {
+      const t = share * len;
+      // the extra enemy nearest that moment gives way: a normal one if there is one, else a small one
+      const pick = (normal: boolean) => out.reduce<number>((best, s, k) => (s.extra && isNormal(s.kind) === normal && (best < 0 || Math.abs(s.t - t) < Math.abs(out[best].t - t)) ? k : best), -1);
+      const k = pick(true) >= 0 ? pick(true) : pick(false);
+      if (k >= 0) out.splice(k, 1);
+      // ground objects alternate sides, the rest come in a little off the middle
+      const x = ENEMY_DEFS[kind].ground ? (j + ab) % 2 === 0 ? 96 : FIELD_W - 96 : (j + ab) % 2 === 0 ? 130 : FIELD_W - 130;
+      // an anchored one (sea mine, the minecart's switch box) gets the height it rises to
+      const y = kind === 'seaMine' ? 300 + ((j * 67 + i * 31) % 100) : kind === 'minecart' ? 440 : undefined;
+      out.push({ t, kind, x, ...(y !== undefined ? { y } : {}) });
+    }
+  });
   return out.sort((a, b) => a.t - b.t);
 }
 
@@ -772,7 +803,7 @@ export function buildSection(n: number, campaign: CampaignId = 'city', hard = fa
   const spawns = scriptOf(n, campaign);
   if (!hard) return spawns;
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
-  return withExtras(spawns).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
+  return withHardFoes(withExtras(spawns), n, campaign).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }
 
 function scriptOf(n: number, campaign: CampaignId): Spawn[] {

@@ -19,7 +19,9 @@ export type PrairieEnemyKind = 'chaffSwirl' | 'fertiliserSack' | 'pellet' | 'spr
 /** The mid-bosses between waves 3 and 4 (plan 12), and the parts and minions only they bring. */
 export type MidBossKind = 'jamBus' | 'beetleQueen' | 'groomer' | 'ghostNet' | 'megaDrill' | 'laserRig' | 'balePress';
 export type MidPartKind = 'jamCar' | 'netBuoy' | 'beetleEgg';
-export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind | PrairieEnemyKind | MidBossKind | MidPartKind;
+/** Hard-only enemies (plan 15): two per campaign on "Schwer" and in the world tour's later laps; `rocket` is what the fireworks battery fires. */
+export type HardFoeKind = 'smogAmpel' | 'leafBlower' | 'bramble' | 'tinder' | 'iceMirror' | 'rime' | 'sponge' | 'seaMine' | 'thumper' | 'minecart' | 'fireworks' | 'motionLamp' | 'locusts' | 'dustDevil' | 'rocket';
+export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind | PrairieEnemyKind | MidBossKind | MidPartKind | HardFoeKind;
 
 /** How an enemy shoots: `count` shots over an `arc` (radians), aimed at the cloud or in a rotating ring. */
 export interface ShotPattern {
@@ -109,7 +111,22 @@ export interface EnemyDef {
   ring?: { every: number; count: number; speed: number };
   /** Crop duster: leaves a drop of poison mist every `every` s that rises slowly at `speed` and fades after `life` s. */
   mist?: { every: number; speed: number; life: number };
+  /** Hard-only enemy (plan 15, hardfoes.ts): moved and run by `stepFoe`, drops no coins, never pushed by the cloud's weapons. */
+  hard?: boolean;
+  /** Rises from the bottom edge to the height its spawn gives (`y`) and stays there (the sea mine, the minecart's switch box). */
+  anchor?: boolean;
 }
+
+/** The two hard-only enemies of each campaign (plan 15): A from wave 2 on, B from wave 4 on. */
+export const HARD_FOES: Record<CampaignId, [EnemyKind, EnemyKind]> = {
+  city: ['smogAmpel', 'leafBlower'],
+  forest: ['bramble', 'tinder'],
+  mountains: ['iceMirror', 'rime'],
+  ocean: ['sponge', 'seaMine'],
+  mine: ['thumper', 'minecart'],
+  night: ['fireworks', 'motionLamp'],
+  prairie: ['locusts', 'dustDevil'],
+};
 
 /** Plastic bags and bottles come in three looks, picked from the spawn position. */
 export const lookOf = (e: { baseX: number; look?: number }) => e.look ?? Math.floor(Math.abs(e.baseX)) % 3;
@@ -233,5 +250,21 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   megaDrill: { hp: 3600, r: 28, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   laserRig: { hp: 4800, r: 26, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   balePress: { hp: 2200, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  // ---- Hard-only enemies (plan 15): moved by hardfoes.ts, hit points ×10 like the rest
+  smogAmpel: { hp: 140, r: 18, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, points: 200, hard: true },
+  leafBlower: { hp: 60, r: 16, speed: 45, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 180, hard: true },
+  bramble: { hp: 120, r: 20, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, points: 200, hard: true },
+  tinder: { hp: 70, r: 17, speed: 30, swayAmp: 10, swaySpeed: 0.7, fireInterval: 0, points: 220, hard: true },
+  iceMirror: { hp: 90, r: 19, speed: 35, swayAmp: 8, swaySpeed: 0.6, fireInterval: 0, points: 220, hard: true },
+  rime: { hp: 80, r: 16, speed: 70, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 200, hard: true },
+  sponge: { hp: 100, r: 18, speed: 40, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 200, hard: true },
+  seaMine: { hp: 50, r: 15, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 180, hard: true, anchor: true },
+  thumper: { hp: 150, r: 20, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, points: 200, hard: true },
+  minecart: { hp: 120, r: 16, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 220, hard: true, anchor: true },
+  fireworks: { hp: 120, r: 20, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, points: 200, hard: true },
+  rocket: { hp: 10, r: 7, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 20, hard: true, lamp: true, stars: 1 },
+  motionLamp: { hp: 100, r: 18, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 18, points: 220, hard: true, lamp: true, stars: 1 },
+  locusts: { hp: 120, r: 24, speed: 70, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 220, hard: true },
+  dustDevil: { hp: 90, r: 16, speed: 50, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 200, hard: true },
   emberCone: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true, sprouts: 3 },
 };
