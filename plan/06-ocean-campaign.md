@@ -24,7 +24,7 @@ When the maelstrom collapses, the clean water spins one last time and rises to t
 
 The story explains both rules:
 
-- **No lightning:** the sea is full of animals, and lightning that strikes the water hits all of
+- **No lightning** (lifted by the owner on 2026-12-20: every card is offered in every campaign): the sea is full of animals, and lightning that strikes the water hits all of
   them. The avatar choice shows the thundercell greyed out with the line *"Kein Blitz über dem
   Meer voller Tiere"* / *"No lightning over a sea full of animals"*.
 - **Waterspout unlock:** whirlpool + clean water + cloud = waterspout.

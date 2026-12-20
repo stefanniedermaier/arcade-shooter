@@ -15,6 +15,30 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.8.1',
+    date: '2026-12-20',
+    en: [
+      'Every upgrade can now be found in every world – lightning cards in the forest and on the sea too.',
+      'Boss Rush: start in the shop with 120 coins and two free rerolls instead of a draft, and no loading screen between the fights.',
+      'Boss Rush, later passes: bosses have twice the hit points per pass, fights pay less, weather joins from pass 2, and Overcharge cards keep the shop full. The tornado\'s funnel deals 20 % less to bosses there.',
+      'World Tour: every boss pays 100 coins.',
+      'Mid-bosses can no longer be hit before they are in place; the Snow Groomer, Giant Drill and Laser Show attack more often and wider.',
+      'The loading screen has more tips: on mid-bosses, what bosses send, each world\'s special features and the run\'s weather.',
+      'Fixed: beating the Clear-Cutter could still end the run because of its flame.',
+      'Fixed: on some phones dark streaks ran across the field in the fights against the Smoke Dragon and the Garbage Maelstrom.',
+    ],
+    de: [
+      'Jedes Upgrade gibt es jetzt in jeder Welt – auch Blitzkarten im Wald und auf dem Meer.',
+      'Bosskampf: Start im Laden mit 120 Münzen und zwei Gratis-Würfen statt Kartenwahl, und kein Ladebildschirm mehr zwischen den Kämpfen.',
+      'Bosskampf, spätere Durchgänge: Bosse haben pro Durchgang doppelte Lebenspunkte, Kämpfe bringen weniger Münzen, ab Durchgang 2 kommen Wetterlagen dazu, und Überladungskarten halten den Laden voll. Der Rüssel der Tornadowolke macht dort an Bossen 20 % weniger Schaden.',
+      'Weltreise: Jeder Boss bringt 100 Münzen.',
+      'Zwischenbosse sind erst verwundbar, wenn sie in Position sind; Pistenwalze, Riesenbohrer und Lasershow greifen öfter und weiter an.',
+      'Der Ladebildschirm hat mehr Tipps: zu Zwischenbossen, zu dem, was Bosse schicken, zu den Besonderheiten jeder Welt und zur Wetterlage des Laufs.',
+      'Behoben: Ein Sieg gegen den Kahlschläger konnte durch seine Flamme trotzdem den Lauf beenden.',
+      'Behoben: Auf manchen Handys liefen in den Kämpfen gegen den Rauchdrachen und den Müll-Mahlstrom dunkle Streifen über das Feld.',
+    ],
+  },
+  {
     version: '0.8.0',
     date: '2026-12-19',
     en: [

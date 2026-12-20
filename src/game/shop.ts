@@ -42,6 +42,8 @@ export interface ShopContext {
   overcharge?: boolean;
   /** The world tour: every reroll costs this much more (+1 coin per world, plan 13). */
   rerollExtra?: number;
+  /** The first rerolls of this shop that cost nothing (the boss rush's opening shop, plan 14). */
+  freeRerolls?: number;
 }
 
 /**
@@ -54,7 +56,7 @@ const atMax = (c: CardDef, levels: Levels) => (levels[c.id] ?? 0) >= c.max;
 function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
   const keep = shop.offers.map((c, i) => (shop.locked[i] && c && !atMax(c, levels) ? c : null));
   const free = keep.filter((c) => !c).length;
-  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, ctx.campaign, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge);
+  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge);
   const offers = keep.map((c) => c ?? fresh.shift() ?? null);
   return { offers, locked: offers.map((c, i) => !!c && keep[i] === c), rerolls: shop.rerolls };
 }
@@ -65,9 +67,15 @@ export function openShop(levels: Levels, kept: (CardId | null)[], ctx: ShopConte
   return fill({ offers, locked: offers.map((c) => !!c), rerolls: 0 }, levels, ctx);
 }
 
+/** What the next reroll costs: free while the shop has free rerolls left, then the usual fee from the start. */
+export function rerollPrice(rerolls: number, ctx: Pick<ShopContext, 'freeRerolls' | 'rerollExtra'>): number {
+  const free = ctx.freeRerolls ?? 0;
+  return rerolls < free ? 0 : rerollCost(rerolls - free) + (ctx.rerollExtra ?? 0);
+}
+
 /** Reroll every offer that is not locked; returns null when the coins do not reach. */
 export function reroll(shop: Shop, levels: Levels, coins: number, ctx: ShopContext): { shop: Shop; coins: number } | null {
-  const cost = rerollCost(shop.rerolls) + (ctx.rerollExtra ?? 0);
+  const cost = rerollPrice(shop.rerolls, ctx);
   if (coins < cost) return null;
   const next = fill({ ...shop, rerolls: shop.rerolls + 1 }, levels, ctx);
   return { shop: next, coins: coins - cost };

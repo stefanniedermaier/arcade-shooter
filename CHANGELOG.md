@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.8.1 – hotfix: boss rush balance and start in the shop, no loading screen between rush fights, tour bosses pay 100 coins, every card in every campaign, mid-boss tuning, more loading screen tips, Clear-Cutter flame and phone streak fixes
+
+- Boss rush start (owner): the rush starts in the shop with 120 coins, two free rerolls and a sure rare card, instead of
+  a first draft of three free cards and 40 coins.
+- Boss rush, no loading screen between fights (owner, 2026-12-20): after a fight the shop opens straight away while the
+  next world's sprites are drawn in the background; the loading screen only shows if they are not ready 0.6 s after
+  *Zum Kampf*. Enter on a loading screen only starts the run now (it also closed a run's opening shop).
+- Boss rush balance (owner, after a video of pass 3 with an empty shop): boss hit points double per pass (×2, ×4, ×8, …
+  instead of ×1.5, ×2.25, +50 %); fight rewards ×0.75 in pass 2 and ×0.5 from pass 3; one weather modifier per fight
+  in pass 2, two from pass 3 (without *Sauerregen* and *Goldregen*); the tornado cloud's funnel deals 20 % less to
+  bosses and mid-bosses in the rush. *Überladung* comes to the rush too, and in both modes it now fills the shop as
+  soon as fewer ordinary cards are left than places – no empty tiles.
+- World tour (owner, 2026-12-20): every boss pays 100 coins (it left none before).
+- Every card in every campaign (owner, 2026-12-20): the forest and the ocean offer the lightning cards (*Wetterleuchten*,
+  *Elektrisiert*) and the starry night *Sonne im Rücken*; the campaign texts and the guide no longer say otherwise.
+- Mid-boss tuning (owner, 2026-12-20): every mid-boss shrugs off hits until it has reached its starting place. Bark
+  beetle queen: her resin flies almost to the top edge. Snow groomer: walls every 4 s in phase 1 (was 8 s), 20 % more
+  room between the two walls of phase 2. Giant drill: back up much sooner (0.5 s / 0.3 s underground, 1 s dust ring),
+  a third drill bit straight at the cloud, and it no longer stands still after turning to phase 2. Laser Show: its
+  beams turn about 210° (was 100°), and the night's mid-boss wave shows no constellation.
+- Loading screen tips (owner, 2026-12-20): besides the section's enemies and the boss they now tell of the mid-boss
+  (in the tour and the rush), of what a boss sends (pipe drones, hay bales), of the moths with their lamps, of each
+  level's features (thirsty flowers, ice shells, animals in need, the sea's shadow and current, pit gusts,
+  constellations, being spotted, dust fronts) and the run's weather, plus three general hints (locking cards,
+  synergies, the special). Every enemy has a name and a tip now (the run statistics showed raw ids for some). The
+  campaign guide pages list the mid-boss with its parts and the features; the moths were listed under the prairie.
+- Fix (owner's report): beating the Clear-Cutter could still end the run – its burner flame kept burning through the
+  boss's collapse. The flame now goes out when it falls, and nothing can hit the cloud while any boss collapses.
+- Fix (owner's video): on some phones long dark streaks ran from the Smoke Dragon's throat and from the maelstrom's oil
+  rings to the field's top-left corner. Those arcs were drawn as a start point plus Pixi's arc, which adds the start
+  point again; the stroke over the repeated point got NaN corners that such GPUs draw towards the origin. Arcs are now
+  drawn as short straight pieces from one start point (`arcPath`).
+
 ## 0.8.0 – world tour and boss rush, mid-bosses on Schwer, stronger tornado funnel, Schwer enemies 15 % less health
 
 - World tour (owner; plan 13): a new mode, open once every campaign's boss has fallen. One run through all seven

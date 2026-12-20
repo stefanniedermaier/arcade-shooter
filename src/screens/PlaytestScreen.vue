@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CARDS, type CardId } from '../game/cards';
-import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar, type CampaignId } from '../game/campaigns';
+import { CAMPAIGNS, playableAvatar, type CampaignId } from '../game/campaigns';
 import { defaultPlaytest, type PlaytestOptions } from '../game/playtest';
 import { ALL_AVATARS, type AvatarId } from '../game/save';
 import { SECTION_COUNT } from '../game/waves';
@@ -25,7 +25,7 @@ const bossTest = ref(false);
 const sections = Array.from({ length: SECTION_COUNT + 1 }, (_, i) => i + 1);
 /** What really plays (every cloud may play every campaign since 2026-12-09). */
 const playing = computed(() => playableAvatar(campaign.value, avatar.value));
-const cards = computed(() => CARDS.filter((c) => !c.overcharge && (!c.avatar || [c.avatar].flat().includes(playing.value)) && !CAMPAIGN_DEFS[campaign.value].excluded.includes(c.id)));
+const cards = computed(() => CARDS.filter((c) => !c.overcharge && (!c.avatar || [c.avatar].flat().includes(playing.value))));
 const levelOf = (id: CardId) => opts.levels[id] ?? 0;
 function setLevel(id: CardId, max: number, v: number) {
   const n = Math.max(0, Math.min(max, Math.floor(v) || 0));
@@ -38,10 +38,10 @@ function go() {
   if (mode.value !== 'campaign') {
     const r = newRun(mode.value, avatar.value);
     const run: RunState = { ...r, at: startAt.value, round: startRound.value, levels: { ...opts.levels }, opening: 'none' };
+    // `?mods=fog,thunder` sets the world's or fight's weather (test aid)
+    const forced = (new URLSearchParams(location.search).get('mods') ?? '').split(',').filter((m): m is ModId => MODS.includes(m as ModId));
+    run.mods = forced.length ? forced : mode.value === 'tour' ? pickMods(TOUR_ORDER[run.at], run.round) : pickMods(RUSH_STEPS[run.at].campaign, run.round, Math.random, true);
     if (mode.value === 'tour') {
-      // `?mods=fog,thunder` sets the world's weather (test aid)
-      const forced = (new URLSearchParams(location.search).get('mods') ?? '').split(',').filter((m): m is ModId => MODS.includes(m as ModId));
-      run.mods = forced.length ? forced : pickMods(TOUR_ORDER[run.at], run.round);
       // "Start at" picks the step of the stage: wave 2, 4, the mid-boss (3), wave 5 or the boss
       run.step = Math.max(0, TOUR_STAGE.findIndex((st) => st.section === opts.section));
     }

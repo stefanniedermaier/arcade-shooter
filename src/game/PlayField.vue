@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CONSTELLATION_ART, CONSTELLATION_NAMES } from './night';
 import { Application, Container, Graphics, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
-import { BOIL_MS, boltPath, loadSprites, maxSpriteRes, spriteUrl } from './sprites';
+import { BOIL_MS, boltPath, loadSprites, maxSpriteRes, preloadSprites, spriteUrl } from './sprites';
 import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -26,18 +26,19 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { DRAFT, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
-import { buy, keptCards, openShop, priceOf, reroll, rerollCost, toggleLock, type Shop, type ShopContext } from './shop';
+import { buy, keptCards, openShop, priceOf, reroll, rerollPrice, toggleLock, type Shop, type ShopContext } from './shop';
 import { coinLife } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
 import { bossPortrait, share } from '../share';
+import { arcPath } from './arcPath';
 
 /** `hold`: the loading screen is still up – nothing moves and no input counts until the player starts the run. */
 const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: boolean; playtest?: PlaytestOptions; hold?: boolean; run?: RunState }>();
@@ -72,11 +73,11 @@ const flat = light || ocean || mine || night || prairie;
 const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = prairie ? COMBINE_MARKS : night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
-const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void; (e: 'advance', run: RunState): void }>();
+const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void; (e: 'advance', run: RunState, quick?: boolean): void }>();
 const { t } = useI18n();
 
 const host = ref<HTMLDivElement>();
-/** A run's world that opens with the shop (a world change) or the rush's draft: an empty world shows behind it. */
+/** A run's world that opens with the shop (a world change, the rush's start): an empty world shows behind it. */
 let prelude = !!run && run.opening !== 'none';
 const status = ref<Status>(props.bossTest || prelude ? 'cleared' : 'playing');
 const kills = ref(0);
@@ -122,7 +123,7 @@ const testStep = ref(0);
 let testLevels: Levels = { ...startLevels };
 function testOffer() {
   const p = TEST_PICKS[testStep.value];
-  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, avatar, p.section, campaign);
+  offer.value = offerCards(testLevels, Math.random, 3, p.guarantee, avatar, p.section);
 }
 /** A paused world that only shows the card pick of the boss test level. */
 function testPickWorld() {
@@ -362,19 +363,13 @@ function runWorld(r: RunState): World {
   w.coins = r.coins;
   return w;
 }
-/** The empty world behind a run's opening shop or draft. */
+/** The empty world behind a run's opening shop. */
 function preludeWorld(r: RunState): World {
   const w = createWorld([], r.levels, r.kills, startSection, r.charge, avatar, campaign, r.score);
   applyRun(w, runFactors(r));
   w.coins = r.coins;
   w.status = 'cleared';
   return w;
-}
-/** The rush's draft (plan 14): three picks of 1 of 3 before the first fight; then the shop with the draft's coins. */
-const draftStep = ref(run?.opening === 'draft' ? 0 : -1);
-function draftOffer() {
-  const p = DRAFT[draftStep.value];
-  offer.value = offerCards(world.levels, Math.random, 3, p.guarantee, avatar, p.section, campaign);
 }
 /** How a run's world ended, for its overlay: a fight or world won, a pass or lap finished; the next state waits in `nextRun`. */
 const runEnd = ref<{ kind: 'fight' | 'world' | 'rushDone' | 'tourDone'; bonus: number; time: number; next: RunState } | null>(null);
@@ -654,9 +649,10 @@ function carry(next: World, prev: World): World {
 // tour's boss an epic, after a mid-boss a rare; the tour offers Überladung and its rerolls cost a coin more per world
 const shopContext = (): ShopContext => (run
   ? {
-    avatar: world.avatar, campaign, section: Math.min(SECTION_COUNT, world.section + 1),
+    avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, world.section + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
-    overcharge: run.mode === 'tour', rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0,
+    overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0,
+    freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
   }
   : { avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
 function buyOffer(i: number) {
@@ -703,6 +699,13 @@ function syncRun(r: RunState) {
 function nextRunStep() {
   if (!run) return;
   syncRun(run);
+  if (handoff) {
+    // the rush's shop after a fight: the next fight is a play field of its own, its sprites were drawn meanwhile
+    run.opening = 'none';
+    if (!testRun) saveResume(run);
+    emit('advance', JSON.parse(JSON.stringify(run)) as RunState, true);
+    return;
+  }
   if (prelude) prelude = false;
   else run.step++;
   runRev.value++;
@@ -726,11 +729,11 @@ function runWon() {
   let bonus = 0;
   const time = world.time;
   if (run.mode === 'rush') {
-    world.coins += RUSH_COINS[st.kind === 'boss' ? 'boss' : 'mid'];
+    world.coins += rushReward(st.kind === 'boss' ? 'boss' : 'mid', run.round);
     bonus = timeBonus(st.kind === 'boss' ? 'boss' : 'mid', time, run.round);
     world.score += bonus;
     run.time += time;
-  }
+  } else world.coins += TOUR_BOSS_COINS;
   syncRun(run);
   const passTime = run.time;
   const { next, finished } = advance(run);
@@ -789,7 +792,9 @@ const shopAhead = computed(() => {
 });
 const leaveLabel = computed(() => (run?.mode === 'rush' ? t('run.toFight') : toBoss.value ? t('shop.toBoss') : t('shop.next')));
 /** The reroll fee: the tour adds a coin per world (plan 13). */
-const rerollNow = computed(() => rerollCost(shop.value?.rerolls ?? 0) + (run?.mode === 'tour' ? worldsPlayed(run) : 0));
+const rerollNow = computed(() => rerollPrice(shop.value?.rerolls ?? 0, shopContext()));
+/** Free rerolls left in this shop (the rush's start). */
+const freeLeft = computed(() => Math.max(0, (shopContext().freeRerolls ?? 0) - (shop.value?.rerolls ?? 0)));
 const runEndTitle = computed(() => {
   const e = runEnd.value;
   if (!e || !run) return '';
@@ -802,7 +807,8 @@ const nextUp = computed(() => {
   if (!e) return '';
   return e.next.mode === 'tour' ? t('run.nextWorld', { name: stepName(e.next) }) : t('run.nextFight', { name: stepName(e.next) });
 });
-const rushReward = computed(() => (run && runStep(run).kind === 'boss' ? RUSH_COINS.boss : RUSH_COINS.mid));
+/** The coins a won fight or world paid: the rush's per fight, the tour's per boss. */
+const runReward = computed(() => (run?.mode === 'tour' ? TOUR_BOSS_COINS : run ? rushReward(runStep(run).kind === 'boss' ? 'boss' : 'mid', run.round) : 0));
 /** Seconds as m:ss. */
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 /** Sharing a run (plans 13, 14): the cloud and how far it came. */
@@ -821,10 +827,31 @@ async function shareRun() {
   shareNote.value = result === 'copied' ? t('share.copied') : '';
   sharing.value = false;
 }
-/** On to the next world or fight (App.vue loads it and hands the run on). */
+/**
+ * On to the next world or fight (App.vue loads it and hands the run on). The rush goes straight to its shop here instead
+ * (owner, 2026-12-20): the next fight's sprites are drawn while the shop is open, and leaving it starts the fight –
+ * with a loading screen only if they are not ready yet.
+ */
 function goOn() {
-  if (runEnd.value) emit('advance', runEnd.value.next);
+  const e = runEnd.value;
+  if (!e) return;
+  if (run?.mode === 'rush') {
+    Object.assign(run, e.next);
+    runEnd.value = null;
+    prelude = true;
+    handoff = true;
+    kept = [...run.kept];
+    runRev.value++;
+    shop.value = openShop(world.levels, kept, shopContext());
+    preloadSprites(spriteRes, runCampaign(run));
+    return;
+  }
+  emit('advance', e.next);
 }
+/** The rush's shop after a fight is open in the fight's play field: leaving it hands the run to the next one. */
+let handoff = false;
+/** The size the sprites were drawn at (the next fight's are drawn ahead at the same). */
+let spriteRes = 1;
 /** Stop after a finished lap or pass: the run counts as ended, its checkpoint goes. */
 function stopRun() {
   if (run && !testRun) {
@@ -852,18 +879,6 @@ function next(levels: Levels) {
 
 /** The boss test level: a free pick of 1 of 3, then the next pick or the boss. */
 function pickCard(id: CardId) {
-  if (run && draftStep.value >= 0) {
-    world.levels = takeCard(world.levels, id);
-    if (++draftStep.value < DRAFT.length) {
-      draftOffer();
-      return;
-    }
-    // the draft is done: the first shop, with the draft's coins
-    draftStep.value = -1;
-    offer.value = [];
-    shop.value = openShop(world.levels, kept, shopContext());
-    return;
-  }
   if (props.bossTest) {
     testLevels = takeCard(testLevels, id);
     if (++testStep.value < TEST_PICKS.length) {
@@ -880,11 +895,10 @@ function pickCard(id: CardId) {
   next(takeCard(world.levels, id));
 }
 
-// a run's world that opens with the shop or the draft (plans 13, 14)
+// a run's world that opens with the shop (plans 13, 14)
 if (run && prelude) {
   kept = [...run.kept];
-  if (draftStep.value >= 0) draftOffer();
-  else shop.value = openShop(world.levels, kept, shopContext());
+  shop.value = openShop(world.levels, kept, shopContext());
 }
 
 /** Thundercell's inner flicker: shown until `until`, next one at `next` (game seconds). */
@@ -1050,7 +1064,8 @@ async function startField(): Promise<void> {
   const fit0 = fitField(created.screen.width, created.screen.height);
   // the loading screen's bar: drawing the sprites is most of the wait
   // (capped by the phone's memory) and only this campaign's: a Redmi Note 8 did not start with all of them at 3×
-  const textures = await loadSprites(Math.min(maxSpriteRes(), Math.max(1, (window.devicePixelRatio || 1) * fit0.scale)), campaign, (k) => emit('progress', 0.1 + 0.85 * k));
+  spriteRes = Math.min(maxSpriteRes(), Math.max(1, (window.devicePixelRatio || 1) * fit0.scale));
+  const textures = await loadSprites(spriteRes, campaign, (k) => emit('progress', 0.1 + 0.85 * k));
   if (destroyed) return;
   // upload every texture to the GPU now: once there, nothing the browser does to the canvases later can blank a sprite
   for (const source of new Set(Object.values(textures).flat().map((tx) => tx.source))) created.renderer.texture.initSource(source);
@@ -2108,11 +2123,12 @@ async function startField(): Promise<void> {
           if (o.pieces[j] <= 0) continue;
           const a0 = Math.PI + (j * Math.PI) / OIL_PIECES;
           const a1 = a0 + Math.PI / OIL_PIECES;
-          // each arc starts with a moveTo: without it the path ran on from the last point drawn, a straight oil-wide
-          // streak across the field (owner's screenshot, 2026-12-14)
+          // each arc is a sub-path of its own (arcPath): without a moveTo the path ran on from the last point drawn, a
+          // straight oil-wide streak across the field (owner's screenshot, 2026-12-14); with moveTo plus Pixi's arc the
+          // start point came twice, NaN vertices that a phone drew as streaks to the corner (owner's video, 2026-12-20)
           const r1 = o.r - OIL_W * 0.2;
-          maelFx.moveTo(CENTRE.x + Math.cos(a0) * o.r, CENTRE.y + Math.sin(a0) * o.r).arc(CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
-          maelFx.moveTo(CENTRE.x + Math.cos(a0 + 0.02) * r1, CENTRE.y + Math.sin(a0 + 0.02) * r1).arc(CENTRE.x, CENTRE.y, r1, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
+          arcPath(maelFx, CENTRE.x, CENTRE.y, o.r, a0, a1).stroke({ width: OIL_W, color: 0x14110e, alpha: o.pieces[j] > 1 ? 0.95 : 0.6 });
+          arcPath(maelFx, CENTRE.x, CENTRE.y, r1, a0 + 0.02, a1 - 0.02).stroke({ width: 1.6, color: 0x7a6aa8, alpha: 0.7 });
         }
       }
       // the pull: arrows towards the eye while it warns, then swirl lines while it pulls
@@ -2186,7 +2202,7 @@ async function startField(): Promise<void> {
           // the smoke veil: a dashed ring of smoke around the throat
           for (let k = 0; k < 10; k++) {
             const a0 = (k / 10) * Math.PI * 2 + world.time * 0.4;
-            hearthLayer.moveTo(part.x + Math.cos(a0) * (part.r + 1), part.y + Math.sin(a0) * (part.r + 1)).arc(part.x, part.y, part.r + 1, a0, a0 + 0.42);
+            arcPath(hearthLayer, part.x, part.y, part.r + 1, a0, a0 + 0.42);
           }
           hearthLayer.stroke({ width: 3, color: 0x4a423a, alpha: 0.9 });
         }
@@ -2228,7 +2244,7 @@ async function startField(): Promise<void> {
         const a0 = -Math.PI / 2 - DRAGON_SWEEP * 0.8;
         for (let k = 0; k < 12; k++) {
           const a = a0 + (k / 12) * DRAGON_SWEEP;
-          hearthLayer.moveTo(tail.x + Math.cos(a) * 90, tail.y - 24 + Math.sin(a) * 90).arc(tail.x, tail.y - 24, 90, a, a + DRAGON_SWEEP / 24);
+          arcPath(hearthLayer, tail.x, tail.y - 24, 90, a, a + DRAGON_SWEEP / 24);
         }
         hearthLayer.stroke({ width: 2.4, color: 0xc4561e, alpha: 0.5 + 0.4 * Math.sin(world.time * 20) });
       }
@@ -2408,13 +2424,13 @@ async function startField(): Promise<void> {
       const cx = world.player.x;
       const cy = world.player.y + BEAM_TWIN_DROP * s;
       const rr = BEAM_TWIN_OFFSET * s;
-      beamLayer.moveTo(cx - rr, cy).arc(cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14 });
+      arcPath(beamLayer, cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 9 * BEAM_WIDTH, color: 0xffffff, alpha: 0.14 });
       RAINBOW.forEach((c, k) => {
         const r = rr + (2.5 - k) * 1.7 * BEAM_WIDTH;
         // a hair past the feet, so no seam shows where the beams start
-        beamLayer.moveTo(cx - r, cy).arc(cx, cy, r, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
+        arcPath(beamLayer, cx, cy, r, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.9 * BEAM_WIDTH, color: c, alpha: 0.85, cap: 'butt' });
       });
-      beamLayer.moveTo(cx - rr, cy).arc(cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
+      arcPath(beamLayer, cx, cy, rr, Math.PI - 0.04, Math.PI * 2 + 0.04).stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
     }
     // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits; red runs on the
     // outside of both feet like the arc above the cloud, so the left beam's bands are mirrored
@@ -3018,7 +3034,6 @@ screen.orientation?.addEventListener('change', onBlur);
       v-if="showUpgrades && ((paused && status === 'playing') || (status === 'cleared' && shop))"
       :levels="world.levels"
       :avatar="world.avatar"
-      :campaign="run ? campaign : undefined"
       @close="showUpgrades = false"
     />
     <div
@@ -3075,8 +3090,8 @@ screen.orientation?.addEventListener('change', onBlur);
           · {{ t('run.timeBonus', { n: runEnd.bonus }) }}
         </template>
       </p>
-      <p v-if="run?.mode === 'rush'">
-        {{ t('run.reward', { n: rushReward }) }}
+      <p>
+        {{ t('run.reward', { n: runReward }) }}
       </p>
       <p
         v-if="runEnd.kind === 'rushDone' && run?.round === 1"
@@ -3437,7 +3452,7 @@ screen.orientation?.addEventListener('change', onBlur);
           type="button"
           class="reroll"
           :disabled="rerollNow > coins || shop.offers.every((c, i) => c && shop!.locked[i])"
-          :aria-label="t('shop.rerollFor', { n: rerollNow })"
+          :aria-label="freeLeft ? t('shop.rerollFree', { n: freeLeft }) : t('shop.rerollFor', { n: rerollNow })"
           @click="rerollShop"
         >
           <svg
@@ -3488,7 +3503,14 @@ screen.orientation?.addEventListener('change', onBlur);
             r="1.4"
           /></svg>
           <span>{{ t('shop.reroll') }}</span>
-          <b class="cost"><span
+          <b
+            v-if="freeLeft"
+            class="cost free"
+          >{{ t('shop.free', { n: freeLeft }) }}</b>
+          <b
+            v-else
+            class="cost"
+          ><span
             class="coin"
             aria-hidden="true"
           />{{ rerollNow }}</b>
@@ -3511,7 +3533,7 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2>
-        {{ draftStep >= 0 ? t('run.draft', { n: draftStep + 1, total: DRAFT.length }) : t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
+        {{ t('bossTestPick', { n: testStep + 1, total: TEST_PICKS.length }) }}
       </h2>
       <p>{{ t('pickCard') }}</p>
       <button
@@ -3695,6 +3717,7 @@ button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; 
 .dice rect { fill: var(--surface); stroke: currentColor; stroke-width: 1.8; }
 .dice circle { fill: currentColor; }
 .reroll .cost { display: inline-flex; align-items: center; color: var(--accent-ink); }
+.reroll .cost.free { color: var(--success); font-weight: 700; }
 .refilled { margin: 0; color: var(--accent-ink); font-weight: 600; }
 .shop .boss-ahead { margin: 0; color: var(--accent-ink); font-weight: 600; }
 .shop .owned-btn { min-height: 0; padding: 6px var(--sp-3); font-size: var(--fs-small); }

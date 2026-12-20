@@ -174,7 +174,41 @@ class Packer {
  * Game sprites are packed into shared atlas pages; the full-screen backgrounds keep their own textures.
  * A variant that cannot be drawn is replaced by another variant of the same sprite, so nothing blinks.
  */
+/**
+ * Sprites drawn ahead of time (the boss rush, owner 2026-12-20: the next fight's world is drawn while its shop is open,
+ * so the fight starts without a loading screen). One entry at most; `loadSprites` takes it when size and campaign match.
+ */
+const preloaded = new Map<string, Promise<Sprites>>();
+const preloadKey = (res: number, campaign: CampaignId) => `${res}:${campaign}`;
+/** Start drawing a campaign's sprites in the background; a later `loadSprites` with the same size takes them. */
+export function preloadSprites(res: number, campaign: CampaignId): void {
+  const key = preloadKey(res, campaign);
+  if (preloaded.has(key)) return;
+  preloaded.clear();
+  const p = drawSprites(res, campaign);
+  p.catch(() => preloaded.delete(key));
+  preloaded.set(key, p);
+}
+/** Whether sprites drawn ahead are waiting for this size and campaign. */
+export const hasPreloaded = (res: number, campaign: CampaignId) => preloaded.has(preloadKey(res, campaign));
+
 export async function loadSprites(res: number, campaign: CampaignId, onProgress?: (share: number) => void): Promise<Sprites> {
+  const key = preloadKey(res, campaign);
+  const ahead = preloaded.get(key);
+  if (ahead) {
+    preloaded.delete(key);
+    try {
+      const out = await ahead;
+      onProgress?.(1);
+      return out;
+    } catch {
+      // drawn ahead and failed: try once more now, with the loading bar
+    }
+  }
+  return drawSprites(res, campaign, onProgress);
+}
+
+async function drawSprites(res: number, campaign: CampaignId, onProgress?: (share: number) => void): Promise<Sprites> {
   const out: Sprites = {};
   // every sprite file: name and hatching variant; only the campaign's own and the shared ones are drawn
   const all = Object.entries(FILES).flatMap(([path, url]) => {

@@ -14,15 +14,15 @@ link to each other, nothing more.
 | 03 | [City campaign](03-city-campaign.md) | implemented | Enemy roster, Factory Stack boss, section length and difficulty, projectile budget |
 | 04 | [Forest campaign](04-forest-campaign.md) | implemented | No thundercell, bright palette, blooming flowers and evil enemies, Clear-Cutter boss, rainbow cloud unlock |
 | 05 | [Mountain campaign](05-mountain-campaign.md) | implemented | Snow and ice, cold pale palette, soot and après-ski enemies, ice shells, Smoke Dragon boss, hail cloud unlock and its numbers and cards |
-| 06 | [Ocean campaign](06-ocean-campaign.md) | implemented | No lightning, top-down sea on dark paper, animals to free and oil / plastic enemies, Garbage Maelstrom boss, Wirbelwolke unlock with its skills and cards |
+| 06 | [Ocean campaign](06-ocean-campaign.md) | implemented | Top-down sea on dark paper, animals to free and oil / plastic enemies, Garbage Maelstrom boss, Wirbelwolke unlock with its skills and cards |
 | 07 | [Open-pit mine campaign](07-open-pit-campaign.md) | implemented | Side-view pit cross-section on brown-grey paper, gusts that drift enemy shots, coal / dust / machine enemies, Bucket-Wheel Excavator boss, Böenwolke unlock with its skills and cards |
 | 08 | [Starry night campaign](08-starry-night-campaign.md) | implemented | Light pollution over a hill village, constellations, searchlights (seen / unseen), harmless moths, Light Eater boss, Polarlichtwolke unlock with its skills and cards |
 | 09 | [App shell and compliance](09-app-shell-and-compliance.md) | implemented (open: CI tests, flash audit) | Menus, points and high scores, versioned save data with export / import, PWA hardening, imprint and privacy notice like Riddles, SEO, accessibility (WCAG for menus, game-accessibility options for play), subtitle (Clear Skies), wireframes of the main screens |
 | 10 | [Tornado cloud](10-tornado-cloud.md) | implemented | Tornadowolke: a funnel that grows while the cloud stands still, Superzelle special, four avatar cards, synergies; unlocked by the prairie campaign (plan 11) |
 | 11 | [Prairie campaign](11-prairie-campaign.md) | implemented | Monoculture plains on straw paper, dust fronts that swallow the cloud's shots, chemicals and machine enemies, Giant Combine boss with three phases, Tornadowolke unlock |
 | 12 | [Mid-bosses](12-mid-bosses.md) | implemented | One mid-boss per campaign in a wave of its own between waves 3 and 4 (only on Schwer), unique attacks and looks, one or two phases, warnings for every line, coins and a sure rare card |
-| 13 | [World tour (endless mode)](13-endless-mode.md) | implemented (open: balance playtests of lap 1) | All seven worlds in a row with three waves, the mid-boss and the boss each, one difficulty, laps 2, 3, … with weather modifiers, sleeping cards, overcharge cards, checkpoint, records |
-| 14 | [Boss rush](14-boss-rush.md) | implemented | All mid-bosses, then all bosses; draft of three cards and 40 coins, shops between fights, par times and a time bonus, harder passes with the build kept, checkpoint, records |
+| 13 | [World tour (endless mode)](13-endless-mode.md) | implemented (open: balance playtests of lap 1) | All seven worlds in a row with three waves, the mid-boss and the boss each, one difficulty, laps 2, 3, … with weather modifiers, overcharge cards, checkpoint, records |
+| 14 | [Boss rush](14-boss-rush.md) | implemented | All mid-bosses, then all bosses; a start in the shop with 120 coins and two free rerolls, shops between fights, par times and a time bonus, harder passes with the build kept, checkpoint, records |
 
 ## Backlog
 
