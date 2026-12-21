@@ -56,12 +56,12 @@ owner on 2026-12-19: buying with more coins and rerolling for free gives the sam
 | Pass | Hit points | Pace | Extra |
 | ---- | ---------- | ---- | ----- |
 | 1 | ×1 | ×1 | – |
-| 2 | ×2 | ×1.2 (as `bossPace`) | enemy shots +10 % faster; one weather modifier per fight; rewards ×0.75 |
-| 3 | ×4 | ×1.35 | the bosses' minions (pipe drones, bales, sparks …) twice as tough; two modifiers; rewards ×0.5 |
-| 4+ | ×2 per pass | +0.1 per pass (cap ×1.6) | – |
+| 2 | ×1.5 | ×1.2 (as `bossPace`) | enemy shots +10 % faster; one weather modifier per fight; rewards ×0.75 |
+| 3 | ×2.25 | ×1.35 | the bosses' minions (pipe drones, bales, sparks …) twice as tough; two modifiers; rewards ×0.5 |
+| 4+ | ×1.5 per pass | +0.1 per pass (cap ×1.6) | – |
 
   (Owner, 2026-12-20: hit points were ×1.5, ×2.25, +50 % per pass, with no weather and full rewards – see *Later
-  passes* below.)
+  passes* below; ×2 per pass from 2026-12-20 until plan 16 brought back ×1.5 with card places and bonus pools.)
 
   Every pass beaten counts as a record; there is no last pass.
 
@@ -122,7 +122,7 @@ Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleepin
 - Time: par 45 s for a mid-boss and 110 s for a boss, a time bonus of 20 points per second under par (`timeBonus`);
   the fight-won screen shows the time, the bonus and the coins. The record keeps the best points, the furthest fight
   and the fastest full pass.
-- Pass 2+: boss hit points ×2 per pass (owner, 2026-12-20; ×1.5, ×2.25, +50 % per pass before); bosses act 20 % faster (up to 60 %), their shots 10 %
+- Pass 2+: boss hit points ×1.5 per pass (plan 16; ×2 from 2026-12-20, ×1.5 before); bosses act 20 % faster (up to 60 %), their shots 10 %
   faster, minions with twice the health from pass 3. Bosses later in the order have slightly more health (+5 % per
   place). Points rise per pass as in the tour. The build and the coins are kept.
 - Checkpoint and *Fortsetzen*, records per cloud, sharing, Playtest panel (start fight and pass) as in the tour.
@@ -169,9 +169,9 @@ most of all clouds; its build multiplies less (×14.5), so fully built it is lev
    numbers.
 
 **Tornado (owner: built with the rest):** in the rush the funnel deals 20 % less to boss parts and mid-bosses
-(`RUSH_FUNNEL_BOSS` 0.8); the campaigns and the tour are unchanged.
+(`RUSH_FUNNEL_BOSS` 0.8); the campaigns and the tour are unchanged. Removed with plan 16.
 
-**Rejected for now:** a card limit (slots) or selling cards – a bigger change to every mode; health that follows the
+**Rejected at first, built in plan 16 (2026-12-21):** a card limit (slots) and selling cards. **Still rejected:** health that follows the
 player's build directly – opaque, and it punishes buying.
 
 **Still to check:** bot runs of passes 1–4 with rain, tornado and aurora clouds and a planned buying order;

@@ -21,9 +21,10 @@ link to each other, nothing more.
 | 10 | [Tornado cloud](10-tornado-cloud.md) | implemented | Tornadowolke: a funnel that grows while the cloud stands still, Superzelle special, four avatar cards, synergies; unlocked by the prairie campaign (plan 11) |
 | 11 | [Prairie campaign](11-prairie-campaign.md) | implemented | Monoculture plains on straw paper, dust fronts that swallow the cloud's shots, chemicals and machine enemies, Giant Combine boss with three phases, Tornadowolke unlock |
 | 12 | [Mid-bosses](12-mid-bosses.md) | implemented | One mid-boss per campaign in a wave of its own between waves 3 and 4 (only on Schwer), unique attacks and looks, one or two phases, warnings for every line, coins and a sure rare card |
-| 13 | [World tour (endless mode)](13-endless-mode.md) | implemented (open: balance playtests of lap 1) | All seven worlds in a row with three waves, the mid-boss and the boss each, one difficulty, laps 2, 3, … with weather modifiers, overcharge cards, checkpoint, records |
+| 13 | [World tour (endless mode)](13-endless-mode.md) | implemented (lap 1 rebalanced in plan 16) | All seven worlds in a row with three waves, the mid-boss and the boss each, one difficulty, laps 2, 3, … with weather modifiers, overcharge cards, checkpoint, records |
 | 14 | [Boss rush](14-boss-rush.md) | implemented | All mid-bosses, then all bosses; a start in the shop with 120 coins and two free rerolls, shops between fights, par times and a time bonus, harder passes with the build kept, checkpoint, records |
 | 15 | [Hard-only enemies](15-hard-foes.md) | implemented | Two enemies of its own per campaign, only on *Schwer* and in the world tour from lap 2: new mechanics (frozen shots, vines, reflections, frost, quakes, rails, motion sensor, swallowed shots …), no coins, not pushed, tips and guide entries |
+| 16 | [Run balance](16-run-balance.md) | implemented | World tour and boss rush only: card places (tour 5 + 1 per boss, rush 4 + 1 per fight), selling for half, dearer levels, additive bonus pools, weaker sparks, Überladung capped at 5, fewer coins, coins left count as points, gentler tour health curve |
 
 ## Backlog
 

@@ -3,7 +3,7 @@ import type { Spawn } from './waves';
 import type { Enemy, World } from './sim';
 import { logCoins } from './runStats';
 import { EASY } from './difficulty';
-import { GOLD_LIFE, GOLD_VALUE } from './modes';
+import { GOLD_LIFE, GOLD_VALUE, RUN_COINS } from './modes';
 
 /**
  * Coins (plan 02 §9): a defeated enemy drops coins in proportion to its points, so every section is worth about the
@@ -88,7 +88,7 @@ export function dropCoins(w: World, e: Enemy): void {
     scatter(w, e.x, e.y, Math.floor(n / value), Math.floor(n / value) * value);
     if (n % value) scatter(w, e.x, e.y, 1, n % value);
   }
-  if (def.elite) scatter(w, e.x, e.y, 5, Math.round(ELITE_COINS * (w.easy ? EASY.coins : 1) * (w.run?.mods.includes('acid') ? 2 : 1)));
+  if (def.elite) scatter(w, e.x, e.y, 5, Math.round((w.run ? RUN_COINS.elite : ELITE_COINS) * (w.easy ? EASY.coins : 1) * (w.run?.mods.includes('acid') ? 2 : 1)));
 }
 
 /** Überladung and Goldregen make a coin worth more; fractions add up until they make a whole coin (plan 13). */

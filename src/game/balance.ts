@@ -28,13 +28,14 @@ function seeded(seed = 12345): () => number {
  * every cloud is balanced against this reference. The hail cloud's second base stone (HAIL_BASE_STONES, 2026-12-14) is
  * the same help, and the bots measure it with one stone too.
  */
-export function botReference(w: World): World {
-  if (w.avatar === 'rainCloud' || w.avatar === 'hailCloud') w.stats = computeStats(w.levels, 1);
+export function botReference(w: World, run = false): World {
+  // every other cloud has one base projectile anyway (baseDrops)
+  w.stats = computeStats(w.levels, 1, run);
   return w;
 }
 
-function quiet(w: World): World {
-  botReference(w);
+function quiet(w: World, run = false): World {
+  botReference(w, run);
   w.invulnerable = 1e9;
   w.rand = seeded();
   w.special.charge = 0;
@@ -53,8 +54,8 @@ const snapshot = (w: World) => new Map(w.enemies.map((e) => [e, e.hp] as const))
  * Single target: one tough enemy held still `dist` units straight below the cloud for `secs` seconds (a boss part,
  * a big elite). Returns damage per second.
  */
-export function singleTargetDps(avatar: AvatarId, levels: Levels = {}, dist = 250, secs = 20): number {
-  const w = quiet(createWorld([], levels, 0, 1, 0, avatar, 'city'));
+export function singleTargetDps(avatar: AvatarId, levels: Levels = {}, dist = 250, secs = 20, run = false): number {
+  const w = quiet(createWorld([], levels, 0, 1, 0, avatar, 'city'), run);
   w.length = Infinity;
   w.special.charge = 0;
   const target = makeEnemy('oilDrop', w.player.x, w.player.y + dist);
@@ -90,12 +91,12 @@ function botTarget(w: World): Enemy | undefined {
  * a fixed height; `hpScale` makes every enemy tougher. Returns the damage dealt per second over all sections, and the share of the enemies' hit points
  * that was taken off before they left the field.
  */
-export function waveDps(avatar: AvatarId, campaign: CampaignId = 'city', levels: Levels = {}, hpScale = 1, height = 110): { dps: number; share: number } {
+export function waveDps(avatar: AvatarId, campaign: CampaignId = 'city', levels: Levels = {}, hpScale = 1, height = 110, run = false): { dps: number; share: number } {
   let dealt = 0;
   let time = 0;
   let total = 0;
   for (let n = 1; n <= SECTION_COUNT; n++) {
-    const w = quiet(createWorld(buildSection(n, campaign), levels, 0, n, 0, avatar, campaign));
+    const w = quiet(createWorld(buildSection(n, campaign), levels, 0, n, 0, avatar, campaign), run);
     w.player.y = height;
     const seen = new Set<Enemy>();
     for (let i = 0; i < 90 / DT && w.status === 'playing'; i++) {

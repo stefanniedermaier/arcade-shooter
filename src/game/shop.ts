@@ -1,4 +1,4 @@
-import { CARDS, canTake, offerCards, type CardDef, type CardId, type Levels, type Rarity } from './cards';
+import { CARDS, canTake, offerCards, usedSlots, type CardDef, type CardId, type Levels, type Rarity } from './cards';
 import type { CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 
@@ -20,7 +20,34 @@ export const rerollCost = (rerolls: number) => Math.round(REROLL_BASE * REROLL_G
 /** Überladung (plan 13): its price rises by a quarter with every level bought. */
 export const OVER_PRICE = 50;
 export const OVER_GROWTH = 1.25;
-export const priceOf = (card: CardDef, levels: Levels = {}) => (card.overcharge ? Math.round(OVER_PRICE * OVER_GROWTH ** (levels[card.id] ?? 0)) : PRICES[card.rarity]);
+/** The run modes (plan 16): level 2 of a card costs 1.5 times its price, level 3 twice. */
+export const LEVEL_PRICE = [1, 1.5, 2];
+/** A card's next level; `run`: with the run modes' level prices. */
+export function priceOf(card: CardDef, levels: Levels = {}, run = false): number {
+  const level = levels[card.id] ?? 0;
+  if (card.overcharge) return Math.round(OVER_PRICE * OVER_GROWTH ** level);
+  return run ? Math.round(PRICES[card.rarity] * LEVEL_PRICE[Math.min(level, LEVEL_PRICE.length - 1)]) : PRICES[card.rarity];
+}
+/** Selling a card (the run modes, plan 16) pays back this share of what its levels cost. */
+export const SELL_SHARE = 0.5;
+/** What selling a catalogue card pays back (Überladung cannot be sold: it takes no place). */
+export function sellValue(card: CardDef, levels: Levels): number {
+  if (card.overcharge) return 0;
+  let paid = 0;
+  for (let l = 0; l < (levels[card.id] ?? 0); l++) paid += priceOf(card, { [card.id]: l }, true);
+  return Math.floor(paid * SELL_SHARE);
+}
+/** Sell a card with all its levels: its place is free again. Null if it is not owned or cannot be sold. */
+export function sell(levels: Levels, id: CardId, coins: number): { levels: Levels; coins: number } | null {
+  const card = CARDS.find((c) => c.id === id);
+  if (!card || card.overcharge || !(levels[id] ?? 0)) return null;
+  const value = sellValue(card, levels);
+  const after = { ...levels };
+  delete after[id];
+  return { levels: after, coins: coins + value };
+}
+/** Free card places of a run's build (plan 16). */
+export const freeSlots = (levels: Levels, slots: number) => Math.max(0, slots - usedSlots(levels));
 
 export interface Shop {
   /** The offers; null where a card was bought (sold out until the next reroll or shop). */
@@ -44,6 +71,9 @@ export interface ShopContext {
   rerollExtra?: number;
   /** The first rerolls of this shop that cost nothing (the boss rush's opening shop, plan 14). */
   freeRerolls?: number;
+  /** The run modes (plan 16): the build's card places, and the level prices. */
+  slots?: number;
+  run?: boolean;
 }
 
 /**
@@ -56,7 +86,7 @@ const atMax = (c: CardDef, levels: Levels) => (levels[c.id] ?? 0) >= c.max;
 function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
   const keep = shop.offers.map((c, i) => (shop.locked[i] && c && !atMax(c, levels) ? c : null));
   const free = keep.filter((c) => !c).length;
-  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge);
+  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge, ctx.slots);
   const offers = keep.map((c) => c ?? fresh.shift() ?? null);
   return { offers, locked: offers.map((c, i) => !!c && keep[i] === c), rerolls: shop.rerolls };
 }
@@ -92,8 +122,8 @@ export const soldOut = (shop: Shop) => shop.offers.every((c) => !c);
  */
 export function buy(shop: Shop, i: number, levels: Levels, coins: number, ctx?: ShopContext): { shop: Shop; levels: Levels; coins: number; refilled: boolean } | null {
   const card = shop.offers[i];
-  const price = card ? priceOf(card, levels) : 0;
-  if (!card || coins < price || !canTake(card, levels)) return null;
+  const price = card ? priceOf(card, levels, ctx?.run) : 0;
+  if (!card || coins < price || !canTake(card, levels, ctx?.slots)) return null;
   const offers = shop.offers.slice();
   offers[i] = null;
   const locked = shop.locked.slice();

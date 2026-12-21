@@ -221,7 +221,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
     `<section><h2>${esc(g.mods)}</h2><p class="muted">${esc(g.modsIntro)}</p><ul>${T.MODS.map((m) => row(icon(T.modIcon(m)).replace('class="ic"', 'class="ic small"'), esc(g.mod[m]))).join('')}</ul></section>`,
     `<section><h2>${esc(g.statuses)}</h2><ul>${['nass', 'chill', 'gust', 'ice'].map((s) => `<li><p>${named(g.status[s].name, g.status[s].text)}</p></li>`).join('')}</ul></section>`,
     `<section><h2>${esc(g.hud)}</h2><ul>${['wave', 'score', 'coins', 'funnel', 'special', 'pause'].map((h) => `<li><p>${named(g.hudItem[h].name, g.hudItem[h].text)}</p></li>`).join('')}</ul></section>`,
-    `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'rush', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
+    `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'rush', 'rules', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
     `<section id="clouds"><h2>${esc(G.cloudPages)}</h2><ul class="clouds">${T.ALL_AVATARS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="64" height="64" loading="lazy"><p><a href="${pre}/weather-guide/${SLUG[a]}/">${esc(fill(G.cloudHeading, { cloud: t.avatars[a] }))}</a></p></li>`).join('')}</ul></section>`,
   ].join('\n');
   weatherPage({ lang, t, path: 'weather-guide/', title: G.weatherTitle, desc: g.intro, h1: g.title, body: hub });

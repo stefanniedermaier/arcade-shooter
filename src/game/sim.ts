@@ -15,11 +15,11 @@ import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lo
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { onePerPart } from './zones';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
-import { coinRate, dropCoins, stepCoins, type Coin } from './coins';
+import { SECTION_COINS, coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidState } from './midboss';
-import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, RUSH_FUNNEL_BOSS, type ModId, type RunFactors } from './modes';
+import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, RUN_COINS, type ModId, type RunFactors } from './modes';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
 
 export { makeEnemy };
@@ -726,10 +726,9 @@ function stepCurtain(w: World, dt: number): void {
     if (!e.inCurtain && !(veil && (e.veil ?? 0) > 0 && e.hp > 0)) continue;
     // Solar Storm: dazzled, the aim is thrown off (Verweht without the push)
     if (storm && e.inCurtain) e.gust = GUST_TIME;
-    hurt(w, e, w.run?.rush && (e.mid || e.part) ? dmg * RUSH_FUNNEL_BOSS : dmg, false);
+    hurt(w, e, dmg, false);
   }
-  const bossDmg = w.run?.rush ? dmg * RUSH_FUNNEL_BOSS : dmg;
-  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(bossDmg, w.rand));
+  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
 }
 
 // ---- Tornado cloud (plan 10): a funnel below the cloud that grows in stages while the cloud stands still.
@@ -891,10 +890,9 @@ function stepTwister(w: World, dt: number, speed: number): void {
       e.gust = GUST_TIME;
       e.y += TWISTER_LIFT;
     }
-    hurt(w, e, w.run?.rush && (e.mid || e.part) ? dmg * RUSH_FUNNEL_BOSS : dmg, false);
+    hurt(w, e, dmg, false);
   }
-  const bossDmg = w.run?.rush ? dmg * RUSH_FUNNEL_BOSS : dmg;
-  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(bossDmg, w.rand));
+  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
 }
 
 // ---- Open-pit mine (plan 07 §3): gusts out of the pit blow enemy shots and light enemies sideways.
@@ -1242,7 +1240,7 @@ function struck(w: World, cause: string, shot?: { r: number }): void {
 
 /** A world's numbers from its active cards (sleeping ones left out), with the run's factors and weather. */
 export function refreshStats(w: World): void {
-  w.stats = computeStats(w.levels, baseDrops(w.avatar));
+  w.stats = computeStats(w.levels, baseDrops(w.avatar), !!w.run);
   // Hitzeglocke: the special charges faster (its faster enemy shots: see runShotSpeed)
   if (hasMod(w, 'heat')) w.stats.chargeRate *= HEAT_CHARGE;
   w.player.r = w.stats.hitbox;
@@ -1261,6 +1259,8 @@ export const points = (w: World, n: number) => (w.run ? Math.round(n * w.run.poi
 export function applyRun(w: World, run: RunFactors): World {
   w.run = run;
   w.tune = { hp: w.tune.hp * run.hp, fire: w.tune.fire * run.fire };
+  // the run modes pay less per wave (plan 16); the rush scatters none
+  w.coinRate *= RUN_COINS.wave / SECTION_COINS;
   refreshStats(w);
   if (run.mods.includes('acid')) {
     const twins = w.script.filter((s) => ENEMY_DEFS[s.kind].elite).map((s) => ({ ...s, t: s.t + 1.2, x: FIELD_W - s.x }));
@@ -1407,9 +1407,10 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
     const rect = twisterRect(w);
     if (hits.some(([t]) => inRect(rect, t.x, t.y, t.r))) w.twister.fire = FIRE_WHIRL_TIME;
   }
-  for (const [t, d] of hits) {
+  for (const [i, [t, d]] of hits.entries()) {
     if (t.e) {
-      hurt(w, t.e, d, true);
+      // the run modes (plan 16): only the bolt's first hit can set off a spark
+      hurt(w, t.e, d, true, i === 0 || !w.stats.run);
     } else {
       hitZone(w, t.zone!, rollDamage(d, w.rand));
     }
@@ -1652,9 +1653,15 @@ function spark(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy)
   w.src = was;
 }
 
+/**
+ * High Voltage: a spark jumps this many times (a plain spark once). It jumped as often as the chain lightning until
+ * 2026-12-20 (owner, after a video of the tour): every jump of a bolt could set off a spark, and every spark jumped four
+ * times again – with Flashover at full damage – so a full thundercell melted the tour's waves and bosses.
+ */
+export const HIGH_VOLTAGE_JUMPS = 2;
+
 function sparkChain(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy, more = 0): void {
-  // High Voltage: sparks jump on like the chain lightning
-  const jumps = (synergy(w, 'highVoltage') ? w.stats.chainJumps : 1) + more;
+  const jumps = (synergy(w, 'highVoltage') ? HIGH_VOLTAGE_JUMPS : 1) + more;
   const done = new Set<Enemy>(skip ? [skip] : []);
   let from = e;
   for (let j = 0; j < jumps; j++) {
@@ -1898,7 +1905,7 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
 }
 
 function sparkFrom(w: World, e: Enemy, dmg: number): void {
-  spark(w, e, dmg, e);
+  spark(w, e, dmg * w.stats.sparkShare, e);
 }
 
 /** Heat Storm: radius and damage of the explosion when an enemy dies. */

@@ -27,10 +27,13 @@ export const hasDrops = (levels: Levels, avatar: AvatarId) => avatar === 'rainCl
 /** Endless Rain takes the special away, so cards for the special are no longer offered. */
 const hasSpecial = (levels: Levels) => !levels.endlessRain;
 
-/** Überladung's steps (plan 13): +8 % damage, +5 % fire rate, +6 % special charge, +5 % coin value per level. */
+/** Überladung's steps of plan 13 (+8 % damage, +5 % rate, +6 % charge, +5 % coins); in runs `RUN_POOL` applies (plan 16). */
 export const OVER = { damage: 0.08, rate: 0.05, charge: 0.06, coins: 0.05 };
-/** "Without a cap": a level no run reaches. */
-export const OVER_MAX = 999;
+/**
+ * Überladung's cap (owner, 2026-12-21, plan 16): five levels per card. It had none, and in the world tour its steps
+ * multiplied on top of a complete build; Glanz (coins for more coins) is no longer offered.
+ */
+export const OVER_MAX = 5;
 
 export const CARDS: CardDef[] = [
   { id: 'heavyRain', category: 'weapon', rarity: 'common', max: 3 },
@@ -107,7 +110,8 @@ export const CARDS: CardDef[] = [
   { id: 'overDamage', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
   { id: 'overRate', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
   { id: 'overCharge', category: 'special', rarity: 'epic', max: OVER_MAX, overcharge: true, requires: hasSpecial },
-  { id: 'overCoins', category: 'control', rarity: 'epic', max: OVER_MAX, overcharge: true },
+  // Glanz: no longer offered (plan 16); old checkpoints refund it (validateRun)
+  { id: 'overCoins', category: 'control', rarity: 'epic', max: 0, overcharge: true },
 ];
 /** The cards of the campaigns' catalogue (without Überladung). */
 export const CATALOGUE = CARDS.filter((c) => !c.overcharge);
@@ -205,6 +209,10 @@ export interface Stats {
   chill: boolean;
   gust: boolean;
   sparkChance: number;
+  /** Charged: a spark carries this share of the hit (1; 0.5 in the run modes). */
+  sparkShare: number;
+  /** The run modes' rules (plan 16): bonus pools instead of factors, and only a bolt's first hit sets off a spark. */
+  run: boolean;
 }
 
 /** Wolkenbruch (the rain cloud's special, plan 01 §5): a full charge takes this long on its own. */
@@ -271,8 +279,27 @@ export const HAIL_BASE_STONES = 2;
 /** Base drops of a volley for this avatar (Drizzle Veil keeps one). */
 export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' ? RAIN_BASE_DROPS : avatar === 'hailCloud' ? HAIL_BASE_STONES : 1);
 
-/** Derive all numbers from the owned cards; the formulas follow plan 02. */
-export function computeStats(levels: Levels, base = 1): Stats {
+/**
+ * The run modes' bonus pools (owner, 2026-12-21, plan 16): in the world tour and the boss rush the damage, fire-rate
+ * and charge cards add up in one pool each instead of multiplying – five damage cards make +100 %, not ×3. In the
+ * campaigns a full build never came near the product of all factors; over 28 shops it reached ×15 to ×20.
+ */
+export const RUN_POOL = {
+  /** Wucht per level, Sturmfront, Überladung: Wucht per level. */
+  damage: { fatDrops: 0.15, stormFront: 0.3, overDamage: 0.04 },
+  /** Hochdruck per level, Dauertief, Überladung: Takt per level. */
+  rate: { heavyRain: 0.15, endlessRain: 0.6, overRate: 0.03 },
+  /** Schwüle per level, Überladung: Spannung per level. */
+  charge: { humidAir: 0.15, overCharge: 0.05 },
+};
+/** Run modes: Rückenwind's momentum cap (+30 % / +50 %), Überschlag's share kept per jump, a spark's share of its hit. */
+export const RUN_MOMENTUM_CAP = [0, 6, 10];
+export const RUN_FLASHOVER = 0.75;
+export const RUN_SPARK = 0.5;
+const pool = (levels: Levels, table: Partial<Record<CardId, number>>) => 1 + Object.entries(table).reduce((sum, [id, v]) => sum + (levels[id as CardId] ?? 0) * (v ?? 0), 0);
+
+/** Derive all numbers from the owned cards; the formulas follow plan 02, in the run modes plan 16 (`run`). */
+export function computeStats(levels: Levels, base = 1, run = false): Stats {
   const L = (id: CardId) => levels[id] ?? 0;
   const hitbox = BASE_HITBOX * 0.85 ** L('compact') * 1.25 ** L('stormFront');
   const dropRadius = BASE_DROP_RADIUS;
@@ -280,8 +307,8 @@ export function computeStats(levels: Levels, base = 1): Stats {
   const dropSpacing = drops > 1 ? DROP_SPACING : 0;
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
-    fireInterval: BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? ENDLESS_LOW_RATE : 1) / (1 + OVER.rate) ** L('overRate'),
-    damage: BASE_DAMAGE * (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + 0.5 * L('stormFront')) * dropShare(drops) * (1 + OVER.damage) ** L('overDamage'),
+    fireInterval: run ? BASE_FIRE_INTERVAL / pool(levels, RUN_POOL.rate) : BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? ENDLESS_LOW_RATE : 1) / (1 + OVER.rate) ** L('overRate'),
+    damage: BASE_DAMAGE * dropShare(drops) * (run ? pool(levels, RUN_POOL.damage) : (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + 0.5 * L('stormFront')) * (1 + OVER.damage) ** L('overDamage')),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED,
     pierce: L('soakedThrough'),
@@ -291,10 +318,10 @@ export function computeStats(levels: Levels, base = 1): Stats {
     drops,
     dropSpacing,
     shelfWidth: Math.max(CLOUD_WIDTH * cloudScale(hitbox) * SHELF_MIN_FACTOR, front + 2 * SHELF_MARGIN),
-    chargeRate: (1 + 0.25 * L('humidAir')) * (1 + OVER.charge) ** L('overCharge'),
+    chargeRate: run ? pool(levels, RUN_POOL.charge) : (1 + 0.25 * L('humidAir')) * (1 + OVER.charge) ** L('overCharge'),
     killCharge: 0.03 * L('staticBuildup'),
     chainJumps: BASE_CHAIN_JUMPS + CHAIN_REACTION_JUMPS * L('chainReaction'),
-    jumpKeep: L('flashover') > 0 ? 1 : 0.5,
+    jumpKeep: L('flashover') > 0 ? (run ? RUN_FLASHOVER : 1) : 0.5,
     stun: L('thunderclap'),
     wet: L('wetness') > 0,
     chill: L('chilled') > 0,
@@ -307,14 +334,16 @@ export function computeStats(levels: Levels, base = 1): Stats {
     aftershower: L('aftershower') > 0,
     quench: QUENCH_TANK[L('quench')],
     quenchRefill: QUENCH_REFILL[L('quench')],
-    momentum: MOMENTUM_CAP[L('downdraft')],
+    momentum: (run ? RUN_MOMENTUM_CAP : MOMENTUM_CAP)[L('downdraft')],
     catchTank: QUENCH_TANK[L('catchRing')],
     catchRefill: QUENCH_REFILL[L('catchRing')],
     extraRate: L('weatherFront') > 0 ? WEATHER_FRONT_RATE : 1,
     haze: L('haze') > 0 ? 0.75 : 1,
     explode: L('heatStorm') > 0,
     enemyShotSpeed: L('heatStorm') > 0 ? 1.15 : 1,
-    coinValue: (1 + OVER.coins) ** L('overCoins'),
+    coinValue: run ? 1 : (1 + OVER.coins) ** L('overCoins'),
+    sparkShare: run ? RUN_SPARK : 1,
+    run,
   };
 }
 
@@ -333,9 +362,14 @@ export function projectileSlots(levels: Levels): { used: number; max: number } {
  * checks this on every buy, since several cards can be bought from one shop and a locked offer outlasts the shop it
  * was rolled in (2026-12-12).
  */
-export function canTake(card: CardDef, levels: Levels): boolean {
+/** Card places a build uses (plan 16): every catalogue card it owns, at any level; Überladung takes none. */
+export const usedSlots = (levels: Levels) => CATALOGUE.filter((c) => (levels[c.id] ?? 0) > 0).length;
+/** A new card needs a free card place (the run modes, plan 16; `slots` undefined: no limit, as in the campaigns). */
+const needsPlace = (card: CardDef, levels: Levels, places?: number) => places !== undefined && !card.overcharge && !(levels[card.id] ?? 0) && usedSlots(levels) >= places;
+
+export function canTake(card: CardDef, levels: Levels, places?: number): boolean {
   const level = levels[card.id] ?? 0;
-  if (level >= card.max) return false;
+  if (level >= card.max || needsPlace(card, levels, places)) return false;
   if (!card.projectile || level > 0) return true;
   const slots = projectileSlots(levels);
   return slots.used < slots.max;
@@ -418,11 +452,12 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
  * before the boss), as far as the pool has one. `random` returns a number in [0, 1). `exclude`: cards already on offer
  * (the shop's locked ones). Every card may be offered in every campaign (owner, 2026-12-20).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, exclude: CardId[] = [], overcharge = false): CardDef[] {
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, exclude: CardId[] = [], overcharge = false, places?: number): CardDef[] {
   const WEIGHTS = rarityWeights(section);
   const slots = projectileSlots(levels);
-  // once the slots are full, only level-ups of the owned projectile types are offered
-  const fits = (c: CardDef) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && (!c.requires || c.requires(levels, avatar));
+  // once the slots are full, only level-ups of the owned projectile types are offered; once the card places of a run
+  // are full (plan 16), only level-ups of the owned cards
+  const fits = (c: CardDef) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && !needsPlace(c, levels, places) && (!c.requires || c.requires(levels, avatar));
   let pool = CATALOGUE.filter(fits);
   // the world tour and the boss rush (plans 13, 14): once fewer cards are left than the shop has places to fill,
   // Überladung joins them, so no tile stays empty (owner, 2026-12-20; before, only once every card was at its last level)
