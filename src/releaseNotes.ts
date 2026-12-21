@@ -23,6 +23,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'In return the enemies of the World Tour grow much more gently over the first lap, and Boss Rush bosses gain 50 % per pass again.',
       'High Voltage: sparks jump on once more instead of as often as the chain lightning.',
       'Plate Compactor (Hard, mine): the gap in its quake ring is wider and opens inside the field instead of at the edge.',
+      'Boss Rush: locked cards stay locked into the next shop, and after a boss the shop opens instead of the win screen.',
     ],
     de: [
       'Weltreise und Bosskampf haben jetzt eigene Regeln, damit ein fertiger Aufbau nicht mehr alles wegschmilzt: begrenzte Kartenplätze (mehr nach jedem Boss bzw. Kampf), und in „Meine Upgrades“ kannst du Karten für die Hälfte verkaufen.',
@@ -30,6 +31,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Dafür werden die Gegner der Weltreise in der ersten Runde viel sanfter stärker, und die Bosse im Bosskampf gewinnen wieder 50 % pro Durchgang.',
       'Hochspannung: Funken springen einmal weiter statt so oft wie der Kettenblitz.',
       'Rüttelplatte (Schwer, Tagebau): Die Lücke im Bebenring ist breiter und öffnet sich im Feld statt am Rand.',
+      'Bosskampf: Gesperrte Karten bleiben bis zum nächsten Laden gesperrt, und nach einem Boss öffnet sich der Laden statt des Siegbildschirms.',
     ],
   },
   {

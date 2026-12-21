@@ -22,6 +22,9 @@
 - *Hochspannung* (all modes): sparks jump on once more instead of as often as the chain lightning.
 - *Rüttelplatte* (owner): the quake ring's gap opens well inside the field at the cloud's height, 120 px wide, taking
   turns left and right of the middle; it used to open at the field's edge or beyond.
+- Boss rush fixes (owner): locked shop cards stay locked into the next shop (a fight's play field started without the
+  locks and its win wrote an empty list back into the run); after a boss (fights 8–14) the shop opens instead of the
+  campaign's *Boss besiegt* screen.
 
 ## 0.9.0 – hard-only enemies: two of their own per campaign on Schwer and in the world tour from lap 2
 

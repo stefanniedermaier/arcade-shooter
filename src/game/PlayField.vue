@@ -102,7 +102,11 @@ const detail = ref<CardDef | null>(null);
 /** The list of the run's upgrades and synergies, opened from the shop or the pause menu. */
 const showUpgrades = ref(false);
 const coins = ref(0);
-let kept: (CardId | null)[] = [];
+/**
+ * The cards locked in the last shop, by place. A run's play field starts with the run's: a rush fight opens without a
+ * shop, and its win wrote an empty list back into the run, so the locks were lost (owner, 2026-12-21).
+ */
+let kept: (CardId | null)[] = run ? [...run.kept] : [];
 /**
  * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
  * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
@@ -888,6 +892,8 @@ function goOn() {
     handoff = true;
     kept = [...run.kept];
     runRev.value++;
+    // a beaten boss left the world 'won': the shop shows only on a cleared field (else the campaign's win screen came)
+    world.status = status.value = 'cleared';
     shop.value = openShop(world.levels, kept, shopContext());
     preloadSprites(spriteRes, runCampaign(run));
     return;
