@@ -1,6 +1,7 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { CARDS, type CardId, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
+import { priceOf } from './shop';
 
 /**
  * The two modes beyond the campaigns (plans 13 and 14, owner 2026-12-19): the world tour through all seven worlds and
@@ -85,8 +86,8 @@ export function pickMods(campaign: CampaignId, lap: number, random: () => number
  * - `minionHp`: hit points of what bosses and mid-bosses send (×);
  * - `extras`: waves send the extra enemies of "Schwer";
  * - `points`: points count this many times;
- * - `rush`: the world is a fight of the boss rush (no coins scattered, the reward is paid directly; the tornado's funnel
- *   deals `RUSH_FUNNEL_BOSS` of its damage to bosses and mid-bosses).
+ * - `rush`: the world is a fight of the boss rush (no coins scattered, the reward is paid directly). The tornado's
+ *   funnel dealt 80 % to bosses there from 2026-12-20 until the bonus pools of plan 16.
  */
 export interface RunFactors { hp: number; bossHp: number; pace: number; fire: number; shotSpeed: number; minionHp: number; extras: boolean; points: number; rush: boolean; mods: ModId[] }
 
@@ -94,16 +95,27 @@ export interface RunFactors { hp: number; bossHp: number; pace: number; fire: nu
 export const roundPoints = (round: number) => (round <= 1 ? 1 : 0.5 + 0.5 * round);
 
 /**
- * The tour (plan 13): world k of lap 1 has enemy hit points ×(1 + 0.12·(k − 1)), bosses and mid-bosses ×(1 + 0.1·(k − 1));
- * each further lap multiplies hit points by 1.25, boss hit points by 1.3, the time between volleys by 0.9 (down to 0.6)
- * and adds the extra enemies of "Schwer".
+ * Lap 1 of the tour: enemy and boss hit points of world k (×). Gentle since the run modes' rules (owner, 2026-12-21,
+ * plan 16): card places, bonus pools and dearer levels keep the build from growing ×15 to ×30 over the lap, so the
+ * enemies need not either. (First ×(1 + 0.12·(k − 1)) and ×(1 + 0.1·(k − 1)), when a build was complete by world 3 or 4.)
+ */
+export const TOUR_HP = [1, 1.4, 1.8, 2.4, 3, 3.6, 4.2];
+export const TOUR_BOSS_HP = [1, 1.3, 1.6, 2.1, 2.5, 3, 3.6];
+/** Later laps go on from the end of lap 1: +4 % per world, ×1.25 enemy and ×1.3 boss hit points per further lap. */
+export const LAP_WORLD = 0.04;
+
+/**
+ * The tour (plans 13, 16): lap 1 along `TOUR_HP` and `TOUR_BOSS_HP`; laps 2, 3, … start where lap 1 ended, grow by
+ * `LAP_WORLD` per world and multiply hit points by 1.25 (bosses 1.3) per lap, the time between volleys by 0.9 (down to
+ * 0.6), and add the extra enemies of "Schwer".
  */
 export function tourFactors(world: number, lap: number, mods: ModId[] = []): RunFactors {
-  const k = world + 1;
+  const k = Math.min(Math.max(0, world), TOUR_HP.length - 1);
   const more = Math.max(0, lap - 1);
+  const later = (table: number[], grow: number) => table[table.length - 1] * (1 + LAP_WORLD * world) * grow ** more;
   return {
-    hp: (1 + 0.12 * (k - 1)) * 1.25 ** more,
-    bossHp: (1 + 0.1 * (k - 1)) * 1.3 ** more,
+    hp: more === 0 ? TOUR_HP[k] : later(TOUR_HP, 1.25),
+    bossHp: more === 0 ? TOUR_BOSS_HP[k] : later(TOUR_BOSS_HP, 1.3),
     pace: 1,
     fire: Math.max(0.6, 0.9 ** more),
     shotSpeed: 1,
@@ -116,11 +128,13 @@ export function tourFactors(world: number, lap: number, mods: ModId[] = []): Run
 }
 
 /**
- * Hit points, pace and extras of a pass of the rush (plan 14's table). Boss hit points double per pass (owner,
- * 2026-12-20; they rose ×1.5, ×2.25, … before, and a full build deals 15 to 57 times the damage of none).
+ * Hit points, pace and extras of a pass of the rush (plan 14's table). Boss hit points ×1.5 per pass since the run
+ * modes' rules (plan 16: card places and bonus pools; the build no longer deals 15 to 57 times the damage of none).
+ * From 2026-12-20 to plan 16 they doubled per pass.
  */
+export const RUSH_PASS_HP = 1.5;
 export function passFactors(pass: number): { hp: number; pace: number; shotSpeed: number; minionHp: number } {
-  const hp = 2 ** (Math.max(1, pass) - 1);
+  const hp = RUSH_PASS_HP ** (Math.max(1, pass) - 1);
   const pace = pass <= 1 ? 1 : pass === 2 ? 1.2 : Math.min(1.6, 1.35 + 0.1 * (pass - 3));
   return { hp, pace, shotSpeed: pass >= 2 ? 1.1 : 1, minionHp: pass >= 3 ? 2 : 1 };
 }
@@ -140,14 +154,11 @@ export const RUSH_COINS = { mid: 30, boss: 60, start: 120 };
  */
 export const rushCoinScale = (pass: number) => (pass <= 1 ? 1 : pass === 2 ? 0.75 : 0.5);
 export const rushReward = (kind: 'mid' | 'boss', pass: number) => Math.round(RUSH_COINS[kind] * rushCoinScale(pass));
-/** The tornado's funnel deals this share of its damage to bosses and mid-bosses in the rush (owner, 2026-12-20: they stand
- * still, so the funnel stays at its top stage). */
-export const RUSH_FUNNEL_BOSS = 0.8;
 /**
  * The world tour pays this many coins for each boss, straight onto the counter (owner, 2026-12-20: a boss used to leave
  * nothing – its fight has no coin budget, and the world ends the moment it falls).
  */
-export const TOUR_BOSS_COINS = 100;
+export const TOUR_BOSS_COINS = 80;
 /** The rush starts in the shop with this many free rerolls (owner, 2026-12-19: instead of a draft of three cards). */
 export const RUSH_FREE_REROLLS = 2;
 export const RUSH_PAR = { mid: 45, boss: 110 };
@@ -190,6 +201,22 @@ export function runStep(r: RunState): RunStep {
 }
 export const runCampaign = (r: RunState): CampaignId => runStep(r).campaign;
 export const runFactors = (r: RunState): RunFactors => (r.mode === 'rush' ? rushFactors(r.at, r.round, r.mods) : tourFactors(r.at, r.round, r.mods));
+/**
+ * Card places of a run's build (owner, 2026-12-21, plan 16): a card takes one place at any level, Überladung none.
+ * The tour starts with 5 and gains one per beaten boss (11 in world 7), then one per further lap; the rush starts with
+ * 4 and gains one per fight, up to 10.
+ */
+export const TOUR_SLOTS = 5;
+export const RUSH_SLOTS = { start: 4, max: 10 };
+export function cardSlots(r: Pick<RunState, 'mode' | 'round' | 'at'>): number {
+  if (r.mode === 'rush') return Math.min(RUSH_SLOTS.max, RUSH_SLOTS.start + (r.round - 1) * FIGHTS + r.at);
+  return r.round <= 1 ? TOUR_SLOTS + r.at : TOUR_SLOTS + WORLDS - 1 + (r.round - 1);
+}
+/** The run modes' coins (plan 16): a wave pays this many (the campaigns 60), an elite this pile (the campaigns 20). */
+export const RUN_COINS = { wave: 50, elite: 15 };
+/** Coins left when a run ends count this many points each (plan 16). */
+export const COIN_POINTS = 10;
+
 /** The tour's wave number within the stage (1 to 3), 0 for the mid-boss and the boss. */
 export function tourWave(step: number): number {
   return TOUR_STAGE[step]?.kind === 'wave' ? TOUR_STAGE.slice(0, step + 1).filter((s) => s.kind === 'wave').length : 0;
@@ -229,10 +256,13 @@ export function validateRun(raw: unknown): RunState | null {
   if (!isObj(raw) || !RUN_MODES.includes(raw.mode as RunMode) || !ALL_AVATARS.includes(raw.avatar as AvatarId)) return null;
   const mode = raw.mode as RunMode;
   const levels: Levels = {};
+  // Überladung over its cap and Glanz (plan 16, from a checkpoint of before) are paid back
+  let refund = 0;
   if (isObj(raw.levels)) {
     for (const [id, lvl] of Object.entries(raw.levels)) {
       const def = CARDS.find((c) => c.id === id);
       if (def) levels[def.id] = int(lvl, def.max, 0);
+      if (def?.overcharge) for (let l = def.max; l < int(lvl, 99, 0); l++) refund += priceOf(def, { [def.id]: l });
       if (!levels[id as CardId]) delete levels[id as CardId];
     }
   }
@@ -247,7 +277,7 @@ export function validateRun(raw: unknown): RunState | null {
     at: int(raw.at, (mode === 'rush' ? FIGHTS : WORLDS) - 1),
     step: mode === 'rush' ? 0 : int(raw.step, TOUR_STAGE.length - 1),
     levels,
-    coins: int(raw.coins, 1e6),
+    coins: int(raw.coins, 1e6) + refund,
     score: int(raw.score, 1e10),
     kills: int(raw.kills, 1e7),
     charge: typeof raw.charge === 'number' && raw.charge >= 0 ? Math.min(2, raw.charge) : 0,

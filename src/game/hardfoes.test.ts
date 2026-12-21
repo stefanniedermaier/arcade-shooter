@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { ENEMY_DEFS, HARD_FOES, type EnemyKind } from './enemies';
-import { FIELD_H, GROUND_Y } from './field';
-import { AMPEL, BLOWER, BRAMBLE, DEVIL, FIREWORKS, LOCUSTS, MINECART, MOTION, RIME, SEA_MINE, SPONGE, THUMPER, TINDER, bugsLeft, ghost, mirrorAngle } from './hardfoes';
+import { FIELD_H, FIELD_W, GROUND_Y } from './field';
+import { AMPEL, BLOWER, BRAMBLE, DEVIL, FIREWORKS, LOCUSTS, MINECART, MOTION, RIME, SEA_MINE, SPONGE, THUMPER, TINDER, bugsLeft, ghost, mirrorAngle, quakeGap } from './hardfoes';
 import { rushFactors, tourFactors } from './modes';
 import { createWorld, makeEnemy, step, type Enemy, type World } from './sim';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -239,6 +239,25 @@ describe('hard-only enemies (plan 15)', () => {
     };
     expect(hit(false)).toBe(true);
     expect(hit(true)).toBe(false);
+  });
+
+  it('thumper: the gap opens inside the field at the cloud\'s height, at least 100 px wide, and changes sides', () => {
+    for (const tx of [40, 180, 320]) {
+      for (const cy of [80, 200, 320]) {
+        const sides = [0, 1].map((n) => {
+          const { gap, half } = quakeGap(tx, 500, cy, n);
+          // where the gap's edges cross the cloud's height
+          const at = (a: number) => tx + ((cy - 500) / Math.sin(a)) * Math.cos(a);
+          const [l, r] = [at(gap - half), at(gap + half)].sort((p, q) => p - q);
+          expect(l).toBeGreaterThan(40);
+          expect(r).toBeLessThan(FIELD_W - 40);
+          expect(r - l).toBeGreaterThan(100);
+          return (l + r) / 2;
+        });
+        expect(sides[0]).toBeLessThan(FIELD_W / 2);
+        expect(sides[1]).toBeGreaterThan(FIELD_W / 2);
+      }
+    }
   });
 
   it('minecart: a branch lights up, the cart races along it; the switch box gone, the rails go too', () => {

@@ -411,6 +411,7 @@ function track() {
       <p>{{ t('glossary.runModes.intro') }}</p>
       <p>{{ t('glossary.runModes.tour') }}</p>
       <p>{{ t('glossary.runModes.rush') }}</p>
+      <p>{{ t('glossary.runModes.rules') }}</p>
       <p>{{ t('glossary.runModes.over') }}</p>
       <p>{{ t('glossary.runModes.weather') }}</p>
       <ul class="rows">

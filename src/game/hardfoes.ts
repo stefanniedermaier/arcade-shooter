@@ -29,8 +29,8 @@ import type { Enemy, Shot, World } from './sim';
 
 /** A vine of the bramble: the path it grows along, announced for `tele` s, then grown `grown` of `len` units, standing, withering. */
 export interface Vine { root: Enemy; pts: [number, number][]; tele: number; grown: number; len: number; stand: number; wither: number; thorns: boolean }
-/** A quake ring of the thumper: centre, radius, the direction of its gap, whether it hit already. */
-export interface Quake { x: number; y: number; r: number; gap: number; hit: boolean }
+/** A quake ring of the thumper: centre, radius, the direction of its gap and half its width (rad), whether it hit already. */
+export interface Quake { x: number; y: number; r: number; gap: number; half: number; hit: boolean }
 /** The minecart's rails: entry, switch and the ends of the two branches; the lit branch, the time to the next cart and the cart on its way. */
 export interface Rails { box: Enemy; pts: [number, number][]; lit: number; tele: number; cd: number; cart: { x: number; y: number; leg: number } | null; gone: number }
 
@@ -93,8 +93,22 @@ export const RIME = { climb: 40, amp: 70, freq: 1, every: 0.12, life: 5, r: 16, 
 export const SPONGE = { y: 380, hover: 8, full: 24, grow: 0.6, wobble: 0.8, soak: 0.4, speed: 85 };
 /** Sea mine: holding time, trigger radius, blink, ring, oil slick (life, radius), sinking speed. */
 export const SEA_MINE = { hold: 12, reach: 110, blink: 1, shots: 10, speed: 85, oil: 3, oilR: 26, sink: 60 };
-/** Thumper: seconds between quakes, first, warning, ring speed, gap (rad), the gaps' two directions, ring width. */
-export const THUMPER = { every: 3.5, first: 1.2, tele: 0.9, speed: 140, gap: (50 * Math.PI) / 180, gaps: [-Math.PI / 2 - 0.7, -Math.PI / 2 + 0.7], w: 5 };
+/**
+ * Thumper: seconds between quakes, first, warning, ring speed, ring width; the gap: where it opens at the cloud's height
+ * (`aims`, shares of the field's width, taking turns), its width there (px) and its least angle (rad, for a cloud far away). Owner,
+ * 2026-12-21: the gap pointed 40° off straight up, so at the cloud's height it opened at the field's edge or beyond;
+ * it was 50° wide.
+ */
+export const THUMPER = { every: 3.5, first: 1.2, tele: 0.9, speed: 140, w: 5, aims: [0.32, 0.68], gapW: 120, gapMin: (10 * Math.PI) / 180 };
+
+/** The thumper's gap: its direction from (x, y) and half its angle, so that it spans `gapW` around its aim at height `toY`. */
+export function quakeGap(x: number, y: number, toY: number, n: number): { gap: number; half: number } {
+  const tx = FIELD_W * THUMPER.aims[n % THUMPER.aims.length];
+  const dy = Math.min(toY, y - 60) - y;
+  const a = Math.atan2(dy, tx - THUMPER.gapW / 2 - x);
+  const b = Math.atan2(dy, tx + THUMPER.gapW / 2 - x);
+  return { gap: (a + b) / 2, half: Math.max(THUMPER.gapMin, Math.abs(a - b)) / 2 };
+}
 /** Minecart: seconds between carts, warning, speed, contact radius, coal thrown at the end, the box's time on the field. */
 export const MINECART = { every: 5, first: 2, tele: 1.2, speed: 320, r: 12, coal: 4, life: 22 };
 /** Fireworks: seconds between salvos, first, the line shown, rockets' climb, sparks' speeds and life. */
@@ -325,14 +339,14 @@ export function stepFoe(w: World, e: Enemy, dt: number, born: Enemy[]): void {
       if (f.ph === 'in') { f.ph = 'go'; f.cd = THUMPER.first; }
       if (f.tele > 0) {
         f.tele -= dt;
-        if (f.tele <= 0) w.foes.quakes.push({ x: e.x, y: e.y, r: e.r, gap: f.a, hit: false });
+        if (f.tele <= 0) w.foes.quakes.push({ x: e.x, y: e.y, r: e.r, gap: f.a, half: quakeGap(e.x, e.y, w.player.y, f.n - 1).half, hit: false });
         break;
       }
       f.cd -= dt;
       if (f.cd <= 0) {
         f.cd = THUMPER.every;
         f.tele = THUMPER.tele;
-        f.a = THUMPER.gaps[f.n++ % 2];
+        f.a = quakeGap(e.x, e.y, w.player.y, f.n++).gap;
       }
       break;
     }
@@ -747,7 +761,7 @@ export function foeHits(w: World, hits: (x: number, y: number, r: number) => boo
   for (const q of fw.quakes) {
     if (q.hit) continue;
     const a = Math.atan2(w.player.y - q.y, w.player.x - q.x);
-    if (Math.abs(wrap(a - q.gap)) <= THUMPER.gap / 2) continue;
+    if (Math.abs(wrap(a - q.gap)) <= q.half) continue;
     if (hits(q.x + Math.cos(a) * q.r, q.y + Math.sin(a) * q.r, THUMPER.w)) {
       q.hit = true;
       return 'quake:thumper';

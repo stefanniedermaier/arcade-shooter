@@ -6,7 +6,7 @@ import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, newSynergies, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, newSynergies, usedSlots, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import DifficultyBadge from '../screens/DifficultyBadge.vue';
@@ -26,13 +26,13 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
-import { buy, keptCards, openShop, priceOf, reroll, rerollPrice, toggleLock, type Shop, type ShopContext } from './shop';
+import { buy, keptCards, openShop, priceOf, reroll, rerollPrice, sell, toggleLock, type Shop, type ShopContext } from './shop';
 import { coinLife } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
@@ -75,7 +75,7 @@ const avatar: AvatarId = playableAvatar(campaign, props.avatar);
 /** Where the boss bar shows its marks: the stack's phases, or the Clear-Cutter's parts. */
 const marks = prairie ? COMBINE_MARKS : night ? LIGHT_EATER_MARKS : mountains ? DRAGON_MARKS : ocean ? MAELSTROM_MARKS : mine ? EXCAVATOR_MARKS : forest ? CUTTER_MARKS : PHASE_AT;
 const emit = defineEmits<{ (e: 'exit'): void; (e: 'progress', share: number): void; (e: 'ready'): void; (e: 'failed', reason: string): void; (e: 'advance', run: RunState, quick?: boolean): void }>();
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const host = ref<HTMLDivElement>();
 /** A run's world that opens with the shop (a world change, the rush's start): an empty world shows behind it. */
@@ -192,7 +192,27 @@ const iconOf = (card: CardDef) => cardIcon(card.id, card.category, world.avatar)
 const recipesOf = (card: CardDef) => synergiesOf(world.avatar).filter((s) => s.card === card.id).map((s) => ({ id: s.id, fresh: newSynergies(world.levels, card.id, world.avatar).includes(s.id) }));
 const weaponIcon = computed(() => baseIcon(world.avatar));
 /** The level lines of a card ("a · b · c"), with the level it would reach. */
-const levelLines = (card: CardDef) => t(`cards.${card.id}.levels`).split(' · ');
+const levelLines = (card: CardDef) => cardText(card, 'levels').split(' · ');
+/** A card's short text or level lines: in the run modes their own values where they differ (plan 16). */
+const cardText = (card: CardDef, key: 'desc' | 'levels') => (run && te(`runCards.${card.id}.${key}`) ? t(`runCards.${card.id}.${key}`) : t(`cards.${card.id}.${key}`));
+/** The run modes' card places (plan 16): what the build has and uses; undefined outside a run. */
+const placesMax = () => (run ? cardSlots(run) : undefined);
+const places = computed(() => {
+  void shop.value;
+  void coins.value;
+  void runRev.value;
+  return run ? { used: usedSlots(world.levels), max: cardSlots(run) } : null;
+});
+/** The build as the upgrades panel shows it (a copy: selling changes it while the panel is open). */
+const ownedLevels = computed(() => {
+  void shop.value;
+  void coins.value;
+  return { ...world.levels };
+});
+const takeable = (card: CardDef) => canTake(card, world.levels, placesMax());
+const price = (card: CardDef) => priceOf(card, world.levels, !!run);
+/** Why an offer cannot be bought though it is there: the card places or the projectile slots are full. */
+const blocked = (card: CardDef) => (canTake(card, world.levels) ? t('shop.noPlace') : t('shop.noSlot'));
 /** Level pips of a card after taking it: filled up to the new level, empty up to its maximum (plan 02 §6). */
 const pips = (card: CardDef) => {
   const next = (world.levels[card.id] ?? 0) + 1;
@@ -660,7 +680,7 @@ const shopContext = (): ShopContext => (run
   ? {
     avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, world.section + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
-    overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0,
+    overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0, slots: cardSlots(run), run: true,
     freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
   }
   : { avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
@@ -682,6 +702,14 @@ function rerollShop() {
   refilled.value = false;
   shop.value = r.shop;
   world.coins = coins.value = r.coins;
+}
+/** Sell a card of the build (the run modes, plan 16): half of what it cost back, its place free. */
+function sellCard(id: CardId) {
+  const r = run && shop.value ? sell(world.levels, id, world.coins) : null;
+  if (!r) return;
+  world.levels = r.levels;
+  world.coins = coins.value = r.coins;
+  shop.value = { ...shop.value! };
 }
 function lockOffer(i: number) {
   if (shop.value) shop.value = toggleLock(shop.value, i);
@@ -755,8 +783,17 @@ function runWon() {
   runEnd.value = { kind: finished ? (run.mode === 'rush' ? 'rushDone' : 'tourDone') : run.mode === 'rush' ? 'fight' : 'world', bonus, time, next };
 }
 /** A run ends with a hit: its record and the count of runs; the checkpoint goes (plan 13: a pause, not a second chance). */
+/** Coins left when a run ends count as points (plan 16); shown on the end screen. */
+const coinBonus = ref(0);
+function coinsToPoints() {
+  coinBonus.value = world.coins * COIN_POINTS;
+  world.score += coinBonus.value;
+  score.value = world.score;
+}
 function runLost() {
-  if (!run || testRun) return;
+  if (!run) return;
+  coinsToPoints();
+  if (testRun) return;
   syncRun(run);
   clearResume(run.mode);
   if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score);
@@ -863,6 +900,7 @@ let handoff = false;
 let spriteRes = 1;
 /** Stop after a finished lap or pass: the run counts as ended, its checkpoint goes. */
 function stopRun() {
+  if (run) coinsToPoints();
   if (run && !testRun) {
     clearResume(run.mode);
     if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: FIGHTS }, world.score);
@@ -1561,7 +1599,7 @@ async function startField(): Promise<void> {
     }
     // quake rings, with their gap; the thumper's ground shakes before it stamps
     for (const q of fw.quakes) {
-      const half = THUMPER.gap / 2;
+      const half = q.half;
       arcPath(g, q.x, q.y, q.r, q.gap + half, q.gap - half + Math.PI * 2);
       g.stroke({ width: THUMPER.w * 2 + 4, color: 0x8a6a3a, alpha: 0.35 });
       arcPath(g, q.x, q.y, q.r, q.gap + half, q.gap - half + Math.PI * 2);
@@ -3285,8 +3323,11 @@ screen.orientation?.addEventListener('change', onBlur);
     </div>
     <UpgradesPanel
       v-if="showUpgrades && ((paused && status === 'playing') || (status === 'cleared' && shop))"
-      :levels="world.levels"
+      :levels="ownedLevels"
       :avatar="world.avatar"
+      :run="!!run"
+      :places="status === 'cleared' && shop ? places : null"
+      @sell="sellCard"
       @close="showUpgrades = false"
     />
     <div
@@ -3410,6 +3451,9 @@ screen.orientation?.addEventListener('change', onBlur);
         {{ t('run.reached', { at: runLabel }) }}
       </p>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <p v-if="run && coinBonus">
+        {{ t('run.coinPoints', { coins: coinBonus / COIN_POINTS, n: coinBonus }) }}
+      </p>
       <p v-if="hard">
         {{ t('difficulty.onHard') }}
       </p>
@@ -3561,7 +3605,9 @@ screen.orientation?.addEventListener('change', onBlur);
         <span
           class="coin"
           aria-hidden="true"
-        />{{ t('shop.coins', { n: coins }) }}
+        />{{ t('shop.coins', { n: coins }) }}<template v-if="places">
+          · {{ t('shop.places', places) }}
+        </template>
       </p>
       <button
         type="button"
@@ -3581,20 +3627,20 @@ screen.orientation?.addEventListener('change', onBlur);
           <button
             v-if="card"
             class="tile"
-            :class="[card.category, card.rarity, { dear: priceOf(card, world.levels) > coins || !canTake(card, world.levels) }]"
+            :class="[card.category, card.rarity, { dear: price(card) > coins || !takeable(card) }]"
             type="button"
-            :disabled="priceOf(card, world.levels) > coins || !canTake(card, world.levels)"
+            :disabled="price(card) > coins || !takeable(card)"
             @click="buyOffer(i)"
           >
             <span class="band">{{ t(`rarity.${card.rarity}`) }}</span>
             <span
-              v-if="!canTake(card, world.levels)"
+              v-if="!takeable(card)"
               class="no-slot"
-            >{{ t('shop.noSlot') }}</span>
+            >{{ blocked(card) }}</span>
             <span class="picture"><CardIcon :markup="iconOf(card)" /></span>
             <span class="cat">{{ t(`glossary.cat.${card.category}.name`) }}</span>
             <strong>{{ t(`cards.${card.id}.name`) }}</strong>
-            <span class="desc">{{ t(`cards.${card.id}.desc`) }}</span>
+            <span class="desc">{{ cardText(card, 'desc') }}</span>
             <em
               v-if="synergiesFor(card).length"
               class="synergy"
@@ -3612,7 +3658,7 @@ screen.orientation?.addEventListener('change', onBlur);
               <b class="price"><span
                 class="coin"
                 aria-hidden="true"
-              />{{ t('shop.price', { n: priceOf(card, world.levels) }) }}</b>
+              />{{ t('shop.price', { n: price(card) }) }}</b>
             </span>
           </button>
           <div
@@ -3691,7 +3737,7 @@ screen.orientation?.addEventListener('change', onBlur);
             v-for="(on, n) in pips(detail)"
             :key="n"
             :class="{ on }"
-          /></span> {{ t(`glossary.cat.${detail.category}.name`) }} · {{ t(`rarity.${detail.rarity}`) }} · {{ t('shop.price', { n: priceOf(detail, world.levels) }) }}</small>
+          /></span> {{ t(`glossary.cat.${detail.category}.name`) }} · {{ t(`rarity.${detail.rarity}`) }} · {{ t('shop.price', { n: price(detail) }) }}</small>
           <button
             type="button"
             @click="detail = null"

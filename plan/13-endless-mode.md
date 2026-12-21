@@ -173,8 +173,8 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 - Sleeping cards: built first (greyed in *Meine Upgrades*, no effect), then dropped on 2026-12-20 – the owner allowed
   every card in every world.
 - A beaten boss pays 100 coins straight onto the counter (`TOUR_BOSS_COINS`, owner 2026-12-20; it left none before:
-  the boss fight has no coin budget and the world ends the moment it falls); the win screen shows *+100 Münzen*.
-- Overcharge cards (*Überladung*: damage +8 %, rate +5 %, special charge +6 %, coins +5 % per level, epic, 50 coins
+  the boss fight has no coin budget and the world ends the moment it falls); the win screen shows *+100 Münzen*. Since plan 16 (2026-12-21) 80 coins, waves 50 and elites 15; lap 1's health follows `TOUR_HP` / `TOUR_BOSS_HP`.
+- Overcharge cards (since plan 16: +4 % / +3 % / +5 % in the bonus pools, at most 5 levels, no *Glanz*; before: *Überladung*: damage +8 %, rate +5 %, special charge +6 %, coins +5 % per level, epic, 50 coins
   growing 25 % per level) are offered once the normal pool is spent; the reroll costs 1 more per world.
 - An enemy cap of 36 on the field in laps with the extra enemies.
 - Start page: *Kampagnen*, then *Weltreise* and *Bosskampf* side by side with the best record (locked: *Gesperrt · 4/7

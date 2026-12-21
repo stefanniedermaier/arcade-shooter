@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.10.0 – run balance: card places, selling, bonus pools and a gentler curve for the world tour and the boss rush
+
+- Run rules (owner, 2026-12-21, plan 16; the campaigns are unchanged): the thunder cell and full builds melted the
+  tour from world 2 or 3 of lap 1. In the tour and the rush now:
+  - **Card places:** a card takes one place at any level (*Überladung* none). Tour 5, +1 per beaten boss, +1 per
+    further lap; rush 4, +1 per fight, up to 10. With every place taken the shop offers only levels of owned cards and
+    *Überladung*; the purse shows *Kartenplätze*.
+  - **Selling:** *Meine Upgrades* sells a card for half of what its levels cost and frees its place.
+  - **Prices:** level 2 costs ×1.5, level 3 ×2.
+  - **Bonus pools:** *Dicke Tropfen*, *Sturmfront* and *Überladung* add up to one damage bonus, *Starkregen*,
+    *Dauerregen* and *Überladung* to one rate bonus, *Schwüle Luft* and *Überladung* to one charge bonus, instead of
+    multiplying; the shop shows the run values.
+  - *Rückenwind* up to +30 % / +50 %, *Überschlag* keeps 75 % per jump, sparks carry half the hit and only a bolt's
+    first hit sets one off.
+  - **Coins:** waves 50, elites 15, tour bosses 80; coins left at the end count 10 points each.
+  - Tour lap 1 health rises to ×4.2 (bosses ×3.6) by world 7, later laps go on from there; rush bosses ×1.5 per pass
+    again; the tornado's funnel no longer deals less to rush bosses.
+- *Überladung*: at most 5 levels per card, +4 % damage / +3 % rate / +5 % charge per level; *Glanz* is gone. Levels
+  over the cap or of *Glanz* in a checkpoint are paid back in coins.
+- *Hochspannung* (all modes): sparks jump on once more instead of as often as the chain lightning.
+- *Rüttelplatte* (owner): the quake ring's gap opens well inside the field at the cloud's height, 120 px wide, taking
+  turns left and right of the middle; it used to open at the field's edge or beyond.
+
 ## 0.9.0 – hard-only enemies: two of their own per campaign on Schwer and in the world tour from lap 2
 
 - Hard-only enemies (owner, 2026-12-20, plan 15): every campaign gets two enemies of its own that only come on *Schwer*
