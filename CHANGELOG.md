@@ -20,6 +20,8 @@
 - *Überladung*: at most 5 levels per card, +4 % damage / +3 % rate / +5 % charge per level; *Glanz* is gone. Levels
   over the cap or of *Glanz* in a checkpoint are paid back in coins.
 - *Hochspannung* (all modes): sparks jump on once more instead of as often as the chain lightning.
+- *Rüttelplatte* (owner): the quake ring's gap opens well inside the field at the cloud's height, 120 px wide, taking
+  turns left and right of the middle; it used to open at the field's edge or beyond.
 
 ## 0.9.0 – hard-only enemies: two of their own per campaign on Schwer and in the world tour from lap 2
 

@@ -1599,7 +1599,7 @@ async function startField(): Promise<void> {
     }
     // quake rings, with their gap; the thumper's ground shakes before it stamps
     for (const q of fw.quakes) {
-      const half = THUMPER.gap / 2;
+      const half = q.half;
       arcPath(g, q.x, q.y, q.r, q.gap + half, q.gap - half + Math.PI * 2);
       g.stroke({ width: THUMPER.w * 2 + 4, color: 0x8a6a3a, alpha: 0.35 });
       arcPath(g, q.x, q.y, q.r, q.gap + half, q.gap - half + Math.PI * 2);

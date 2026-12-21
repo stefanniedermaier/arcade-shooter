@@ -39,7 +39,9 @@ also come in the world tour from lap 2, and all fourteen ship in one release (0.
 ## Deviations from the concept
 
 - The **Rüttelplatte** does not shake coal off the belts, and its quake's gap alternates between two upper directions
-  instead of turning by 90°.
+  instead of turning by 90°. Owner, 2026-12-21: the gap is aimed at 32 % and 68 % of the field's width at the cloud's
+  height and is 120 px wide there (`quakeGap`); it pointed 40° off straight up and was 50° wide, so at the cloud's height
+  it opened at the edge or beyond.
 - The **Vollgesogener Schwamm** takes 40 % damage from drops, so a plain rain cloud can still beat it.
 - The **Grubenlore**'s cart throws its coal as four shots; the box leaves after 22 s.
 - The **Bewegungsmelder**'s cone is narrower (half angle 0.3 rad).

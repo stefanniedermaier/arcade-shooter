@@ -22,12 +22,14 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'In these modes damage, fire rate and charge cards add up instead of multiplying, upgrade levels cost more, sparks are weaker and Overcharge stops at 5 levels. Waves pay a bit less, and leftover coins count as points at the end.',
       'In return the enemies of the World Tour grow much more gently over the first lap, and Boss Rush bosses gain 50 % per pass again.',
       'High Voltage: sparks jump on once more instead of as often as the chain lightning.',
+      'Plate Compactor (Hard, mine): the gap in its quake ring is wider and opens inside the field instead of at the edge.',
     ],
     de: [
       'Weltreise und Bosskampf haben jetzt eigene Regeln, damit ein fertiger Aufbau nicht mehr alles wegschmilzt: begrenzte Kartenplätze (mehr nach jedem Boss bzw. Kampf), und in „Meine Upgrades“ kannst du Karten für die Hälfte verkaufen.',
       'In diesen Modi addieren sich Schadens-, Feuerraten- und Ladekarten statt sich zu multiplizieren, Stufen kosten mehr, Funken sind schwächer und Überladung endet bei 5 Stufen. Wellen bringen etwas weniger Münzen, übrige Münzen zählen am Ende als Punkte.',
       'Dafür werden die Gegner der Weltreise in der ersten Runde viel sanfter stärker, und die Bosse im Bosskampf gewinnen wieder 50 % pro Durchgang.',
       'Hochspannung: Funken springen einmal weiter statt so oft wie der Kettenblitz.',
+      'Rüttelplatte (Schwer, Tagebau): Die Lücke im Bebenring ist breiter und öffnet sich im Feld statt am Rand.',
     ],
   },
   {
