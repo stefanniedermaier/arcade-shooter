@@ -864,6 +864,35 @@ const devil=()=>`<g opacity=".85">`+pencil(`<path d="M-16 -18C-6 -24 10 -22 16 -
  line('M-14 -16C-4 -12 6 -12 14 -16M-9 -6C-3 -3 3 -3 7 -6M-4 4C-1 6 1 6 3 4','#7a5e2a',1.2,.8)+line('M-20 -10l6 2M18 -4l-6 1M-10 10l4 -1','#e0c878',1.2,.9)+ember(0,-12,.5);
 return {ampel,blower,bramble,tinder,mirror,rime,sponge,mine,thumper,box,cart,fireworks,rocket,lamp,locust,locusts,devil};
 })();
-return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, HARD, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
+/* ---- the three clouds of 0.11.0 (plans 18 to 20), after the sketches of 2026-12-22: Blutschnee in four rage looks,
+   Virga with its flat underside, the Säurewolke; the Blutflocke and a pale acid drop the game tints by stage */
+const NEW=(function(){
+const CLFLAT=[[-30,4,13],[-12,-6,17],[8,-8,18],[26,0,14],[38,7,9],[-2,7,16],[-38,8,9]];
+const CLROUND=[[-22,4,17],[-4,-10,22],[17,-4,19],[26,8,13],[0,9,22]];
+const VIRGA=[[-30,0,14],[-12,-10,18],[8,-12,19],[27,-4,15],[40,4,9],[-40,4,9]];
+const body=(P,x,y,s,o)=>glow(x,y,44*s,o.glow,.18)+pencil(circ(P.map(([a,b,r])=>[x+a*s,y+b*s,r*s])),{c:o.c,d:o.d,ol:o.ol,gap:1.5,sh:[7*s,7*s],base:[.6,1],bg:o.bg});
+const BS=[
+ {c:'#e9c2bc',d:'#9a6a66',ol:'#fbe4df',bg:'#3a2a2c',glow:'#ffb0a0'},
+ {c:'#e29a90',d:'#8a4a44',ol:'#f8cfc6',bg:'#3a2426',glow:'#ff9080'},
+ {c:'#d46a5e',d:'#6e2a24',ol:'#f4b0a4',bg:'#36201f',glow:'#ff7060'},
+ {c:'#c2453b',d:'#5a1612',ol:'#ff9a8a',bg:'#321a18',glow:'#ff5040'}];
+const blood=(x,y,s,r)=>{let o=body(CLFLAT,x,y,s,BS[r]);
+ for(let i=0;i<14;i++){const a=rnd()*Math.PI*2,rr=rnd()*24*s;o+=`<circle cx="${f(x+Math.cos(a)*rr*1.4)}" cy="${f(y+Math.sin(a)*rr*.55)}" r="${f((.7+rnd()*.9)*s)}" fill="#e8a060" opacity=".75"/>`}
+ for(let i=0;i<r;i++){const px=x+(-18+i*18)*s,py=y-24*s-(i%2)*4*s;o+=`<path d="M${f(px)} ${f(py)}q${f(-4*s)} ${f(-5*s)} 0 ${f(-10*s)}q${f(4*s)} ${f(-5*s)} 0 ${f(-10*s)}" stroke="${BS[r].ol}" stroke-width="${f(1.5*s)}" fill="none" opacity=".8" stroke-linecap="round"/>`}
+ if(r>=2) o+=`<path d="M${f(x-50*s)} ${f(y)}l${f(-7*s)} ${f(-3*s)}M${f(x+50*s)} ${f(y+2*s)}l${f(7*s)} ${f(-3*s)}M${f(x-47*s)} ${f(y+12*s)}l${f(-7*s)} ${f(3*s)}M${f(x+49*s)} ${f(y+14*s)}l${f(7*s)} ${f(3*s)}" stroke="${BS[r].ol}" stroke-width="${f(1.6*s)}" stroke-linecap="round" opacity=".85"/>`;
+ return o};
+/* a Blutflocke: a pale pink snowflake with five evenly spread arms and a red, faintly glowing core */
+const flake5=(x,y,s=1)=>{let arms='';for(let i=0;i<5;i++)arms+=`<g transform="rotate(${i*72})"><path d="M0 -2.2V-8M0 -5.2L-2.4 -7.2M0 -5.2L2.4 -7.2"/></g>`;
+ return `<g transform="translate(${f(x)} ${f(y)}) rotate(15) scale(${s})">${glow(0,0,6,'#ff3a2a',.45)}<g stroke="#5a1410" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".75">${arms}</g><g stroke="#ffd2cc" stroke-width="1.3" stroke-linecap="round" fill="none">${arms}</g><circle r="2.6" fill="#d8261c" stroke="#4a0c08" stroke-width=".8"/><circle cx="-.7" cy="-.8" r=".8" fill="#ffc0b4"/></g>`};
+const VG={c:'#b4c2d8',d:'#5a6884',ol:'#e2eaf6',bg:'#262c3c',glow:'#9fb8e8'};
+const virga=(x,y,s)=>body(VIRGA,x,y,s,VG)+`<path d="M${f(x-46*s)} ${f(y+12*s)}H${f(x+46*s)}" stroke="#e2eaf6" stroke-width="${f(1.6*s)}" opacity=".7"/><rect x="${f(x-46*s)}" y="${f(y+4*s)}" width="${f(92*s)}" height="${f(9*s)}" fill="#b4c2d8" opacity=".55"/>`;
+const AC={c:'#cdd67a',d:'#6c7a1c',ol:'#f0f5c0',bg:'#2c3020',glow:'#d8e870'};
+const acid=(x,y,s)=>body(CLROUND,x,y,s,AC)+[[-14,14],[6,16],[22,12]].map(([a,b])=>`<path d="M${f(x+a*s)} ${f(y+b*s)}q${f(-2*s)} ${f(4*s)} 0 ${f(6*s)}q${f(2*s)} ${f(-2*s)} 0 ${f(-6*s)}z" fill="#a6c83a" opacity=".8"/>`).join('');
+/* the acid drop in pale tones: the game tints it green, yellow, orange, red-orange by its stage */
+const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-9*s)}C${f(x+4*s)} ${f(y-3*s)} ${f(x+6*s)} ${f(y+1*s)} ${f(x+6*s)} ${f(y+4*s)}A${f(6*s)} ${f(6*s)} 0 0 1 ${f(x-6*s)} ${f(y+4*s)}C${f(x-6*s)} ${f(y+1*s)} ${f(x-4*s)} ${f(y-3*s)} ${f(x)} ${f(y-9*s)}Z"/>`;
+const acidDrop=(x,y,s=1)=>glow(x,y+2*s,9*s,'#ffffff',.35)+pencil(dropS(x,y,s),{c:'#f4f4ec',d:'#9a9a8a',ol:'#ffffff',gap:1.6,w:1.1,sh:[2*s,2*s],bg:'#d8d8c8'});
+return {blood,flake5,virga,acid,acidDrop};
+})();
+return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, HARD, NEW, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };
 })();

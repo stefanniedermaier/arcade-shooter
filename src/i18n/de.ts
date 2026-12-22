@@ -161,6 +161,8 @@ const de: typeof en = {
   waveOf: 'Welle {n}/{total}',
   funnelName: 'Rüssel',
   funnelGauge: 'Rüssel: Stufe {n} von 3',
+  rageGauge: 'Wut: Stufe {n} von 3',
+  rageName: 'Wut',
   /** Mid-bosses between waves 3 and 4 (plan 12) */
   mid: {
     title: 'Zwischenboss',

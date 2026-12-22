@@ -159,6 +159,8 @@ export default {
   waveOf: 'Wave {n}/{total}',
   funnelName: 'Funnel',
   funnelGauge: 'Funnel: stage {n} of 3',
+  rageGauge: 'Rage: stage {n} of 3',
+  rageName: 'Rage',
   /** Mid-bosses between waves 3 and 4 (plan 12) */
   mid: {
     title: 'Mid-boss',
