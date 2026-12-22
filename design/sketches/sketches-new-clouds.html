@@ -88,7 +88,7 @@ h2.bl,h2.vi,h2.ac,h2.go{font-size:clamp(30px,4vw,42px)}
   <ul>
    <li><b>Flache, breite Schneewolke</b>, blassrosa wie Firn mit Saharastaub. Feine ockerfarbene Staubpunkte im Schraffur-Ton.</li>
    <li><b>Die Wut färbt sie:</b> Mit jeder Stufe wird sie röter und dunkler, über ihr steigen Dampfkringel auf (einer je Stufe), ab Stufe 2 zittern kurze Striche an ihren Rändern.</li>
-   <li><b>Firnsplitter:</b> kleine rote Eisrauten mit hellem Grat, je Salve drei in einem schmalen Fächer. Hagelkörner sind rund und grau, Splitter spitz und rot.</li>
+   <li><b>Firnsplitter:</b> rosa Schneeflocken mit sechs Armen und rotem, leicht glühendem Kern, je Salve drei in einem schmalen Fächer, leicht drehend. Hagelkörner sind rund und grau, die Flocken von Schneegestöber rein weiß ohne Kern.</li>
    <li><b>Schliff am Gegner:</b> rote Kratzer, je Stufe einer mehr, bis zu sechs. Keine Tropfen und kein Blut.</li>
   </ul>
   <div class="pal">
@@ -280,14 +280,16 @@ function bloodCloud(x,y,s,r){let o=cloudBody(CLFLAT,x,y,s,BS[r]);
  for(let i=0;i<r;i++){const px=x+(-18+i*18)*s,py=y-24*s-(i%2)*4*s;o+=`<path d="M${f(px)} ${f(py)}q${f(-4*s)} ${f(-5*s)} 0 ${f(-10*s)}q${f(4*s)} ${f(-5*s)} 0 ${f(-10*s)}" stroke="${BS[r].ol}" stroke-width="${f(1.5*s)}" fill="none" opacity=".8" stroke-linecap="round"/>`}
  if(r>=2) o+=`<path d="M${f(x-50*s)} ${f(y)}l${f(-7*s)} ${f(-3*s)}M${f(x+50*s)} ${f(y+2*s)}l${f(7*s)} ${f(-3*s)}M${f(x-47*s)} ${f(y+12*s)}l${f(-7*s)} ${f(3*s)}M${f(x+49*s)} ${f(y+14*s)}l${f(7*s)} ${f(3*s)}" stroke="${BS[r].ol}" stroke-width="${f(1.6*s)}" stroke-linecap="round" opacity=".85"/>`;
  return o}
-const shard=(x,y,s=1,a=0)=>`<g transform="translate(${f(x)} ${f(y)}) rotate(${f(a)}) scale(${s})"><path d="M0 9L3.4 0L0 -7L-3.4 0Z" fill="#d8463c" stroke="#4a1210" stroke-width=".9" stroke-linejoin="round"/><path d="M0 8L1.6 1" stroke="#ffd6cc" stroke-width="1.1" stroke-linecap="round"/></g>`;
+/* a Blutschnee shot: a pale pink six-armed snowflake with a red core (Schneegestöber flakes are plain white) */
+const shard=(x,y,s=1,a=0)=>{let arms='';for(let i=0;i<6;i++){const t=i*60;arms+=`<g transform="rotate(${t})"><path d="M0 -2.2V-8M0 -5.2L-2.4 -7.2M0 -5.2L2.4 -7.2"/></g>`}
+ return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(a+15)}) scale(${s})">${glow(0,0,6,'#ff3a2a',.45)}<g stroke="#5a1410" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".75">${arms}</g><g stroke="#ffd2cc" stroke-width="1.3" stroke-linecap="round" fill="none">${arms}</g><circle r="2.6" fill="#d8261c" stroke="#4a0c08" stroke-width=".8"/><circle cx="-.7" cy="-.8" r=".8" fill="#ffc0b4"/></g>`};
 function scratches(x,y,s,n){let p='';const P=[[-8,-6],[2,-9],[-3,0],[7,-2],[-9,6],[3,7]];for(let i=0;i<Math.min(n,6);i++){const [ox,oy]=P[i];p+=`M${f(x+(ox-4)*s)} ${f(y+(oy+3)*s)}l${f(8*s)} ${f(-6*s)}`}return `<path d="${p}" stroke="#ff6a56" stroke-width="${f(1.7*s)}" stroke-linecap="round"/><path d="${p}" stroke="#ffd0c8" stroke-width="${f(.6*s)}" stroke-linecap="round" opacity=".8"/>`}
 const rageBar=(x,y,r,w=54)=>[0,1,2].map(i=>`<rect x="${f(x+i*(w/3+3))}" y="${y}" width="${f(w/3)}" height="8" rx="2.5" fill="${i<r?'#d8463c':'none'}" stroke="#d8463c" stroke-width="1.4"/>`).join('');
 const ring=(x,y,k)=>`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#3a3f52" stroke-width="3"/><path d="M${x} ${y-9}A9 9 0 ${k>.5?1:0} 1 ${f(x+9*Math.sin(k*Math.PI*2))} ${f(y-9*Math.cos(k*Math.PI*2))}" stroke="#ffd84a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
 
 function drawHero(){seed=5;const W=900,H=330;let s=sky(W,H,SKY_DUSK(W,H))+floorAt(W,300,DRYFLOOR);
  // Blutschnee
- s+=bloodCloud(170,92,1.35,2);[[-12,0],[0,0],[12,0]].forEach(([a],i)=>{for(let k=0;k<3;k++)s+=shard(170+Math.sin(a*Math.PI/180)*(70+k*58),150+k*58,1.3,-a)});
+ s+=bloodCloud(170,92,1.35,2);[-1,0,1].forEach(d=>{for(let k=0;k<3;k++)s+=shard(170+d*(26+k*14),152+k*58,1.3,d*12)});
  s+=smog(146,268,.8)+scratches(146,266,1,3);
  s+=label(170,26,'Blutschnee','#ff9a8a','middle',15);
  // Virga
@@ -297,20 +299,20 @@ function drawHero(){seed=5;const W=900,H=330;let s=sky(W,H,SKY_DUSK(W,H))+floorA
  s+=acidCloud(730,90,1.35);
  s+=adrop(722,150,1.7,0)+slowShot(700,200,.5)+adrop(716,214,1.7,1)+slowShot(746,236,.5)+adrop(732,270,1.8,2)+fastShot(790,250);
  s+=label(730,26,'Säurewolke','#cdd67a','middle',15);
- document.getElementById('hero').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Die drei neuen Wolken nebeneinander: Blutschnee mit roten Firnsplittern, Virga mit verdunstenden Fallstreifen über einer Kaltluftschicht, die Säurewolke, deren grüner Tropfen sich an gegnerischen Schüssen gelb und orange färbt">${s}</svg>`}
+ document.getElementById('hero').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Die drei neuen Wolken nebeneinander: Blutschnee mit rosa Schneeflocken mit rotem Kern, Virga mit verdunstenden Fallstreifen über einer Kaltluftschicht, die Säurewolke, deren grüner Tropfen sich an gegnerischen Schüssen gelb und orange färbt">${s}</svg>`}
 
 {seed=7;const W=400,H=300;let s=sky(W,H,SKY_SNOW(W,H))+floorAt(W,272,SNOWFLOOR);
  s+=bloodCloud(200,84,1.55,3);
- [-10,0,10].forEach(a=>{for(let k=0;k<3;k++)s+=shard(200+Math.sin(a*Math.PI/180)*(60+k*56),142+k*50,1.25,-a)});
+ [-1,0,1].forEach(d=>{for(let k=0;k<3;k++)s+=shard(200+d*(26+k*14),146+k*50,1.25,d*12)});
  s+=can(150,226,1)+scratches(150,222,1.1,5)+smog(262,214,.85)+scratches(262,212,1,2);
  s+=hud(292,10,`${ring(310,25,.65)}${rageBar(326,21,3)}`)+label(342,54,'Wut: Raserei','#ff9a8a','middle',11);
- document.getElementById('bsHero').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Blutschnee in Raserei: tiefrote Wolke mit Dampfkringeln, Firnsplitter, Gegner mit roten Kratzern">${s}</svg>`}
+ document.getElementById('bsHero').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Blutschnee in Raserei: tiefrote Wolke mit Dampfkringeln, Schneeflocken mit rotem Kern, Gegner mit roten Kratzern">${s}</svg>`}
 
 const BSST=[
- {n:'Ruhig',t:'0–24 · Grundwerte',d:'Blassrosa, keine Dampfkringel. Die Splitter bleiben im ersten Gegner stecken.'},
- {n:'Gereizt',t:'25+ · Rate +25 % · Durchschlag +1 · Schaden −15 %',d:'Röter, ein Kringel. Jeder Splitter trifft zwei Gegner.'},
- {n:'Wütend',t:'50+ · Rate +55 % · Durchschlag +2 · Schaden −30 %',d:'Dunkelrot, zwei Kringel, die Ränder zittern. Drei Gegner je Splitter.'},
- {n:'Raserei',t:'75+ · Rate +90 % · Durchschlag +3 · Schaden −40 %',d:'Tiefrot, drei Kringel. Die Splitter gehen durch eine ganze Reihe; der Schliff stapelt sich schnell.'}];
+ {n:'Ruhig',t:'0–24 · Grundwerte',d:'Blassrosa, keine Dampfkringel. Die Flocken zerfallen am ersten Gegner.'},
+ {n:'Gereizt',t:'25+ · Rate +25 % · Durchschlag +1 · Schaden −15 %',d:'Röter, ein Kringel. Jede Flocke trifft zwei Gegner.'},
+ {n:'Wütend',t:'50+ · Rate +55 % · Durchschlag +2 · Schaden −30 %',d:'Dunkelrot, zwei Kringel, die Ränder zittern. Drei Gegner je Flocke.'},
+ {n:'Raserei',t:'75+ · Rate +90 % · Durchschlag +3 · Schaden −40 %',d:'Tiefrot, drei Kringel. Die Flocken gehen durch eine ganze Reihe; der Schliff stapelt sich schnell.'}];
 document.getElementById('bsStages').innerHTML=BSST.map((p,r)=>{seed=30+r;const W=220,H=400;let s=sky(W,H,SKY_SNOW(W,H))+floorAt(W,378,SNOWFLOOR);
  const ys=[158,214,270,326];
  const last=ys[r];
@@ -325,7 +327,7 @@ document.getElementById('bsStages').innerHTML=BSST.map((p,r)=>{seed=30+r;const W
 const BSMORE=[
  {n:'Schliff stapelt sich',t:'je Treffer 1 Stufe · höchstens 6 · 0,6 Schaden/s je Stufe',d:'Ein Kratzer je Stufe. Nach 3 s ohne Treffer verblasst alles. Kaltes Blut, Tiefer Schliff und die Synergien ändern nur die Zahlen, nicht das Bild.'},
  {n:'Wut füllen und verlieren',t:'Kill +6 · Elite +15 · Bossteil +25 · Bossphase +40',d:'Im HUD neben dem Special-Ring: drei Segmente, die sich füllen; das gerade wachsende pulsiert. Nach 2 s ohne Zuwachs leert sich die Leiste von rechts (−8/s), und die Wolke wird wieder blasser.'},
- {n:'Special: Rote Lawine',t:'4 s Raserei · 2 Stufen je Treffer · am Ende platzt der Schliff',d:'Die Wolke glüht tiefrot und schießt dichter. Wenn die 4 s um sind, platzt jeder Kratzer als kleiner roter Splitterstern (2 Schaden je Stufe). Danach fällt die Wut auf den Stand vorher.'}];
+ {n:'Special: Rote Lawine',t:'4 s Raserei · 2 Stufen je Treffer · am Ende platzt der Schliff',d:'Die Wolke glüht tiefrot und schießt dichter. Wenn die 4 s um sind, platzt jeder Kratzer als kleiner roter Eisstern (2 Schaden je Stufe). Danach fällt die Wut auf den Stand vorher.'}];
 document.getElementById('bsMore').innerHTML=BSMORE.map((p,i)=>{seed=50+i;const W=400,H=300;let s=sky(W,H,SKY_SNOW(W,H))+floorAt(W,272,SNOWFLOOR);
  if(i===0){[1,3,6].forEach((n,k)=>{const x=80+k*120;s+=can(x,170,1.25)+scratches(x,164,1.3,n)+label(x,226,`Schliff ${n}`,'#ff9a8a','middle',13)+label(x,244,`${(n*.6).toFixed(1).replace('.',',')} Schaden/s`,'#e9ebf2','middle',11)});
   s+=bloodCloud(200,58,.9,1);}
@@ -336,7 +338,7 @@ document.getElementById('bsMore').innerHTML=BSMORE.map((p,i)=>{seed=50+i;const W
   s+=smog(150,250,.55)+spark(160,240,.8)+label(150,284,'besiegt: +6','#a6abbd','middle',10);
  } else {
   s+=glow(200,150,120,'#ff5040',.18)+bloodCloud(200,70,1.3,3);
-  for(let k=0;k<12;k++){const a=-28+k*5;s+=shard(200+Math.sin(a*Math.PI/180)*(90+(k%3)*40),130+(k%3)*40,1.1,-a)}
+  for(let k=0;k<12;k++){const c=k%4,r=Math.floor(k/4);s+=shard(200+(c-1.5)*(30+r*14),132+r*40,1.1,c*15)}
   [[120,220],[200,236],[290,214]].forEach(([x,y],k)=>{s+=smog(x,y,.7);const n=k+3;for(let j=0;j<n;j++){const a=j/n*Math.PI*2;s+=shard(x+Math.cos(a)*24,y+Math.sin(a)*20,.8,a*180/Math.PI+90)}});
   s+=label(200,290,'am Ende: der Schliff platzt','#ff9a8a','middle',12);
  }
@@ -455,7 +457,7 @@ document.getElementById('achCards').innerHTML=ACHC.map((p,i)=>{seed=90+i;const W
 
 /* ---------- next to the neighbours ---------- */
 const CMP=[
- {n:'Hagelwolke ↔ Blutschnee',d:'Hagel: graue, runde Körner, zwei je Salve, schlagen immer durch. Blutschnee: rote spitze Splitter, drei je Salve, Durchschlag nur durch Wut; die Wolke wechselt die Farbe.',a:'hailCloud',draw:(s)=>{s+=img('hailCloud',100,80,150);s+=bloodCloud(300,80,1.05,2);[-10,0,10].forEach(a=>{for(let k=0;k<2;k++)s+=shard(300+Math.sin(a*Math.PI/180)*(70+k*60),140+k*60,1.1,-a)});
+ {n:'Hagelwolke ↔ Blutschnee',d:'Hagel: graue, runde Körner, zwei je Salve, schlagen immer durch. Blutschnee: rosa Schneeflocken mit rotem Kern, drei je Salve, Durchschlag nur durch Wut; die Wolke wechselt die Farbe.',a:'hailCloud',draw:(s)=>{s+=img('hailCloud',100,80,150);s+=bloodCloud(300,80,1.05,2);[-10,0,10].forEach(a=>{for(let k=0;k<2;k++)s+=shard(300+Math.sin(a*Math.PI/180)*(70+k*60),140+k*60,1.1,-a)});
   for(let k=0;k<2;k++)s+=pencil(hailS(88+k*24,150+k*52,1.1),{c:'#c8d0dc',d:'#6a7486',ol:'#eef2f8',sh:[3,3],gap:1.5});return s}},
  {n:'Polarlicht ↔ Virga',d:'Polarlicht: ein fester leuchtender Vorhang unter der Wolke. Virga: Streifen, die ausfransen, und Bänder, die liegen bleiben, wo die Wolke war.',a:'auroraCloud',draw:(s)=>{s+=`<defs><linearGradient id="aur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7affc0" stop-opacity=".45"/><stop offset="1" stop-color="#9a7aff" stop-opacity=".05"/></linearGradient></defs><path d="M58 128Q100 136 142 128L150 232H50Z" fill="url(#aur)"/>`+[0,1,2,3,4].map(k=>`<path d="M${66+k*17} 132L${62+k*19} 228" stroke="#b8ffe0" stroke-width="1.2" opacity=".4"/>`).join('')+img('auroraCloud',100,120,170);s+=streaks(300,104,110,1,4,-4)+coldLayer(300,214,100)+virgaCloud(300,80,1);return s}},
  {n:'Regenwolke ↔ Säurewolke',d:'Regen: blaue Tropfen, die nur Gegner treffen. Säure: grüne Tropfen, die auch gegnerische Schüsse treffen und dabei die Farbe wechseln.',a:'cloud',draw:(s)=>{s+=img('cloud',100,80,150);for(let k=0;k<3;k++)s+=`<path d="M${100+(k-1)*14} ${140+k*30}q-5 7 0 11q5 -4 0 -11z" fill="#7fb2ff" stroke="#1c2a4a" stroke-width=".8"/>`;
