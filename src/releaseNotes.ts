@@ -15,6 +15,26 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.11.0',
+    date: '2026-12-22',
+    en: [
+      'Achievements: 35 goals to reach, from campaign wins and cloud masteries to small feats. A new page on the start screen shows all of them with your progress, and what you managed before counts too.',
+      'Three new clouds, unlocked by achievements: the Blood Snow Cloud, the Virga Cloud and the Acid Cloud. Each has its own key achievement, or unlocks once you have enough achievements in all.',
+      'Blood Snow Cloud: blood flakes that lay scour on enemies. Kills fill your rage, which makes it fire faster and pierce – keep the kills coming.',
+      'Virga Cloud: very dense rain that only reaches half the field and leaves a cold layer behind that slows enemies.',
+      'Acid Cloud: acid drops slow the enemy shots they pass through and grow stronger with every one.',
+      'Twelve new cards and twelve new synergies for the new clouds.',
+    ],
+    de: [
+      'Erfolge: 35 Ziele, von Kampagnensiegen und Wolken-Meisterschaften bis zu kleinen Kunststücken. Eine neue Seite auf dem Startbildschirm zeigt alle mit deinem Fortschritt, und was du schon geschafft hast, zählt mit.',
+      'Drei neue Wolken, freigeschaltet durch Erfolge: die Blutschneewolke, die Virgawolke und die Säurewolke. Jede hat ihren Schlüssel-Erfolg oder kommt, sobald du genug Erfolge gesammelt hast.',
+      'Blutschneewolke: Blutflocken, die Schliff auf die Gegner legen. Abschüsse füllen deine Wut, die schneller schießen und durchschlagen lässt – bleib dran.',
+      'Virgawolke: sehr dichter Regen, der nur bis zur Hälfte des Felds reicht und eine kalte Schicht hinterlässt, die Gegner bremst.',
+      'Säurewolke: Ätztropfen bremsen gegnerische Schüsse, durch die sie fliegen, und werden mit jedem stärker.',
+      'Zwölf neue Karten und zwölf neue Synergien für die neuen Wolken.',
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-12-21',
     en: [

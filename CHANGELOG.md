@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.11.0 – achievements and three new clouds: Blutschnee, Virga and the Säurewolke
+
+- Achievements (owner, 2026-12-22, plan 17): 35 goals in five groups (campaign, cloud mastery, runs, skill,
+  collecting), all visible with their progress on a new *Erfolge* page reached from the start page, and the mastery
+  album (campaigns × clouds). They count retroactively: the first start after the update checks the old save once and
+  says how many were already earned. A new achievement shows as a strip on the end-of-run screen. Save version 3
+  (achievements, what was seen in shop, synergies, weathers and the Weather Guide).
+- Unlocking (route C): Blutschnee by *Im Blut* or 14 achievements, Virga by *Unterwegs* or 20, the Säurewolke by
+  *Hart gesotten* or 26. The cloud choice shows both ways with the nearer one in bold.
+- **Blutschneewolke** (plan 18): *Blutflocken*, three small fast flakes in a narrow fan, five-armed with a red core.
+  Kills, elites, boss parts and phases fill the **rage** (0–100, three stages *Gereizt*, *Wütend*, *Raserei*: faster
+  fire, pierce from stage 2, less damage per flake); it decays after 2 s without gain. Hits lay *Schliff*, a damage
+  over time shown as red scratches. Special *Rote Lawine*: 4 s of *Raserei*, then the Schliff bursts. The cloud turns
+  redder with each stage; a rage gauge sits in the HUD.
+- **Virgawolke** (plan 19): *Fallstreifen*, dense rain in four streaks that only reaches half the field (60 % in boss
+  fights) and evaporates into a **cold layer** that chills and slows enemies passing through. Special *Trockene
+  Fallböe*: a downburst that pushes, chills and leaves a wide cold layer.
+- **Säurewolke** (plan 20): *Ätztropfen* that slow the enemy shots they pass through and gain a stage each time (green,
+  yellow, orange, red-orange; up to 4), dealing more damage. Slowed shots get a green rim. Special *Säurenebel*.
+- 12 new cards (4 per cloud) and 12 new synergies with the base weapons.
+- Bot runs: Blutschnee first measured twice the rain cloud (the bots keep the rage up, pierce runs through whole
+  columns): rage rate +15/30/45 %, pierce +1 from *Wütend*, Schliff 0.1 per stack and second, flakes 0.3 of a drop
+  (index 1.2). Virga's drops 0.35 of a rain drop (1.18, nothing beyond half the field). The Säurewolke 1.0.
+- Weather Guide: the new clouds, their cards, the rage gauge and an achievements section; a loading-screen tip on
+  achievements.
+
 ## 0.10.0 – run balance: card places, selling, bonus pools and a gentler curve for the world tour and the boss rush
 
 - Run rules (owner, 2026-12-21, plan 16; the campaigns are unchanged): the thunder cell and full builds melted the
