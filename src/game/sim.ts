@@ -388,6 +388,9 @@ export interface World {
   /** Tornado cloud (plan 10): the funnel's stage, seconds stood still and moved, the next damage tick, Fire Whirl's
    * seconds left and Wall Cloud's time to its next swallowed shot. */
   twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number; speed: number };
+  /** *Fels in der Brandung* (plan 17): seconds the funnel has held stage 3 without losing a stage; set once a wave ends so. */
+  rockTime: number;
+  rock: boolean;
   /** The coin magnet's reach relative to its normal one (Updraft). */
   magnet: number;
   /** A world of the world tour or the boss rush (plans 13, 14): its factors and weather modifiers. */
@@ -575,6 +578,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     dust: [],
     dustCd: DUST_FIRST,
     twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0, speed: 0 },
+    rockTime: 0,
+    rock: false,
     magnet: 1,
     foes: newFoeWorld(),
   };
@@ -1325,6 +1330,9 @@ export function applyCard(w: World, id: CardId): void {
   refreshStats(w);
   w.invulnerable = PICK_GRACE;
 }
+
+/** *Fels in der Brandung* (plan 17): seconds the funnel must hold stage 3 without losing a stage before a wave ends. */
+export const ROCK_TIME = 20;
 
 /** Whiteout: seconds the enemies on screen stand frozen when Blizzard starts. */
 export const WHITEOUT_STUN = 1;
@@ -2107,7 +2115,10 @@ export function step(w: World, dt: number, input: Input): void {
   if (isGust(w)) stepGusts(w, dt);
   stepGale(w);
   if (isAurora(w)) stepCurtain(w, dt);
-  if (isTornado(w)) stepTwister(w, dt, moved);
+  if (isTornado(w)) {
+    stepTwister(w, dt, moved);
+    w.rockTime = w.twister.stage >= 3 ? w.rockTime + dt : 0;
+  }
   stepSpot(w, dt);
   stepWind(w, dt);
   stepDust(w, dt);
@@ -2639,6 +2650,9 @@ export function step(w: World, dt: number, input: Input): void {
 
   // A section ends once its time is up and every enemy is gone (defeated or flown off), so the card
   // pick never cuts off enemies on screen.
-  if (w.status === 'playing' && sectionDone(w) && w.coinDrops.length === 0) w.status = 'cleared';
+  if (w.status === 'playing' && sectionDone(w) && w.coinDrops.length === 0) {
+    w.status = 'cleared';
+    if (w.rockTime >= ROCK_TIME) w.rock = true;
+  }
   if (w.log && w.status !== 'playing') logSectionEnd(w);
 }

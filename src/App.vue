@@ -29,11 +29,13 @@ import ShareIcon from './game/ShareIcon.vue';
 import MenuIcon from './game/MenuIcon.vue';
 import IconDefs from './game/IconDefs.vue';
 import WeatherGuideScreen from './screens/WeatherGuideScreen.vue';
+import AchievementsScreen from './screens/AchievementsScreen.vue';
+import { achievementCount, dismissNotice, startCheck } from './game/achievements';
 import WhatsNewDialog from './WhatsNewDialog.vue';
 
-type Screen = 'start' | 'guide' | 'playtest' | 'campaign' | 'cloud' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
+type Screen = 'start' | 'guide' | 'achievements' | 'playtest' | 'campaign' | 'cloud' | 'settings' | 'data' | 'about' | 'a11y' | 'imprint' | 'privacy' | 'licences';
 /** Where "back" (and the browser's back button) leads from each sub-screen (plan 09 §1.1). */
-const PARENT: Record<Screen, Screen> = { start: 'start', guide: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
+const PARENT: Record<Screen, Screen> = { start: 'start', guide: 'start', achievements: 'start', playtest: 'start', campaign: 'start', cloud: 'campaign', settings: 'start', data: 'settings', about: 'start', a11y: 'about', imprint: 'about', privacy: 'about', licences: 'about' };
 
 const { t, locale } = useI18n();
 const screen = ref<Screen>('start');
@@ -72,11 +74,20 @@ const inputMode = ref<InputMode>(loadInputMode());
 const unlocked = ref(loadUnlocked());
 const avatar = ref<AvatarId>(loadSelected());
 const campaign = ref<CampaignId>(loadCampaign());
+/** Achievements (plan 17): the start page's counter and, once after the update, how many the save already proved. */
+const achCount = ref(achievementCount());
+const achNotice = ref(0);
 const refreshSummary = () => {
+  achNotice.value = startCheck();
+  achCount.value = achievementCount();
   unlocked.value = loadUnlocked();
   avatar.value = loadSelected();
   campaign.value = loadCampaign();
 };
+function closeNotice() {
+  dismissNotice();
+  achNotice.value = 0;
+}
 refreshSummary();
 const legalKind = computed(() => screen.value as 'a11y' | 'imprint' | 'privacy' | 'licences');
 /** Shown in the start page's footer. */
@@ -332,6 +343,27 @@ function exit() {
         <button
           type="button"
           class="icon-btn"
+          @click="closeNotice(); go('achievements')"
+        >
+          <MenuIcon name="trophy" />
+          {{ t('ach.title') }} <span class="ach-count">{{ achCount.done }}/{{ achCount.total }}</span>
+        </button>
+        <p
+          v-if="achNotice > 0"
+          class="ach-notice"
+          role="status"
+        >
+          {{ t('ach.notice', { n: achNotice }) }}
+          <button
+            type="button"
+            @click="closeNotice"
+          >
+            {{ t('ach.ok') }}
+          </button>
+        </p>
+        <button
+          type="button"
+          class="icon-btn"
           @click="go('settings')"
         >
           <MenuIcon name="settings" />
@@ -423,6 +455,10 @@ function exit() {
         @back="back"
         @start="startPlaytest"
       />
+      <AchievementsScreen
+        v-else-if="screen === 'achievements'"
+        @back="back"
+      />
       <WeatherGuideScreen
         v-else-if="screen === 'guide'"
         :avatar="avatar"
@@ -487,6 +523,8 @@ button:disabled { opacity: .45; }
 .toast { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-button); padding: 6px 12px; }
 .home-foot { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); font-size: var(--fs-small); color: var(--mute); }
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.ach-count { font-size: .85em; font-weight: 600; opacity: .75; }
+.ach-notice { margin: 0; display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--cat-special); border-radius: var(--r-button); padding: 6px 12px; }
 .share-corner { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 2;
   display: inline-flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); min-height: 0; padding: 0; border-radius: 50%; }
 .start .share-corner .share-ic { width: 22px; height: 22px; }

@@ -12,7 +12,7 @@ export interface CampaignDef {
 }
 
 /** Every cloud may play every campaign (owner, 2026-12-09); before, the forest and the ocean had no thundercell, the night no rainbow cloud. */
-const EVERY_CLOUD: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud'];
+const EVERY_CLOUD: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud'];
 
 /**
  * Every card may be taken in every campaign (owner, 2026-12-20); before, the forest and the ocean offered no lightning

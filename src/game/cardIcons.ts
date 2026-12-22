@@ -7,7 +7,7 @@
 import type { CardId, Category, RetiredCard } from './cards';
 import type { AvatarId } from './save';
 
-export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'funnel' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot';
+export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'funnel' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot' | 'bflake' | 'streaks' | 'adrop';
 export type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom' | 'shield';
 type Colour = Category | 'ink';
 
@@ -93,6 +93,16 @@ const flake = (x: number, y: number, s: number) => {
   }
   return p;
 };
+/** Blutschnee's flake (plan 18): five evenly spread arms with side twigs. */
+const flake5 = (x: number, y: number, s: number) => {
+  let p = '';
+  for (let i = 0; i < 5; i++) {
+    const a = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+    const P = (r: number, o: number) => `${(x + Math.cos(a + o) * r * s).toFixed(1)} ${(y + Math.sin(a + o) * r * s).toFixed(1)}`;
+    p += `M${P(3, 0)}L${P(10, 0)}M${P(6, 0)}L${P(8.6, 0.5)}M${P(6, 0)}L${P(8.6, -0.5)}`;
+  }
+  return p;
+};
 
 /** Base signs in a 100 × 100 box. */
 const G: Record<Glyph, (c: Colour) => string> = {
@@ -116,6 +126,12 @@ const G: Record<Glyph, (c: Colour) => string> = {
   hail3: (c) => pen(stone(34, 38, 15) + stone(66, 40, 15) + stone(50, 68, 15), c),
   flake: (c) => strokes(flake(50, 50, 3.6), c, 4.5),
   whirl: (c) => pen('M18 20Q50 10 82 20Q76 32 64 38Q60 50 54 58Q52 70 50 86Q44 72 46 60Q36 50 34 40Q22 32 18 20Z', c) + strokes('M28 26q22 8 44 0M38 40q12 5 24 0M45 54q5 3 10 0', 'ink', 2.5),
+  // Blutschnee: a five-armed flake around a red core
+  bflake: (c) => strokes(flake5(50, 52, 3.8), c, 5) + pen(circ(50, 52, 11), 'var(--danger)'),
+  // Virga: four streaks that thin out downwards and end in a cold band
+  streaks: (c) => pen('M24 10h8l-2 50h-4zM40 10h8l-2 56h-4zM56 10h8l-2 56h-4zM72 10h8l-2 50h-4z', c) + strokes('M14 80q9-6 18 0t18 0 18 0 18 0', 'ink', 3.5),
+  // Säurewolke: a drop with a ring of colour stages
+  adrop: (c) => pen('M50 12C63 33 73 47 73 62A23 23 0 0 1 27 62C27 47 37 33 50 12Z', c) + strokes('M36 64a14 14 0 0 0 28 0', 'var(--danger)', 4),
   slot: () => `<rect x="18" y="18" width="64" height="64" rx="14" fill="none" style="stroke:var(--cat-projectile)" stroke-width="4" stroke-dasharray="9 7" filter="url(#${ROUGH})"/><text x="50" y="62" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="34" style="fill:var(--ink)">+1</text>`,
 };
 /** Extra projectiles take a slot: they are drawn inside a dashed frame. */
@@ -150,7 +166,7 @@ const mod = (m: Mod | undefined, x: number, y: number) => {
 };
 
 /** Each cloud's base weapon; 'W' in the card table stands for it. */
-export const BASE_GLYPH: Record<AvatarId, Glyph> = { rainCloud: 'drop', thundercell: 'bolt', rainbowCloud: 'beam', hailCloud: 'hail', swirlCloud: 'ring', gustCloud: 'gust', auroraCloud: 'curtain', tornadoCloud: 'funnel' };
+export const BASE_GLYPH: Record<AvatarId, Glyph> = { rainCloud: 'drop', thundercell: 'bolt', rainbowCloud: 'beam', hailCloud: 'hail', swirlCloud: 'ring', gustCloud: 'gust', auroraCloud: 'curtain', tornadoCloud: 'funnel', bloodSnowCloud: 'bflake', virgaCloud: 'streaks', acidCloud: 'adrop' };
 
 /** Base sign and modifiers per card, from the concept page. */
 const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {

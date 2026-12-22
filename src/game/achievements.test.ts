@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS, ACH_IDS, CLOCK_PAR, GUIDE_PARTS, achievementCount, derived, evaluate, fromRun, noteSeen, progress, startCheck, unlockProgress, type AchId } from './achievements';
+import { CAMPAIGNS } from './campaigns';
+import { CATALOGUE, SYNERGY_IDS } from './cards';
+import { MODS } from './modes';
+import { ALL_AVATARS, SAVE_KEY, emptySave, load, migrate, type AvatarId, type SaveData } from './save';
+import de from '../i18n/de';
+import en from '../i18n/en';
+
+beforeEach(() => localStorage.clear());
+
+const winAll = (d: SaveData, avatar: AvatarId, key: 'cleared' | 'clearedHard' | 'clearedEasy' = 'cleared') => {
+  for (const c of CAMPAIGNS) (d[key][c] ??= {})[avatar] = '2026-12-01';
+};
+
+describe('achievements (plan 17)', () => {
+  it('lists 35 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(35);
+    expect(new Set(ACH_IDS).size).toBe(35);
+    for (const lang of [de, en]) {
+      for (const id of ACH_IDS) {
+        if (id.startsWith('master.')) continue;
+        expect(lang.ach.names[id as keyof typeof lang.ach.names], id).toBeTruthy();
+        expect(lang.ach.texts[id as keyof typeof lang.ach.texts], id).toBeTruthy();
+      }
+    }
+    expect(ACHIEVEMENTS.filter((a) => a.key).map((a) => a.key)).toEqual(['acidCloud', 'virgaCloud', 'bloodSnowCloud']);
+  });
+
+  it('derives the campaign achievements from the save, Easy counting only for its own', () => {
+    const d = emptySave();
+    expect(derived(d)).toEqual([]);
+    d.clearedEasy.city = { rainCloud: '2026-12-01' };
+    expect(derived(d)).toEqual(['gentle']);
+    d.cleared.city = { rainCloud: '2026-12-01' };
+    expect(derived(d)).toContain('firstLight');
+    expect(derived(d)).not.toContain('sevenLands');
+    winAll(d, 'rainCloud');
+    expect(derived(d)).toEqual(expect.arrayContaining(['sevenLands', 'master.rainCloud']));
+    winAll(d, 'thundercell', 'clearedHard');
+    expect(derived(d)).toEqual(expect.arrayContaining(['firstHard', 'hardBoiled']));
+    expect(progress('cloudVariety', d)).toEqual([1, 8]);
+  });
+
+  it('derives the tour and rush achievements from the records', () => {
+    const d = emptySave();
+    d.tour.rainCloud = { lap: 1, world: 4, wave: 1, best: 10 };
+    expect(derived(d)).toEqual(['halfWorld']);
+    d.tour.rainCloud = { lap: 1, world: 7, wave: 4, best: 10, done: '2026-12-01' };
+    expect(derived(d)).toEqual(expect.arrayContaining(['halfWorld', 'onTheRoad']));
+    expect(derived(d)).not.toContain('secondLap');
+    d.tour.thundercell = { lap: 3, world: 1, wave: 1, best: 10 };
+    expect(derived(d)).toContain('secondLap');
+
+    d.rush.rainCloud = { pass: 1, fight: 8, best: 10 };
+    expect(derived(d)).toContain('halftime');
+    expect(progress('inTheBlood', d)).toEqual([7, 14]);
+    d.rush.rainCloud = { pass: 2, fight: 1, best: 10, fastest: CLOCK_PAR + 1, done: '2026-12-01' };
+    expect(derived(d)).toContain('inTheBlood');
+    expect(derived(d)).not.toContain('againstClock');
+    d.rush.rainCloud.fastest = CLOCK_PAR;
+    expect(derived(d)).toContain('againstClock');
+    expect(CLOCK_PAR).toBe(18 * 60 + 5);
+  });
+
+  it('earns the skill achievements from a run end', () => {
+    const base = { mode: 'campaign' as const, avatar: 'rainCloud' as AvatarId, difficulty: 'normal' as const };
+    expect(fromRun({ ...base, bossWon: true, bossTime: 59, specialUsed: true, cardsBought: 8 })).toEqual(['blitz']);
+    expect(fromRun({ ...base, difficulty: 'easy', bossWon: true, bossTime: 30, specialUsed: true, cardsBought: 8 })).toEqual([]);
+    expect(fromRun({ ...base, bossWon: true, bossTime: 90, specialUsed: false, cardsBought: 3 })).toEqual(['noSpecial', 'thrifty']);
+    expect(fromRun({ ...base, bossWon: true, bossTime: 90, specialUsed: false, levels: { endlessRain: 1 }, cardsBought: 9 })).toEqual([]);
+    expect(fromRun({ ...base, rock: true, synergies: 3, coins: 300 })).toEqual(['rock', 'trio', 'coinMountain']);
+    expect(fromRun({ ...base, mode: 'tour', lapDone: 1, places: 6 })).toEqual(['travelLight']);
+    expect(fromRun({ ...base, mode: 'tour', lapDone: 1, places: 7 })).toEqual([]);
+  });
+
+  it('counts the collections from what was seen', () => {
+    const d = emptySave();
+    d.seen.cards = CATALOGUE.map((c) => c.id);
+    d.seen.synergies = [...SYNERGY_IDS];
+    d.seen.mods = [...MODS];
+    d.seen.guide = [...GUIDE_PARTS];
+    expect(derived(d)).toEqual(['cardExpert', 'synergist', 'weatherproof', 'weatherScholar']);
+  });
+
+  it('unlocks a new cloud by its key or by the count (route C)', () => {
+    const d = emptySave();
+    d.rush.rainCloud = { pass: 1, fight: 14, best: 1, done: '2026-12-01' };
+    const r = evaluate(d, undefined, '2026-12-22');
+    expect(r.earned).toEqual(expect.arrayContaining(['halftime', 'inTheBlood']));
+    expect(r.clouds).toEqual(['bloodSnowCloud']);
+    expect(d.unlocked.bloodSnowCloud).toBe('2026-12-22');
+    expect(evaluate(d).earned).toEqual([]);
+
+    const e = emptySave();
+    const ids = ACH_IDS.filter((id) => !['onTheRoad', 'hardBoiled', 'inTheBlood'].includes(id)).slice(0, 20);
+    for (const id of ids) e.achievements[id] = '2026-12-01';
+    expect(evaluate(e).clouds).toEqual(['bloodSnowCloud', 'virgaCloud']);
+    expect(unlockProgress('acidCloud', e)?.count).toEqual([20, 26]);
+  });
+
+  it('evaluates an older save once and keeps the number to tell', () => {
+    const old = { app: 'cumulo', version: 2, cleared: { city: { rainCloud: '2026-12-01' } }, clearedEasy: { forest: { thundercell: '2026-12-02' } } };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(old));
+    expect(load().achNotice).toBe(-1);
+    expect(startCheck()).toBe(2);
+    expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
+    expect(startCheck()).toBe(2);
+    expect(achievementCount()).toEqual({ done: 2, total: 35 });
+  });
+
+  it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {
+    const d = migrate({ app: 'cumulo', version: 3, achievements: { firstLight: '2026-12-01', 'bad key!': 'x' }, achNotice: 0, seen: { cards: ['heavyRain', 'nope'], synergies: [], mods: ['fog', 'x'], guide: ['read', 'BAD'] } })!;
+    expect(d.achievements).toEqual({ firstLight: '2026-12-01' });
+    expect(d.seen).toEqual({ cards: ['heavyRain'], synergies: [], mods: ['fog'], guide: ['read'] });
+  });
+
+  it('notes what was seen in the save', () => {
+    noteSeen({ cards: ['heavyRain'], mods: ['fog'] });
+    noteSeen({ cards: ['heavyRain', 'fatDrops'], guide: ['hud'] });
+    expect(load().seen).toEqual({ cards: ['heavyRain', 'fatDrops'], synergies: [], mods: ['fog'], guide: ['hud'] });
+  });
+
+  it('has a mastery per cloud', () => {
+    expect(ACH_IDS.filter((id) => id.startsWith('master.'))).toEqual(ALL_AVATARS.map((a) => `master.${a}` as AchId));
+  });
+});

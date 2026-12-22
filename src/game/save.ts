@@ -1,10 +1,11 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
 import type { Difficulty } from './difficulty';
-import { RUN_MODES, rushRank, tourRank, validateRun, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
+import { CATALOGUE, SYNERGY_IDS, type CardId, type SynergyId } from './cards';
+import { MODS, RUN_MODES, rushRank, tourRank, validateRun, type ModId, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
 
 /** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
-export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud';
-const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud'];
+export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud' | 'bloodSnowCloud' | 'virgaCloud' | 'acidCloud';
+const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud'];
 export const ALL_AVATARS: AvatarId[] = ['rainCloud', ...UNLOCKABLE];
 export type InputMode = 'touchpad' | 'joystick';
 export type SaveLocale = 'de' | 'en';
@@ -12,10 +13,13 @@ export type SaveLocale = 'de' | 'en';
 /** Plan 09 §3: one versioned save in one key; this module is the only one that touches `localStorage`. */
 export const SAVE_KEY = 'cumulo.save';
 export const BACKUP_KEY = 'cumulo.save.backup';
-/** Version 2 (2026-12-19): the world tour's and the boss rush's records and checkpoints (plans 13, 14). */
-export const SAVE_VERSION = 2;
+/** Version 2 (2026-12-19): the world tour's and the boss rush's records and checkpoints (plans 13, 14). Version 3
+ * (2026-12-22): achievements and what they count (plan 17). */
+export const SAVE_VERSION = 3;
 /** Import size limit in characters (plan 09 §3.3). */
 export const MAX_IMPORT = 64 * 1024;
+/** At most this many achievement entries are read from a save. */
+const MAX_ACH = 64;
 
 export interface A11y {
   reduceFlashing: boolean;
@@ -45,6 +49,12 @@ export interface SaveData {
   rush: Partial<Record<AvatarId, RushRecord>>;
   /** One checkpoint per mode, taken after every shop; a hit deletes it. */
   resume: Partial<Record<RunMode, RunState>>;
+  /** Achievements earned (plan 17): id → date. Ids are checked by achievements.ts; here only their shape. */
+  achievements: Record<string, string>;
+  /** What the collections count: cards bought, synergies reached, weather met, Weather Guide sections opened. */
+  seen: { cards: CardId[]; synergies: SynergyId[]; mods: ModId[]; guide: string[] };
+  /** Achievements the first evaluation found in an older save, still to be told; -1: not evaluated yet. */
+  achNotice: number;
 }
 
 /** Colour theme of the menus (design concept B, 2026-12-09): follow the system or fixed light or dark. */
@@ -73,13 +83,16 @@ export function emptySave(): SaveData {
     tour: {},
     rush: {},
     resume: {},
+    achievements: {},
+    seen: { cards: [], synergies: [], mods: [], guide: [] },
+    achNotice: 0,
   };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown, max = 1e9): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0);
 const date = (v: unknown): string => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '1970-01-01');
-const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => new Date().toISOString().slice(0, 10);
 
 /** Whitelist everything: known ids and modes, numbers capped, lists cut; unknown fields are dropped (plan 09 §3.1). */
 export function validate(raw: unknown): SaveData {
@@ -151,6 +164,20 @@ export function validate(raw: unknown): SaveData {
     }
   }
   if (isObj(raw.totals)) out.totals = { runs: num(raw.totals.runs, 1e7), bossesDefeated: num(raw.totals.bossesDefeated, 1e7), points: num(raw.totals.points, 1e12) };
+  // achievements (plan 17): a save from before them is evaluated once on the next start (achNotice -1)
+  if (isObj(raw.achievements)) {
+    for (const [k, v] of Object.entries(raw.achievements).slice(0, MAX_ACH)) if (/^[a-zA-Z]+(\.[a-zA-Z]+)?$/.test(k)) out.achievements[k] = date(v);
+    out.achNotice = num(raw.achNotice, 99);
+  } else out.achNotice = -1;
+  if (isObj(raw.seen)) {
+    const pick = <T extends string>(v: unknown, known: readonly T[]): T[] => (Array.isArray(v) ? known.filter((k) => v.includes(k)) : []);
+    out.seen = {
+      cards: pick(raw.seen.cards, CATALOGUE.map((c) => c.id)),
+      synergies: pick(raw.seen.synergies, SYNERGY_IDS),
+      mods: pick(raw.seen.mods, MODS),
+      guide: Array.isArray(raw.seen.guide) ? raw.seen.guide.filter((g): g is string => typeof g === 'string' && /^[a-z]{2,12}$/.test(g)).slice(0, 32) : [],
+    };
+  }
   return out;
 }
 
@@ -196,7 +223,7 @@ export function load(): SaveData {
   return emptySave();
 }
 
-function write(d: SaveData): void {
+export function write(d: SaveData): void {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
   } catch { /* private mode or full storage: simply not remembered */ }

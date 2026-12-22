@@ -2,10 +2,12 @@
 import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BASE_GLYPH } from '../game/cardIcons';
+import { achName, unlockProgress } from '../game/achievements';
 import type { CampaignId } from '../game/campaigns';
 import { FIGHTS, WORLDS, type RunMode } from '../game/modes';
 import { ALL_AVATARS, clearedLevels, loadRushRecords, loadTourRecords, loadUnlocked, type AvatarId } from '../game/save';
 import DifficultyBadge from './DifficultyBadge.vue';
+import LockIcon from '../game/LockIcon.vue';
 import DifficultySlider from './DifficultySlider.vue';
 import ScreenHeader from './ScreenHeader.vue';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
@@ -35,6 +37,20 @@ function record(a: AvatarId): string | null {
   return null;
 }
 
+/**
+ * A locked new cloud (plan 17): both ways with their progress – the key achievement and the count – the nearer one
+ * marked.
+ */
+function ways(id: AvatarId): { text: string; near: boolean }[] | null {
+  const p = unlockProgress(id);
+  if (!p) return null;
+  const key = p.keyProgress ? p.keyProgress[0] / p.keyProgress[1] : 0;
+  const count = p.count[0] / p.count[1];
+  return [
+    { text: `${achName(t, p.key)}${p.keyProgress ? `: ${p.keyProgress[0]}/${p.keyProgress[1]}` : ''}`, near: key >= count },
+    { text: t('ach.countWay', { n: p.count[0], total: p.count[1] }), near: count > key },
+  ];
+}
 /** The line under a cloud: its special, or how it is unlocked. */
 const note = (id: AvatarId): string => (unlocked.includes(id) ? t(`specials.${id}`) : t(`locked.${id}`));
 
@@ -96,7 +112,17 @@ function closeInfo() {
             v-if="cleared[a]"
             class="sr-only"
           >{{ t(`difficulty.cleared.${cleared[a]}`) }}</span></strong>
-          <small>{{ note(a) }}</small>
+          <small v-if="unlocked.includes(a) || !ways(a)">{{ note(a) }}</small>
+          <small
+            v-for="w in unlocked.includes(a) ? [] : ways(a) ?? []"
+            v-else
+            :key="w.text"
+            class="way"
+            :class="{ near: w.near }"
+          ><LockIcon
+            class="lock"
+            :shut="true"
+          /> {{ w.text }}</small>
           <small
             v-if="record(a)"
             class="record"
@@ -183,6 +209,9 @@ function closeInfo() {
 .pic { width: 128px; max-width: 100%; height: 76px; object-fit: cover; }
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
 .done { color: var(--success); }
+.way { display: inline-flex; align-items: center; gap: 4px; opacity: .8; }
+.way.near { opacity: 1; font-weight: 700; color: var(--accent-ink); }
+.way .lock { width: 12px; height: 12px; }
 /* the badge of the highest difficulty beaten sits in the top left corner, opposite the info button, so long names keep clear of the edge;
    as big as the info button and as far from the corner: the badge draws its circle in 21 of its 24 units, so 37 px make a 32 px circle 6 px from the edges. Not called "badge": the scoped class would land on the badge component too */
 .won { position: absolute; top: 3.7px; left: 3.7px; display: flex; }

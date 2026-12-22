@@ -4,7 +4,7 @@
  * also on the start page's secondary buttons (weather guide, settings).
  * Line icons in the style of the lock and share signs, drawn in the button's text colour.
  */
-export type MenuIconName = 'play' | 'cards' | 'home' | 'retry' | 'restart' | 'stats' | 'next' | 'boss' | 'weather' | 'settings';
+export type MenuIconName = 'play' | 'cards' | 'home' | 'retry' | 'restart' | 'stats' | 'next' | 'boss' | 'weather' | 'settings' | 'trophy';
 defineProps<{ name: MenuIconName }>();
 
 const PATHS: Record<MenuIconName, string[]> = {
@@ -27,6 +27,8 @@ const PATHS: Record<MenuIconName, string[]> = {
   // the weather guide: a cloud with a bolt
   weather: ['M8 16.5H6.5a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6-1.2A4 4 0 0 1 17.5 16.5H16', 'M12.5 12 10 16h4l-2.5 4'],
   // settings: three sliders
+  // achievements: a cup on a foot
+  trophy: ['M7 4h10v5a5 5 0 0 1-10 0z', 'M7 6H4.5a3 3 0 0 0 3 4', 'M17 6h2.5a3 3 0 0 1-3 4', 'M12 14v3.5', 'M8 20.5h8', 'M9.5 20.5l.5-3h4l.5 3'],
   settings: ['M4 6h9', 'M17 6h3', 'M15 4v4', 'M4 12h3', 'M11 12h9', 'M9 10v4', 'M4 18h11', 'M19 18h1', 'M17 16v4'],
 };
 </script>

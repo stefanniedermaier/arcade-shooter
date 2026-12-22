@@ -152,7 +152,7 @@ describe('records and checkpoints in the save (save version 2)', () => {
     expect(d.tour).toEqual({});
     expect(d.rush).toEqual({});
     expect(d.resume).toEqual({});
-    expect(emptySave().version).toBe(2);
+    expect(emptySave().version).toBe(3);
   });
 
   it('keeps the furthest point and the best points per cloud, and the first full pass', () => {

@@ -6,7 +6,7 @@ import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, newSynergies, usedSlots, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { SYNERGIES, SYNERGY_IDS, BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, newSynergies, usedSlots, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import DifficultyBadge from '../screens/DifficultyBadge.vue';
@@ -37,6 +37,8 @@ import { coinLife } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
+import AchievementStrip from './AchievementStrip.vue';
+import { checkAchievements, noteSeen, type AchResult, type RunEnd } from './achievements';
 import { bossPortrait, share } from '../share';
 import { arcPath } from './arcPath';
 import { BLOWER, BRAMBLE, DEVIL, MOTION, RIME, SEA_MINE, SPONGE, THUMPER, blowerCone, bugsLeft, ghost, lampCone, mirrorAngle, vineGrown } from './hardfoes';
@@ -600,7 +602,32 @@ function recordPending() {
   if (!unrecorded) return;
   unrecorded = false;
   recordRun(campaign, world.avatar, world.score, false, difficulty);
+  reportRun();
 }
+/**
+ * Achievements (plan 17): what this play field's run did – the special fired in a boss fight, cards bought, the most
+ * synergies and coins at once, a funnel held at stage 3 – reported when the run (or a world of a run) ends.
+ */
+const track = { special: false, bought: 0, coins: 0, synergies: 0, rock: false };
+const achNews = ref<AchResult | null>(null);
+function trackSynergies() {
+  const on = SYNERGY_IDS.filter((s) => SYNERGIES[s](world.levels, world.avatar));
+  track.synergies = Math.max(track.synergies, on.length);
+  if (!testRun && on.length) noteSeen({ synergies: on });
+}
+function reportRun(extra: Partial<RunEnd> = {}) {
+  if (testRun) return;
+  const r = checkAchievements({
+    mode: run?.mode ?? 'campaign', avatar: world.avatar, difficulty, specialUsed: track.special, levels: world.levels,
+    cardsBought: track.bought, synergies: track.synergies, coins: track.coins, rock: track.rock, ...extra,
+  });
+  if (!r.earned.length && !r.clouds.length) return;
+  const before = achNews.value;
+  achNews.value = before ? { earned: [...before.earned, ...r.earned], clouds: [...before.clouds, ...r.clouds] } : r;
+}
+// a run's world meets its weather modifiers (Wetterfest)
+if (run && !testRun && run.mods.length) noteSeen({ mods: run.mods });
+trackSynergies();
 function retryWave() {
   const c = checkpoint;
   if (!c) return;
@@ -658,6 +685,9 @@ function restart() {
   newUnlock.value = null;
   hardOpened.value = false;
   charge.value = 0;
+  Object.assign(track, { special: false, bought: 0, coins: 0, synergies: 0, rock: false });
+  achNews.value = null;
+  trackSynergies();
   saveCheckpoint();
 }
 
@@ -694,6 +724,9 @@ function buyOffer(i: number) {
   shop.value = r.shop;
   world.levels = r.levels;
   world.coins = coins.value = r.coins;
+  track.bought++;
+  if (!testRun) noteSeen({ cards: [card.id] });
+  trackSynergies();
 }
 function rerollShop() {
   const r = shop.value && reroll(shop.value, world.levels, world.coins, shopContext());
@@ -778,6 +811,7 @@ function runWon() {
     if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score, finished && run.round === 1 ? passTime : undefined, finished && run.round === 1, false);
     else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: TOUR_WAVES + 1 }, world.score, finished && run.round === 1, false);
     saveResume(next);
+    reportRun(finished && run.mode === 'tour' ? { lapDone: run.round, places: usedSlots(world.levels) } : {});
   }
   runRev.value++;
   runEnd.value = { kind: finished ? (run.mode === 'rush' ? 'rushDone' : 'tourDone') : run.mode === 'rush' ? 'fight' : 'world', bonus, time, next };
@@ -798,6 +832,7 @@ function runLost() {
   clearResume(run.mode);
   if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score);
   else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: Math.max(1, tourWave(run.step) || (runStep(run).kind === 'mid' ? 2 : TOUR_WAVES)) }, world.score);
+  reportRun();
 }
 /** The run's labels change with its step: computed values read this counter (the run itself is a plain object). */
 const runRev = ref(0);
@@ -881,6 +916,7 @@ async function shareRun() {
 function goOn() {
   const e = runEnd.value;
   if (!e) return;
+  achNews.value = null;
   if (run?.mode === 'rush') {
     Object.assign(run, e.next);
     runEnd.value = null;
@@ -2002,8 +2038,12 @@ async function startField(): Promise<void> {
         const before = hardUnlocked();
         recordRun(campaign, world.avatar, world.score, world.status === 'won', difficulty);
         hardOpened.value = !before && hardUnlocked();
+        reportRun(world.status === 'won' ? { bossWon: true, bossTime: world.time } : {});
       }
     }
+    if (world.boss && world.special.active > 0) track.special = true;
+    if (world.coins > track.coins) track.coins = world.coins;
+    if (world.rock) track.rock = true;
     if (world.kills !== kills.value) kills.value = world.kills;
     if (world.score !== score.value) score.value = world.score;
     if (world.coins !== coins.value) coins.value = world.coins;
@@ -3378,6 +3418,10 @@ screen.orientation?.addEventListener('change', onBlur);
       <h2 id="run-end-title">
         {{ runEndTitle }}
       </h2>
+      <AchievementStrip
+        v-if="achNews"
+        :news="achNews"
+      />
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
       <p v-if="run?.mode === 'rush'">
         {{ t('run.fightTime', { time: clock(runEnd.time) }) }}<template v-if="runEnd.bonus">
@@ -3447,6 +3491,10 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2>{{ canRetryWave ? t('hitTaken') : t('runEnded') }}</h2>
+      <AchievementStrip
+        v-if="achNews"
+        :news="achNews"
+      />
       <p v-if="runLabel">
         {{ t('run.reached', { at: runLabel }) }}
       </p>
@@ -3511,6 +3559,10 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2>{{ t('bossDefeated') }}</h2>
+      <AchievementStrip
+        v-if="achNews"
+        :news="achNews"
+      />
       <figure
         v-if="newUnlock"
         class="unlock"
