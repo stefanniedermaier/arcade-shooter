@@ -184,6 +184,9 @@ const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
   touchdown: ['funnel', 'down'], inertia: ['funnel', 'time'], wallCloud: ['eshot', 'down'], thermal: ['star', 'up'],
   corona: ['curtain', 'big'], magnetStorm: ['curtain', 'down'], lightVeil: ['curtain', 'time'], stardust: ['star', 'zap'],
   puddles: ['star', 'wet'],
+  boilingPoint: ['W', 'time'], coldBlood: ['W', 'shield'], deepScour: ['foe', 'plus'], shatter: ['W', 'split'],
+  moistBelow: ['W', 'pierce'], coldPool: ['W', 'cold'], denseVeil: ['W', 'plus'], evapCooling: ['star', 'cold'],
+  wideDrops: ['eshot', 'big'], concentrate: ['W', 'up'], corrode: ['eshot', 'boom'], acidSplash: ['W', 'split'],
   overDamage: ['W', 'up', 'plus'], overRate: ['W', 'rate', 'plus'], overCharge: ['star', 'rate', 'plus'], overCoins: ['cloud', 'up', 'plus'],
 };
 
