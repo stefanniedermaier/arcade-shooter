@@ -88,7 +88,7 @@ h2.bl,h2.vi,h2.ac,h2.go{font-size:clamp(30px,4vw,42px)}
   <ul>
    <li><b>Flache, breite Schneewolke</b>, blassrosa wie Firn mit Saharastaub. Feine ockerfarbene Staubpunkte im Schraffur-Ton.</li>
    <li><b>Die Wut färbt sie:</b> Mit jeder Stufe wird sie röter und dunkler, über ihr steigen Dampfkringel auf (einer je Stufe), ab Stufe 2 zittern kurze Striche an ihren Rändern.</li>
-   <li><b>Firnsplitter:</b> rosa Schneeflocken mit sechs Armen und rotem, leicht glühendem Kern, je Salve drei in einem schmalen Fächer, leicht drehend. Hagelkörner sind rund und grau, die Flocken von Schneegestöber rein weiß ohne Kern.</li>
+   <li><b>Blutflocken:</b> rosa Schneeflocken mit fünf gleichmäßig verteilten Armen und rotem, leicht glühendem Kern, je Salve drei in einem schmalen Fächer, leicht drehend. Hagelkörner sind rund und grau, die Flocken von Schneegestöber rein weiß ohne Kern.</li>
    <li><b>Schliff am Gegner:</b> rote Kratzer, je Stufe einer mehr, bis zu sechs. Keine Tropfen und kein Blut.</li>
   </ul>
   <div class="pal">
@@ -280,8 +280,8 @@ function bloodCloud(x,y,s,r){let o=cloudBody(CLFLAT,x,y,s,BS[r]);
  for(let i=0;i<r;i++){const px=x+(-18+i*18)*s,py=y-24*s-(i%2)*4*s;o+=`<path d="M${f(px)} ${f(py)}q${f(-4*s)} ${f(-5*s)} 0 ${f(-10*s)}q${f(4*s)} ${f(-5*s)} 0 ${f(-10*s)}" stroke="${BS[r].ol}" stroke-width="${f(1.5*s)}" fill="none" opacity=".8" stroke-linecap="round"/>`}
  if(r>=2) o+=`<path d="M${f(x-50*s)} ${f(y)}l${f(-7*s)} ${f(-3*s)}M${f(x+50*s)} ${f(y+2*s)}l${f(7*s)} ${f(-3*s)}M${f(x-47*s)} ${f(y+12*s)}l${f(-7*s)} ${f(3*s)}M${f(x+49*s)} ${f(y+14*s)}l${f(7*s)} ${f(3*s)}" stroke="${BS[r].ol}" stroke-width="${f(1.6*s)}" stroke-linecap="round" opacity=".85"/>`;
  return o}
-/* a Blutschnee shot: a pale pink six-armed snowflake with a red core (Schneegestöber flakes are plain white) */
-const shard=(x,y,s=1,a=0)=>{let arms='';for(let i=0;i<6;i++){const t=i*60;arms+=`<g transform="rotate(${t})"><path d="M0 -2.2V-8M0 -5.2L-2.4 -7.2M0 -5.2L2.4 -7.2"/></g>`}
+/* a Blutschnee shot: a pale pink five-armed snowflake with a red core (Schneegestöber flakes are plain white) */
+const shard=(x,y,s=1,a=0)=>{let arms='';for(let i=0;i<5;i++){const t=i*72;arms+=`<g transform="rotate(${t})"><path d="M0 -2.2V-8M0 -5.2L-2.4 -7.2M0 -5.2L2.4 -7.2"/></g>`}
  return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(a+15)}) scale(${s})">${glow(0,0,6,'#ff3a2a',.45)}<g stroke="#5a1410" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".75">${arms}</g><g stroke="#ffd2cc" stroke-width="1.3" stroke-linecap="round" fill="none">${arms}</g><circle r="2.6" fill="#d8261c" stroke="#4a0c08" stroke-width=".8"/><circle cx="-.7" cy="-.8" r=".8" fill="#ffc0b4"/></g>`};
 function scratches(x,y,s,n){let p='';const P=[[-8,-6],[2,-9],[-3,0],[7,-2],[-9,6],[3,7]];for(let i=0;i<Math.min(n,6);i++){const [ox,oy]=P[i];p+=`M${f(x+(ox-4)*s)} ${f(y+(oy+3)*s)}l${f(8*s)} ${f(-6*s)}`}return `<path d="${p}" stroke="#ff6a56" stroke-width="${f(1.7*s)}" stroke-linecap="round"/><path d="${p}" stroke="#ffd0c8" stroke-width="${f(.6*s)}" stroke-linecap="round" opacity=".8"/>`}
 const rageBar=(x,y,r,w=54)=>[0,1,2].map(i=>`<rect x="${f(x+i*(w/3+3))}" y="${y}" width="${f(w/3)}" height="8" rx="2.5" fill="${i<r?'#d8463c':'none'}" stroke="#d8463c" stroke-width="1.4"/>`).join('');
