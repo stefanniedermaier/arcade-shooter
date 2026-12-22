@@ -29,7 +29,7 @@ mark. No face.
 
 | | **Virga** |
 | - | --------- |
-| Base weapon | ***Fallstreifen* / Fall Streaks**: very dense rain in **4 streaks**, the strongest close-range damage of all clouds, but only down to **50 % of the field height** below the cloud (60 % in boss and mid-boss fights). |
+| Base weapon | ***Fallstreifen* / Fall Streaks**: very dense rain in **4 streaks** (each drop 0.35 of a rain drop; the bot runs put the cloud at 1.18 of the rain cloud), the strongest close-range damage of all clouds, but only down to **50 % of the field height** below the cloud (60 % in boss and mid-boss fights). |
 | Cold layer | a drop that hit nothing **evaporates** at that limit into a *Kaltluftschicht*: a band as wide as the cloud that stays **2 s**. Enemies crossing it are chilled (*Unterkühlt*: slower) and run into the rain. Flying sideways leaves a trail of pieces: whoever sweeps, builds a wall. |
 | Special | ***Trockene Fallböe* / Dry Downburst**: the gathered cold air drops to the ground under the cloud and runs out to both sides. The ground wave **stops every enemy in the lower half for 1 s**, leaves a cold layer **across the full width**, and the rain reaches **80 %** for 4 s. |
 | Role | holds a line; must dodge what shoots from far below. |

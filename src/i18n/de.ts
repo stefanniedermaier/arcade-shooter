@@ -602,6 +602,7 @@ const de: typeof en = {
       score: { name: 'Punkte', text: 'für besiegte Gegner und erblühte Blumen.' },
       coins: { name: 'Münzen', text: 'fallen von Gegnern; sammle sie ein und gib sie im Shop aus.' },
       funnel: { name: 'Rüssel', text: 'nur Tornadowolke: ein Abschnitt je Stufe. Im Stillstand füllt er sich, beim Bewegen leert sich der oberste gelb; ist er leer, schrumpft der Rüssel eine Stufe.' },
+      rage: { name: 'Wut', text: 'nur Blutschneewolke: drei Abschnitte, je 25 Wut. Treffer, Abschüsse und Boss-Schaden füllen sie; ohne Treffer sinkt sie nach kurzer Zeit wieder. Jede Stufe macht die Blutflocken schneller, ab Stufe 2 schlagen sie durch.' },
       special: { name: 'Spezial', text: 'der Ring füllt sich; ist er voll, leuchtet der Knopf. Antippen, mit zwei Fingern tippen oder Leertaste.' },
       pause: { name: 'Pause', text: 'hält das Spiel an (auch Esc oder P).' },
     },
@@ -849,6 +850,7 @@ const de: typeof en = {
     dustFronts: { name: 'Staubfronten', tip: 'Ab Abschnitt 2 steigen Staubwände über das Feld und schlucken deine Schüsse – jeder Schuss wäscht eine Lücke von oben bis unten hinein. Gegnerschüsse fliegen durch. Ein steter Strom bohrt sich am schnellsten durch.' },
     shopLock: { name: 'Karten sperren', tip: 'Im Shop hältst du eine Karte mit dem Schloss fest: Sie bleibt beim Neuwürfeln liegen und wartet auch im nächsten Shop auf dich.' },
     synergy: { name: 'Synergien', tip: 'Die Grundwaffe deiner Wolke und eine passende Karte ergeben zusammen eine Synergie mit eigenem Effekt. Welche Karten passen, steht in der Wetterkunde.' },
+    achievements: { name: 'Erfolge', tip: 'Siege, Meisterschaften und kleine Kunststücke zählen als Erfolge – auch die, die du früher schon geschafft hast. Mit Erfolgen schaltest du drei neue Wolken frei; was fehlt, zeigt die Erfolgsseite.' },
     special: { name: 'Spezialangriff', tip: 'Treffer, Blüten und befreite Tiere laden den Spezialangriff. Ist er voll, tippe auf die Spezial-Taste, auf die Wolke oder mit zwei Fingern aufs Feld – auf der Tastatur mit der Leertaste.' },
   },
   bossTips: {

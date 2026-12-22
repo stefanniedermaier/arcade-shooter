@@ -600,6 +600,7 @@ export default {
       score: { name: 'Points', text: 'for defeated enemies and flowers in bloom.' },
       coins: { name: 'Coins', text: 'dropped by enemies; collect them and spend them in the shop.' },
       funnel: { name: 'Funnel', text: 'tornado cloud only: one segment per stage. Standing still fills it; moving drains the top one in yellow, and when it is empty the funnel shrinks a stage.' },
+      rage: { name: 'Rage', text: 'blood snow cloud only: three segments of 25 rage each. Hits, kills and boss damage fill it; without hits it sinks again after a short while. Each stage makes the blood flakes faster, from stage 2 they pierce.' },
       special: { name: 'Special', text: 'the ring fills up; when it is full the button glows. Tap it, tap with two fingers or press Space.' },
       pause: { name: 'Pause', text: 'stops the game (also Esc or P).' },
     },
@@ -847,6 +848,7 @@ export default {
     dustFronts: { name: 'Dust Fronts', tip: 'From section 2 walls of dust rise over the field and swallow your shots – every shot washes a gap into them from top to bottom. Enemy shots fly through. A steady stream cuts through fastest.' },
     shopLock: { name: 'Locking Cards', tip: 'In the shop the lock holds a card: it stays when you reroll and waits for you in the next shop too.' },
     synergy: { name: 'Synergies', tip: 'Your cloud\'s base weapon and a fitting card make a synergy with an effect of its own. The Weather Guide lists which cards fit.' },
+    achievements: { name: 'Achievements', tip: 'Wins, masteries and small feats count as achievements – the ones you managed before too. Achievements unlock three new clouds; the achievements page shows what is missing.' },
     special: { name: 'Special', tip: 'Hits, blooms and freed animals charge your special. When it is full, tap the special button, the cloud, or the field with two fingers – on a keyboard press Space.' },
   },
   bossTips: {

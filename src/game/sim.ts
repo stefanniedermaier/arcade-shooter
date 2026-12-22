@@ -1256,20 +1256,20 @@ export const BOILING_DECAY = [1, 0.6, 0.3];
 export const BOILING_WAIT = 3;
 /** The stages Gereizt, Wütend, Raserei: where they start, fire rate, pierce and damage penalty. */
 export const RAGE_STAGES = [25, 50, 75];
-export const RAGE_RATE = [0, 0.25, 0.55, 0.9];
-export const RAGE_PIERCE = [0, 1, 2, 3];
+export const RAGE_RATE = [0, 0.15, 0.3, 0.45];
+export const RAGE_PIERCE = [0, 0, 1, 1];
 export const RAGE_PENALTY = [0, 0.15, 0.3, 0.4];
 /** In the run modes the rate bonuses are two thirds (plan 16's lower caps). */
 export const RUN_RAGE_RATE = 2 / 3;
 /** Blutflocken: flakes per volley, damage of each in drops, speed, the fan's angle between flakes, radius. */
 export const FLAKE_COUNT = 3;
-export const FLAKE_SHARE = 0.4;
+export const FLAKE_SHARE = 0.3;
 export const FLAKE_SPEED = 640;
 export const FLAKE_FAN = 0.07;
 export const FLAKE_R = 4;
 /** Schliff: the most stacks (Tiefer Schliff 9, 12), damage per second per stack in drops, seconds a stack lasts. */
 export const SCOUR_MAX = [6, 9, 12];
-export const SCOUR_DPS = 0.6;
+export const SCOUR_DPS = 0.1;
 export const SCOUR_KEEP = 3;
 /** Rote Lawine: damage per stack, in drops, when the Schliff bursts at its end. */
 export const AVALANCHE_BURST = 2;
@@ -1351,7 +1351,7 @@ function avalancheEnd(w: World): void {
 export const isVirga = (w: World) => w.avatar === 'virgaCloud';
 /** Streaks per volley, damage of each drop in drops, seconds between volleys relative to the drop rhythm, their gap. */
 export const VIRGA_STREAKS = 4;
-export const VIRGA_SHARE = 0.42;
+export const VIRGA_SHARE = 0.35;
 export const VIRGA_INTERVAL_FACTOR = 0.8;
 export const VIRGA_SPACING = 11;
 /** Reach below the cloud as a share of the field: normally, in boss and mid-boss fights, during the downburst; Feuchte Luft unten per level. */

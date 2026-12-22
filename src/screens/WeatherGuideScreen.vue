@@ -30,7 +30,7 @@ const recipes = computed(() => synergiesOf(cloud.value));
 const specialIcon = computed(() => spriteUrl(cloudSprite(cloud.value, 'city')));
 const categoryOf = (id: string) => CARDS.find((c) => c.id === id)!.category;
 /** The HUD items; the funnel gauge only once the tornado cloud is unlocked. */
-const hudItems = [...['wave', 'score', 'coins'], ...(unlocked.includes('tornadoCloud') ? ['funnel'] : []), 'special', 'pause'];
+const hudItems = [...['wave', 'score', 'coins'], ...(unlocked.includes('tornadoCloud') ? ['funnel'] : []), ...(unlocked.includes('bloodSnowCloud') ? ['rage'] : []), 'special', 'pause'];
 
 /** The quick navigation: one chip per part; the chip of the part at the top of the view is marked. */
 const PARTS = GUIDE_PARTS;
@@ -327,6 +327,10 @@ function track() {
               class="h-funnel"
             ><span /><span /><span class="drain" /></span>
             <span
+              v-else-if="h === 'rage'"
+              class="h-rage"
+            ><span /><span /><span /></span>
+            <span
               v-else-if="h === 'special'"
               class="h-special"
             ><img
@@ -511,6 +515,9 @@ function track() {
 /* small copies of the HUD on its dark ground (PlayField) */
 .hud-ic { box-sizing: border-box; width: 64px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-button);
   background: var(--hud-button); color: var(--hud-ink); font-weight: bold; font-variant-numeric: tabular-nums; }
+.h-rage { display: flex; align-items: center; gap: 2px; }
+.h-rage span { display: block; width: 14px; height: 8px; border-radius: 3px; background: var(--hud-boss); }
+.h-rage span:nth-child(3) { background: linear-gradient(90deg, var(--hud-boss) 40%, var(--hud-shade) 40%); }
 .h-funnel { display: flex; align-items: center; gap: 2px; }
 .h-funnel span { display: block; height: 8px; border-radius: 3px; background: var(--hud-fill); }
 .h-funnel span:nth-child(1) { width: 12px; }
