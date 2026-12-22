@@ -412,4 +412,13 @@ window.SPECS = [
   { name: 'locust', seed: 222, variants: 2, build: (A) => A.HARD.locust() },
   { name: 'locusts', seed: 223, variants: 2, build: (A) => A.HARD.locusts() },
   { name: 'dustDevil', seed: 224, variants: 2, build: (A) => A.HARD.devil() },
+  // ---- The clouds of 0.11.0 (plans 18 to 20): Blutschnee in its four rage looks, Virga, the Säurewolke, their shots
+  { name: 'bloodSnowCloud', seed: 225, variants: 2, build: (A) => A.NEW.blood(0, 0, 0.9, 0) },
+  { name: 'bloodSnowCloud1', seed: 226, variants: 2, build: (A) => A.NEW.blood(0, 0, 0.9, 1) },
+  { name: 'bloodSnowCloud2', seed: 227, variants: 2, build: (A) => A.NEW.blood(0, 0, 0.9, 2) },
+  { name: 'bloodSnowCloud3', seed: 228, variants: 2, build: (A) => A.NEW.blood(0, 0, 0.9, 3) },
+  { name: 'virgaCloud', seed: 229, variants: 2, build: (A) => A.NEW.virga(0, 0, 0.9) },
+  { name: 'acidCloud', seed: 230, variants: 2, build: (A) => A.NEW.acid(0, 0, 0.9) },
+  { name: 'bloodFlake', seed: 231, variants: 2, build: (A) => A.NEW.flake5(0, 0, 0.9) },
+  { name: 'acidDrop', seed: 232, variants: 2, build: (A) => A.NEW.acidDrop(0, 0, 0.9) },
 ];

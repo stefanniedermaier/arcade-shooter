@@ -51,7 +51,7 @@ describe('loading screen tips', () => {
     expect(sectionFeatures('mine', 1)).not.toContain('gusts');
     expect(sectionFeatures('prairie', 2)).toContain('dustFronts');
     expect(sectionFeatures('ocean', 4)).toContain('current');
-    expect(sectionFeatures('city', 1)).toEqual(['shopLock', 'synergy', 'special']);
+    expect(sectionFeatures('city', 1)).toEqual(['shopLock', 'synergy', 'special', 'achievements']);
     expect(sectionKinds('night', 1).includes('moth')).toBe(sectionKinds('night', 1).some((k) => ['adDrone', 'skyLantern', 'skyBeamer'].includes(k)));
     // every feature shows somewhere
     for (const id of FEATURE_IDS) expect(CAMPAIGNS.some((c) => [1, 2, 3, 4, 5].some((n) => sectionFeatures(c, n).includes(id))), id).toBe(true);

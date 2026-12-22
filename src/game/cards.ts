@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
@@ -106,6 +106,21 @@ export const CARDS: CardDef[] = [
   { id: 'inertia', category: 'control', rarity: 'rare', max: 1, avatar: 'tornadoCloud' },
   { id: 'wallCloud', category: 'control', rarity: 'rare', max: 1, avatar: 'tornadoCloud' },
   { id: 'thermal', category: 'control', rarity: 'common', max: 2, avatar: 'tornadoCloud' },
+  // Blutschnee (plan 18 §5): the avatar cards #54 to #57, all about rage and scour
+  { id: 'boilingPoint', category: 'weapon', rarity: 'common', max: 2, avatar: 'bloodSnowCloud' },
+  { id: 'coldBlood', category: 'weapon', rarity: 'rare', max: 1, avatar: 'bloodSnowCloud' },
+  { id: 'deepScour', category: 'weapon', rarity: 'common', max: 2, avatar: 'bloodSnowCloud' },
+  { id: 'shatter', category: 'weapon', rarity: 'rare', max: 1, avatar: 'bloodSnowCloud' },
+  // Virga (plan 19 §5): #58 to #61
+  { id: 'moistBelow', category: 'weapon', rarity: 'common', max: 2, avatar: 'virgaCloud' },
+  { id: 'coldPool', category: 'control', rarity: 'rare', max: 1, avatar: 'virgaCloud' },
+  { id: 'denseVeil', category: 'weapon', rarity: 'common', max: 2, avatar: 'virgaCloud' },
+  { id: 'evapCooling', category: 'special', rarity: 'rare', max: 1, avatar: 'virgaCloud', requires: hasSpecial },
+  // Säurewolke (plan 20 §5): #62 to #65
+  { id: 'wideDrops', category: 'control', rarity: 'common', max: 1, avatar: 'acidCloud' },
+  { id: 'concentrate', category: 'weapon', rarity: 'common', max: 2, avatar: 'acidCloud' },
+  { id: 'corrode', category: 'control', rarity: 'rare', max: 1, avatar: 'acidCloud' },
+  { id: 'acidSplash', category: 'weapon', rarity: 'rare', max: 1, avatar: 'acidCloud' },
   // Überladung (plan 13, world tour): once every card the shop could offer is at its last level; no cap, 25 % dearer each
   { id: 'overDamage', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
   { id: 'overRate', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
@@ -277,7 +292,7 @@ export const RAIN_BASE_DROPS = 2;
  */
 export const HAIL_BASE_STONES = 2;
 /** Base drops of a volley for this avatar (Drizzle Veil keeps one). */
-export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' ? RAIN_BASE_DROPS : avatar === 'hailCloud' ? HAIL_BASE_STONES : 1);
+export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' || avatar === 'acidCloud' ? RAIN_BASE_DROPS : avatar === 'hailCloud' ? HAIL_BASE_STONES : 1);
 
 /**
  * The run modes' bonus pools (owner, 2026-12-21, plan 16): in the world tour and the boss rush the damage, fire-rate
@@ -411,6 +426,18 @@ export const SYNERGY_DEFS = {
   iceFunnel: [['tornadoCloud', 'chilled']],
   waterFunnel: [['tornadoCloud', 'wetness']],
   snowDevil: [['tornadoCloud', 'snowFlurry']],
+  dustThunder: [['bloodSnowCloud', 'charged']],
+  sandstorm: [['bloodSnowCloud', 'gusts']],
+  frostburn: [['bloodSnowCloud', 'chilled']],
+  saharaSnow: [['bloodSnowCloud', 'snowFlurry']],
+  dampLayer: [['virgaCloud', 'wetness']],
+  coldFront: [['virgaCloud', 'chilled']],
+  drizzleStreaks: [['virgaCloud', 'drizzleVeil']],
+  katabatic: [['virgaCloud', 'gusts']],
+  acidDrizzle: [['acidCloud', 'drizzleVeil']],
+  acidChill: [['acidCloud', 'chilled']],
+  electrolysis: [['acidCloud', 'charged']],
+  acidBath: [['acidCloud', 'wetness']],
 } satisfies Record<string, [AvatarId, CardId][]>;
 
 export type SynergyId = keyof typeof SYNERGY_DEFS;

@@ -1,0 +1,94 @@
+# 17 – Achievements (Erfolge)
+
+Status: **implemented** in 0.11.0 (owner, 2026-12-22: concept *Neue Wolken und Erfolge*, Fassung 2, approved; build
+it together with the three new clouds of plans 18–20 in one release). Numbers are starting values for playtests.
+
+## Why
+
+The seven campaign bosses unlock seven clouds; there is no boss left for a further cloud. The world tour and the boss
+rush open only once every boss has fallen, so long-term goals were missing for players who have seen everything. The
+backlog item *Rewards for beaten bosses* (plan/README) asked for a sticker album of campaigns × clouds. Achievements
+answer all three: an album of 35 goals, three of which unlock the new clouds.
+
+## Rules
+
+- **Visible, no secrets, no pressure:** every achievement shows with its text and, where it can be counted, its
+  progress (*5/7 Bosse*).
+- **Retroactive** (owner: yes): what the save already proves counts at once – wins per campaign and cloud on every
+  difficulty, totals, the tour's and the rush's records. 21 of the 35 can be derived from the save. The first start
+  with this version evaluates them once, without a flood of messages: one notice *21 Erfolge aus deinem bisherigen
+  Spiel*.
+- **Reported at the end of a run only**, never during a fight: a strip *Neuer Erfolg: …* above the end screen (a live
+  region). If one unlocks a cloud, the usual unlock picture with its share button follows.
+- **"Normal" means Normal or Schwer**; *Einfach* never counts for *Normal* (as for *Schwer*'s unlock).
+- No rewards besides the three clouds for now (owner).
+
+## The list (35)
+
+Gold: key achievements (they unlock a cloud). *R*: retroactive.
+
+| Group | Id | Name (DE / EN) | Condition | |
+| --- | --- | --- | --- | --- |
+| Kampagne | `firstLight` | Erster Sonnenstrahl / First Sunbeam | beat a boss on Normal | R |
+| | `sevenLands` | Sieben Landschaften / Seven Landscapes | beat all 7 bosses on Normal (opens *Schwer*) | R |
+| | `firstHard` | Erster harter Sieg / First Hard Win | beat a boss on Schwer | R |
+| | `hardBoiled` | **Hart gesotten / Hard-Boiled** | beat all 7 bosses on Schwer – key of the **Säurewolke** | R |
+| | `cloudVariety` | Wolkenvielfalt / Many Clouds | beat a boss on Normal with each of the 8 older clouds | R |
+| | `gentle` | Ganz sanft / Gently Does It | beat a boss on Einfach | R |
+| Wolken-Meisterschaft | `master.<cloud>` | Meister … / Master of … | all 7 bosses on Normal with this cloud; one per cloud, 11 | R (8) |
+| Weltreise | `halfWorld` | Halbe Welt / Half the World | reach world 4 of the world tour | R |
+| | `onTheRoad` | **Unterwegs / On the Road** | finish lap 1 of the world tour – key of **Virga** | R |
+| | `secondLap` | Zweite Runde / Second Lap | finish lap 2 | R |
+| | `travelLight` | Mit leichtem Gepäck / Travelling Light | finish lap 1 with at most 6 card places used | |
+| Bosskampf | `halftime` | Halbzeit / Half Time | beat all 7 mid-bosses of a pass | R |
+| | `inTheBlood` | **Im Blut / In the Blood** | finish pass 1 of the boss rush – key of **Blutschnee** | R |
+| | `againstClock` | Gegen die Uhr / Against the Clock | pass 1 in at most 18:05 of fighting time: the sum of the par times (7 × 45 s + 7 × 110 s, the same as for the time bonus); time in the shop does not count | R |
+| | `secondPass` | Zweiter Durchgang / Second Pass | finish pass 2 | R |
+| Können | `blitz` | Blitzsieg / Blitz | beat a boss in under 60 s (campaign, any difficulty but Einfach) | |
+| | `noSpecial` | Ohne Special / No Special | beat a campaign boss without firing the special and without *Dauertief* (which takes the special away) | |
+| | `thrifty` | Sparfuchs / Penny Pincher | win a campaign buying at most 3 cards | |
+| | `rock` | Fels in der Brandung / Rock in the Surf | with the Tornadowolke, end a wave with the funnel at stage 3, having held it for at least 20 s without losing a stage | |
+| | `trio` | Dreiklang / Triad | three synergies active in one run | |
+| | `coinMountain` | Münzberg / Coin Mountain | own 300 coins at once | |
+| Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every catalogue card at least once (all clouds' own cards included) | |
+| | `synergist` | Synergetiker / Synergist | have every synergy active once | |
+| | `weatherproof` | Wetterfest / Weatherproof | meet every weather modifier of the world tour once | |
+| | `weatherScholar` | Wetterkundler / Weather Scholar | open every section of the Weather Guide | |
+
+## Unlocking the new clouds (route C, owner)
+
+Key achievement **or** a number of achievements, whichever comes first:
+
+| Cloud | Key | or |
+| --- | --- | --- |
+| Blutschnee (plan 18) | *Im Blut* | 14 achievements |
+| Virga (plan 19) | *Unterwegs* | 20 achievements |
+| Säurewolke (plan 20) | *Hart gesotten* | 26 achievements |
+
+The clouds go into `unlocked` as every other cloud. The cloud choice shows a locked new cloud as a dark silhouette with
+a lock and both ways with their progress (*Im Blut: Kampf 8/14* · *14 Erfolge: 12/14*), the nearer one highlighted.
+
+## Save (version 3)
+
+- `achievements: Partial<Record<AchId, string>>` – the date each was earned.
+- `seen: { cards: CardId[]; synergies: SynergyId[]; mods: ModId[]; guide: string[] }` – amounts only, no history.
+- `achNotice: number` – earned on migration, still to be told (the start page shows the notice once).
+- Evaluation is a **pure function** over the save and an optional run end (`evaluate(save, end?)`); tests check every
+  achievement. Derived achievements are recomputed on every check, so an import or an older save never loses any.
+
+## Run end (what PlayField reports)
+
+`RunEnd`: mode, campaign, cloud, difficulty, won, boss fight time, special used, *Dauertief* owned, cards bought,
+synergies active, most coins held, card places used (tour), a tornado wave held at stage 3, the tour's lap and world,
+the rush's pass and fight, the modifiers met. Shops record cards bought and synergies reached into `seen` as they happen
+(no message during the run).
+
+## Interface
+
+- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/35*.
+- Screen: badges grouped as above in the hatched style of the card pictograms (gold when earned, grey with a progress
+  bar when open); the masteries as an album of 7 campaigns × 11 clouds (the new clouds' columns appear once they are
+  unlocked). Tapping a badge shows its text and date or progress.
+- End of a run: the strip and the unlock picture (above).
+- Weather Guide: a short section *Erfolge*; the loading screen's tips may name the nearest open achievement.
+- Prerendered guide page gets the section too.

@@ -12,6 +12,7 @@ import { BASE_GLYPH, EXTRA_SIGNS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, mo
 import CardIcon from '../game/CardIcon.vue';
 import { ALL_AVATARS, loadUnlocked, type AvatarId } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
+import { GUIDE_PARTS, noteSeen } from '../game/achievements';
 import { spriteUrl } from '../game/sprites';
 import { cloudSprite } from '../game/spriteUrls';
 
@@ -29,14 +30,16 @@ const recipes = computed(() => synergiesOf(cloud.value));
 const specialIcon = computed(() => spriteUrl(cloudSprite(cloud.value, 'city')));
 const categoryOf = (id: string) => CARDS.find((c) => c.id === id)!.category;
 /** The HUD items; the funnel gauge only once the tornado cloud is unlocked. */
-const hudItems = [...['wave', 'score', 'coins'], ...(unlocked.includes('tornadoCloud') ? ['funnel'] : []), 'special', 'pause'];
+const hudItems = [...['wave', 'score', 'coins'], ...(unlocked.includes('tornadoCloud') ? ['funnel'] : []), ...(unlocked.includes('bloodSnowCloud') ? ['rage'] : []), 'special', 'pause'];
 
 /** The quick navigation: one chip per part; the chip of the part at the top of the view is marked. */
-const PARTS = ['read', 'cats', 'signs', 'extras', 'mods', 'status', 'hud', 'cards', 'syn', 'modes'] as const;
+const PARTS = GUIDE_PARTS;
 type Part = (typeof PARTS)[number];
 const page = ref<HTMLElement | null>(null);
 const nav = ref<HTMLElement | null>(null);
 const current = ref<Part>('read');
+// Wetterkundler (plan 17): a section counts as opened once it reaches the top of the view
+watch(current, (k) => noteSeen({ guide: [k] }), { immediate: true });
 /** Past this scroll depth a round button brings the reader back to the top. */
 const TOP_AFTER = 480;
 const showTop = ref(false);
@@ -324,6 +327,10 @@ function track() {
               class="h-funnel"
             ><span /><span /><span class="drain" /></span>
             <span
+              v-else-if="h === 'rage'"
+              class="h-rage"
+            ><span /><span /><span /></span>
+            <span
               v-else-if="h === 'special'"
               class="h-special"
             ><img
@@ -426,6 +433,17 @@ function track() {
         {{ t('glossary.runModes.save') }}
       </p>
     </section>
+    <section
+      id="guide-ach"
+      class="part"
+    >
+      <h2>{{ t('glossary.achievements.title') }}</h2>
+      <p>{{ t('glossary.achievements.intro') }}</p>
+      <p>{{ t('glossary.achievements.clouds') }}</p>
+      <p class="muted">
+        {{ t('glossary.achievements.when') }}
+      </p>
+    </section>
     <button
       type="button"
       class="to-top"
@@ -497,6 +515,9 @@ function track() {
 /* small copies of the HUD on its dark ground (PlayField) */
 .hud-ic { box-sizing: border-box; width: 64px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-button);
   background: var(--hud-button); color: var(--hud-ink); font-weight: bold; font-variant-numeric: tabular-nums; }
+.h-rage { display: flex; align-items: center; gap: 2px; }
+.h-rage span { display: block; width: 14px; height: 8px; border-radius: 3px; background: var(--hud-boss); }
+.h-rage span:nth-child(3) { background: linear-gradient(90deg, var(--hud-boss) 40%, var(--hud-shade) 40%); }
 .h-funnel { display: flex; align-items: center; gap: 2px; }
 .h-funnel span { display: block; height: 8px; border-radius: 3px; background: var(--hud-fill); }
 .h-funnel span:nth-child(1) { width: 12px; }

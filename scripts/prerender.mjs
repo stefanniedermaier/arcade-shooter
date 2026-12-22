@@ -83,7 +83,7 @@ ${body(t, kind)}
 // the game guide: what the game is, controls, a run, the campaigns with their bosses, the clouds – with pictures
 const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night', 'prairie'];
 const CAMPAIGN_SLUG = { city: 'city', forest: 'forest', mountains: 'mountains', ocean: 'ocean', mine: 'open-pit-mine', night: 'starry-night', prairie: 'prairie' };
-const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud'];
+const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud'];
 const assets = join(root, 'dist', 'guide', 'img');
 mkdirSync(assets, { recursive: true });
 for (const c of CAMPAIGNS) copyFileSync(join(root, 'src', 'assets', 'bosses', `${c}.jpg`), join(assets, `${c}.jpg`));
@@ -156,7 +156,7 @@ const block = (sel) => {
   return css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at)).split('\n').map((l) => l.trim()).filter((l) => l.startsWith('--')).join('');
 };
 const TOKENS = `:root{color-scheme:light dark;${block(':root {')}}@media(prefers-color-scheme:dark){:root{${block(":root:not([data-theme='light'])")}}}`;
-const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud' };
+const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud', bloodSnowCloud: 'blood-snow-cloud', virgaCloud: 'virga-cloud', acidCloud: 'acid-cloud' };
 const CATS = ['weapon', 'projectile', 'element', 'control', 'special', 'risk'];
 const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 const icon = (markup) => `<svg class="ic" viewBox="0 0 100 100" aria-hidden="true">${markup}</svg>`;
@@ -222,6 +222,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
     `<section><h2>${esc(g.statuses)}</h2><ul>${['nass', 'chill', 'gust', 'ice'].map((s) => `<li><p>${named(g.status[s].name, g.status[s].text)}</p></li>`).join('')}</ul></section>`,
     `<section><h2>${esc(g.hud)}</h2><ul>${['wave', 'score', 'coins', 'funnel', 'special', 'pause'].map((h) => `<li><p>${named(g.hudItem[h].name, g.hudItem[h].text)}</p></li>`).join('')}</ul></section>`,
     `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'rush', 'rules', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
+    `<section><h2>${esc(g.achievements.title)}</h2>${['intro', 'clouds', 'when'].map((k) => `<p>${esc(g.achievements[k])}</p>`).join('')}</section>`,
     `<section id="clouds"><h2>${esc(G.cloudPages)}</h2><ul class="clouds">${T.ALL_AVATARS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="64" height="64" loading="lazy"><p><a href="${pre}/weather-guide/${SLUG[a]}/">${esc(fill(G.cloudHeading, { cloud: t.avatars[a] }))}</a></p></li>`).join('')}</ul></section>`,
   ].join('\n');
   weatherPage({ lang, t, path: 'weather-guide/', title: G.weatherTitle, desc: g.intro, h1: g.title, body: hub });

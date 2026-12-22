@@ -40,6 +40,7 @@ export const FEATURES = {
   shopLock: { from: 1 },
   synergy: { from: 1 },
   special: { from: 1 },
+  achievements: { from: 1 },
 } as const satisfies Record<string, { campaign?: CampaignId; from: number; with?: EnemyKind }>;
 export type FeatureId = keyof typeof FEATURES;
 export const FEATURE_IDS = Object.keys(FEATURES) as FeatureId[];
@@ -88,7 +89,7 @@ export const BOSS_PICTURES: Record<CampaignId, string> = { city: 'stackTower', f
 /** A sprite for each feature (the cloud's own sprite for the general hints). */
 export const FEATURE_PICTURES: Record<FeatureId, string> = {
   meadow: 'budOpen0', iceShell: 'iceShell', animals: 'fishFree', shadow: 'seaRipple', current: 'seaSwell', gusts: 'vaneSock', constellations: 'conCassiopeia',
-  spotted: 'skyBeamer', dustFronts: 'dustBand', shopLock: '', synergy: '', special: '',
+  spotted: 'skyBeamer', dustFronts: 'dustBand', shopLock: '', synergy: '', special: '', achievements: '',
 };
 /** A sprite for each weather modifier where one fits. */
 const MOD_PICTURES: Partial<Record<ModId, string>> = { foehn: 'vaneSock', smog: 'smogPuff', heat: 'sun', cold: 'flake', thunder: 'sparkShot' };

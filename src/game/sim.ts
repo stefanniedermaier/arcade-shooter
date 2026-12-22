@@ -1,6 +1,6 @@
 import type { AvatarId } from './save';
 import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
-import { bossBeams, bossHazards, bossLid, bossZones, createBoss, damageBoss, stepBoss } from './boss';
+import { bossBeams, bossHazards, bossHealth, bossLid, bossMarks, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import { SWEEP_PAD, inFlame, type CutterState } from './cutter';
 import type { DragonState } from './dragon';
@@ -37,7 +37,7 @@ export interface Shot {
   /** Enemy shots: a bottle cap instead of a soot ball. */
   cap?: boolean;
   /** Player shots of the extra types: which sprite, seconds to live (also Light Eater sparks), and whether a hit makes the enemy wet. */
-  kind?: 'hail' | 'flake' | 'mist' | 'gust';
+  kind?: 'hail' | 'flake' | 'mist' | 'gust' | 'bflake';
   life?: number;
   /** Smogdecke (world tour): the drop went through the smog band and does less damage. */
   smog?: boolean;
@@ -65,6 +65,13 @@ export interface Shot {
   /** Hard-only enemies (plan 15): stopped by the smog light's red, held in a dust devil's whirl. */
   frozen?: boolean;
   hold?: Enemy;
+  /** Säurewolke (plan 20): a drop's stage (-1: slows shots but gains no stage, Saurer Niesel); an enemy shot's speed
+   * factor and how often acid hit it. */
+  acid?: number;
+  slow?: number;
+  etched?: number;
+  /** Virga (plan 19): the height at which this drop evaporates into a cold layer. */
+  virga?: number;
 }
 
 export interface Enemy {
@@ -152,7 +159,16 @@ export interface Enemy {
   /** A hard-only enemy's own state (hardfoes.ts), and the fire a tinder fungus lit on a bud: next volley, spread, hits to douse. */
   foe?: FoeState;
   burn?: { cd: number; spread: number; hits: number };
+  /** Blutschnee (plan 18): stacks of Schliff, seconds until they are lost, damage gathered for the next tick. */
+  scour?: number;
+  scourT?: number;
+  scourAcc?: number;
+  /** Virga's Kaltfront: the chill of the cold layer slows by 35 % instead of 20 %. */
+  deepChill?: boolean;
 }
+
+/** A piece of Virga's cold layer (plan 19): centre, width, seconds left and its whole life. */
+export interface ColdLayer { x: number; y: number; w: number; life: number; max: number }
 
 /** A place on a boss that can be hit; a part of the Clear-Cutter has hit points of its own. */
 export interface BossZone {
@@ -256,7 +272,10 @@ function hitZone(w: World, zone: BossZone, dmg: number): void {
   // the world tour and the boss rush: bosses grow along the run (plans 13, 14)
   if (w.run) dmg /= w.run.bossHp;
   if (w.log) logBoss(w, dmg);
+  const alive = !!zone.part && zone.part.hp > 0;
   damageBoss(w.boss, zone, dmg);
+  // Blutschnee: a destroyed boss part gives rage
+  if (alive && zone.part!.hp <= 0) gainRage(w, RAGE_PART);
   if (dmg > 0) markHit(w, zone.part ?? w.boss.core, 'zone', zone.x, zone.y, zone.r);
   else markBlock(w, zone.x, zone.y - zone.r * 0.5);
 }
@@ -388,6 +407,20 @@ export interface World {
   /** Tornado cloud (plan 10): the funnel's stage, seconds stood still and moved, the next damage tick, Fire Whirl's
    * seconds left and Wall Cloud's time to its next swallowed shot. */
   twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number; speed: number };
+  /** *Fels in der Brandung* (plan 17): seconds the funnel has held stage 3 without losing a stage; set once a wave ends so. */
+  rockTime: number;
+  rock: boolean;
+  /** Blutschnee (plan 18): rage 0–100, seconds since it last grew, the rage before Rote Lawine, the boss's health and
+   * the mid-boss's phase last step (their marks give rage). */
+  rage: number;
+  rageIdle: number;
+  rageBefore: number;
+  rageBoss: number;
+  rageMid: number;
+  /** Virga (plan 19): the pieces of the cold layer. */
+  colds: ColdLayer[];
+  /** Säurewolke's Säurebad: stages the next drop starts with. */
+  acidBonus: number;
   /** The coin magnet's reach relative to its normal one (Updraft). */
   magnet: number;
   /** A world of the world tour or the boss rush (plans 13, 14): its factors and weather modifiers. */
@@ -575,6 +608,15 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     dust: [],
     dustCd: DUST_FIRST,
     twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0, speed: 0 },
+    rockTime: 0,
+    rock: false,
+    rage: 0,
+    rageIdle: 0,
+    rageBefore: 0,
+    rageBoss: 1,
+    rageMid: 1,
+    colds: [],
+    acidBonus: 0,
     magnet: 1,
     foes: newFoeWorld(),
   };
@@ -1199,6 +1241,266 @@ function fireHail(w: World): void {
 /** Drops and hail are what the damage cards scale; they roll in whole hits (see rollDamage). */
 const shotUnit = (sh: Shot) => (!sh.kind || sh.kind === 'hail' ? BASE_DAMAGE : 1);
 
+// ---- Blutschnee (plan 18): Blutflocken in a narrow fan, rage that speeds them up and lets them pierce, Schliff.
+export const isBlood = (w: World) => w.avatar === 'bloodSnowCloud';
+/** Rage: the top, what a kill, an elite, a boss part (or mid-boss phase) and a boss phase give, the wait and the decay. */
+export const RAGE_MAX = 100;
+export const RAGE_KILL = 6;
+export const RAGE_ELITE = 15;
+export const RAGE_PART = 25;
+export const RAGE_PHASE = 40;
+export const RAGE_WAIT = 2;
+export const RAGE_DECAY = 8;
+/** Siedepunkt: the decay's factor per level and the longer wait. */
+export const BOILING_DECAY = [1, 0.6, 0.3];
+export const BOILING_WAIT = 3;
+/** The stages Gereizt, Wütend, Raserei: where they start, fire rate, pierce and damage penalty. */
+export const RAGE_STAGES = [25, 50, 75];
+export const RAGE_RATE = [0, 0.15, 0.3, 0.45];
+export const RAGE_PIERCE = [0, 0, 1, 1];
+export const RAGE_PENALTY = [0, 0.15, 0.3, 0.4];
+/** In the run modes the rate bonuses are two thirds (plan 16's lower caps). */
+export const RUN_RAGE_RATE = 2 / 3;
+/** Blutflocken: flakes per volley, damage of each in drops, speed, the fan's angle between flakes, radius. */
+export const FLAKE_COUNT = 3;
+export const FLAKE_SHARE = 0.3;
+export const FLAKE_SPEED = 640;
+export const FLAKE_FAN = 0.07;
+export const FLAKE_R = 4;
+/** Schliff: the most stacks (Tiefer Schliff 9, 12), damage per second per stack in drops, seconds a stack lasts. */
+export const SCOUR_MAX = [6, 9, 12];
+export const SCOUR_DPS = 0.1;
+export const SCOUR_KEEP = 3;
+/** Rote Lawine: damage per stack, in drops, when the Schliff bursts at its end. */
+export const AVALANCHE_BURST = 2;
+/** Splitterbruch: flakes a kill in frenzy bursts into. */
+export const SHATTER_FLAKES = 4;
+
+/** The stage of the rage: 0 Ruhig … 3 Raserei (always during Rote Lawine). */
+export const rageStage = (w: World) => (isBlood(w) && w.special.active > 0 ? 3 : RAGE_STAGES.filter((s) => w.rage >= s).length);
+/** The rage's fire-rate factor. */
+const rageRate = (w: World) => 1 + RAGE_RATE[rageStage(w)] * (w.stats.run ? RUN_RAGE_RATE : 1);
+/** A flake's damage with the rage's penalty (Kaltes Blut halves it). */
+const flakeDamage = (w: World) => FLAKE_SHARE * w.stats.damage * (1 - RAGE_PENALTY[rageStage(w)] * (lv(w, 'coldBlood') > 0 ? 0.5 : 1));
+function gainRage(w: World, n: number): void {
+  if (!isBlood(w)) return;
+  w.rage = Math.min(RAGE_MAX, w.rage + n);
+  w.rageIdle = 0;
+}
+function addScour(w: World, e: Enemy, n: number): void {
+  if (!isBlood(w) || e.hp <= 0) return;
+  e.scour = Math.min(SCOUR_MAX[Math.min(2, lv(w, 'deepScour'))], (e.scour ?? 0) + n);
+  e.scourT = SCOUR_KEEP;
+}
+function fireFlakes(w: World): void {
+  const st = w.stats;
+  const pierce = st.pierce + RAGE_PIERCE[rageStage(w)];
+  const dmg = flakeDamage(w);
+  for (let i = 0; i < FLAKE_COUNT; i++) {
+    const k = i - (FLAKE_COUNT - 1) / 2;
+    const a = k * FLAKE_FAN + (w.rand() - 0.5) * 0.02;
+    w.shots.push({ x: w.player.x + k * 7, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: Math.sin(a) * FLAKE_SPEED, vy: Math.cos(a) * FLAKE_SPEED, r: FLAKE_R, dmg, pierce, hit: new Set(), kind: 'bflake' });
+  }
+}
+/** Rage decays after a pause, boss and mid-boss phases add to it, and Schliff wears enemies down. */
+function stepBlood(w: World, dt: number): void {
+  const bp = Math.min(2, lv(w, 'boilingPoint'));
+  w.rageIdle += dt;
+  if (w.special.active <= 0 && w.rageIdle > (bp > 0 ? BOILING_WAIT : RAGE_WAIT)) w.rage = Math.max(0, w.rage - RAGE_DECAY * BOILING_DECAY[bp] * dt);
+  if (w.boss) {
+    const h = bossHealth(w.boss);
+    for (const m of bossMarks(w.boss)) if (w.rageBoss > m && h <= m) gainRage(w, RAGE_PHASE);
+    w.rageBoss = h;
+  }
+  if (w.mid) {
+    if (w.mid.phase === 2 && w.rageMid === 1) gainRage(w, RAGE_PART);
+    w.rageMid = w.mid.phase;
+  }
+  const frost = synergy(w, 'frostburn');
+  for (const e of w.enemies) {
+    if (!e.scour || e.hp <= 0) continue;
+    e.scourT = (e.scourT ?? 0) - dt;
+    if (e.scourT <= 0) {
+      e.scour = 0;
+      e.scourAcc = 0;
+      continue;
+    }
+    e.scourAcc = (e.scourAcc ?? 0) + SCOUR_DPS * w.stats.damage * e.scour * (frost && (e.chill ?? 0) > 0 ? 2 : 1) * dt;
+    if (e.scourAcc >= BASE_DAMAGE / 2) {
+      const d = e.scourAcc;
+      e.scourAcc = 0;
+      w.src = 'scour';
+      hurt(w, e, d, false, false);
+    }
+  }
+}
+/** Rote Lawine ends: the Schliff on every enemy bursts, and the rage returns to where it was. */
+function avalancheEnd(w: World): void {
+  w.src = 'avalanche';
+  for (const e of w.enemies) {
+    if (!e.scour || e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
+    const n = e.scour;
+    e.scour = 0;
+    hurt(w, e, n * AVALANCHE_BURST * w.stats.damage, false, false);
+  }
+  w.rage = w.rageBefore;
+  w.rageIdle = 0;
+}
+
+// ---- Virga (plan 19): dense fall streaks with a short reach that evaporate into a cold layer.
+export const isVirga = (w: World) => w.avatar === 'virgaCloud';
+/** Streaks per volley, damage of each drop in drops, seconds between volleys relative to the drop rhythm, their gap. */
+export const VIRGA_STREAKS = 4;
+export const VIRGA_SHARE = 0.35;
+export const VIRGA_INTERVAL_FACTOR = 0.8;
+export const VIRGA_SPACING = 11;
+/** Reach below the cloud as a share of the field: normally, in boss and mid-boss fights, during the downburst; Feuchte Luft unten per level. */
+export const VIRGA_RANGE = 0.5;
+export const VIRGA_BOSS_RANGE = 0.6;
+export const VIRGA_STORM_RANGE = 0.8;
+export const VIRGA_MOIST = 0.15;
+/** The cold layer: life (Kaltluftsee: longer, wider), height, the most pieces, Kaltfront's slow, Fallwind's push. */
+export const COLD_LIFE = 2;
+export const COLD_POOL_LIFE = 3.5;
+export const COLD_POOL_WIDE = 1.3;
+export const COLD_H = 14;
+export const COLD_MAX = 48;
+export const COLD_FRONT_SLOW = 0.65;
+export const KATABATIC_PUSH = 26;
+/** Drizzle Streaks: the layer is this much wider. */
+export const DRIZZLE_WIDE = 1.5;
+/** Verdunstungskälte: charge per evaporated drop. */
+export const EVAP_CHARGE = 0.002;
+/** Trockene Fallböe: seconds the lower half stands still. */
+export const DOWNBURST_STUN = 1;
+
+/** How far below the cloud the streaks reach now (field units). */
+export function virgaReach(w: World): number {
+  const share = w.special.active > 0 ? VIRGA_STORM_RANGE : w.boss || w.midWave ? VIRGA_BOSS_RANGE : VIRGA_RANGE;
+  return FIELD_H * share * (1 + VIRGA_MOIST * lv(w, 'moistBelow'));
+}
+function fireStreaks(w: World, storm: boolean): void {
+  const st = w.stats;
+  const n = VIRGA_STREAKS + lv(w, 'denseVeil');
+  const limit = w.player.y + virgaReach(w);
+  const wet = (storm && st.puddles) || false;
+  for (let i = 0; i < n; i++) {
+    const off = (i - (n - 1) / 2) * VIRGA_SPACING + (w.rand() * 2 - 1) * DROP_JITTER_X;
+    const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
+    w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed, r: 4, dmg: VIRGA_SHARE * st.damage, pierce: st.pierce, hit: new Set(), wet, virga: limit });
+  }
+}
+/** The width of a piece of the cold layer: as wide as the cloud's rain layer. */
+const coldWidth = (w: World) => Math.max(w.stats.shelfWidth, 44) * (lv(w, 'coldPool') > 0 ? COLD_POOL_WIDE : 1) * (synergy(w, 'drizzleStreaks') ? DRIZZLE_WIDE : 1);
+function addCold(w: World, x: number, y: number, width: number, life: number): void {
+  const near = w.colds.find((c) => Math.abs(c.x - x) < c.w / 3 && Math.abs(c.y - y) < 10 && c.w >= width);
+  if (near) {
+    near.life = Math.max(near.life, life);
+    near.max = Math.max(near.max, life);
+    return;
+  }
+  if (w.colds.length >= COLD_MAX) w.colds.shift();
+  w.colds.push({ x, y, w: width, life, max: life });
+}
+/** A drop at its limit: over a wet enemy it falls on (Feuchte Schicht), else it evaporates into the layer. */
+function evaporate(w: World, sh: Shot): void {
+  if (synergy(w, 'dampLayer') && w.enemies.some((e) => e.hp > 0 && (e.nass ?? 0) > 0 && e.y > sh.y && Math.abs(e.x - sh.x) < e.r + sh.r)) {
+    sh.virga = undefined;
+    return;
+  }
+  sh.r = -1;
+  addCold(w, sh.x, sh.virga!, coldWidth(w), lv(w, 'coldPool') > 0 ? COLD_POOL_LIFE : COLD_LIFE);
+  if (lv(w, 'evapCooling') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + EVAP_CHARGE);
+}
+/** The cold layer chills what crosses it (Kaltfront: longer and stronger; Fallwind: pushed down) and fades. */
+function stepVirga(w: World, dt: number): void {
+  for (const c of w.colds) c.life -= dt;
+  w.colds = w.colds.filter((c) => c.life > 0);
+  if (w.colds.length === 0) return;
+  const front = synergy(w, 'coldFront');
+  const kata = synergy(w, 'katabatic');
+  for (const e of w.enemies) {
+    if (e.hp <= 0 || e.mid || e.part || e.y - e.r >= FIELD_H) continue;
+    const inside = w.colds.some((c) => Math.abs(e.x - c.x) <= c.w / 2 + e.r && Math.abs(e.y - c.y) <= COLD_H / 2 + e.r);
+    if (!inside) continue;
+    e.chill = Math.max(e.chill ?? 0, CHILL_TIME * (front ? 2 : 1));
+    if (front) e.deepChill = true;
+    if (kata && !ENEMY_DEFS[e.kind].hard && !ENEMY_DEFS[e.kind].ground) e.y += KATABATIC_PUSH * dt;
+  }
+}
+/** Trockene Fallböe: the lower half stands still, a cold layer across the whole width. */
+function downburst(w: World): void {
+  for (const e of w.enemies) if (e.hp > 0 && e.y > FIELD_H / 2 && e.y - e.r < FIELD_H && !e.mid) e.stun = Math.max(e.stun ?? 0, DOWNBURST_STUN);
+  addCold(w, FIELD_W / 2, Math.min(FIELD_H - 20, w.player.y + virgaReach(w)), FIELD_W, w.stats.specialDuration);
+}
+
+// ---- Säurewolke (plan 20): Ätztropfen slow the enemy shots they pass through and gain stages.
+export const isAcid = (w: World) => w.avatar === 'acidCloud';
+/** A drop's damage share; per stage; the most stages (Konzentrat adds); a hit slows a shot to this share, at least this
+ * speed (Saure Kälte: lower); Weite Tropfen's radius. */
+export const ACID_DAMAGE = 0.85;
+export const ACID_STAGE = 0.4;
+export const ACID_STAGES = 4;
+export const ACID_SLOW = 0.65;
+export const ACID_MIN = 0.35;
+export const ACID_CHILL_MIN = 0.2;
+export const ACID_WIDE = 1.4;
+/** Säurenebel: every shot's speed, the stages every drop starts with. */
+export const ACID_FOG_SLOW = 0.5;
+export const ACID_FOG_START = 2;
+/** Säurespritzer: from this stage on a drop splashes this many neighbours with this share. */
+export const SPLASH_FROM = 3;
+export const SPLASH_COUNT = 2;
+export const SPLASH_SHARE = 0.3;
+
+export const acidMax = (w: World) => ACID_STAGES + lv(w, 'concentrate');
+/** Drops meet enemy shots: the shot slows (Zersetzen: a second hit dissolves it), the drop flies on a stage stronger. */
+function stepAcid(w: World): void {
+  const wide = lv(w, 'wideDrops') > 0 ? ACID_WIDE : 1;
+  const min = synergy(w, 'acidChill') ? ACID_CHILL_MIN : ACID_MIN;
+  const corrode = lv(w, 'corrode') > 0;
+  const max = acidMax(w);
+  if (w.enemyShots.length === 0) return;
+  for (const sh of w.shots) {
+    if (sh.r <= 0 || sh.acid === undefined) continue;
+    const reach = sh.r * wide;
+    for (const es of w.enemyShots) {
+      if (es.r <= 0 || sh.hit?.has(es)) continue;
+      const rr = reach + es.r;
+      const dx = sh.x - es.x;
+      const dy = sh.y - es.y;
+      if (dx * dx + dy * dy > rr * rr) continue;
+      sh.hit?.add(es);
+      es.slow = Math.max(min, (es.slow ?? 1) * ACID_SLOW);
+      es.etched = (es.etched ?? 0) + 1;
+      if (corrode && es.etched >= 2) {
+        es.r = -1;
+        markBlock(w, es.x, es.y);
+      }
+      if (sh.acid >= 0 && sh.acid < max) {
+        sh.dmg = ((sh.dmg ?? 0) / (1 + ACID_STAGE * sh.acid)) * (1 + ACID_STAGE * (sh.acid + 1));
+        sh.acid++;
+      }
+    }
+  }
+}
+/** A coloured drop hit an enemy: Säurespritzer, Säurebad, Elektrolyse. */
+function acidHit(w: World, sh: Shot, e: Enemy, dmg: number): void {
+  const stage = sh.acid ?? 0;
+  if (stage >= SPLASH_FROM && lv(w, 'acidSplash') > 0) {
+    const near = w.enemies
+      .filter((o) => o !== e && o.hp > 0 && o.y - o.r < FIELD_H && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= 90 * 90)
+      .sort((a, b) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 - ((b.x - e.x) ** 2 + (b.y - e.y) ** 2))
+      .slice(0, SPLASH_COUNT);
+    const was = w.src;
+    w.src = 'splash';
+    for (const o of near) hurt(w, o, dmg * SPLASH_SHARE, false, false);
+    w.src = was;
+  }
+  if ((e.nass ?? 0) > 0 && synergy(w, 'acidBath')) w.acidBonus = 1;
+  if (synergy(w, 'electrolysis') && e.hp > 0) spark(w, e, dmg, e);
+}
+
 /** The boss fight comes after section 5; it has no wave script, the boss does all the work. */
 export function createBossWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false): World {
   const w = createWorld([], levels, kills, SECTION_LENGTHS.length + 1, charge, avatar, campaign, score, hard, easy);
@@ -1326,6 +1628,9 @@ export function applyCard(w: World, id: CardId): void {
   w.invulnerable = PICK_GRACE;
 }
 
+/** *Fels in der Brandung* (plan 17): seconds the funnel must hold stage 3 without losing a stage before a wave ends. */
+export const ROCK_TIME = 20;
+
 /** Whiteout: seconds the enemies on screen stand frozen when Blizzard starts. */
 export const WHITEOUT_STUN = 1;
 
@@ -1334,6 +1639,12 @@ export function activateSpecial(w: World): boolean {
   if (w.status !== 'playing' || w.stats.specialCharges === 0 || w.special.active > 0 || w.special.charge < 1) return false;
   w.special.charge -= 1;
   w.special.active = w.stats.specialDuration;
+  // Rote Lawine: instant frenzy; the rage comes back to where it was afterwards
+  if (isBlood(w)) {
+    w.rageBefore = w.rage;
+    w.rage = RAGE_MAX;
+  }
+  if (isVirga(w)) downburst(w);
   if (w.log) w.log.specials++;
   if (w.stats.stun > 0) for (const e of w.enemies) if (e.y - e.r < FIELD_H) e.stun = w.stats.stun;
   // Whiteout: Blizzard freezes every enemy on screen for a second (the boss is no enemy in this list)
@@ -1647,7 +1958,7 @@ const isDrop = (sh: Shot) => sh.kind === undefined || sh.kind === 'mist';
 function spark(w: World, e: { x: number; y: number }, dmg: number, skip?: Enemy): void {
   const was = w.src;
   // Arc, Aurora Sparks: a spark from the beam or the curtain jumps once more
-  const more = (was === 'beam' && synergy(w, 'arc')) || (was === 'curtain' && synergy(w, 'auroraSparks')) ? 1 : 0;
+  const more = ((was === 'beam' && synergy(w, 'arc')) || (was === 'curtain' && synergy(w, 'auroraSparks')) ? 1 : 0) + (synergy(w, 'dustThunder') && rageStage(w) >= 3 ? 1 : 0);
   w.src = 'spark';
   sparkChain(w, e, dmg, skip, more);
   w.src = was;
@@ -1762,7 +2073,9 @@ function stepExtras(w: World, dt: number): void {
   if (dv > 0 && due('drizzleVeil', 0.05)) {
     // the rainbow cloud's drizzle falls below the feet of its rainbow, where its beams start, by turns
     const foot = w.avatar === 'rainbowCloud' ? twinFoot(w, Math.random() < 0.5 ? 0 : 1) : null;
-    w.shots.push({ x: foot ? foot.x + (Math.random() - 0.5) * 24 : px + (Math.random() - 0.5) * 40, y: foot ? foot.y + 4 : py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower') });
+    // Nieselstreifen: the drizzle evaporates at Virga's limit; Saurer Niesel: it slows shots like the acid drops
+    const streak = synergy(w, 'drizzleStreaks');
+    w.shots.push({ x: foot ? foot.x + (Math.random() - 0.5) * 24 : px + (Math.random() - 0.5) * 40, y: foot ? foot.y + 4 : py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: streak ? undefined : dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower'), virga: streak ? py + virgaReach(w) : undefined, acid: synergy(w, 'acidDrizzle') ? -1 : undefined });
   }
 
   // Sun Behind: a rainbow beam sweeps left and right below the cloud and hurts whatever it crosses
@@ -1893,9 +2206,15 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   // Freezing Rain: a wet enemy that gets chilled freezes for 1 s
   if (st.chill && !wasChilled && (e.nass ?? 0) > 0 && synergy(w, 'freezingRain')) e.stun = 1;
   if (st.gust && e.r <= 14 && !ENEMY_DEFS[e.kind].hard) {
-    if (!e.gust) e.y += 14; // pushed back, away from the cloud
+    if (!e.gust) {
+      e.y += 14; // pushed back, away from the cloud
+      // Sandsturm: a pushed-back enemy gets two stacks of Schliff
+      if (synergy(w, 'sandstorm')) addScour(w, e, 2);
+    }
     e.gust = GUST_TIME;
   }
+  // Staubgewitter: sparks lay Schliff
+  if (w.src === 'spark' && synergy(w, 'dustThunder')) addScour(w, e, 1);
   if (e.hp <= 0) {
     addKill(w, e);
     return;
@@ -1921,6 +2240,16 @@ function addKill(w: World, e: Enemy): void {
   }
   e.end = 'kill';
   w.kills++;
+  if (isBlood(w)) {
+    gainRage(w, def.elite ? RAGE_ELITE : RAGE_KILL);
+    // Splitterbruch: in frenzy a kill bursts into flakes
+    if (lv(w, 'shatter') > 0 && rageStage(w) >= 3) {
+      for (let i = 0; i < SHATTER_FLAKES; i++) {
+        const a = (i / SHATTER_FLAKES) * Math.PI * 2 + 0.4;
+        w.shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: FLAKE_R, dmg: flakeDamage(w), pierce: 0, hit: new Set([e]), kind: 'bflake', life: 0.5 });
+      }
+    }
+  }
   midPop(w, e);
   w.score += points(w, def.points ?? def.hp);
   // a marked lamp lights a star, the mirror ball three at once (plan 08 §3)
@@ -2064,7 +2393,10 @@ export function step(w: World, dt: number, input: Input): void {
   if (sp.afterglow > 0) sp.afterglow = Math.max(0, sp.afterglow - dt);
   if (sp.active > 0) {
     sp.active = Math.max(0, sp.active - dt);
-    if (sp.active === 0) sp.afterglow = w.stats.afterglow; // Afterglow: faster fire after the special
+    if (sp.active === 0) {
+      sp.afterglow = w.stats.afterglow; // Afterglow: faster fire after the special
+      if (isBlood(w)) avalancheEnd(w);
+    }
   } else sp.charge = Math.min(w.stats.specialCharges, sp.charge + (dt / (SPECIAL_CHARGE_TIME * chargeSlowdown(w.avatar))) * w.stats.chargeRate);
 
   // The cloud fires continuously, no button or finger needed.
@@ -2076,12 +2408,16 @@ export function step(w: World, dt: number, input: Input): void {
     const hail = w.avatar === 'hailCloud';
     const swirl = isSwirl(w);
     const gustAv = isGust(w);
-    w.fireCooldown = Math.max(-dt, w.fireCooldown) + ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : gustAv ? 1 : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : gustAv ? FAN_INTERVAL_FACTOR : 1);
+    // the three newer clouds' specials do not speed up the fire (rage, the downburst and the fog do their work)
+    const plain = gustAv || isBlood(w) || isVirga(w) || isAcid(w);
+    w.fireCooldown = Math.max(-dt, w.fireCooldown) + ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : plain ? 1 : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : gustAv ? FAN_INTERVAL_FACTOR : isBlood(w) ? 1 / rageRate(w) : isVirga(w) ? VIRGA_INTERVAL_FACTOR : 1);
     if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
     else if (w.avatar === 'rainbowCloud') hitBeams(w, storm);
     else if (hail) fireHail(w);
     else if (swirl) fireRing(w);
     else if (gustAv) fireFan(w, storm);
+    else if (isBlood(w)) fireFlakes(w);
+    else if (isVirga(w)) fireStreaks(w, storm);
     else if (isAurora(w) || isTornado(w)) {
       // the curtain and the funnel are no volleys: they hurt on their own rhythm (stepCurtain, stepTwister)
     }
@@ -2092,11 +2428,16 @@ export function step(w: World, dt: number, input: Input): void {
     const split = st.aftershower && w.volleys % AFTERSHOWER_EVERY === 0;
     // Freezing Rain, Thundershower: the drops make enemies wet; Downpour level 2: so do Wolkenbruch's
     const wet = (storm && st.puddles) || synergy(w, 'freezingRain') || synergy(w, 'thundershower');
+    // Säurewolke: weaker drops that gain stages on enemy shots; Säurenebel lets them start with two, Säurebad with one more
+    const acid = isAcid(w) ? (storm ? ACID_FOG_START : 0) + w.acidBonus : undefined;
+    if (acid !== undefined) w.acidBonus = 0;
     for (let i = 0; i < drops; i++) {
       // each drop starts a little off its place (2026-12-09), so the rain does not fall in exactly straight lines
       const off = (i - (drops - 1) / 2) * spacing + (w.rand() * 2 - 1) * DROP_JITTER_X;
       const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
-      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg: st.damage, pierce: st.pierce, hit: new Set(), wet, split });
+      const a = acid === undefined ? undefined : Math.min(acidMax(w), acid);
+      const dmg = a === undefined ? st.damage : st.damage * ACID_DAMAGE * (1 + ACID_STAGE * a);
+      w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed, r: st.dropRadius, dmg, pierce: a === undefined ? st.pierce : 0, hit: new Set(), wet, split, acid: a });
     }
     }
   }
@@ -2107,7 +2448,12 @@ export function step(w: World, dt: number, input: Input): void {
   if (isGust(w)) stepGusts(w, dt);
   stepGale(w);
   if (isAurora(w)) stepCurtain(w, dt);
-  if (isTornado(w)) stepTwister(w, dt, moved);
+  if (isTornado(w)) {
+    stepTwister(w, dt, moved);
+    w.rockTime = w.twister.stage >= 3 ? w.rockTime + dt : 0;
+  }
+  if (isBlood(w)) stepBlood(w, dt);
+  if (isVirga(w)) stepVirga(w, dt);
   stepSpot(w, dt);
   stepWind(w, dt);
   stepDust(w, dt);
@@ -2201,6 +2547,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (w.log) logMisses(w, [sh]);
       sh.r = -1;
     }
+    if (sh.virga !== undefined && sh.r > 0 && sh.y >= sh.virga) evaporate(w, sh);
     if (sh.flung || sh.r <= 0) continue;
     if (rainSwirl && sh.kind === 'mist' && sh.pierce !== undefined) {
       const ring = ringSpots.find(([x, y, rad]) => (sh.x - x) ** 2 + (sh.y - y) ** 2 <= rad * rad);
@@ -2275,7 +2622,8 @@ export function step(w: World, dt: number, input: Input): void {
       continue;
     }
     for (const k of ['nass', 'chill', 'gust'] as const) if ((e[k] ?? 0) > 0) e[k]! -= dt;
-    const slowF = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * (e.inCurtain && lv(w, 'magnetStorm') > 0 ? MAGNET_SLOW : 1) * (e.inCurtain && (e.chill ?? 0) > 0 && synergy(w, 'polarFrost') ? POLAR_FROST_SLOW : 1);
+    if ((e.chill ?? 0) <= 0) e.deepChill = undefined;
+    const slowF = ((e.chill ?? 0) > 0 ? (e.deepChill ? COLD_FRONT_SLOW : CHILL_SLOW) : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * (e.inCurtain && lv(w, 'magnetStorm') > 0 ? MAGNET_SLOW : 1) * (e.inCurtain && (e.chill ?? 0) > 0 && synergy(w, 'polarFrost') ? POLAR_FROST_SLOW : 1);
     // an object on the ground or a blast charge first rises from the bottom edge; its clock starts once it is in place
     if (e.riseTo !== undefined) {
       e.y = Math.max(e.riseTo, e.y - RISE_SPEED * slowF * dt);
@@ -2436,6 +2784,7 @@ export function step(w: World, dt: number, input: Input): void {
   const shotPace = runShotSpeed(w);
   const wallRect = isTornado(w) && lv(w, 'wallCloud') > 0 ? twisterRect(w) : null;
   const red = w.foes.light === 'red';
+  const fog = isAcid(w) && w.special.active > 0;
   for (const es of w.enemyShots) {
     // the smog light's red stops every shot where it is; a dust devil moves the shots it holds itself (plan 15)
     if (es.hold) continue;
@@ -2447,7 +2796,8 @@ export function step(w: World, dt: number, input: Input): void {
     const slip = lv(w, 'slipstream') > 0 && es.y > w.player.y && Math.abs(es.x - w.player.x) <= st.shelfWidth / 2 ? SLIPSTREAM : 1;
     // Wall Cloud: shots inside the tornado's funnel are slowed
     const wall = wallRect && inRect(wallRect, es.x, es.y, es.r) ? WALL_CLOUD_SLOW : 1;
-    const f = wall * slip * (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * shotPace;
+    // Säurewolke: etched shots fly slower, and Säurenebel halves every shot
+    const f = (es.slow ?? 1) * (fog ? ACID_FOG_SLOW : 1) * wall * slip * (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * shotPace;
     es.x += es.vx * dt * f;
     es.x += windNow(w) * dt;
     es.y += es.vy * dt * f;
@@ -2473,6 +2823,7 @@ export function step(w: World, dt: number, input: Input): void {
   for (const b of w.bloomFx) b.life -= dt;
   w.bloomFx = w.bloomFx.filter((b) => b.life > 0);
 
+  if (isAcid(w)) stepAcid(w);
   // Quench: drops put out soot balls (not bottle caps), one per charge of the tank; the tank refills over time
   if (st.quench > 0) {
     w.tank = Math.min(st.quench, (w.tank ?? st.quench) + dt / st.quenchRefill);
@@ -2527,6 +2878,9 @@ export function step(w: World, dt: number, input: Input): void {
         if (sh.kind === 'flake' && e.inCurtain && synergy(w, 'diamondDust')) dmg *= DIAMOND_DUST_BONUS;
         hurt(w, e, dmg, false, true, shotUnit(sh), sh.kind === 'hail' || (sh.pierce ?? 0) > 0 || (sh.kind === undefined && (sh.hit?.size ?? 0) > 0));
         onHit(w, sh, e);
+        // Blutflocken lay Schliff (Rote Lawine: two stacks); Saharaschnee: so do the snowflakes
+        if (sh.kind === 'bflake' || (sh.kind === 'flake' && synergy(w, 'saharaSnow'))) addScour(w, e, sh.kind === 'bflake' && w.special.active > 0 ? 2 : 1);
+        if ((sh.acid ?? 0) > 0) acidHit(w, sh, e, dmg);
         // a gust of the gust cloud pushes small enemies back (Verweht); Gale Warning lets them crash into others
         if (sh.kind === 'gust' && e.hp > 0 && e.r <= RING_SMALL && !ENEMY_DEFS[e.kind].hard) {
           // Driving Rain: wet enemies fly further
@@ -2639,6 +2993,9 @@ export function step(w: World, dt: number, input: Input): void {
 
   // A section ends once its time is up and every enemy is gone (defeated or flown off), so the card
   // pick never cuts off enemies on screen.
-  if (w.status === 'playing' && sectionDone(w) && w.coinDrops.length === 0) w.status = 'cleared';
+  if (w.status === 'playing' && sectionDone(w) && w.coinDrops.length === 0) {
+    w.status = 'cleared';
+    if (w.rockTime >= ROCK_TIME) w.rock = true;
+  }
   if (w.log && w.status !== 'playing') logSectionEnd(w);
 }
