@@ -54,7 +54,7 @@ mark. No face.
 
 ## 7. Unlock
 
-Key achievement *Unterwegs* (lap 1 of the world tour) or 20 achievements (plan 17).
+Key achievement *Unterwegs* (lap 1 of the world tour) or 18 achievements (plan 17; 20 until 0.11.1).
 
 ## 8. Risks
 

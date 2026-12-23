@@ -14,7 +14,7 @@ import type { Enemy, Shot, World } from './sim';
 export type DamageSource =
   | 'drop' | 'hail' | 'flake' | 'mist' | 'gust'
   | 'bolt' | 'beam' | 'ring' | 'curtain' | 'spark' | 'sunBeam' | 'whirlwind' | 'gale' | 'blast' | 'trail'
-  | 'sunshower' | 'aftershower' | 'graupel' | 'seaSpray' | 'squall' | 'funnel' | 'snowDevil' | 'bflake' | 'scour' | 'avalanche' | 'splash' | 'other';
+  | 'sunshower' | 'aftershower' | 'graupel' | 'seaSpray' | 'squall' | 'funnel' | 'snowDevil' | 'bflake' | 'scour' | 'avalanche' | 'splash' | 'pellets' | 'bead' | 'other';
 
 export interface SourceStats {
   /** Damage that came off hit points (overkill not counted). */
@@ -289,7 +289,7 @@ export function summarize(log: RunLog) {
  */
 const CARD_SOURCES: Partial<Record<DamageSource, CardId>> = {
   sunBeam: 'sunBehind', blast: 'heatStorm', spark: 'charged', flake: 'snowFlurry', whirlwind: 'whirlwind', trail: 'afterimage',
-  gale: 'galeWarning', aftershower: 'aftershower', graupel: 'graupel', seaSpray: 'seaSpray', mist: 'drizzleVeil', hail: 'hailShower',
+  gale: 'galeWarning', aftershower: 'aftershower', graupel: 'graupel', seaSpray: 'seaSpray', mist: 'drizzleVeil', hail: 'hailShower', pellets: 'icePellets',
   bolt: 'heatLightning',
 };
 const OWN_WEAPON: Partial<Record<DamageSource, AvatarId>> = { hail: 'hailCloud', bolt: 'thundercell' };

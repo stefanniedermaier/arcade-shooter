@@ -62,7 +62,7 @@ like the other unlocked clouds.
 
 ## 7. Unlock
 
-Key achievement *Im Blut* (pass 1 of the boss rush) or 14 achievements (plan 17).
+Key achievement *Im Blut* (pass 1 of the boss rush) or 12 achievements (plan 17; 14 until 0.11.1).
 
 ## 8. Risks
 

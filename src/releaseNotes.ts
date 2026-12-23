@@ -15,6 +15,22 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.11.1',
+    date: '2026-12-23',
+    en: [
+      'Fixed: the Laser Show mid-boss no longer freezes the World Tour.',
+      'The new clouds need fewer achievements: 12, 18 and 24 instead of 14, 20 and 26. The Weather Guide achievement is gone.',
+      'Hail cloud: fires 10 % faster, the stones of a volley no longer overlap, Graupel shatters on the first hit, and instead of Hail Shower it gets Ice Pellets – a wide fan of small pellets that chill enemies.',
+      'Acid cloud rebuilt: a narrow stream of etching beads corrodes enemies – each stack makes them take 8 % more damage from everything and fire less. Beads dissolve enemy shots instead of slowing them, Acid Fog corrodes the whole screen, and the new Acid Splash card spreads it on every kill.',
+    ],
+    de: [
+      'Behoben: Der Zwischenboss Lasershow friert die Weltreise nicht mehr ein.',
+      'Die neuen Wolken brauchen weniger Erfolge: 12, 18 und 24 statt 14, 20 und 26. Der Wetterkunde-Erfolg ist entfallen.',
+      'Hagelwolke: schießt 10 % schneller, die Körner einer Salve liegen nicht mehr ineinander, Graupel zerspringt schon beim ersten Treffer, und statt Hagelschauer gibt es Eisregen – einen breiten Fächer kleiner Körnchen, die Gegner unterkühlen.',
+      'Säurewolke neu: Ein schmaler Strahl Ätzperlen zersetzt Gegner – jede Stufe lässt sie 8 % mehr Schaden von allem nehmen und seltener schießen. Perlen lösen gegnerische Schüsse auf, statt sie zu bremsen, der Säurenebel zersetzt das ganze Bild, und die neue Karte Säurespritzer verteilt die Säure bei jedem Abschuss.',
+    ],
+  },
+  {
     version: '0.11.0',
     date: '2026-12-22',
     en: [

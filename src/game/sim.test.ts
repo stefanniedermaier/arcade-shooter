@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ELITE_COINS } from './coins';
 import { FIELD_H, GROUND_Y } from './field';
 import { BASE_HITBOX, BOLT_DAMAGE, DROP_SPACING, RAIN_BASE_DROPS } from './cards';
-import { DROP_JITTER_X, FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
+import { DROP_JITTER_X, HAIL_SPACING, FIRE_INTERVAL, PICK_GRACE, PLAYER_ZONE, activateSpecial, synergy, whirlPositions, applyCard, createWorld, hitsPlayer, step } from './sim';
 import { SECTION_COUNT, SECTION_LENGTHS, SPAWN_STOP, buildSection } from './waves';
 
 const idle = { dx: 0, dy: 0 };
@@ -110,8 +110,8 @@ describe('step', () => {
       for (const sh of w.shots.filter((s) => s.kind === 'hail')) xs.push(sh.x - w.player.x);
     }
     expect(new Set(xs.map((x) => x.toFixed(3))).size).toBeGreaterThan(5);
-    // two stones side by side since 2026-12-14, each off its own place
-    for (const x of xs) expect(Math.abs(x)).toBeLessThanOrEqual(DROP_SPACING / 2 + DROP_JITTER_X + 1);
+    // two stones side by side since 2026-12-14; since 2026-12-23 the whole volley moves off its place together
+    for (const x of xs) expect(Math.abs(x)).toBeLessThanOrEqual(HAIL_SPACING / 2 + DROP_JITTER_X + 1);
   });
 
   it('spawns enemies just below the field edge at their scheduled time', () => {

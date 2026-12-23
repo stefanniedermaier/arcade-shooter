@@ -8,14 +8,14 @@ it together with the three new clouds of plans 18–20 in one release). Numbers 
 The seven campaign bosses unlock seven clouds; there is no boss left for a further cloud. The world tour and the boss
 rush open only once every boss has fallen, so long-term goals were missing for players who have seen everything. The
 backlog item *Rewards for beaten bosses* (plan/README) asked for a sticker album of campaigns × clouds. Achievements
-answer all three: an album of 35 goals, three of which unlock the new clouds.
+answer all three: an album of 35 goals (34 since 0.11.1), three of which unlock the new clouds.
 
 ## Rules
 
 - **Visible, no secrets, no pressure:** every achievement shows with its text and, where it can be counted, its
   progress (*5/7 Bosse*).
 - **Retroactive** (owner: yes): what the save already proves counts at once – wins per campaign and cloud on every
-  difficulty, totals, the tour's and the rush's records. 21 of the 35 can be derived from the save. The first start
+  difficulty, totals, the tour's and the rush's records. 20 of the 34 (21 of 35 before 0.11.1) can be derived from the save. The first start
   with this version evaluates them once, without a flood of messages: one notice *21 Erfolge aus deinem bisherigen
   Spiel*.
 - **Reported at the end of a run only**, never during a fight: a strip *Neuer Erfolg: …* above the end screen (a live
@@ -23,7 +23,7 @@ answer all three: an album of 35 goals, three of which unlock the new clouds.
 - **"Normal" means Normal or Schwer**; *Einfach* never counts for *Normal* (as for *Schwer*'s unlock).
 - No rewards besides the three clouds for now (owner).
 
-## The list (35)
+## The list (34; 35 until 0.11.1)
 
 Gold: key achievements (they unlock a cloud). *R*: retroactive.
 
@@ -53,7 +53,7 @@ Gold: key achievements (they unlock a cloud). *R*: retroactive.
 | Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every catalogue card at least once (all clouds' own cards included) | |
 | | `synergist` | Synergetiker / Synergist | have every synergy active once | |
 | | `weatherproof` | Wetterfest / Weatherproof | meet every weather modifier of the world tour once | |
-| | `weatherScholar` | Wetterkundler / Weather Scholar | open every section of the Weather Guide | |
+| | ~~`weatherScholar`~~ | ~~Wetterkundler / Weather Scholar~~ | removed in 0.11.1 (owner, 2026-12-23); the counts below went down in return | |
 
 ## Unlocking the new clouds (route C, owner)
 
@@ -61,12 +61,12 @@ Key achievement **or** a number of achievements, whichever comes first:
 
 | Cloud | Key | or |
 | --- | --- | --- |
-| Blutschnee (plan 18) | *Im Blut* | 14 achievements |
-| Virga (plan 19) | *Unterwegs* | 20 achievements |
-| Säurewolke (plan 20) | *Hart gesotten* | 26 achievements |
+| Blutschnee (plan 18) | *Im Blut* | 12 achievements (was 14) |
+| Virga (plan 19) | *Unterwegs* | 18 achievements (was 20) |
+| Säurewolke (plan 20) | *Hart gesotten* | 24 achievements (was 26) |
 
 The clouds go into `unlocked` as every other cloud. The cloud choice shows a locked new cloud as a dark silhouette with
-a lock and both ways with their progress (*Im Blut: Kampf 8/14* · *14 Erfolge: 12/14*), the nearer one highlighted.
+a lock and both ways with their progress (*Im Blut: Kampf 8/14* · *12 Erfolge: 10/12*), the nearer one highlighted.
 
 ## Save (version 3)
 
@@ -85,7 +85,7 @@ the rush's pass and fight, the modifiers met. Shops record cards bought and syne
 
 ## Interface
 
-- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/35*.
+- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/34*.
 - Screen: badges grouped as above in the hatched style of the card pictograms (gold when earned, grey with a progress
   bar when open); the masteries as an album of 7 campaigns × 11 clouds (the new clouds' columns appear once they are
   unlocked). Tapping a badge shows its text and date or progress.

@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; a stronger hail cloud; fewer achievements needed for the new clouds
+
+- The night's mid-boss wave (*Lasershow*) has no stars, but the section's constellation art was still drawn: its lines
+  pointed at stars that did not exist, and the error in every frame stopped the game in the world tour (owner,
+  2026-12-23). A world without stars now draws no constellation at all. The same wave on *Schwer* goes through the same
+  code and is fixed with it.
+- Hail cloud a little stronger (owner, 2026-12-23):
+  - **Fire rate +10 %** (a volley every 0.41 s instead of 0.45 s); the bots now put it at 1.08 of the rain cloud (0.98).
+  - **The stones of a volley keep their gap:** each stone had its own sideways jitter and scatter angle, so in motion they
+    crossed and lay inside each other. Now one offset, lag and angle hold for the whole volley, and the gap is 18 (the
+    drawn stone is about 14 wide; the rain's 14 let them touch).
+  - **Graupel** shatters on the **first** hit and the stone flies on; on its last hit, after every pass-through, it
+    almost never happened.
+  - **Eisregen** replaces *Hagelschauer* for the hail cloud (more hail on the hail cloud made no sense): every 2 s a
+    wide fan of 5 small ice pellets that chill what they hit (level 2: 7 pellets, level 3: every 1.5 s). Hagelschauer
+    stays for every other cloud; one already taken in a run keeps working.
+- **Säurewolke rebuilt** (owner, 2026-12-23: too close to the rain cloud, and the slowed shots clogged the field; plan 20,
+  Fassung 2, variant B with the splash of variant A as a card):
+  - **Ätzperlen** replace the Ätztropfen: a narrow, fast stream of small pearls (a volley every half drop rhythm, 0.4 of a
+    drop each). Every hit lays **Zersetzt**: up to 5 stacks, each **+8 % damage from every source** and 6 % slower
+    fire; 4 s without a hit and the stacks are gone. A dying enemy passes half its stacks (rounded up) to its two
+    nearest neighbours. The boss keeps its own stacks for all its parts.
+  - A pearl that meets an enemy shot **dissolves it** and is used up. No more slowed shots, green rims or stages.
+  - **Säurenebel**: every enemy on screen and the boss at the most stacks at once; they do not wear off while it lasts.
+  - Cards: *Große Perlen* (40 % bigger pearls), *Konzentrat* (+2 most stacks, level 2: +4), *Zerfressen* (a pearl flies
+    on after dissolving a shot), *Säurespritzer* (every kill splashes damage and 2 stacks on enemies within 70).
+    Synergies: *Saurer Niesel* (the drizzle corrodes), *Saure Kälte* (2 stacks a hit on chilled enemies),
+    *Elektrolyse* (sparks corrode), *Säurebad* (12 % a stack on wet enemies). The card ids stay, so saves and runs keep
+    them.
+  - Green rings round corroded enemies, one piece per stack; a green burst for Säurespritzer; new pearl sprite
+    (`acidBead`, seed 233) and glyph; *Zersetzt* in the Weather Guide's statuses once the cloud is unlocked.
+  - The bots put it at 0.97 of the rain cloud: 1.11 on single targets (bosses, elites), 0.83 on waves.
+- A slow test (every wave with hard-only enemies, about 4 s) gets 30 s, so it no longer times out on a busy runner.
+- Achievements (owner, 2026-12-23): *Wetterkundler* (open every Weather Guide section) is gone, 34 achievements remain.
+  In return the new clouds need fewer: Blutschnee 12 (was 14), Virga 18 (was 20), the Säurewolke 24 (was 26); the key
+  achievements are unchanged. A *Wetterkundler* already earned stays in the save but no longer counts; clouds already
+  unlocked stay unlocked.
+
 ## 0.11.0 – achievements and three new clouds: Blutschnee, Virga and the Säurewolke
 
 - Achievements (owner, 2026-12-22, plan 17): 35 goals in five groups (campaign, cloud mastery, runs, skill,

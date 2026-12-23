@@ -191,7 +191,7 @@ The hail cloud already has its frame in [plan 01 §5](01-concept.md#5-runs-and-p
 
 | | Rain cloud (for comparison) | **Hail cloud** |
 | - | -------------------------- | -------------- |
-| Base weapon | 1 drop every 0.15 s, damage 1, speed 520 (`cards.ts`) | **1 hailstone every 0.45 s, damage 3, pierces 2 enemies**, speed ≈ 420, ±3° scatter. Since 2026-12-14 (owner: too weak) **2 hailstones** side by side a volley; like the rain cloud's two drops the second counts 25 % (`dropShare`), and the bots measure the cloud with one stone (`botReference`) |
+| Base weapon | 1 drop every 0.15 s, damage 1, speed 520 (`cards.ts`) | **1 hailstone every 0.45 s, damage 3, pierces 2 enemies**, speed ≈ 420, ±3° scatter. Since 2026-12-14 (owner: too weak) **2 hailstones** side by side a volley; like the rain cloud's two drops the second counts 25 % (`dropShare`), and the bots measure the cloud with one stone (`botReference`). Since 2026-12-23 (owner: a little stronger) every 0.41 s (+10 % rate), and the stones of a volley keep a fixed gap of 18 (one offset, lag and angle per volley; before, each stone scattered on its own and they crossed) |
 | Drop front cards | *Breite Front*, *Sprühregen* | *Breite Front* adds +1 hailstone (as plan 02 #10 says); *Sprühregen* is **not** offered |
 | Special | *Wolkenbruch* | ***Blizzard***: 4 s; all non-boss enemies and **all enemy shots** move 40 % slower, hail fire rate ×2, white snow drives across the field |
 | Look | light blue-grey cloud | heavy, cold **white-grey cloud with a slate-blue underside**, hailstones hanging in its lower edge like a fringe; no face |
@@ -205,7 +205,8 @@ cloud (beam).
 
 | # | Name (DE / EN) | R | Effect | Max |
 | - | -------------- | - | ------ | --- |
-| 38 | Graupel / Graupel | C | every 2nd hailstone shatters on its last hit into 4 ice splinters (3.5 drops each). L2: every one | 2 |
+| 38 | Graupel / Graupel | C | every 2nd hailstone shatters on its first hit into 4 ice splinters (3.5 drops each) and flies on (until 2026-12-23: on its last hit, which almost never came). L2: every one | 2 |
+| – | Eisregen / Ice Pellets | R, projectile | the hail cloud's own projectile card in place of *Hagelschauer* (more hail on a hail cloud made no sense, owner 2026-12-23): every 2 s a fan of 5 small pellets (0.8 drops each) that chill. L2: 7 pellets, L3: every 1.5 s | 3 |
 | 39 | Eiskern / Ice Core | R | hailstones pierce +1 and gain +20 % damage for every enemy they have passed | 1 |
 | 40 | Weißer Sturm / Whiteout | R | *Blizzard* freezes every non-boss enemy on screen for 1 s when it starts | 1 |
 

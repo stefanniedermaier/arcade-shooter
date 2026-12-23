@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ACH_IDS, CLOCK_PAR, GUIDE_PARTS, achievementCount, derived, evaluate, fromRun, noteSeen, progress, startCheck, unlockProgress, type AchId } from './achievements';
+import { ACHIEVEMENTS, ACH_IDS, CLOCK_PAR, achievementCount, derived, evaluate, fromRun, noteSeen, progress, startCheck, unlockProgress, type AchId } from './achievements';
 import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS } from './cards';
 import { MODS } from './modes';
@@ -14,9 +14,9 @@ const winAll = (d: SaveData, avatar: AvatarId, key: 'cleared' | 'clearedHard' | 
 };
 
 describe('achievements (plan 17)', () => {
-  it('lists 35 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(35);
-    expect(new Set(ACH_IDS).size).toBe(35);
+  it('lists 34 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(34);
+    expect(new Set(ACH_IDS).size).toBe(34);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -79,8 +79,9 @@ describe('achievements (plan 17)', () => {
     d.seen.cards = CATALOGUE.map((c) => c.id);
     d.seen.synergies = [...SYNERGY_IDS];
     d.seen.mods = [...MODS];
-    d.seen.guide = [...GUIDE_PARTS];
-    expect(derived(d)).toEqual(['cardExpert', 'synergist', 'weatherproof', 'weatherScholar']);
+    d.seen.guide = ['read', 'cats', 'signs', 'extras', 'mods', 'status', 'hud', 'cards', 'syn', 'modes', 'ach'];
+    // Wetterkundler is gone (0.11.1): the guide sections earn nothing
+    expect(derived(d)).toEqual(['cardExpert', 'synergist', 'weatherproof']);
   });
 
   it('unlocks a new cloud by its key or by the count (route C)', () => {
@@ -96,7 +97,7 @@ describe('achievements (plan 17)', () => {
     const ids = ACH_IDS.filter((id) => !['onTheRoad', 'hardBoiled', 'inTheBlood'].includes(id)).slice(0, 20);
     for (const id of ids) e.achievements[id] = '2026-12-01';
     expect(evaluate(e).clouds).toEqual(['bloodSnowCloud', 'virgaCloud']);
-    expect(unlockProgress('acidCloud', e)?.count).toEqual([20, 26]);
+    expect(unlockProgress('acidCloud', e)?.count).toEqual([20, 24]);
   });
 
   it('evaluates an older save once and keeps the number to tell', () => {
@@ -106,7 +107,7 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 35 });
+    expect(achievementCount()).toEqual({ done: 2, total: 34 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {
@@ -117,8 +118,8 @@ describe('achievements (plan 17)', () => {
 
   it('notes what was seen in the save', () => {
     noteSeen({ cards: ['heavyRain'], mods: ['fog'] });
-    noteSeen({ cards: ['heavyRain', 'fatDrops'], guide: ['hud'] });
-    expect(load().seen).toEqual({ cards: ['heavyRain', 'fatDrops'], synergies: [], mods: ['fog'], guide: ['hud'] });
+    noteSeen({ cards: ['heavyRain', 'fatDrops'] });
+    expect(load().seen).toEqual({ cards: ['heavyRain', 'fatDrops'], synergies: [], mods: ['fog'], guide: [] });
   });
 
   it('has a mastery per cloud', () => {

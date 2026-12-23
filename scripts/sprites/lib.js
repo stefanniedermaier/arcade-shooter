@@ -888,10 +888,9 @@ const VG={c:'#b4c2d8',d:'#5a6884',ol:'#e2eaf6',bg:'#262c3c',glow:'#9fb8e8'};
 const virga=(x,y,s)=>body(VIRGA,x,y,s,VG)+`<path d="M${f(x-46*s)} ${f(y+12*s)}H${f(x+46*s)}" stroke="#e2eaf6" stroke-width="${f(1.6*s)}" opacity=".7"/><rect x="${f(x-46*s)}" y="${f(y+4*s)}" width="${f(92*s)}" height="${f(9*s)}" fill="#b4c2d8" opacity=".55"/>`;
 const AC={c:'#cdd67a',d:'#6c7a1c',ol:'#f0f5c0',bg:'#2c3020',glow:'#d8e870'};
 const acid=(x,y,s)=>body(CLROUND,x,y,s,AC)+[[-14,14],[6,16],[22,12]].map(([a,b])=>`<path d="M${f(x+a*s)} ${f(y+b*s)}q${f(-2*s)} ${f(4*s)} 0 ${f(6*s)}q${f(2*s)} ${f(-2*s)} 0 ${f(-6*s)}z" fill="#a6c83a" opacity=".8"/>`).join('');
-/* the acid drop in pale tones: the game tints it green, yellow, orange, red-orange by its stage */
-const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-9*s)}C${f(x+4*s)} ${f(y-3*s)} ${f(x+6*s)} ${f(y+1*s)} ${f(x+6*s)} ${f(y+4*s)}A${f(6*s)} ${f(6*s)} 0 0 1 ${f(x-6*s)} ${f(y+4*s)}C${f(x-6*s)} ${f(y+1*s)} ${f(x-4*s)} ${f(y-3*s)} ${f(x)} ${f(y-9*s)}Z"/>`;
-const acidDrop=(x,y,s=1)=>glow(x,y+2*s,9*s,'#ffffff',.35)+pencil(dropS(x,y,s),{c:'#f4f4ec',d:'#9a9a8a',ol:'#ffffff',gap:1.6,w:1.1,sh:[2*s,2*s],bg:'#d8d8c8'});
-return {blood,flake5,virga,acid,acidDrop};
+// Ätzperle (plan 20, Fassung 2): a small round pearl in yellow-green with a pale highlight and a faint glow
+const acidBead=(x,y,s=1)=>glow(x,y,8*s,'#c8e870',.4)+pencil(circ([[x,y,5.5*s]]),{c:'#9ed040',d:'#5a7a20',ol:'#e4f4b0',gap:1.4,w:1.1,sh:[1.5*s,1.5*s],bg:'#86b83a'})+pencil(circ([[x-1.8*s,y-1.8*s,1.6*s]]),{c:'#f4ffd8',gap:1,w:.9,base:[.8,1]});
+return {blood,flake5,virga,acid,acidBead};
 })();
 return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, HARD, NEW, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };

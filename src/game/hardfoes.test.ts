@@ -76,7 +76,8 @@ describe('hard-only enemies (plan 15)', () => {
       expect(w.status, c).toBe('cleared');
       expect([...seen].sort(), c).toEqual(expect.arrayContaining([...HARD_FOES[c]].sort()));
     }
-  });
+  // plays every wave with a hard-only enemy to its end: about 4 s alone, more on a busy runner than the default 5 s
+  }, 30000);
 
   it('smog light: red stops every enemy shot, green lets them fly on 20 % faster', () => {
     const w = world('city');
