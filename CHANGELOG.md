@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1 – fix: the Laser Show no longer stops the world tour
+
+- The night's mid-boss wave (*Lasershow*) has no stars, but the section's constellation art was still drawn: its lines
+  pointed at stars that did not exist, and the error in every frame stopped the game in the world tour (owner,
+  2026-12-23). A world without stars now draws no constellation at all. The same wave on *Schwer* goes through the same
+  code and is fixed with it.
+
 ## 0.11.0 – achievements and three new clouds: Blutschnee, Virga and the Säurewolke
 
 - Achievements (owner, 2026-12-22, plan 17): 35 goals in five groups (campaign, cloud mastery, runs, skill,

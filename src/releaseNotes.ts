@@ -15,6 +15,12 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.11.1',
+    date: '2026-12-23',
+    en: ['Fixed: the Laser Show mid-boss no longer freezes the World Tour.'],
+    de: ['Behoben: Der Zwischenboss Lasershow friert die Weltreise nicht mehr ein.'],
+  },
+  {
     version: '0.11.0',
     date: '2026-12-22',
     en: [

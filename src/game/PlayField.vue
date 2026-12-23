@@ -3007,7 +3007,9 @@ async function startField(): Promise<void> {
       // star, and once complete its further stars, golden lines and its name
       const cs = world.stars;
       const done = cs.length > 0 && cs.every((c) => c.lit);
-      const art = CONSTELLATION_ART[world.section - 1];
+      // a world without stars (the mid-boss wave, owner 2026-12-20/23: the Laser Show) draws no constellation at all:
+      // the art's lines point at the section's stars, and drawing them without stars stopped the game every frame
+      const art = cs.length > 0 ? CONSTELLATION_ART[world.section - 1] : undefined;
       const litShare = cs.length ? cs.filter((c) => c.lit).length / cs.length : 0;
       figureSprite.visible = !!art && !!textures[art.figure] && !world.boss;
       if (figureSprite.visible) {
