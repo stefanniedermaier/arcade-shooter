@@ -6,7 +6,7 @@ import type { Difficulty } from './difficulty';
 export { ROCK_TIME } from './sim';
 
 /**
- * Achievements (plan 17, owner 2026-12-22): 35 visible goals in six groups. 21 of them follow from the save alone
+ * Achievements (plan 17, owner 2026-12-22): 34 visible goals in six groups (*Wetterkundler* removed in 0.11.1). 20 of them follow from the save alone
  * (`derived`) and count retroactively; the others need what happened in a run (`RunEnd`). Three of them, or a number of
  * achievements, unlock the three new clouds. Everything here is a pure function of the save and a run's end, except
  * `checkAchievements` and the `note…` helpers, which store the result.
@@ -23,7 +23,7 @@ export type AchId =
   | 'halfWorld' | 'onTheRoad' | 'secondLap' | 'travelLight'
   | 'halftime' | 'inTheBlood' | 'againstClock' | 'secondPass'
   | 'blitz' | 'noSpecial' | 'thrifty' | 'rock' | 'trio' | 'coinMountain'
-  | 'cardExpert' | 'synergist' | 'weatherproof' | 'weatherScholar';
+  | 'cardExpert' | 'synergist' | 'weatherproof';
 
 export interface AchDef {
   id: AchId;
@@ -60,16 +60,15 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'cardExpert', group: 'collect' },
   { id: 'synergist', group: 'collect' },
   { id: 'weatherproof', group: 'collect' },
-  { id: 'weatherScholar', group: 'collect' },
 ];
 export const ACH_IDS = ACHIEVEMENTS.map((a) => a.id);
 export const isAchId = (v: unknown): v is AchId => typeof v === 'string' && (ACH_IDS as string[]).includes(v);
 
 /** Route C (owner): each new cloud opens with its key achievement or with this many achievements. */
 export const UNLOCK_BY: { cloud: AvatarId; key: AchId; count: number }[] = [
-  { cloud: 'bloodSnowCloud', key: 'inTheBlood', count: 14 },
-  { cloud: 'virgaCloud', key: 'onTheRoad', count: 20 },
-  { cloud: 'acidCloud', key: 'hardBoiled', count: 26 },
+  { cloud: 'bloodSnowCloud', key: 'inTheBlood', count: 12 },
+  { cloud: 'virgaCloud', key: 'onTheRoad', count: 18 },
+  { cloud: 'acidCloud', key: 'hardBoiled', count: 24 },
 ];
 export const unlockRule = (cloud: AvatarId) => UNLOCK_BY.find((u) => u.cloud === cloud);
 
@@ -83,8 +82,6 @@ export const THRIFTY_CARDS = 3;
 export const TRIO = 3;
 export const COIN_MOUNTAIN = 300;
 export const LIGHT_PLACES = 6;
-/** The Weather Guide's sections (*Wetterkundler*); WeatherGuideScreen's PARTS. */
-export const GUIDE_PARTS = ['read', 'cats', 'signs', 'extras', 'mods', 'status', 'hud', 'cards', 'syn', 'modes', 'ach'] as const;
 
 /** Lap `lap` of the tour (or pass `pass` of the rush) was finished: its record reached past its last wave (fight). */
 const lapDone = (d: SaveData, lap: number) => Object.values(d.tour).some((r) => r && (tourRank(r) >= tourRank({ lap, world: WORLDS, wave: TOUR_WAVES + 1 }) || (lap === 1 && !!r.done)));
@@ -106,7 +103,6 @@ export function progress(id: AchId, d: SaveData): [number, number] | null {
     case 'cardExpert': return [d.seen.cards.length, CATALOGUE.length];
     case 'synergist': return [d.seen.synergies.length, SYNERGY_IDS.length];
     case 'weatherproof': return [d.seen.mods.length, MODS.length];
-    case 'weatherScholar': return [d.seen.guide.length, GUIDE_PARTS.length];
     default: return null;
   }
 }
@@ -132,7 +128,6 @@ export function derived(d: SaveData): AchId[] {
   add('cardExpert', CATALOGUE.every((c) => d.seen.cards.includes(c.id)));
   add('synergist', SYNERGY_IDS.every((s) => d.seen.synergies.includes(s)));
   add('weatherproof', MODS.every((m) => d.seen.mods.includes(m)));
-  add('weatherScholar', GUIDE_PARTS.every((p) => d.seen.guide.includes(p)));
   return out;
 }
 
@@ -222,14 +217,14 @@ const addSeen = <T extends string>(list: T[], items: T[]): boolean => {
   for (const i of items) if (!list.includes(i)) { list.push(i); changed = true; }
   return changed;
 };
-/** A card bought, synergies active, weather met, a guide section opened: kept in `seen` (no message until the run ends). */
-export function noteSeen(part: { cards?: CardId[]; synergies?: SynergyId[]; mods?: ModId[]; guide?: string[] }): void {
+/** A card bought, synergies active, weather met: kept in `seen` (no message until the run ends). The save's `seen.guide`
+ * is left from *Wetterkundler* (removed in 0.11.1, owner 2026-12-23) and no longer filled. */
+export function noteSeen(part: { cards?: CardId[]; synergies?: SynergyId[]; mods?: ModId[] }): void {
   const d = load();
   const changed = [
     addSeen(d.seen.cards, part.cards ?? []),
     addSeen(d.seen.synergies, part.synergies ?? []),
     addSeen(d.seen.mods, part.mods ?? []),
-    addSeen(d.seen.guide, part.guide ?? []),
   ].some(Boolean);
   if (changed) write(d);
 }

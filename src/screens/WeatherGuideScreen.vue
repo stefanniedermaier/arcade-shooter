@@ -12,7 +12,6 @@ import { BASE_GLYPH, EXTRA_SIGNS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, mo
 import CardIcon from '../game/CardIcon.vue';
 import { ALL_AVATARS, loadUnlocked, type AvatarId } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
-import { GUIDE_PARTS, noteSeen } from '../game/achievements';
 import { spriteUrl } from '../game/sprites';
 import { cloudSprite } from '../game/spriteUrls';
 
@@ -33,13 +32,11 @@ const categoryOf = (id: string) => CARDS.find((c) => c.id === id)!.category;
 const hudItems = [...['wave', 'score', 'coins'], ...(unlocked.includes('tornadoCloud') ? ['funnel'] : []), ...(unlocked.includes('bloodSnowCloud') ? ['rage'] : []), 'special', 'pause'];
 
 /** The quick navigation: one chip per part; the chip of the part at the top of the view is marked. */
-const PARTS = GUIDE_PARTS;
+const PARTS = ['read', 'cats', 'signs', 'extras', 'mods', 'status', 'hud', 'cards', 'syn', 'modes', 'ach'] as const;
 type Part = (typeof PARTS)[number];
 const page = ref<HTMLElement | null>(null);
 const nav = ref<HTMLElement | null>(null);
 const current = ref<Part>('read');
-// Wetterkundler (plan 17): a section counts as opened once it reaches the top of the view
-watch(current, (k) => noteSeen({ guide: [k] }), { immediate: true });
 /** Past this scroll depth a round button brings the reader back to the top. */
 const TOP_AFTER = 480;
 const showTop = ref(false);

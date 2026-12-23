@@ -275,7 +275,7 @@ export default {
     acidCloud: 'For 4 s fog lies over the field: every enemy shot, new ones too, flies at half speed, and every drop starts with 2 stages.',
   },
   cloudInfo: { details: 'Details of the {cloud}', weapon: 'Weapon', special: 'Special: {name}', unlock: 'Unlock', close: 'Close' },
-  locked: { thundercell: 'Beat the Factory Stack to unlock', rainbowCloud: 'Beat the Clear-Cutter to unlock', hailCloud: 'Beat the Smoke Dragon to unlock', swirlCloud: 'Beat the Garbage Maelstrom to unlock', gustCloud: 'Beat the Bucket-Wheel Excavator to unlock', auroraCloud: 'Beat the Light Eater to unlock', tornadoCloud: 'Beat the Giant Combine to unlock', bloodSnowCloud: 'Achievement “In the Blood” or 14 achievements to unlock', virgaCloud: 'Achievement “On the Road” or 20 achievements to unlock', acidCloud: 'Achievement “Hard-Boiled” or 26 achievements to unlock' },
+  locked: { thundercell: 'Beat the Factory Stack to unlock', rainbowCloud: 'Beat the Clear-Cutter to unlock', hailCloud: 'Beat the Smoke Dragon to unlock', swirlCloud: 'Beat the Garbage Maelstrom to unlock', gustCloud: 'Beat the Bucket-Wheel Excavator to unlock', auroraCloud: 'Beat the Light Eater to unlock', tornadoCloud: 'Beat the Giant Combine to unlock', bloodSnowCloud: 'Achievement “In the Blood” or 12 achievements to unlock', virgaCloud: 'Achievement “On the Road” or 18 achievements to unlock', acidCloud: 'Achievement “Hard-Boiled” or 24 achievements to unlock' },
   campaignTitle: 'Choose a campaign',
   campaigns: { city: 'City', forest: 'Forest', mountains: 'Mountains', ocean: 'Ocean', mine: 'Open-pit mine', night: 'Starry night', prairie: 'Prairie' },
   bossLabel: 'Boss',
@@ -468,7 +468,7 @@ export default {
       halfWorld: 'Half the World', onTheRoad: 'On the Road', secondLap: 'Second Lap', travelLight: 'Travelling Light',
       halftime: 'Half Time', inTheBlood: 'In the Blood', againstClock: 'Against the Clock', secondPass: 'Second Pass',
       blitz: 'Blitz', noSpecial: 'No Special', thrifty: 'Penny Pincher', rock: 'Rock in the Surf', trio: 'Triad', coinMountain: 'Coin Mountain',
-      cardExpert: 'Card Expert', synergist: 'Synergist', weatherproof: 'Weatherproof', weatherScholar: 'Weather Scholar',
+      cardExpert: 'Card Expert', synergist: 'Synergist', weatherproof: 'Weatherproof',
     },
     texts: {
       firstLight: 'Beat a boss on Normal (or Hard).',
@@ -494,7 +494,6 @@ export default {
       cardExpert: 'Buy every catalogue card at least once (every cloud’s own cards included).',
       synergist: 'Have every synergy active once.',
       weatherproof: 'Meet every weather of the world tour once.',
-      weatherScholar: 'Open every section of the Weather Guide.',
     },
   },
   glossary: {
@@ -505,8 +504,8 @@ export default {
     nav: { read: 'Read a card', cats: 'Categories', signs: 'Base signs', extras: 'Extras', mods: 'Modifiers', status: 'Statuses', hud: 'Screen', cards: 'All cards', syn: 'Synergies', modes: 'Modes', ach: 'Achievements' },
     achievements: {
       title: 'Achievements',
-      intro: '35 achievements in six groups – campaign, cloud mastery, world tour, boss rush, skill and collecting. Every one is visible, with its progress where it can be counted. What your save already proves counts retroactively.',
-      clouds: 'Three achievements are keys: “In the Blood” unlocks the blood snow cloud, “On the Road” the virga cloud and “Hard-Boiled” the acid cloud. Or 14, 20 and 26 achievements in all open the three clouds.',
+      intro: '34 achievements in six groups – campaign, cloud mastery, world tour, boss rush, skill and collecting. Every one is visible, with its progress where it can be counted. What your save already proves counts retroactively.',
+      clouds: 'Three achievements are keys: “In the Blood” unlocks the blood snow cloud, “On the Road” the virga cloud and “Hard-Boiled” the acid cloud. Or 12, 18 and 24 achievements in all open the three clouds.',
       when: 'New achievements show only at the end of a run, never in the middle of a fight.',
     },
     runModes: {

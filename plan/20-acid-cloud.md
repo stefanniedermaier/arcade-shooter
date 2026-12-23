@@ -55,7 +55,7 @@ green, no skull. No face.
 
 ## 7. Unlock
 
-Key achievement *Hart gesotten* (all 7 bosses on Schwer) or 26 achievements (plan 17).
+Key achievement *Hart gesotten* (all 7 bosses on Schwer) or 24 achievements (plan 17; 26 until 0.11.1).
 
 ## 8. Risks
 

@@ -17,8 +17,14 @@ export const releaseNotes: readonly ReleaseNote[] = [
   {
     version: '0.11.1',
     date: '2026-12-23',
-    en: ['Fixed: the Laser Show mid-boss no longer freezes the World Tour.'],
-    de: ['Behoben: Der Zwischenboss Lasershow friert die Weltreise nicht mehr ein.'],
+    en: [
+      'Fixed: the Laser Show mid-boss no longer freezes the World Tour.',
+      'The new clouds need fewer achievements: 12, 18 and 24 instead of 14, 20 and 26. The Weather Guide achievement is gone.',
+    ],
+    de: [
+      'Behoben: Der Zwischenboss Lasershow friert die Weltreise nicht mehr ein.',
+      'Die neuen Wolken brauchen weniger Erfolge: 12, 18 und 24 statt 14, 20 und 26. Der Wetterkunde-Erfolg ist entfallen.',
+    ],
   },
   {
     version: '0.11.0',

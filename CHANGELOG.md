@@ -1,11 +1,15 @@
 # Changelog
 
-## 0.11.1 – fix: the Laser Show no longer stops the world tour
+## 0.11.1 – fix: the Laser Show no longer stops the world tour; fewer achievements needed for the new clouds
 
 - The night's mid-boss wave (*Lasershow*) has no stars, but the section's constellation art was still drawn: its lines
   pointed at stars that did not exist, and the error in every frame stopped the game in the world tour (owner,
   2026-12-23). A world without stars now draws no constellation at all. The same wave on *Schwer* goes through the same
   code and is fixed with it.
+- Achievements (owner, 2026-12-23): *Wetterkundler* (open every Weather Guide section) is gone, 34 achievements remain.
+  In return the new clouds need fewer: Blutschnee 12 (was 14), Virga 18 (was 20), the Säurewolke 24 (was 26); the key
+  achievements are unchanged. A *Wetterkundler* already earned stays in the save but no longer counts; clouds already
+  unlocked stay unlocked.
 
 ## 0.11.0 – achievements and three new clouds: Blutschnee, Virga and the Säurewolke
 

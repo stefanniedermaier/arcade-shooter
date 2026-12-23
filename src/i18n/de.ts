@@ -277,7 +277,7 @@ const de: typeof en = {
     acidCloud: '4 s lang liegt Nebel über dem Feld: Jeder gegnerische Schuss, auch neue, fliegt halb so schnell, und jeder Tropfen startet mit 2 Stufen.',
   },
   cloudInfo: { details: 'Details zur {cloud}', weapon: 'Waffe', special: 'Spezial: {name}', unlock: 'Freischalten', close: 'Schließen' },
-  locked: { thundercell: 'Besiege den Fabrikschlot zum Freischalten', rainbowCloud: 'Besiege den Kahlschläger zum Freischalten', hailCloud: 'Besiege den Rauchdrachen zum Freischalten', swirlCloud: 'Besiege den Müll-Mahlstrom zum Freischalten', gustCloud: 'Besiege den Schaufelradbagger zum Freischalten', auroraCloud: 'Besiege den Lichtfresser zum Freischalten', tornadoCloud: 'Besiege den Riesenmähdrescher zum Freischalten', bloodSnowCloud: 'Erfolg „Im Blut“ oder 14 Erfolge zum Freischalten', virgaCloud: 'Erfolg „Unterwegs“ oder 20 Erfolge zum Freischalten', acidCloud: 'Erfolg „Hart gesotten“ oder 26 Erfolge zum Freischalten' },
+  locked: { thundercell: 'Besiege den Fabrikschlot zum Freischalten', rainbowCloud: 'Besiege den Kahlschläger zum Freischalten', hailCloud: 'Besiege den Rauchdrachen zum Freischalten', swirlCloud: 'Besiege den Müll-Mahlstrom zum Freischalten', gustCloud: 'Besiege den Schaufelradbagger zum Freischalten', auroraCloud: 'Besiege den Lichtfresser zum Freischalten', tornadoCloud: 'Besiege den Riesenmähdrescher zum Freischalten', bloodSnowCloud: 'Erfolg „Im Blut“ oder 12 Erfolge zum Freischalten', virgaCloud: 'Erfolg „Unterwegs“ oder 18 Erfolge zum Freischalten', acidCloud: 'Erfolg „Hart gesotten“ oder 24 Erfolge zum Freischalten' },
   campaignTitle: 'Wähle eine Kampagne',
   campaigns: { city: 'Stadt', forest: 'Wald', mountains: 'Berge', ocean: 'Meer', mine: 'Tagebau', night: 'Sternennacht', prairie: 'Prärie' },
   bossLabel: 'Boss',
@@ -470,7 +470,7 @@ const de: typeof en = {
       halfWorld: 'Halbe Welt', onTheRoad: 'Unterwegs', secondLap: 'Zweite Runde', travelLight: 'Mit leichtem Gepäck',
       halftime: 'Halbzeit', inTheBlood: 'Im Blut', againstClock: 'Gegen die Uhr', secondPass: 'Zweiter Durchgang',
       blitz: 'Blitzsieg', noSpecial: 'Ohne Spezial', thrifty: 'Sparfuchs', rock: 'Fels in der Brandung', trio: 'Dreiklang', coinMountain: 'Münzberg',
-      cardExpert: 'Kartenkenner', synergist: 'Synergetiker', weatherproof: 'Wetterfest', weatherScholar: 'Wetterkundler',
+      cardExpert: 'Kartenkenner', synergist: 'Synergetiker', weatherproof: 'Wetterfest',
     },
     texts: {
       firstLight: 'Besiege einen Boss auf Normal (oder Schwer).',
@@ -496,7 +496,6 @@ const de: typeof en = {
       cardExpert: 'Kaufe jede Karte des Katalogs mindestens einmal (auch die eigenen Karten aller Wolken).',
       synergist: 'Habe jede Synergie einmal aktiv.',
       weatherproof: 'Erlebe jede Wetterlage der Weltreise einmal.',
-      weatherScholar: 'Öffne jeden Abschnitt der Wetterkunde.',
     },
   },
   glossary: {
@@ -507,8 +506,8 @@ const de: typeof en = {
     nav: { read: 'Karte lesen', cats: 'Kategorien', signs: 'Grundzeichen', extras: 'Zusatzgeschosse', mods: 'Zusatzzeichen', status: 'Zustände', hud: 'Bildschirm', cards: 'Alle Karten', syn: 'Synergien', modes: 'Modi', ach: 'Erfolge' },
     achievements: {
       title: 'Erfolge',
-      intro: '35 Erfolge in sechs Gruppen – Kampagne, Wolken-Meisterschaft, Weltreise, Bosskampf, Können und Sammeln. Alle sind sichtbar, mit Fortschritt, wo er sich zählen lässt. Was dein Spielstand schon beweist, zählt rückwirkend.',
-      clouds: 'Drei Erfolge sind Schlüssel: „Im Blut“ schaltet die Blutschneewolke frei, „Unterwegs“ die Virgawolke und „Hart gesotten“ die Säurewolke. Alternativ öffnen 14, 20 und 26 Erfolge insgesamt die drei Wolken.',
+      intro: '34 Erfolge in sechs Gruppen – Kampagne, Wolken-Meisterschaft, Weltreise, Bosskampf, Können und Sammeln. Alle sind sichtbar, mit Fortschritt, wo er sich zählen lässt. Was dein Spielstand schon beweist, zählt rückwirkend.',
+      clouds: 'Drei Erfolge sind Schlüssel: „Im Blut“ schaltet die Blutschneewolke frei, „Unterwegs“ die Virgawolke und „Hart gesotten“ die Säurewolke. Alternativ öffnen 12, 18 und 24 Erfolge insgesamt die drei Wolken.',
       when: 'Neue Erfolge erscheinen erst am Ende eines Laufs, nie mitten im Kampf.',
     },
     runModes: {
