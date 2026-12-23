@@ -294,7 +294,7 @@ export const RAIN_BASE_DROPS = 2;
  */
 export const HAIL_BASE_STONES = 2;
 /** Base drops of a volley for this avatar (Drizzle Veil keeps one). */
-export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' || avatar === 'acidCloud' ? RAIN_BASE_DROPS : avatar === 'hailCloud' ? HAIL_BASE_STONES : 1);
+export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' ? RAIN_BASE_DROPS : avatar === 'hailCloud' ? HAIL_BASE_STONES : 1);
 
 /**
  * The run modes' bonus pools (owner, 2026-12-21, plan 16): in the world tour and the boss rush the damage, fire-rate

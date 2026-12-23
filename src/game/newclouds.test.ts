@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Levels } from './cards';
 import { FIELD_H } from './field';
-import { ACID_MIN, ACID_SLOW, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World } from './sim';
+import { ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World } from './sim';
 import type { AvatarId } from './save';
 
 const idle = { dx: 0, dy: 0 };
@@ -86,33 +86,77 @@ describe('Virga (plan 19)', () => {
   });
 });
 
-describe('Säurewolke (plan 20)', () => {
-  it('a drop slows an enemy shot, flies on and gains a stage', () => {
+describe('Säurewolke (plan 20, Fassung 2)', () => {
+  it('fires a narrow stream of pearls that lay Zersetzt, up to five stacks, and Zersetzt adds damage', () => {
     const w = quiet('acidCloud');
     step(w, 1 / 60, idle);
-    const drop = w.shots.find((s) => s.acid !== undefined)!;
-    expect(drop.acid).toBe(0);
-    const dmg = drop.dmg!;
-    w.enemyShots.push({ x: drop.x, y: drop.y + 3, vx: 0, vy: 0, r: 5 });
-    step(w, 1 / 60, idle);
-    expect(drop.r).toBeGreaterThan(0);
-    expect(drop.acid).toBe(1);
-    expect(drop.dmg).toBeCloseTo(dmg * 1.4);
-    expect(w.enemyShots[0].slow).toBeCloseTo(ACID_SLOW);
+    expect(w.shots.filter((s) => s.bead)).toHaveLength(1);
+    const e = enemy(w.player.x, w.player.y + 120);
+    w.enemies.push(e);
+    run(w, 3);
+    expect(e.rot).toBe(ROT_MAX);
+    expect(rotFactor(w, e)).toBeCloseTo(1 + ROT_MAX * ROT_BONUS);
   });
 
-  it('slows a shot no further than its floor, and Zersetzen dissolves it on the second hit', () => {
+  it('a pearl dissolves the enemy shot it meets and is used up; Zerfressen lets it fly on', () => {
     const w = quiet('acidCloud');
-    const es = { x: 0, y: 0, vx: 0, vy: 0, r: 5, slow: ACID_MIN };
+    const es = { x: 0, y: 0, vx: 0, vy: 0, r: 5 };
     w.enemyShots.push(es);
-    for (let i = 0; i < 3; i++) w.shots.push({ x: 0, y: 0, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set(), acid: 0 });
+    const bead = { x: 0, y: 0, vx: 0, vy: 0, r: 3, dmg: 4, pierce: 0, hit: new Set<Enemy>(), bead: true };
+    w.shots.push(bead);
     step(w, 1 / 60, idle);
-    expect(es.slow).toBe(ACID_MIN);
+    expect(w.enemyShots).not.toContain(es);
+    expect(w.shots).not.toContain(bead);
     const c = quiet('acidCloud', { corrode: 1 });
-    const es2 = { x: 0, y: 0, vx: 0, vy: 0, r: 5 };
-    c.enemyShots.push(es2);
-    for (let i = 0; i < 2; i++) c.shots.push({ x: 0, y: 0, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set(), acid: 0 });
+    c.fireCooldown = 99;
+    const a = { x: 0, y: 0, vx: 0, vy: 0, r: 5 };
+    const b = { x: 0, y: 2, vx: 0, vy: 0, r: 5 };
+    c.enemyShots.push(a, b);
+    const bead2 = { x: 0, y: 0, vx: 0, vy: 0, r: 3, dmg: 4, pierce: 0, hit: new Set<Enemy>(), bead: true };
+    c.shots.push(bead2);
     step(c, 1 / 60, idle);
-    expect(c.enemyShots).not.toContain(es2);
+    expect(c.enemyShots).toHaveLength(0);
+    expect(c.shots).toContain(bead2);
+  });
+
+  it('stacks wear off after a pause, and a dying enemy passes half of them on', () => {
+    const w = quiet('acidCloud');
+    w.fireCooldown = 99;
+    const a = enemy(200, 400, 1);
+    const b = enemy(240, 400);
+    a.rot = 5;
+    a.rotT = 4;
+    w.enemies.push(a, b);
+    w.shots.push({ x: 200, y: 400, vx: 0, vy: 0, r: 3, dmg: 50, pierce: 0, hit: new Set(), bead: true });
+    step(w, 1 / 60, idle);
+    expect(b.rot).toBe(3);
+    w.fireCooldown = 99;
+    for (let t = 0; t < ROT_KEEP + 0.2; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
+    expect(b.rot).toBe(0);
+  });
+
+  it('Säurespritzer: a kill splashes stacks and damage on the neighbours', () => {
+    const w = quiet('acidCloud', { acidSplash: 1 });
+    w.fireCooldown = 99;
+    const a = enemy(200, 400, 1);
+    const b = enemy(240, 400);
+    w.enemies.push(a, b);
+    w.shots.push({ x: 200, y: 400, vx: 0, vy: 0, r: 3, dmg: 50, pierce: 0, hit: new Set(), bead: true });
+    step(w, 1 / 60, idle);
+    expect(b.rot).toBe(2);
+    expect(b.hp).toBeLessThan(100000);
+    expect(w.splashes).toHaveLength(1);
+  });
+
+  it('Säurenebel corrodes every enemy on screen at once and holds the stacks', () => {
+    const w = quiet('acidCloud');
+    w.special.charge = 1;
+    w.fireCooldown = 99;
+    const e = enemy(100, 500);
+    w.enemies.push(e);
+    expect(activateSpecial(w)).toBe(true);
+    expect(e.rot).toBe(ROT_MAX);
+    for (let t = 0; t < ROT_KEEP + 0.5 && w.special.active > 0; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
+    expect(e.rot).toBe(ROT_MAX);
   });
 });

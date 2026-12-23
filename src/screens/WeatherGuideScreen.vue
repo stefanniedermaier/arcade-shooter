@@ -31,6 +31,8 @@ const categoryOf = (id: string) => CARDS.find((c) => c.id === id)!.category;
 /** The HUD items; the funnel gauge only once the tornado cloud is unlocked. */
 const hudItems = [...['wave', 'score', 'coins'], ...(unlocked.includes('tornadoCloud') ? ['funnel'] : []), ...(unlocked.includes('bloodSnowCloud') ? ['rage'] : []), 'special', 'pause'];
 
+/** The statuses; Zersetzt only once the acid cloud is unlocked. */
+const statuses = ['nass', 'chill', 'gust', 'ice', ...(unlocked.includes('acidCloud') ? ['rot'] : [])];
 /** The quick navigation: one chip per part; the chip of the part at the top of the view is marked. */
 const PARTS = ['read', 'cats', 'signs', 'extras', 'mods', 'status', 'hud', 'cards', 'syn', 'modes', 'ach'] as const;
 type Part = (typeof PARTS)[number];
@@ -287,7 +289,7 @@ function track() {
       <h2>{{ t('glossary.statuses') }}</h2>
       <ul class="rows">
         <li
-          v-for="s in ['nass', 'chill', 'gust', 'ice']"
+          v-for="s in statuses"
           :key="s"
         >
           <span
@@ -508,6 +510,7 @@ function track() {
 .swatch.chill { background: var(--status-chill); }
 .swatch.gust { background: var(--status-gust); }
 .swatch.ice { background: var(--status-chill); box-shadow: inset 0 0 0 4px var(--status-wet); }
+.swatch.rot { background: transparent; box-shadow: inset 0 0 0 4px var(--status-rot); }
 .rows li:has(.hud-ic) { grid-template-columns: 64px minmax(0, 1fr); }
 /* small copies of the HUD on its dark ground (PlayField) */
 .hud-ic { box-sizing: border-box; width: 64px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-button);

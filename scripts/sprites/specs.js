@@ -420,5 +420,5 @@ window.SPECS = [
   { name: 'virgaCloud', seed: 229, variants: 2, build: (A) => A.NEW.virga(0, 0, 0.9) },
   { name: 'acidCloud', seed: 230, variants: 2, build: (A) => A.NEW.acid(0, 0, 0.9) },
   { name: 'bloodFlake', seed: 231, variants: 2, build: (A) => A.NEW.flake5(0, 0, 0.9) },
-  { name: 'acidDrop', seed: 232, variants: 2, build: (A) => A.NEW.acidDrop(0, 0, 0.9) },
+  { name: 'acidBead', seed: 233, variants: 2, build: (A) => A.NEW.acidBead(0, 0, 0.9) },
 ];

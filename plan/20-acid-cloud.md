@@ -1,57 +1,65 @@
 # 20 – Säurewolke / Acid Cloud
 
-Status: **implemented** in 0.11.0 (owner, 2026-12-22: concept *Neue Wolken und Erfolge*, Fassung 2, with the owner's
-mechanic: a drop that hits an enemy shot in the air slows it, takes on colour and hits harder, stackable). Numbers are
-starting values for bot runs and playtests. Sketch: [sketches-new-clouds.html](../design/sketches/sketches-new-clouds.html).
+Status: **Fassung 2 implemented** in 0.11.1 (owner, 2026-12-23: the first version was too close to the rain cloud, and
+its slowed shots clogged the field; of three variants the owner chose B, *Zersetzung*, with the splash of variant A as a
+card). Fassung 1 (0.11.0: drops that slowed enemy shots and gained stages) is in the git history. Numbers are starting
+values for bot runs and playtests. Sketch of the look: [sketches-new-clouds.html](../design/sketches/sketches-new-clouds.html).
 
 ## 1. Idea
 
-Its *Ätztropfen* break down the dirt in the enemies' shots (soot, oil, smog) and take it up. A drop that hits a shot in
-the air slows it, takes on colour and hits harder afterwards. The acid turns the enemies' dirt against them instead of
-hurting the landscape. The cloud asks: **do I shoot through their volleys?**
+Its *Ätzperlen* eat into whatever they hit. Every hit lays **Zersetzt**, and a corroded enemy takes more from
+everything – the cloud's own pearls, sparks, element cards, splashes. The cloud asks: **whom do I corrode first?**
+It marks targets for everything else rather than killing them fast itself.
 
 ## 2. Fit with the other clouds
 
-Every other cloud only dodges shots. The Säurewolke stands in the volleys and shoots through them; the slowed shots are
-easier to fly around afterwards. Nearest is the card *Windhose*, which blows shots away – here it is the base weapon,
-and it turns them into damage.
+No other cloud makes enemies take more damage from all sources. Blutschnee's *Schliff* is the nearest (stacks on an
+enemy), but Schliff only adds to Blutschnee's own damage and bursts at the end of the special; Zersetzt multiplies every
+hit. The rain cloud covers the field with drops; the acid cloud fires one narrow stream – it rewards aiming at the big
+targets.
 
 ## 3. Look
 
-A round, somewhat heavy cloud in pale yellow-green with a darker olive shade – weather, not poison: no bright toxic
-green, no skull. No face.
-
-- **Drops** like rain drops, but green. A drop that hits a shot changes colour by stage: **green, yellow, orange,
-  red-orange** (stages 0–4); from stage 3 it has a faint glow.
-- **Slowed shots** stay fully visible, only paler with a **green rim** and a shorter trail – never translucent, so no
-  one flies into a shot they took for harmless.
+- The cloud stays as in Fassung 1: round, pale yellow-green with an olive shade, no toxic green, no face.
+- **Ätzperlen**: small round pearls in yellow-green with a pale highlight and a faint glow (sprite `acidBead`).
+- **Zersetzt**: a green ring round the enemy, one piece per stack, starting at the top; the ring is the readout.
+- **Säurespritzer**: a short green burst that widens and fades.
+- Enemy shots are never changed – a shot is either there or dissolved.
 
 ## 4. Base weapon, special
 
 | | **Säurewolke** |
 | - | -------------- |
-| Base weapon | ***Ätztropfen* / Etching Drops**: drops like the rain cloud's, **15 % weaker**. A drop that meets an enemy shot **flies on**: the shot slows by **35 %**, with further hits down to **35 %** of its speed. The drop gains a **stage: +40 % damage**, at most **4** (+160 %). Hitting an enemy uses it up (no piercing). |
-| Special | ***Säurenebel* / Acid Fog**: 4 s of fog over the field: every enemy shot, new ones too, flies at half speed, and every drop starts with 2 stages. |
-| Special cases | shots stopped by the smog light count (they are still enemy shots); shots thrown back (dust devil, ice mirror) are enemy shots again. |
-| Role | strong against enemies and bosses that shoot a lot, a slightly weaker rain cloud against quiet waves. |
+| Base weapon | ***Ätzperlen* / Etching Beads**: one pearl per volley in a narrow, fast stream (a volley every **half** drop rhythm, 15 % faster than a drop), **0.4** of a drop's damage each. *Breite Front* and similar add pearls side by side, 8 apart. |
+| Status | ***Zersetzt* / Corroded**: +1 stack per hit, at most **5**. Each stack: **+8 % damage from every source** and **6 % slower fire** (at least half). **4 s** without a hit and all stacks are gone. A dying enemy passes **half** its stacks (rounded up) to its **two** nearest neighbours within 90. The boss keeps one stack count for all its parts. |
+| Defence | a pearl that meets an enemy shot **dissolves** it and is used up. |
+| Special | ***Säurenebel* / Acid Fog**: every enemy on screen and the boss at once at the most stacks; while the fog lasts (4 s) no stack wears off. The fire does not speed up. |
+| Role | bosses and elites; strong with element cards (sparks, chill, wetness), weaker against wide, weak waves. |
 
 ## 5. Avatar cards
 
-| # | Name (DE / EN) | R | Effect | Max |
-| - | -------------- | - | ------ | --- |
-| 62 | Weite Tropfen / Wide Drops | C | drops catch shots in a 40 % larger radius | 1 |
-| 63 | Konzentrat / Concentrate | C | +1 stage at most. L2: +2 | 2 |
-| 64 | Zersetzen / Corrode | R | a shot hit for the second time dissolves | 1 |
-| 65 | Säurespritzer / Acid Splash | R | a drop with 3+ stages splashes two neighbours on impact, 30 % each | 1 |
+The card ids of Fassung 1 stay, so saves, runs and statistics keep them.
+
+| # | Name (DE / EN) | id | R | Effect | Max |
+| - | -------------- | -- | - | ------ | --- |
+| 62 | Große Perlen / Big Beads | wideDrops | C | pearls 40 % bigger: they hit and catch shots more easily | 1 |
+| 63 | Konzentrat / Concentrate | concentrate | C | +2 most stacks. L2: +4 | 2 |
+| 64 | Zerfressen / Eat Through | corrode | R | a pearl that dissolves a shot flies on | 1 |
+| 65 | Säurespritzer / Acid Splash | acidSplash | R | every kill splashes enemies within 70: 1.5 drops of damage and 2 stacks | 1 |
 
 ## 6. Synergies
 
 | Card | Synergy (DE / EN) | Bonus |
 | --- | --- | --- |
-| Nieselschleier | Saurer Niesel / Acid Drizzle | the drizzle slows shots too (no stages) |
-| Unterkühlt | Saure Kälte / Acid Chill | slowed shots almost freeze: down to 20 % speed |
-| Elektrisiert | Elektrolyse / Electrolysis | sparks of coloured drops carry their stages |
-| Nässe | Säurebad / Acid Bath | a coloured drop that hits a wet enemy gives the next drop a stage |
+| Nieselschleier | Saurer Niesel / Acid Drizzle | the drizzle corrodes too |
+| Unterkühlt | Saure Kälte / Acid Chill | a hit on a chilled enemy lays 2 stacks |
+| Elektrisiert | Elektrolyse / Electrolysis | every enemy a spark hits gets a stack |
+| Nässe | Säurebad / Acid Bath | wet enemies take 12 % instead of 8 % per stack |
+
+## 6a. Balance
+
+Bots (never hit), 2026-12-23: **0.97** of the rain cloud – **1.11** on single targets, **0.83** on waves. The
+dissolved shots are not measured. Knobs: `BEAD_SHARE`, `ROT_BONUS`, `ROT_MAX`, `BEAD_INTERVAL_FACTOR` in `sim.ts`.
 
 ## 7. Unlock
 
@@ -59,7 +67,9 @@ Key achievement *Hart gesotten* (all 7 bosses on Schwer) or 24 achievements (pla
 
 ## 8. Risks
 
-- Its strength depends on the enemy: bosses and elites shoot a lot. The bots measure both; the 4-stage cap is the knob.
-- Readability of slowed shots (above).
-- Name: the tour already has the weather *Sauerregen*, hence *Ätztropfen*.
-- Cost: drops against shots is a new check every frame (the hail cloud once had frame drops): measured.
+- Zersetzt multiplies every source: with many element cards it can run away. The 5-stack cap and the 4 s decay are the
+  knobs; Konzentrat is capped at +4.
+- Readability: the ring must not hide small enemies – it sits just outside their radius and is thin.
+- Name: the tour already has the weather *Sauerregen*, hence *Ätzperlen*.
+- Cost: pearls against shots is a check every frame, but there are few pearls (one stream) and they end at the first
+  shot.

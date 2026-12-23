@@ -28,7 +28,7 @@ link to each other, nothing more.
 | 17 | [Achievements](17-achievements.md) | implemented | 34 achievements in six groups, 20 retroactive from the save, reported at the end of a run, an album of campaigns × clouds; key achievements or a number of achievements unlock the three new clouds |
 | 18 | [Blutschnee](18-blood-snow.md) | implemented | Cloud 9: *Blutflocken* in a narrow fan, rage from kills and boss phases (faster and piercing, weaker per hit), *Schliff* stacks, *Rote Lawine* special, cards, synergies |
 | 19 | [Virga](19-virga.md) | implemented | Cloud 10: dense fall streaks with a short range (50 %, 60 % at bosses) that leave cold layers, *Trockene Fallböe* special, cards, synergies |
-| 20 | [Säurewolke](20-acid-cloud.md) | implemented | Cloud 11: *Ätztropfen* that slow enemy shots in the air and grow stronger by colour stage, *Säurenebel* special, cards, synergies |
+| 20 | [Säurewolke](20-acid-cloud.md) | implemented (Fassung 2, 0.11.1) | Cloud 11: a narrow stream of *Ätzperlen* that lay *Zersetzt* (more damage from every source, slower fire) and dissolve enemy shots, *Säurenebel* special, cards incl. *Säurespritzer*, synergies |
 
 ## Backlog
 

@@ -28,7 +28,7 @@ import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
 import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, COLD_H, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, COLD_H, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -243,8 +243,7 @@ const funnelSeg = (i: number) => Math.min(1, Math.max(0, (funnelLevel.value ?? 0
 const rageLevel = ref<number | null>(null);
 const rageDrain = ref(false);
 const rageSeg = (i: number) => Math.min(1, Math.max(0, (rageLevel.value ?? 0) - i));
-/** Säurewolke: the drop's colour by stage (green, yellow, orange, red-orange; more stages stay red-orange). */
-const ACID_TINT = [0x9ed040, 0xe8d84a, 0xf0a040, 0xf07040, 0xe85a3a];
+
 /** Progress through the current wave, 0 to 1, for the bar at the top left. */
 const wave = ref(0);
 /** The avatar's cloud as the special icon (the rain cloud in its campaign's look). */
@@ -1807,7 +1806,23 @@ async function startField(): Promise<void> {
       }
       markLayer.stroke({ width: 1.8, color: 0xff5a46, alpha: 0.9, cap: 'round' });
     }
-    for (const sh of w.enemyShots) if (sh.slow !== undefined && sh.slow < 1 && sh.r > 0) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.6, color: 0x8ed040, alpha: 0.95 });
+    // Zersetzt: a green ring around the enemy, one segment per stack (a gap between segments), brighter at the top
+    for (const e of w.enemies) {
+      if (!e.rot || e.hp <= 0) continue;
+      const max = rotMax(w);
+      const seg = (Math.PI * 2) / max;
+      const rr = e.r + 4;
+      for (let i = 0; i < e.rot; i++) {
+        const a0 = -Math.PI / 2 + i * seg + 0.12;
+        markLayer.moveTo(e.x + Math.cos(a0) * rr, e.y + Math.sin(a0) * rr).arc(e.x, e.y, rr, a0, a0 + seg - 0.24);
+      }
+      markLayer.stroke({ width: 2.4, color: 0x9ed040, alpha: 0.95, cap: 'round' });
+    }
+    // Säurespritzer: a green burst that widens and fades
+    for (const p of w.splashes) {
+      const k = 1 - p.life / SPLASH_LIFE;
+      markLayer.circle(p.x, p.y, SPLASH_R * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: 0xc8e870, alpha: 0.8 * (1 - k) });
+    }
   }
   function drawFunnel(w: World, dt: number): void {
     const on = isTornado(w) && w.status !== 'dead';
@@ -1993,7 +2008,7 @@ async function startField(): Promise<void> {
   // prairie: the sprayers' shots and the crop duster's mist are poison green, the stubble fire spits flames
   const POISON_FROM = new Set<EnemyKind | undefined>(['sprayCan', 'fieldSprayer', 'cropDuster', 'pivotArm']);
   const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : sh.grain ? textures.grainShot : sh.mist || POISON_FROM.has(sh.from!) ? textures.poisonShot : forest || sh.from === 'stubbleFire' ? textures.flameShot : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.acid !== undefined && sh.acid >= 0 && !sh.kind ? textures.acidDrop : sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead ? textures.acidBead : sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures[light ? 'whirlDark' : 'whirl']);
@@ -2719,16 +2734,15 @@ async function startField(): Promise<void> {
       // a spark burns out over its last half second, the poison mist over its last second
       s.alpha = sh.shape === 'spark' ? Math.min(1, (sh.life ?? 1) / 0.5) : sh.mist ? Math.min(0.85, (sh.life ?? 1)) : 1;
       if (sh.mist) s.scale.set(ENEMY_SHOT_SCALE * (1.25 - 0.1 * (sh.life ?? 0)));
-      // etched by the acid: paler, never see-through (its green rim is drawn in drawNewClouds)
-      s.tint = sh.slow !== undefined && sh.slow < 1 ? 0xdde8c8 : 0xffffff;
     });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
       s.scale.set(sh.pellet ? 0.55 : sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
       // a gust of the gust cloud is drawn the other way round (owner, 2026-12-07: it looks like a little whirlwind)
       s.rotation = sh.kind === 'flake' || sh.kind === 'bflake' ? world.time * (sh.kind === 'bflake' ? 3 : 2) + sh.x : Math.atan2(-sh.vx, sh.vy) + (sh.kind === 'gust' ? Math.PI : 0);
-      // Ätztropfen take on colour by stage; Virga's drops shrink and fade on their way to the limit
-      s.tint = sh.acid !== undefined && sh.acid >= 0 && !sh.kind ? ACID_TINT[Math.min(ACID_TINT.length - 1, sh.acid)] : 0xffffff;
+      // Ätzperlen: small round pearls, drawn at their size
+      s.tint = 0xffffff;
+      if (sh.bead) s.scale.set(sh.r / 4.5);
       if (sh.kind === 'bflake') s.scale.set(0.9);
       // shots with a limited range (drizzle, flakes, splinters, spray, gusts) die away at its end instead of vanishing;
       // a gust also widens a little; Sunshower droplets are drawn as coloured dots below

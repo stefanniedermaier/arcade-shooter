@@ -131,7 +131,8 @@ const G: Record<Glyph, (c: Colour) => string> = {
   // Virga: four streaks that thin out downwards and end in a cold band
   streaks: (c) => pen('M24 10h8l-2 50h-4zM40 10h8l-2 56h-4zM56 10h8l-2 56h-4zM72 10h8l-2 50h-4z', c) + strokes('M14 80q9-6 18 0t18 0 18 0 18 0', 'ink', 3.5),
   // Säurewolke: a drop with a ring of colour stages
-  adrop: (c) => pen('M50 12C63 33 73 47 73 62A23 23 0 0 1 27 62C27 47 37 33 50 12Z', c) + strokes('M36 64a14 14 0 0 0 28 0', 'var(--danger)', 4),
+  // Ätzperlen: three pearls in a narrow stream, the front one with a corrosion ring
+  adrop: (c) => pen('M50 14a9 9 0 1 0 0.01 0ZM50 40a10 10 0 1 0 0.01 0ZM50 66a12 12 0 1 0 0.01 0Z', c) + strokes('M30 78a22 22 0 0 0 40 0', 'var(--danger)', 4),
   slot: () => `<rect x="18" y="18" width="64" height="64" rx="14" fill="none" style="stroke:var(--cat-projectile)" stroke-width="4" stroke-dasharray="9 7" filter="url(#${ROUGH})"/><text x="50" y="62" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="34" style="fill:var(--ink)">+1</text>`,
 };
 /** Extra projectiles take a slot: they are drawn inside a dashed frame. */
