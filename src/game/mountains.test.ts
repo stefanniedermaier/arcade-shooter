@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { botReference } from './balance';
 import { ELITE_COINS } from './coins';
-import { CARDS, DROP_SPACING, HAIL_BASE_STONES, dropShare, offerCards, type Levels } from './cards';
+import { CARDS, HAIL_BASE_STONES, dropShare, offerCards, type Levels } from './cards';
 import { CAMPAIGN_DEFS, playableAvatar } from './campaigns';
-import { createBossWorld, createWorld, activateSpecial, step, type Enemy, type World, WHITEOUT_STUN, BLIZZARD_SLOW, HAIL_INTERVAL_FACTOR, CABLE_TELEGRAPH, HAIL_DAMAGE, HAIL_PIERCE, SPLINTER_DAMAGE } from './sim';
+import { createBossWorld, createWorld, activateSpecial, step, type Enemy, type World, WHITEOUT_STUN, BLIZZARD_SLOW, HAIL_INTERVAL_FACTOR, CABLE_TELEGRAPH, HAIL_DAMAGE, HAIL_PIERCE, SPLINTER_DAMAGE, HAIL_SPACING, SPLINTERS, PELLETS } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth } from './boss';
 import { BALL_HP, BREATH_HOLE, COAT, DRAGON_HP, DRAGON_MARKS, GAP_W, HEAD_HP, INHALE_DAMAGE, ROLL_HIT, SOOT_HEAL, SWEEP_EVERY, SWEEP_SPIKES, TAIL_HP, WING_HP, coated, dragonPart, dragonPhase, dragonZones, headLocked, mawAt, stepDragon, sweepAnnounced, wingsDown } from './dragon';
 import { ENEMY_DEFS, ICE_CHILL, ICE_GROW, ICE_HP } from './enemies';
@@ -550,7 +550,7 @@ describe('hail cloud (plan 05 §8)', () => {
     w.rand = () => 0.5;
     step(w, 0.001, idle);
     expect(w.shots).toHaveLength(HAIL_BASE_STONES);
-    expect(w.shots[1].x - w.shots[0].x).toBeCloseTo(DROP_SPACING);
+    expect(w.shots[1].x - w.shots[0].x).toBeCloseTo(HAIL_SPACING);
     const s = w.shots[0];
     expect(s.kind).toBe('hail');
     expect(s.pierce).toBe(HAIL_PIERCE);
@@ -672,12 +672,43 @@ describe('hail cloud (plan 05 §8)', () => {
     expect(splinters.every((s) => s.dmg === SPLINTER_DAMAGE * w.stats.damage)).toBe(true);
   });
 
-  it('Graupel does not shatter while the hailstone can still pierce', () => {
+  it('Graupel shatters on the first hit and the hailstone flies on (owner, 2026-12-23)', () => {
     const w = quiet({ graupel: 1 }, 'hailCloud');
     w.enemies.push(makeEnemy('yeti', 180, 300));
     w.shots.push({ ...hailstone(180, 300, 30, 2), shatter: true });
     step(w, 0.001, idle);
-    expect(w.shots.filter((s) => s.kind === 'mist')).toHaveLength(0);
+    expect(w.shots.filter((s) => s.kind === 'mist')).toHaveLength(SPLINTERS);
+    expect(w.shots.some((s) => s.kind === 'hail')).toBe(true);
+  });
+
+  it('keeps the stones of a volley at their gap however the cloud moves', () => {
+    const w = quiet({ broadFront: 2 }, 'hailCloud');
+    let i = 0;
+    w.rand = () => [0.02, 0.98, 0.5, 0.1, 0.9][i++ % 5];
+    w.fireCooldown = 0;
+    step(w, 0.001, { dx: 6, dy: 0 });
+    const v = w.shots.filter((s) => s.kind === 'hail');
+    expect(v).toHaveLength(HAIL_BASE_STONES + 2);
+    for (let k = 1; k < v.length; k++) {
+      expect(v[k].x - v[k - 1].x).toBeCloseTo(HAIL_SPACING);
+      expect(v[k].vx).toBe(v[0].vx);
+      expect(v[k].y).toBe(v[0].y);
+    }
+  });
+
+  it('Eisregen replaces Hail Shower on the hail cloud: a fan of pellets that chill', () => {
+    expect(CARDS.find((c) => c.id === 'hailShower')!.requires!({}, 'hailCloud')).toBe(false);
+    expect(CARDS.find((c) => c.id === 'icePellets')!.avatar).toBe('hailCloud');
+    const w = quiet({ icePellets: 1 }, 'hailCloud');
+    w.extraCd = {};
+    w.fireCooldown = 99;
+    step(w, 0.5, idle);
+    const p = w.shots.filter((s) => s.pellet);
+    expect(p).toHaveLength(PELLETS[0]);
+    const e = makeEnemy('yeti', p[0].x, p[0].y + 2);
+    w.enemies = [e];
+    step(w, 0.001, idle);
+    expect(e.chill ?? 0).toBeGreaterThan(0);
   });
 
   it('Ice Core: pierces one more enemy and hits 20 % harder for every enemy passed', () => {

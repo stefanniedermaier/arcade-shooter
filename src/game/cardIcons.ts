@@ -173,7 +173,7 @@ const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
   heavyRain: ['W', 'rate'], fatDrops: ['W', 'up', 'big'], downdraft: ['W', 'up', 'jump'], compact: ['cloud', 'small'], updraft: ['cloud', 'fast'], cloudCover: ['cloud', 'shield'],
   haze: ['eshot', 'down'], quench: ['eshot', 'wet'], humidAir: ['star', 'rate'], staticBuildup: ['star', 'zap'], afterglow: ['star', 'time'],
   secondCell: ['star', 'plus'], wetness: ['foe', 'wet'], charged: ['foe', 'jump'], chilled: ['foe', 'cold'], gusts: ['foe', 'wind'],
-  heatLightning: ['sbolt'], snowFlurry: ['flake'], sunBehind: ['sun'], hailShower: ['hail3'], whirlwind: ['whirl'], drizzleVeil: ['mist'],
+  heatLightning: ['sbolt'], snowFlurry: ['flake'], sunBehind: ['sun'], hailShower: ['hail3'], icePellets: ['hail3', 'cold'], whirlwind: ['whirl'], drizzleVeil: ['mist'],
   weatherFront: ['slot'], stormFront: ['W', 'up', 'big'], endlessRain: ['W', 'rate', 'down'], heatStorm: ['foe', 'boom', 'fast'],
   spray: ['drop', 'plus'], soakedThrough: ['drop', 'pierce'], aftershower: ['drop', 'split'], downpour: ['star', 'time'],
   chainReaction: ['bolt', 'jump'], flashover: ['bolt', 'up'], lightningRod: ['eshot', 'zap'], thunderclap: ['star', 'down'],

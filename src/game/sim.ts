@@ -57,7 +57,9 @@ export interface Shot {
   /** Enemy shots: a drop of a crop duster's poison mist (it rises slowly and fades), a grain of the combine's stream. */
   mist?: boolean;
   grain?: boolean;
-  /** Hail cloud (Graupel): this hailstone shatters into splinters on its last hit. */
+  /** Hail cloud (Eisregen): a small ice pellet that chills; drawn smaller than a hailstone. */
+  pellet?: boolean;
+  /** Hail cloud (Graupel): this hailstone shatters into splinters on its first hit. */
   shatter?: boolean;
   /** Playtest statistics: the card a derived player shot comes from (droplets, splinters, spray), and the enemy kind an enemy shot comes from. */
   src?: DamageSource;
@@ -1200,7 +1202,8 @@ function stepRings(w: World, dt: number): void {
 
 // ---- Hail cloud (plan 05 §8): one heavy piercing hailstone every 0.45 s, Blizzard as its special.
 /** Seconds between hailstones relative to the drop rhythm, damage in drops, pass-throughs, speed relative to a drop, and scatter (radians). */
-export const HAIL_INTERVAL_FACTOR = 3;
+/** 3 until 0.11.1; the owner (2026-12-23) asked for 10 % faster fire. */
+export const HAIL_INTERVAL_FACTOR = 3 / 1.1;
 export const HAIL_DAMAGE = 2.2;
 export const HAIL_PIERCE = 1;
 export const HAIL_SPEED = 420 / 520;
@@ -1215,6 +1218,17 @@ export const PIERCE_KEEP = 0.5;
 export const SPLINTERS = 4;
 export const SPLINTER_DAMAGE = 3.5;
 export const GRAUPEL_EVERY = [2, 1];
+/** Gap between the centres of two hailstones of a volley: the drawn stone is about 14 units wide, so 4 units of sky stay
+ * between them (the rain's 14 let them touch). */
+export const HAIL_SPACING = 18;
+/** Eisregen (hail cloud, replaces Hail Shower there): pellets per burst by level, damage of each in drops, the fan's
+ * half angle, speed, radius and seconds between bursts (level 3 faster). */
+export const PELLETS = [5, 7, 7];
+export const PELLET_DAMAGE = 0.8;
+export const PELLET_FAN = 0.5;
+export const PELLET_SPEED = 360;
+export const PELLET_R = 3.5;
+export const PELLET_EVERY = [2, 2, 1.5];
 
 const blizzard = (w: World) => w.avatar === 'hailCloud' && w.special.active > 0;
 
@@ -1222,17 +1236,20 @@ const blizzard = (w: World) => w.avatar === 'hailCloud' && w.special.active > 0;
 function fireHail(w: World): void {
   const st = w.stats;
   const n = st.drops;
-  const spacing = n > 1 ? DROP_SPACING : 0;
+  const r = st.dropRadius * 1.1;
+  // the stones of a volley keep their gap all the way down (owner, 2026-12-23: each had its own jitter and scatter, so
+  // they crossed and lay inside each other): one offset, one lag and one angle for the whole volley
+  const spacing = n > 1 ? HAIL_SPACING : 0;
+  const jitter = (w.rand() * 2 - 1) * DROP_JITTER_X;
+  const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
+  const a = (w.rand() - 0.5) * 2 * HAIL_SCATTER;
+  const v = st.dropSpeed * HAIL_SPEED;
   for (let i = 0; i < n; i++) {
-    // like the rain drops, each stone starts a little off its place (2026-12-09)
-    const off = (i - (n - 1) / 2) * spacing + (w.rand() * 2 - 1) * DROP_JITTER_X;
-    const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
-    const a = (w.rand() - 0.5) * 2 * HAIL_SCATTER;
-    const v = st.dropSpeed * HAIL_SPEED;
+    const off = (i - (n - 1) / 2) * spacing + jitter;
     w.hailCount++;
     const every = GRAUPEL_EVERY[Math.min(2, lv(w, 'graupel')) - 1] ?? 1;
     w.shots.push({
-      x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: Math.sin(a) * v, vy: Math.cos(a) * v, r: st.dropRadius * 1.1,
+      x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: Math.sin(a) * v, vy: Math.cos(a) * v, r,
       dmg: HAIL_DAMAGE * st.damage, pierce: HAIL_PIERCE + st.pierce + lv(w, 'iceCore'), hit: new Set(), kind: 'hail', shatter: lv(w, 'graupel') > 0 && w.hailCount % every === 0,
     });
   }
@@ -1919,16 +1936,19 @@ function onHit(w: World, sh: Shot, e: Enemy): void {
       w.shots.push({ x: sh.x, y: sh.y + 4, vx, vy: 260, r: 3, dmg: AFTERSHOWER_DAMAGE * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.4, src: 'aftershower' });
     }
   }
-  // Graupel: the marked hailstone shatters into ice splinters on its last hit
-  if (sh.shatter && (sh.pierce ?? 0) <= 0) {
+  // Graupel: the marked hailstone shatters into ice splinters on its first hit and flies on (owner, 2026-12-23: on its
+  // last hit, after every pass-through, it almost never happened)
+  if (sh.shatter) {
     sh.shatter = false;
     for (let i = 0; i < SPLINTERS; i++) {
       const a = Math.PI * (0.15 + (0.7 * i) / (SPLINTERS - 1));
       w.shots.push({ x: sh.x, y: sh.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 3, dmg: SPLINTER_DAMAGE * w.stats.damage, pierce: 0, hit: new Set([e]), kind: 'mist', life: 0.45, src: 'graupel' });
     }
   }
+  // Eisregen: a pellet chills what it hits
+  if (sh.pellet) e.chill = Math.max(e.chill ?? 0, CHILL_TIME);
   // Hailstorm: charged hailstones discharge a spark on hit
-  if (sh.kind === 'hail' && synergy(w, 'hailstorm')) spark(w, e, 0.5 * (sh.dmg ?? BASE_DAMAGE), e);
+  if (sh.kind === 'hail' && !sh.pellet && synergy(w, 'hailstorm')) spark(w, e, 0.5 * (sh.dmg ?? BASE_DAMAGE), e);
 }
 
 /** Hail Swirl: a hailstone is caught when it leaves the whirlwinds' path (up to this share beyond it). */
@@ -2066,6 +2086,16 @@ function stepExtras(w: World, dt: number): void {
     for (let i = 0; i < n; i++) {
       const off = (i - (n - 1) / 2) * 9;
       w.shots.push({ x: px + off, y: py + 14, vx: off * 2, vy: 380, r: 5, dmg: 2 * st.damage, pierce: 2 + st.pierce, hit: new Set(), kind: 'hail' });
+    }
+  }
+
+  // Eisregen: a wide fan of small ice pellets that chill (the hail cloud's own projectile card)
+  const ip = lv(w, 'icePellets');
+  if (ip > 0 && due('icePellets', PELLET_EVERY[Math.min(3, ip) - 1])) {
+    const n = PELLETS[Math.min(3, ip) - 1];
+    for (let i = 0; i < n; i++) {
+      const a = (i / (n - 1) - 0.5) * 2 * PELLET_FAN;
+      w.shots.push({ x: px, y: py + 14, vx: Math.sin(a) * PELLET_SPEED, vy: Math.cos(a) * PELLET_SPEED, r: PELLET_R, dmg: PELLET_DAMAGE * st.damage, pierce: st.pierce, hit: new Set(), kind: 'hail', pellet: true, src: 'pellets' });
     }
   }
 

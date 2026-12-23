@@ -20,10 +20,12 @@ export const releaseNotes: readonly ReleaseNote[] = [
     en: [
       'Fixed: the Laser Show mid-boss no longer freezes the World Tour.',
       'The new clouds need fewer achievements: 12, 18 and 24 instead of 14, 20 and 26. The Weather Guide achievement is gone.',
+      'Hail cloud: fires 10 % faster, the stones of a volley no longer overlap, Graupel shatters on the first hit, and instead of Hail Shower it gets Ice Pellets – a wide fan of small pellets that chill enemies.',
     ],
     de: [
       'Behoben: Der Zwischenboss Lasershow friert die Weltreise nicht mehr ein.',
       'Die neuen Wolken brauchen weniger Erfolge: 12, 18 und 24 statt 14, 20 und 26. Der Wetterkunde-Erfolg ist entfallen.',
+      'Hagelwolke: schießt 10 % schneller, die Körner einer Salve liegen nicht mehr ineinander, Graupel zerspringt schon beim ersten Treffer, und statt Hagelschauer gibt es Eisregen – einen breiten Fächer kleiner Körnchen, die Gegner unterkühlen.',
     ],
   },
   {

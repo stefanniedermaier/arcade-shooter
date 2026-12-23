@@ -19,7 +19,8 @@ describe('cloud balance', () => {
   // its pierce runs through whole columns, so its rage was trimmed until it sits a fifth above the reference; Virga deals
   // nothing beyond half the field, so its near damage is a little higher (1.18); the Säurewolke's worth is in slowing
   // shots, which the bots (never hit) do not measure, so its damage is even with the rain cloud.
-  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 2.2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.18 : 1);
+  // The hail cloud fires 10 % faster since 2026-12-23 (owner: a little stronger): about 8 % above the reference.
+  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'hailCloud' ? 1.08 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 2.2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.18 : 1);
   it.each(avatars)('%s stays within 8 % of the rain cloud', (a) => {
     expect(Math.abs(balanceIndex(cloudDps(a), rain) / target(a) - 1)).toBeLessThan(0.08);
   }, 30000);

@@ -2724,7 +2724,7 @@ async function startField(): Promise<void> {
     });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.scale.set(sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
+      s.scale.set(sh.pellet ? 0.55 : sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
       // a gust of the gust cloud is drawn the other way round (owner, 2026-12-07: it looks like a little whirlwind)
       s.rotation = sh.kind === 'flake' || sh.kind === 'bflake' ? world.time * (sh.kind === 'bflake' ? 3 : 2) + sh.x : Math.atan2(-sh.vx, sh.vy) + (sh.kind === 'gust' ? Math.PI : 0);
       // Ätztropfen take on colour by stage; Virga's drops shrink and fade on their way to the limit

@@ -1,11 +1,22 @@
 # Changelog
 
-## 0.11.1 – fix: the Laser Show no longer stops the world tour; fewer achievements needed for the new clouds
+## 0.11.1 – fix: the Laser Show no longer stops the world tour; a stronger hail cloud; fewer achievements needed for the new clouds
 
 - The night's mid-boss wave (*Lasershow*) has no stars, but the section's constellation art was still drawn: its lines
   pointed at stars that did not exist, and the error in every frame stopped the game in the world tour (owner,
   2026-12-23). A world without stars now draws no constellation at all. The same wave on *Schwer* goes through the same
   code and is fixed with it.
+- Hail cloud a little stronger (owner, 2026-12-23):
+  - **Fire rate +10 %** (a volley every 0.41 s instead of 0.45 s); the bots now put it at 1.08 of the rain cloud (0.98).
+  - **The stones of a volley keep their gap:** each stone had its own sideways jitter and scatter angle, so in motion they
+    crossed and lay inside each other. Now one offset, lag and angle hold for the whole volley, and the gap is 18 (the
+    drawn stone is about 14 wide; the rain's 14 let them touch).
+  - **Graupel** shatters on the **first** hit and the stone flies on; on its last hit, after every pass-through, it
+    almost never happened.
+  - **Eisregen** replaces *Hagelschauer* for the hail cloud (more hail on the hail cloud made no sense): every 2 s a
+    wide fan of 5 small ice pellets that chill what they hit (level 2: 7 pellets, level 3: every 1.5 s). Hagelschauer
+    stays for every other cloud; one already taken in a run keeps working.
+- A slow test (every wave with hard-only enemies, about 4 s) gets 30 s, so it no longer times out on a busy runner.
 - Achievements (owner, 2026-12-23): *Wetterkundler* (open every Weather Guide section) is gone, 34 achievements remain.
   In return the new clouds need fewer: Blutschnee 12 (was 14), Virga 18 (was 20), the Säurewolke 24 (was 26); the key
   achievements are unchanged. A *Wetterkundler* already earned stays in the save but no longer counts; clouds already
