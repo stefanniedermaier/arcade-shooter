@@ -32,9 +32,9 @@
   - Green rings round corroded enemies, one piece per stack; a green burst for Säurespritzer; new pearl sprite
     (`acidBead`, seed 233) and glyph; *Zersetzt* in the Weather Guide's statuses once the cloud is unlocked.
   - The bots put it at 0.97 of the rain cloud: 1.11 on single targets (bosses, elites), 0.83 on waves.
-- **Tornado cloud: about a third less damage** (owner, 2026-12-24: growing and shrinking fit, the damage was too
-  high). The funnel deals 3.5 / 5.5 / 9 / 12 drops a second at stages 0–3 (was 5 / 8 / 13 / 18). Bots: balance index
-  2.17 → 1.67 (single target −33 %, waves −9 %); the target is now 1.65.
+- **Tornado cloud: 10 % less damage** (owner, 2026-12-24: growing and shrinking fit, the damage was a little too
+  high). The funnel deals 4.5 / 7.2 / 11.7 / 16.2 drops a second at stages 0–3 (was 5 / 8 / 13 / 18). Bots: balance
+  index 2.17 → 2.02 (single target −10 %, waves −3 %); the target is now 2.0.
 - **Shorter boss fights** (owner, 2026-12-24: bosses had too many hit points for the damage, fights lasted too long).
   Bot runs (rain cloud, a typical build for the point of the run, perfect aim, never hit; players need roughly twice
   as long) before → after:

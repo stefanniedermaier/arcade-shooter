@@ -794,10 +794,10 @@ export const TWISTER_STAGE_AT = [0, 0.55, 1.4, 2.4];
  * wider and stronger again (was 0.1/0.2/0.32/0.45, 0.75/0.95/1.2/1.45 widths and 2/4/6/9 drops): only Supercell reaches the ground.
  * Owner, 2026-12-19: stage 0 as strong as stage 1 was (0.36, 1.3 widths, 5 drops); the damage of the others scaled by the
  * same 5/3 (was 3/5/8/11), their size spread evenly up to the old stage 3 (was 0.2/0.36/0.52 and 1/1.3/1.6 widths).
- * Owner, 2026-12-24: growing and shrinking fit, the damage was too high – about a third less (was 5/8/13/18). */
+ * Owner, 2026-12-24: growing and shrinking fit, the damage was a little too high – 10 % less (was 5/8/13/18). */
 export const TWISTER_LEN = [0.36, 0.47, 0.58, 0.7];
 export const TWISTER_WIDTH = [1.3, 1.5, 1.75, 1.95];
-export const TWISTER_DPS = [3.5, 5.5, 9, 12];
+export const TWISTER_DPS = [4.5, 7.2, 11.7, 16.2];
 export const TWISTER_TICK = 0.25;
 /** The cloud stands still below this speed (20 % of the top speed of keys and joystick). */
 export const TWISTER_TOP_SPEED = 260;
