@@ -5,11 +5,12 @@ import type { CampaignId } from '../game/campaigns';
 import { loadA11y, type AvatarId } from '../game/save';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 import type { ModId } from '../game/modes';
+import CloudAttack from './CloudAttack.vue';
 import { pickTip, tipPicture, type Tip } from '../game/tips';
 
 /**
- * Loading screen at the start of a run: the player's cloud rains while the sprites are drawn, a progress bar,
- * and a tip on where the run starts (`tips.ts`): an enemy or a feature of the section, the boss or mid-boss, the run's
+ * Loading screen at the start of a run: the player's cloud shows its own attack (`CloudAttack`) while the sprites are drawn, a
+ * progress bar, and a tip on where the run starts (`tips.ts`): an enemy or a feature of the section, the boss or mid-boss, the run's
  * weather. Once everything is
  * ready, a tap (or Enter / Space) starts the run, so the tip can be read in peace.
  */
@@ -28,7 +29,6 @@ const TIP_TEXT: { [K in Tip['kind']]: (tip: Extract<Tip, { kind: K }>) => [label
 };
 const [label, name, text] = (TIP_TEXT[tip.kind] as (x: Tip) => [string, string, string])(tip);
 
-const cloud = spriteUrl(cloudSprite(props.avatar, props.campaign));
 const light = props.campaign === 'forest' || props.campaign === 'mountains' || props.campaign === 'prairie';
 const a11y = loadA11y();
 const calm = a11y.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -65,23 +65,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
     @pointerdown.stop
     @click="start"
   >
-    <div
-      class="rain"
-      aria-hidden="true"
-    >
-      <img
-        v-if="cloud"
-        class="rain-cloud"
-        :src="cloud"
-        alt=""
-      >
-      <span
-        v-for="i in 7"
-        :key="i"
-        class="drop"
-        :style="{ left: `${14 + i * 9}%`, animationDelay: `${(i * 0.37) % 1}s` }"
-      />
-    </div>
+    <CloudAttack
+      :avatar="avatar"
+      :campaign="campaign"
+      :light="light"
+      :calm="calm"
+      :soft="a11y.reduceFlashing"
+    />
     <p
       class="loading-title"
       role="status"
@@ -141,15 +131,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 .loading.night { background: var(--camp-night); }
 .loading.prairie { background: var(--camp-prairie); }
 .loading.light { color: var(--camp-paper-ink); }
-.rain { position: relative; width: 180px; height: 150px; }
-.rain-cloud { position: absolute; left: 50%; top: 0; width: 150px; transform: translateX(-50%); animation: bob 2.4s ease-in-out infinite; }
-.drop { position: absolute; top: 70px; width: 4px; height: 12px; border-radius: 2px 2px 4px 4px; background: var(--drop); opacity: 0;
-  animation: fall 1s linear infinite; }
-.light .drop { background: var(--drop-paper); }
-.calm .rain-cloud, .calm .drop { animation: none; }
-.calm .drop { opacity: .6; top: 96px; }
-@keyframes bob { 50% { transform: translate(-50%, -6px); } }
-@keyframes fall { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(70px); opacity: 0; } }
+/* a phone held sideways: the cloud beside the tip, so everything fits */
+@media (max-height: 480px) and (min-width: 600px) { .loading .attack { position: absolute; left: 0; top: calc(50% - 100px); } }
 .loading-title { margin: 0; font-family: var(--font-display); font-size: var(--fs-title); font-weight: 600; }
 .bar { width: min(80%, 20rem); height: 8px; border-radius: 4px; background: var(--hud-shade); overflow: hidden; }
 .bar-fill { height: 100%; background: var(--hud-fill); transition: width .2s; }
