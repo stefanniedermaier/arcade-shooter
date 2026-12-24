@@ -39,9 +39,13 @@ stay as they are; the run modes get rules of their own.
 
 ## Enemy health
 
-- Tour lap 1 (`TOUR_HP`, `TOUR_BOSS_HP`): enemies 1, 1.4, 1.8, 2.4, 3, 3.6, 4.2; bosses and mid-bosses 1, 1.3, 1.6,
-  2.1, 2.5, 3, 3.6. Later laps start at the end of lap 1, +4 % per world (`LAP_WORLD`), ×1.25 (bosses ×1.3) per lap.
-- Rush: boss hit points ×1.5 per pass again (`RUSH_PASS_HP`; ×2 since 2026-12-20). The tornado's funnel no longer deals
+- Tour lap 1 (`TOUR_HP`, `TOUR_BOSS_HP`): enemies 1, 1.4, 1.8, 2.4, 3, 3.6, 4.2; bosses and mid-bosses 1, 1.15, 1.35,
+  1.6, 1.85, 2.1, 2.4 (until 0.11.1: up to 3.6). Later laps start at the end of lap 1, +4 % per world (`LAP_WORLD`),
+  ×1.25 (`LAP_HP`; bosses ×1.15, `LAP_BOSS_HP`, ×1.3 until 0.11.1) per lap. Owner, 2026-12-24: the fights lasted too
+  long; with perfect aim the bots took 60–80 s for the late bosses of lap 1 and 90–150 s in lap 2, now 40–65 s and
+  55–75 s (players need roughly twice as long).
+- Rush: boss hit points ×1.5 per pass again (`RUSH_PASS_HP`; ×2 since 2026-12-20). Since 0.11.1 every boss and mid-boss
+  of the rush has 80 % of its hit points (`RUSH_BOSS_HP`; bots: bosses of pass 1 25–57 s instead of 30–65 s). The tornado's funnel no longer deals
   20 % less to bosses in the rush (`RUSH_FUNNEL_BOSS` removed); the pools and places keep it in check.
 
 ## Measurements (bots in `balance.ts`, `run` flag; test `runrules.test.ts`)

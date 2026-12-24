@@ -69,7 +69,7 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
     const lap2 = tourFactors(0, 2);
     const end = TOUR_HP[6];
     expect(lap2.hp).toBeCloseTo(end * 1.25);
-    expect(lap2.bossHp).toBeCloseTo(TOUR_BOSS_HP[6] * 1.3);
+    expect(lap2.bossHp).toBeCloseTo(TOUR_BOSS_HP[6] * 1.15);
     expect(tourFactors(6, 2).hp).toBeCloseTo(end * 1.24 * 1.25);
     expect(tourFactors(0, 3).hp).toBeCloseTo(end * 1.25 ** 2);
     expect(lap2.fire).toBeCloseTo(0.9);
@@ -86,10 +86,10 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
     expect(passFactors(4).hp).toBeCloseTo(3.375);
     expect(passFactors(4).pace).toBeCloseTo(1.45);
     expect(passFactors(9).pace).toBe(1.6);
-    expect(rushFactors(0, 1).bossHp).toBe(1);
-    expect(rushFactors(6, 1).bossHp).toBeCloseTo(1.3);
-    expect(rushFactors(7, 1).bossHp).toBe(1);
-    expect(rushFactors(13, 2).bossHp).toBeCloseTo(1.95);
+    expect(rushFactors(0, 1).bossHp).toBe(0.8);
+    expect(rushFactors(6, 1).bossHp).toBeCloseTo(0.8 * 1.3);
+    expect(rushFactors(7, 1).bossHp).toBe(0.8);
+    expect(rushFactors(13, 2).bossHp).toBeCloseTo(0.8 * 1.95);
   });
 
   it('gives a time bonus below the par time only, times the pass', () => {
@@ -316,7 +316,7 @@ describe('a run\'s worlds in the simulation', () => {
   it('runs a boss of the run with its pace and hit points', () => {
     const w = applyRun(createBossWorld({}, 0, 0, 'rainCloud', 'city'), rushFactors(7, 3));
     expect(w.run!.pace).toBe(1.35);
-    expect(w.run!.bossHp).toBe(2.25);
+    expect(w.run!.bossHp).toBeCloseTo(0.8 * 2.25);
     w.invulnerable = Infinity;
     for (let t = 0; t < 2; t += 1 / 60) step(w, 1 / 60, still);
     expect(w.status).toBe('playing');

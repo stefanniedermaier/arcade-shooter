@@ -165,7 +165,7 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
   no Gewitterfront in the Forest and the Ocean, no Hitzeglocke in the Mountains, no Kältewelle on the Prairie),
   `advance` and the checks of a loaded checkpoint (`validateRun`). One play field per world: `App.vue` keeps the run and
   remounts the play field with a loading screen between worlds; the simulation gets the factors as `World.run`.
-- Lap 2+: +25 % enemy hit points and +30 % boss hit points per lap, enemies fire 10 % more often per lap (at most
+- Lap 2+: +25 % enemy hit points and +30 % boss hit points per lap (+15 % since 0.11.1, plan 16), enemies fire 10 % more often per lap (at most
   1.67×), the extra enemies of the campaigns' *Schwer* waves come along; one modifier per world in lap 2, two from lap
   3. Points ×1, then ×1.5, ×2, … per lap.
 - All eight modifiers are built. **Nebelbank** is drawn as a veil of fog beyond 220 px around the cloud instead of
