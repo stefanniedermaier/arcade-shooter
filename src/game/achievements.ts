@@ -6,7 +6,8 @@ import type { Difficulty } from './difficulty';
 export { ROCK_TIME } from './sim';
 
 /**
- * Achievements (plan 17, owner 2026-12-22): 34 visible goals in six groups (*Wetterkundler* removed in 0.11.1). 20 of them follow from the save alone
+ * Achievements (plan 17, owner 2026-12-22): 36 visible goals in six groups (*Wetterkundler* removed and *Kein Taler
+ * verloren* and *Reine Luft* added in 0.11.1). 20 of them follow from the save alone
  * (`derived`) and count retroactively; the others need what happened in a run (`RunEnd`). Three of them, or a number of
  * achievements, unlock the three new clouds. Everything here is a pure function of the save and a run's end, except
  * `checkAchievements` and the `note…` helpers, which store the result.
@@ -22,7 +23,7 @@ export type AchId =
   | MasterId
   | 'halfWorld' | 'onTheRoad' | 'secondLap' | 'travelLight'
   | 'halftime' | 'inTheBlood' | 'againstClock' | 'secondPass'
-  | 'blitz' | 'noSpecial' | 'thrifty' | 'rock' | 'trio' | 'coinMountain'
+  | 'blitz' | 'noSpecial' | 'thrifty' | 'rock' | 'trio' | 'coinMountain' | 'everyCoin' | 'cleanSweep'
   | 'cardExpert' | 'synergist' | 'weatherproof';
 
 export interface AchDef {
@@ -57,6 +58,8 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'rock', group: 'skill' },
   { id: 'trio', group: 'skill' },
   { id: 'coinMountain', group: 'skill' },
+  { id: 'everyCoin', group: 'skill' },
+  { id: 'cleanSweep', group: 'skill' },
   { id: 'cardExpert', group: 'collect' },
   { id: 'synergist', group: 'collect' },
   { id: 'weatherproof', group: 'collect' },
@@ -148,6 +151,10 @@ export interface RunEnd {
   coins?: number;
   /** The tornado held stage 3 for ROCK_TIME s to a wave's end. */
   rock?: boolean;
+  /** A campaign played from its first wave: coins that faded uncaught, enemies of the waves that got away. */
+  fullCampaign?: boolean;
+  lostCoins?: number;
+  missed?: number;
   /** The tour's lap just finished (with this many card places used). */
   lapDone?: number;
   places?: number;
@@ -160,6 +167,11 @@ export function fromRun(end: RunEnd): AchId[] {
   if (end.bossWon && counts && end.bossTime !== undefined && end.bossTime < BLITZ_TIME) out.push('blitz');
   if (end.bossWon && end.mode === 'campaign' && !end.specialUsed && !end.levels?.endlessRain) out.push('noSpecial');
   if (end.bossWon && end.mode === 'campaign' && (end.cardsBought ?? Infinity) <= THRIFTY_CARDS) out.push('thrifty');
+  // Kein Taler verloren, Reine Luft (owner, 2026-12-24): a whole campaign won without losing a coin, without letting an
+  // enemy of its waves get away
+  const whole = end.bossWon && counts && end.fullCampaign;
+  if (whole && end.lostCoins === 0) out.push('everyCoin');
+  if (whole && end.missed === 0) out.push('cleanSweep');
   if (end.rock) out.push('rock');
   if ((end.synergies ?? 0) >= TRIO) out.push('trio');
   if ((end.coins ?? 0) >= COIN_MOUNTAIN) out.push('coinMountain');

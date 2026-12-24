@@ -470,7 +470,7 @@ const de: typeof en = {
       firstLight: 'Erster Sonnenstrahl', sevenLands: 'Sieben Landschaften', firstHard: 'Erster harter Sieg', hardBoiled: 'Hart gesotten', cloudVariety: 'Wolkenvielfalt', gentle: 'Ganz sanft',
       halfWorld: 'Halbe Welt', onTheRoad: 'Unterwegs', secondLap: 'Zweite Runde', travelLight: 'Mit leichtem Gepäck',
       halftime: 'Halbzeit', inTheBlood: 'Im Blut', againstClock: 'Gegen die Uhr', secondPass: 'Zweiter Durchgang',
-      blitz: 'Blitzsieg', noSpecial: 'Ohne Spezial', thrifty: 'Sparfuchs', rock: 'Fels in der Brandung', trio: 'Dreiklang', coinMountain: 'Münzberg',
+      blitz: 'Blitzsieg', noSpecial: 'Ohne Spezial', thrifty: 'Sparfuchs', rock: 'Fels in der Brandung', trio: 'Dreiklang', coinMountain: 'Münzberg', everyCoin: 'Kein Taler verloren', cleanSweep: 'Reine Luft',
       cardExpert: 'Kartenkenner', synergist: 'Synergetiker', weatherproof: 'Wetterfest',
     },
     texts: {
@@ -494,6 +494,8 @@ const de: typeof en = {
       rock: 'Beende mit der Tornadowolke eine Welle mit dem Rüssel auf Stufe 3, gehalten seit mindestens 20 s ohne Stufenverlust.',
       trio: 'Habe in einem Lauf drei Synergien zugleich.',
       coinMountain: 'Besitze 300 Münzen auf einmal.',
+      everyCoin: 'Gewinne eine Kampagne von Welle 1 an, ohne eine Münze zu verlieren (nicht auf Einfach).',
+      cleanSweep: 'Gewinne eine Kampagne von Welle 1 an, ohne dass ein Gegner der Wellen entkommt (nicht auf Einfach; Blumen, Tiere, Schwer-Gegner, Sprengladungen, Stoppelfeuer und Kohlebrocken zählen nicht).',
       cardExpert: 'Kaufe jede Karte des Katalogs mindestens einmal (auch die eigenen Karten aller Wolken).',
       synergist: 'Habe jede Synergie einmal aktiv.',
       weatherproof: 'Erlebe jede Wetterlage der Weltreise einmal.',
@@ -507,7 +509,7 @@ const de: typeof en = {
     nav: { read: 'Karte lesen', cats: 'Kategorien', signs: 'Grundzeichen', extras: 'Zusatzgeschosse', mods: 'Zusatzzeichen', status: 'Zustände', hud: 'Bildschirm', cards: 'Alle Karten', syn: 'Synergien', modes: 'Modi', ach: 'Erfolge' },
     achievements: {
       title: 'Erfolge',
-      intro: '34 Erfolge in sechs Gruppen – Kampagne, Wolken-Meisterschaft, Weltreise, Bosskampf, Können und Sammeln. Alle sind sichtbar, mit Fortschritt, wo er sich zählen lässt. Was dein Spielstand schon beweist, zählt rückwirkend.',
+      intro: '36 Erfolge in sechs Gruppen – Kampagne, Wolken-Meisterschaft, Weltreise, Bosskampf, Können und Sammeln. Alle sind sichtbar, mit Fortschritt, wo er sich zählen lässt. Was dein Spielstand schon beweist, zählt rückwirkend.',
       clouds: 'Drei Erfolge sind Schlüssel: „Im Blut“ schaltet die Blutschneewolke frei, „Unterwegs“ die Virgawolke und „Hart gesotten“ die Säurewolke. Alternativ öffnen 12, 18 und 24 Erfolge insgesamt die drei Wolken.',
       when: 'Neue Erfolge erscheinen erst am Ende eines Laufs, nie mitten im Kampf.',
     },

@@ -613,7 +613,7 @@ function recordPending() {
  * Achievements (plan 17): what this play field's run did – the special fired in a boss fight, cards bought, the most
  * synergies and coins at once, a funnel held at stage 3 – reported when the run (or a world of a run) ends.
  */
-const track = { special: false, bought: 0, coins: 0, synergies: 0, rock: false };
+const track = { special: false, bought: 0, coins: 0, synergies: 0, rock: false, lostCoins: 0, missed: 0 };
 const achNews = ref<AchResult | null>(null);
 function trackSynergies() {
   const on = SYNERGY_IDS.filter((s) => SYNERGIES[s](world.levels, world.avatar));
@@ -624,7 +624,8 @@ function reportRun(extra: Partial<RunEnd> = {}) {
   if (testRun) return;
   const r = checkAchievements({
     mode: run?.mode ?? 'campaign', avatar: world.avatar, difficulty, specialUsed: track.special, levels: world.levels,
-    cardsBought: track.bought, synergies: track.synergies, coins: track.coins, rock: track.rock, ...extra,
+    cardsBought: track.bought, synergies: track.synergies, coins: track.coins, rock: track.rock,
+    fullCampaign: !run && startSection === 1 && !startMid, lostCoins: track.lostCoins, missed: track.missed, ...extra,
   });
   if (!r.earned.length && !r.clouds.length) return;
   const before = achNews.value;
@@ -675,6 +676,8 @@ function restart() {
     return;
   }
   world = withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
+  // a new run tracks its achievements from nothing (cards bought, coins lost, …)
+  Object.assign(track, { special: false, bought: 0, coins: 0, synergies: 0, rock: false, lostCoins: 0, missed: 0 });
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
@@ -2070,6 +2073,11 @@ async function startField(): Promise<void> {
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
     if (props.playtest?.charged && world.status === 'playing') world.special.charge = world.stats.specialCharges;
     step(world, dt, readInput(dt));
+    // Kein Taler verloren, Reine Luft: the world counts, the run adds up (every section has a world of its own)
+    track.lostCoins += world.lostCoins;
+    track.missed += world.missed;
+    world.lostCoins = 0;
+    world.missed = 0;
     if (world.status !== status.value) {
       status.value = world.status;
       if (world.status === 'dead') buzz(220);

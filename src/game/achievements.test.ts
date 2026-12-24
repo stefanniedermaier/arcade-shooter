@@ -3,6 +3,9 @@ import { ACHIEVEMENTS, ACH_IDS, CLOCK_PAR, achievementCount, derived, evaluate, 
 import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS } from './cards';
 import { MODS } from './modes';
+import { COIN_LIFE } from './coins';
+import { createBossWorld, createWorld, step } from './sim';
+import { makeEnemy } from './spawn';
 import { ALL_AVATARS, SAVE_KEY, emptySave, load, migrate, type AvatarId, type SaveData } from './save';
 import de from '../i18n/de';
 import en from '../i18n/en';
@@ -14,9 +17,9 @@ const winAll = (d: SaveData, avatar: AvatarId, key: 'cleared' | 'clearedHard' | 
 };
 
 describe('achievements (plan 17)', () => {
-  it('lists 34 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(34);
-    expect(new Set(ACH_IDS).size).toBe(34);
+  it('lists 36 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(36);
+    expect(new Set(ACH_IDS).size).toBe(36);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -71,6 +74,13 @@ describe('achievements (plan 17)', () => {
     expect(fromRun({ ...base, bossWon: true, bossTime: 90, specialUsed: false, levels: { endlessRain: 1 }, cardsBought: 9 })).toEqual([]);
     expect(fromRun({ ...base, rock: true, synergies: 3, coins: 300 })).toEqual(['rock', 'trio', 'coinMountain']);
     expect(fromRun({ ...base, mode: 'tour', lapDone: 1, places: 6 })).toEqual(['travelLight']);
+    const whole = { ...base, bossWon: true, bossTime: 90, specialUsed: true, cardsBought: 9, fullCampaign: true };
+    expect(fromRun({ ...whole, lostCoins: 0, missed: 0 })).toEqual(['everyCoin', 'cleanSweep']);
+    expect(fromRun({ ...whole, lostCoins: 1, missed: 0 })).toEqual(['cleanSweep']);
+    expect(fromRun({ ...whole, lostCoins: 0, missed: 2 })).toEqual(['everyCoin']);
+    expect(fromRun({ ...whole, fullCampaign: false, lostCoins: 0, missed: 0 })).toEqual([]);
+    expect(fromRun({ ...whole, difficulty: 'easy', lostCoins: 0, missed: 0 })).toEqual([]);
+    expect(fromRun({ ...whole, bossWon: false, lostCoins: 0, missed: 0 })).toEqual([]);
     expect(fromRun({ ...base, mode: 'tour', lapDone: 1, places: 7 })).toEqual([]);
   });
 
@@ -107,7 +117,7 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 34 });
+    expect(achievementCount()).toEqual({ done: 2, total: 36 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {
@@ -124,5 +134,38 @@ describe('achievements (plan 17)', () => {
 
   it('has a mastery per cloud', () => {
     expect(ACH_IDS.filter((id) => id.startsWith('master.'))).toEqual(ALL_AVATARS.map((a) => `master.${a}` as AchId));
+  });
+});
+
+describe('Kein Taler verloren, Reine Luft: what the simulation counts', () => {
+  const still = { dx: 0, dy: 0 };
+  const quiet = () => {
+    const w = createWorld([], {}, 0, 1, 0, 'rainCloud', 'city');
+    w.invulnerable = 99;
+    w.length = Infinity;
+    w.fireCooldown = 99;
+    return w;
+  };
+  it('counts an enemy of the waves that leaves the field without a kill, not a killed one or a flower', () => {
+    const w = quiet();
+    const away = makeEnemy('smogPuff', 100, -60);
+    const killed = makeEnemy('smogPuff', 200, 300);
+    killed.hp = 0;
+    killed.end = 'kill';
+    const flower = makeEnemy('bud', 300, -60);
+    w.enemies.push(away, killed, flower);
+    step(w, 1 / 60, still);
+    expect(w.missed).toBe(1);
+    const b = createBossWorld({}, 0, 0, 'rainCloud', 'city');
+    b.invulnerable = 99;
+    b.enemies.push(makeEnemy('smogPuff', 100, -60));
+    step(b, 1 / 60, still);
+    expect(b.missed).toBe(0);
+  });
+  it('counts a coin that fades uncaught, not one that is caught', () => {
+    const w = quiet();
+    w.coinDrops.push({ x: 10, y: 600, vx: 0, vy: 0, value: 1, age: COIN_LIFE + 1 }, { x: 10, y: 600, vx: 0, vy: 0, value: 1, age: COIN_LIFE + 1, caught: true });
+    step(w, 1 / 60, still);
+    expect(w.lostCoins).toBe(1);
   });
 });
