@@ -5,9 +5,9 @@
 - **Rostwolke** (owner, 2026-12-24; plan 21): the Säurewolke's first version (0.11.0) is back as a cloud of its own, the
   twelfth. The Säurewolke stays as rebuilt in 0.11.1.
   - *Rosttropfen*: one drop a volley, 35 % larger and 25 % faster than the rain cloud's. It flies on through enemy shots,
-    slows them and gains a stage each time (+40 % damage, up to 4; green, yellow, orange, rust red).
+    slows them and gains a stage each time (+40 % damage, up to 4; from copper over orange and rust red to dark red, a little larger each time).
   - Slowed shots no longer clog the field: they keep at least half their speed (was 35 %), the third hit dissolves them,
-    and they are gone 3 s after the first hit. A green rim marks them and fades.
+    and they are gone 3 s after the first hit. They turn a dull rust brown with a copper rim that fades.
   - Special *Rostnebel*: 4 s in which every enemy shot flies at half speed (not on top of the rust), two more drops fall
     and every drop starts with 2 stages.
   - Cards: *Weite Tropfen*, *Tiefer Rost*, *Durchgerostet*, *Rostspritzer*. Synergies: *Rostniesel*, *Festgerostet*,
@@ -15,6 +15,14 @@
   - Unlocked by the new key achievement *Rostschutz* (beat the bosses of 3 campaigns with the Säurewolke, not on
     *Einfach*; counts retroactively) or by 30 achievements.
   - New sprites `rustCloud` (seed 234) and `rustDrop` (seed 232), glyph `rdrop`. Bots: 0.99 of the rain cloud (0.86 on single targets, 1.12 on waves).
+- **The Säurewolke and the Rostwolke look like themselves** (owner, 2026-12-24: compared with the rain cloud their attacks
+  and specials were not distinct enough; no numbers changed):
+  - *Säurenebel* and *Rostnebel* are now visible fog: green puffs with bubbles rise from the bottom, brown ones with
+    flakes sink from the top, behind enemies and shots (sprite `fogPuff`, seed 235; still with reduced motion).
+  - The boss wears its *Zersetzt* stacks as a green ring round the part hit last.
+  - *Ätzperlen* are drawn larger and pull a fine thread of acid.
+  - *Rosttropfen* are jagged clots with trailing flakes instead of rain drops; in *Rostnebel* every enemy shot turns rust
+    brown. Green now belongs to the Säurewolke alone.
 - **Zersetzt rings:** drawn as short polylines, so phones no longer show stray lines to the field's corner (owner,
   2026-12-24).
 - **Two new achievements** (owner, 2026-12-24), 38 in all with *Rostschutz* and the Rostwolke's mastery: *Kein Taler verloren* – win a campaign from wave 1 without

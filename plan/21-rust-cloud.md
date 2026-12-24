@@ -20,8 +20,11 @@ achievements.
 ## 3. Look
 
 - Cloud `rustCloud` (seed 234): broad and flat, rust tones, olive patches, rust runs below. Drop `rustDrop` (seed 232):
-  pale, tinted by stage – green, yellow, orange, red-orange, rust red (`RUST_TINT`).
-- A slowed shot is paler with a green rim that fades (rust orange vanished on the orange shots); the shot fades over its last half second.
+  a blunt, jagged, pitted clot with trailing flakes, pale, tinted by stage from copper to dark red (`RUST_TINT`; no green, that is the
+  Säurewolke's) and drawn 8 % larger per stage.
+- A slowed shot is a dull rust brown with a bright copper rim that fades (`RUST_RIM`); it fades over its last half second.
+- *Rostnebel*: brown hatched puffs (`fogPuff`, seed 235) sink from the top with tumbling flakes, behind everything that
+  plays; every enemy shot turns rust brown while it lasts.
 
 ## 4. Numbers (`sim.ts`, `RUST_…`)
 

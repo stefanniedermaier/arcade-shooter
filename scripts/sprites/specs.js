@@ -423,4 +423,5 @@ window.SPECS = [
   { name: 'acidBead', seed: 233, variants: 2, build: (A) => A.NEW.acidBead(0, 0, 0.9) },
   { name: 'rustCloud', seed: 234, variants: 2, build: (A) => A.NEW.rust(0, 0, 0.9) },
   { name: 'rustDrop', seed: 232, variants: 2, build: (A) => A.NEW.rustDrop(0, 0, 0.9) },
+  { name: 'fogPuff', seed: 235, variants: 2, box: [-90, -66, 180, 132], build: (A) => A.NEW.fogPuff() },
 ];

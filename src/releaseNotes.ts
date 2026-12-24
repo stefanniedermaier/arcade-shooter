@@ -22,6 +22,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Two new achievements: win a campaign without losing a single coin, and one without letting an enemy get away.',
       'Tornado cloud: its funnel deals 10 % less damage; growing and shrinking stay the same.',
       'Shorter boss fights: bosses in the World Tour and the Boss Rush have fewer hit points, especially in later worlds and laps, and the Garbage Maelstrom a quarter fewer everywhere.',
+      'Acid Cloud: Acid Fog now really fills the screen, bosses show their corrosion as a green ring, and the beads pull a thread of acid.',
       'Fixed: the green rings of the Acid Cloud no longer draw stray lines across the screen on some phones.',
     ],
     de: [
@@ -29,6 +30,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Zwei neue Erfolge: Gewinne eine Kampagne, ohne eine Münze zu verlieren, und eine, ohne dass ein Gegner entkommt.',
       'Tornadowolke: Der Rüssel macht 10 % weniger Schaden; Wachsen und Schrumpfen bleiben gleich.',
       'Kürzere Bosskämpfe: Die Bosse in Weltreise und Bossbattle haben weniger Lebenspunkte, vor allem in späten Welten und Runden, und der Müll-Mahlstrom überall ein Viertel weniger.',
+      'Säurewolke: Der Säurenebel zieht jetzt sichtbar durchs Bild, Bosse zeigen ihre Zersetzung als grünen Ring, und die Perlen ziehen einen Säurefaden.',
       'Behoben: Die grünen Ringe der Säurewolke ziehen auf manchen Handys keine Linien mehr quer über das Bild.',
     ],
   },

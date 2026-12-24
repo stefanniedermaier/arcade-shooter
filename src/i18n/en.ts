@@ -568,7 +568,7 @@ export default {
       bflake: 'blood flakes: three small, fast flakes in a narrow fan; hits lay scour, rage makes them faster and piercing.',
       streaks: 'fall streaks: dense rain in 4 streaks that reaches only half the field and evaporates there into a cold layer.',
       adrop: 'etching beads: a narrow, fast stream of small beads. Every hit lays corrosion (up to 5 stacks, each +8 % damage from everything, and the enemy fires less); a bead that hits an enemy shot dissolves it and is used up.',
-      rdrop: 'rust drops: a large, fast drop that flies on through enemy shots. Each shot is slowed (to half at most), fades after 3 s and dissolves on the third hit; the drop gains a stage per shot (+40 %, up to 4: green, yellow, orange, rust red).',
+      rdrop: 'rust drops: a large, fast drop that flies on through enemy shots. Each shot is slowed (to half at most), fades after 3 s and dissolves on the third hit; the drop gains a stage per shot (+40 %, up to 4: from copper over orange and rust red to dark red).',
     },
     sign: {
       cloud: { name: 'Cloud', text: 'your cloud itself: size and agility.' },

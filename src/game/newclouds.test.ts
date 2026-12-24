@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { type Levels } from './cards';
 import { FIELD_H } from './field';
-import { ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
+import { bossZones } from './boss';
+import { createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
 
 const idle = { dx: 0, dy: 0 };
@@ -146,6 +147,18 @@ describe('Säurewolke (plan 20, Fassung 2)', () => {
     expect(b.rot).toBe(2);
     expect(b.hp).toBeLessThan(100000);
     expect(w.splashes).toHaveLength(1);
+  });
+
+  it('the boss keeps the spot a pearl hit last, for its ring of stacks', () => {
+    const w = createBossWorld({}, 0, 0, 'acidCloud');
+    w.invulnerable = 1e9;
+    w.fireCooldown = 99;
+    expect(w.bossRotAt).toBeNull();
+    const z = bossZones(w.boss!)[0];
+    w.shots.push({ x: z.x, y: z.y, vx: 0, vy: 0, r: 3, dmg: 1, pierce: 0, hit: new Set(), bead: true });
+    step(w, 1 / 60, idle);
+    expect(w.bossRot).toBe(1);
+    expect(w.bossRotAt!.y).toBeCloseTo(z.y, 0);
   });
 
   it('Säurenebel corrodes every enemy on screen at once and holds the stacks', () => {

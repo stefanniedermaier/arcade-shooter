@@ -436,6 +436,8 @@ export interface World {
   /** Säurewolke: the boss's stacks of Zersetzt (all its parts share them) and the seconds they last. */
   bossRot: number;
   bossRotT: number;
+  /** Where a pearl last hit the boss: its ring of stacks is drawn round that spot. */
+  bossRotAt: { x: number; y: number } | null;
   /** Rostbad: a stage more for the next volley. */
   rustBonus: number;
   /** The coin magnet's reach relative to its normal one (Updraft). */
@@ -642,6 +644,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     splashes: [],
     bossRot: 0,
     bossRotT: 0,
+    bossRotAt: null,
     rustBonus: 0,
     magnet: 1,
     foes: newFoeWorld(),
@@ -3126,7 +3129,10 @@ export function step(w: World, dt: number, input: Input): void {
       if (!zone) continue;
       w.src = sh.src ?? sh.kind ?? 'drop';
       hitZone(w, zone, rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh)));
-      if (sh.bead || sh.rots) addBossRot(w, 1);
+      if (sh.bead || sh.rots) {
+        addBossRot(w, 1);
+        w.bossRotAt = { x: zone.x, y: zone.y };
+      }
       if ((sh.pierce ?? 0) > 0) {
         sh.pierce!--;
         sh.hit?.add(core);

@@ -22,7 +22,10 @@ targets.
 
 - The cloud stays as in Fassung 1: round, pale yellow-green with an olive shade, no toxic green, no face.
 - **Ätzperlen**: small round pearls in yellow-green with a pale highlight and a faint glow (sprite `acidBead`).
-- **Zersetzt**: a green ring round the enemy, one piece per stack, starting at the top; the ring is the readout.
+- **Zersetzt**: a green ring round the enemy, one piece per stack, starting at the top; the ring is the readout. The boss
+  wears it round the part hit last (0.12.0).
+- Since 0.12.0 the pearls are drawn larger and pull a fine thread of acid, and *Säurenebel* is visible: green hatched puffs
+  (`fogPuff`) rise from the bottom with bubbles, behind everything that plays.
 - **Säurespritzer**: a short green burst that widens and fades.
 - Enemy shots are never changed – a shot is either there or dissolved.
 

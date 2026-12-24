@@ -570,7 +570,7 @@ const de: typeof en = {
       bflake: 'Blutflocken: drei kleine, schnelle Flocken im engen Fächer; Treffer legen Schliff, Wut macht sie schneller und durchschlagend.',
       streaks: 'Fallstreifen: dichter Regen in 4 Streifen, der nur bis zur Hälfte des Felds reicht und dort zu einer kalten Schicht verdunstet.',
       adrop: 'Ätzperlen: ein schmaler, schneller Strahl kleiner Perlen. Jeder Treffer legt Zersetzt (bis 5 Stufen, je +8 % Schaden von allem, der Gegner schießt seltener); eine Perle, die einen gegnerischen Schuss trifft, löst ihn auf und vergeht.',
-      rdrop: 'Rosttropfen: ein großer, schneller Tropfen, der durch gegnerische Schüsse hindurchfliegt. Jeder Schuss wird gebremst (bis auf die Hälfte), vergeht nach 3 s und löst sich beim dritten Treffer auf; der Tropfen wird je Schuss eine Stufe stärker (+40 %, bis 4 Stufen: grün, gelb, orange, rostrot).',
+      rdrop: 'Rosttropfen: ein großer, schneller Tropfen, der durch gegnerische Schüsse hindurchfliegt. Jeder Schuss wird gebremst (bis auf die Hälfte), vergeht nach 3 s und löst sich beim dritten Treffer auf; der Tropfen wird je Schuss eine Stufe stärker (+40 %, bis 4 Stufen: von Kupfer über Orange und Rostrot bis Dunkelrot).',
     },
     sign: {
       cloud: { name: 'Wolke', text: 'deine Wolke selbst: Größe und Beweglichkeit.' },
