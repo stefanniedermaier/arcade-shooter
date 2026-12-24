@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Levels } from './cards';
 import { FIELD_H } from './field';
-import { ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World } from './sim';
+import { ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
 
 const idle = { dx: 0, dy: 0 };
@@ -158,5 +158,83 @@ describe('Säurewolke (plan 20, Fassung 2)', () => {
     expect(e.rot).toBe(ROT_MAX);
     for (let t = 0; t < ROT_KEEP + 0.5 && w.special.active > 0; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
     expect(e.rot).toBe(ROT_MAX);
+  });
+});
+
+describe('Rostwolke (plan 21)', () => {
+  const drop = (rust = 0) => ({ x: 0, y: 0, vx: 0, vy: 0, r: 5, dmg: 10, pierce: 0, hit: new Set<Enemy>(), rust });
+  const shot = () => ({ x: 0, y: 0, vx: 0, vy: 0, r: 5 }) as Shot;
+  const calm = (levels = {}) => {
+    const w = quiet('rustCloud', levels);
+    w.fireCooldown = 99;
+    return w;
+  };
+
+  it('fires one large drop; an enemy shot it passes is slowed and the drop gains a stage', () => {
+    const w = quiet('rustCloud');
+    step(w, 1 / 60, idle);
+    expect(w.shots.filter((s) => s.rust === 0)).toHaveLength(1);
+    const c = calm();
+    const d = drop();
+    const es = shot();
+    c.shots.push(d);
+    c.enemyShots.push(es);
+    step(c, 1 / 60, idle);
+    expect(d.r).toBeGreaterThan(0);
+    expect(d.rust).toBe(1);
+    expect(d.dmg).toBeCloseTo(10 * (1 + RUST_STAGE));
+    expect(es.slow).toBeCloseTo(RUST_SLOW);
+  });
+
+  it('the second hit slows to the floor, the third dissolves the shot (Durchgerostet: the second)', () => {
+    const w = calm();
+    const es = shot();
+    w.enemyShots.push(es);
+    w.shots.push(drop(), drop());
+    step(w, 1 / 60, idle);
+    expect(es.slow).toBe(RUST_MIN);
+    w.shots.push(drop());
+    step(w, 1 / 60, idle);
+    expect(w.enemyShots).not.toContain(es);
+    const c = calm({ rustThrough: 1 });
+    c.enemyShots.push(shot());
+    c.shots.push(drop(), drop());
+    step(c, 1 / 60, idle);
+    expect(c.enemyShots).toHaveLength(0);
+  });
+
+  it('a slowed shot is gone after three seconds, the drizzle slows without dissolving', () => {
+    const w = calm();
+    const es = shot();
+    w.enemyShots.push(es);
+    w.shots.push(drop(-1), drop(-1), drop(-1), drop(-1));
+    step(w, 1 / 60, idle);
+    expect(w.enemyShots).toContain(es);
+    expect(es.slow).toBe(RUST_MIN);
+    for (let t = 0; t < RUST_KEEP + 0.1; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
+    expect(w.enemyShots).not.toContain(es);
+  });
+
+  it('Rostnebel halves every shot, not on top of the rust, and lets drops start with two stages', () => {
+    const w = quiet('rustCloud');
+    w.special.charge = 1;
+    expect(activateSpecial(w)).toBe(true);
+    const free = { ...shot(), x: 20, y: 700, vy: -100 };
+    const rusty = { ...shot(), x: 340, y: 700, vy: -100, slow: RUST_MIN, rustT: 3 };
+    w.enemyShots.push(free, rusty);
+    step(w, 0.1, idle);
+    expect(free.y).toBeCloseTo(695);
+    expect(rusty.y).toBeCloseTo(695);
+    expect(w.shots.find((s) => s.rust !== undefined)?.rust).toBe(2);
+  });
+
+  it('Rostspritzer: a drop with three stages splashes the neighbours', () => {
+    const w = calm({ rustSplash: 1 });
+    const a = enemy(200, 400);
+    const b = enemy(240, 400);
+    w.enemies.push(a, b);
+    w.shots.push({ ...drop(3), x: 200, y: 400 });
+    step(w, 1 / 60, idle);
+    expect(b.hp).toBeLessThan(100000);
   });
 });

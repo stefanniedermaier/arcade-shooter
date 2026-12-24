@@ -4,8 +4,8 @@ import { CATALOGUE, SYNERGY_IDS, type CardId, type SynergyId } from './cards';
 import { MODS, RUN_MODES, rushRank, tourRank, validateRun, type ModId, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
 
 /** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
-export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud' | 'bloodSnowCloud' | 'virgaCloud' | 'acidCloud';
-const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud'];
+export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud' | 'bloodSnowCloud' | 'virgaCloud' | 'acidCloud' | 'rustCloud';
+const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud'];
 export const ALL_AVATARS: AvatarId[] = ['rainCloud', ...UNLOCKABLE];
 export type InputMode = 'touchpad' | 'joystick';
 export type SaveLocale = 'de' | 'en';

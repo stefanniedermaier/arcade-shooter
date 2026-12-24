@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
@@ -123,6 +123,11 @@ export const CARDS: CardDef[] = [
   { id: 'concentrate', category: 'weapon', rarity: 'common', max: 2, avatar: 'acidCloud' },
   { id: 'corrode', category: 'control', rarity: 'rare', max: 1, avatar: 'acidCloud' },
   { id: 'acidSplash', category: 'weapon', rarity: 'rare', max: 1, avatar: 'acidCloud' },
+  // Rostwolke (plan 21 §5): #66 to #69
+  { id: 'wideRust', category: 'control', rarity: 'common', max: 1, avatar: 'rustCloud' },
+  { id: 'deepRust', category: 'weapon', rarity: 'common', max: 2, avatar: 'rustCloud' },
+  { id: 'rustThrough', category: 'control', rarity: 'rare', max: 1, avatar: 'rustCloud' },
+  { id: 'rustSplash', category: 'weapon', rarity: 'rare', max: 1, avatar: 'rustCloud' },
   // Überladung (plan 13, world tour): once every card the shop could offer is at its last level; no cap, 25 % dearer each
   { id: 'overDamage', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
   { id: 'overRate', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
@@ -440,6 +445,10 @@ export const SYNERGY_DEFS = {
   acidChill: [['acidCloud', 'chilled']],
   electrolysis: [['acidCloud', 'charged']],
   acidBath: [['acidCloud', 'wetness']],
+  rustDrizzle: [['rustCloud', 'drizzleVeil']],
+  rustChill: [['rustCloud', 'chilled']],
+  galvanic: [['rustCloud', 'charged']],
+  rustBath: [['rustCloud', 'wetness']],
 } satisfies Record<string, [AvatarId, CardId][]>;
 
 export type SynergyId = keyof typeof SYNERGY_DEFS;

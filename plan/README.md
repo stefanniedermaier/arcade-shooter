@@ -29,6 +29,7 @@ link to each other, nothing more.
 | 18 | [Blutschnee](18-blood-snow.md) | implemented | Cloud 9: *Blutflocken* in a narrow fan, rage from kills and boss phases (faster and piercing, weaker per hit), *Schliff* stacks, *Rote Lawine* special, cards, synergies |
 | 19 | [Virga](19-virga.md) | implemented | Cloud 10: dense fall streaks with a short range (50 %, 60 % at bosses) that leave cold layers, *Trockene Fallböe* special, cards, synergies |
 | 20 | [Säurewolke](20-acid-cloud.md) | implemented (Fassung 2, 0.11.1) | Cloud 11: a narrow stream of *Ätzperlen* that lay *Zersetzt* (more damage from every source, slower fire) and dissolve enemy shots, *Säurenebel* special, cards incl. *Säurespritzer*, synergies |
+| 21 | [Rostwolke](21-rust-cloud.md) | implemented (0.12.0) | Cloud 12: the Säurewolke's first version as a cloud of its own – *Rosttropfen* that slow enemy shots and gain stages, *Rostnebel* special, cards, synergies |
 
 ## Backlog
 

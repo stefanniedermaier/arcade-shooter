@@ -4,7 +4,7 @@ import type { AvatarId } from './save';
 
 /** Plan 02 §8: every cloud is about as strong as the rain cloud, half single target, half waves. */
 describe('cloud balance', () => {
-  const avatars: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud'];
+  const avatars: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud'];
   const rain = cloudDps('rainCloud');
   // each case plays a cloud through two campaigns: slower on a shared CI runner than the default 5 s allow
   // the thundercell's bolts never miss: for players it was far stronger than the bots measure, so it fires 10 % slower

@@ -1,6 +1,45 @@
 # Changelog
 
-## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; shorter boss fights; two new achievements; a weaker tornado cloud; a stronger hail cloud; fewer achievements needed for the new clouds
+## 0.12.0 – a new cloud: the Rostwolke; shorter boss fights; new achievements; a weaker tornado cloud
+
+- **Rostwolke** (owner, 2026-12-24; plan 21): the Säurewolke's first version (0.11.0) is back as a cloud of its own, the
+  twelfth. The Säurewolke stays as rebuilt in 0.11.1.
+  - *Rosttropfen*: one drop a volley, 35 % larger and 25 % faster than the rain cloud's. It flies on through enemy shots,
+    slows them and gains a stage each time (+40 % damage, up to 4; green, yellow, orange, rust red).
+  - Slowed shots no longer clog the field: they keep at least half their speed (was 35 %), the third hit dissolves them,
+    and they are gone 3 s after the first hit. A green rim marks them and fades.
+  - Special *Rostnebel*: 4 s in which every enemy shot flies at half speed (not on top of the rust), two more drops fall
+    and every drop starts with 2 stages.
+  - Cards: *Weite Tropfen*, *Tiefer Rost*, *Durchgerostet*, *Rostspritzer*. Synergies: *Rostniesel*, *Festgerostet*,
+    *Galvanik*, *Rostbad*. All have ids of their own.
+  - Unlocked by the new key achievement *Rostschutz* (beat the bosses of 3 campaigns with the Säurewolke, not on
+    *Einfach*; counts retroactively) or by 30 achievements.
+  - New sprites `rustCloud` (seed 234) and `rustDrop` (seed 232), glyph `rdrop`. Bots: 0.99 of the rain cloud (0.86 on single targets, 1.12 on waves).
+- **Zersetzt rings:** drawn as short polylines, so phones no longer show stray lines to the field's corner (owner,
+  2026-12-24).
+- **Two new achievements** (owner, 2026-12-24), 38 in all with *Rostschutz* and the Rostwolke's mastery: *Kein Taler verloren* – win a campaign from wave 1 without
+  losing a coin; *Reine Luft* – win a campaign from wave 1 without letting an enemy of its waves get away. Neither counts
+  on *Einfach*; for *Reine Luft* flowers, animals, moths, the hard-only enemies (some shrug off whole kinds of shots),
+  blast charges and stubble fires (they go off on their own after 1–2 s) and thrown coal lumps do not count, nor the
+  boss and mid-boss fights. The simulation counts faded coins and escaped enemies per world, the play field adds them up
+  over the run. A new run (*Nochmal*) now also starts its achievement tracking from nothing
+  (cards bought for *Sparfuchs* used to carry over).
+- **Tornado cloud: 10 % less damage** (owner, 2026-12-24: growing and shrinking fit, the damage was a little too
+  high). The funnel deals 4.5 / 7.2 / 11.7 / 16.2 drops a second at stages 0–3 (was 5 / 8 / 13 / 18). Bots: balance
+  index 2.17 → 2.02 (single target −10 %, waves −3 %); the target is now 2.0.
+- **Shorter boss fights** (owner, 2026-12-24: bosses had too many hit points for the damage, fights lasted too long).
+  Bot runs (rain cloud, a typical build for the point of the run, perfect aim, never hit; players need roughly twice
+  as long) before → after:
+  - World tour lap 1: boss hit points rise to ×2.4 instead of ×3.6 (`TOUR_BOSS_HP` 1, 1.15, 1.35, 1.6, 1.85, 2.1, 2.4);
+    late bosses 60–80 s → 45–56 s.
+  - World tour from lap 2: boss hit points ×1.15 per lap instead of ×1.3 (`LAP_BOSS_HP`); bosses 90–153 s → 57–76 s.
+  - Boss rush: every boss and mid-boss 80 % of its hit points (`RUSH_BOSS_HP`), the growth per pass stays; bosses of
+    pass 1 30–65 s → 25–57 s, mid-bosses about 30 s → 27 s.
+  - Garbage Maelstrom: a quarter fewer hit points (knots 1500, deep knots 1900, eye 3000; 11 300 instead of 15 000), it
+    took about 1.5 times as long as the other bosses (campaign without cards 188 s → 129 s, others 106–124 s).
+- Another slow test (the fire of three *Schwer* sections, about 3 s) gets 30 s as well.
+
+## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; a stronger hail cloud; fewer achievements needed for the new clouds
 
 - The night's mid-boss wave (*Lasershow*) has no stars, but the section's constellation art was still drawn: its lines
   pointed at stars that did not exist, and the error in every frame stopped the game in the world tour (owner,
@@ -32,25 +71,6 @@
   - Green rings round corroded enemies, one piece per stack; a green burst for Säurespritzer; new pearl sprite
     (`acidBead`, seed 233) and glyph; *Zersetzt* in the Weather Guide's statuses once the cloud is unlocked.
   - The bots put it at 0.97 of the rain cloud: 1.11 on single targets (bosses, elites), 0.83 on waves.
-- **Two new achievements** (owner, 2026-12-24), 36 in all: *Kein Taler verloren* – win a campaign from wave 1 without
-  losing a coin; *Reine Luft* – win a campaign from wave 1 without letting an enemy of its waves get away. Neither counts
-  on *Einfach*; for *Reine Luft* flowers, animals, moths, the hard-only enemies (some shrug off whole kinds of shots),
-  blast charges and stubble fires (they go off on their own after 1–2 s) and thrown coal lumps do not count, nor the boss and mid-boss fights. The simulation counts faded coins and escaped enemies per world, the
-  play field adds them up over the run. A new run (*Nochmal*) now also starts its achievement tracking from nothing
-  (cards bought for *Sparfuchs* used to carry over).
-- **Tornado cloud: 10 % less damage** (owner, 2026-12-24: growing and shrinking fit, the damage was a little too
-  high). The funnel deals 4.5 / 7.2 / 11.7 / 16.2 drops a second at stages 0–3 (was 5 / 8 / 13 / 18). Bots: balance
-  index 2.17 → 2.02 (single target −10 %, waves −3 %); the target is now 2.0.
-- **Shorter boss fights** (owner, 2026-12-24: bosses had too many hit points for the damage, fights lasted too long).
-  Bot runs (rain cloud, a typical build for the point of the run, perfect aim, never hit; players need roughly twice
-  as long) before → after:
-  - World tour lap 1: boss hit points rise to ×2.4 instead of ×3.6 (`TOUR_BOSS_HP` 1, 1.15, 1.35, 1.6, 1.85, 2.1, 2.4);
-    late bosses 60–80 s → 45–56 s.
-  - World tour from lap 2: boss hit points ×1.15 per lap instead of ×1.3 (`LAP_BOSS_HP`); bosses 90–153 s → 57–76 s.
-  - Boss rush: every boss and mid-boss 80 % of its hit points (`RUSH_BOSS_HP`), the growth per pass stays; bosses of
-    pass 1 30–65 s → 25–57 s, mid-bosses about 30 s → 27 s.
-  - Garbage Maelstrom: a quarter fewer hit points (knots 1500, deep knots 1900, eye 3000; 11 300 instead of 15 000), it
-    took about 1.5 times as long as the other bosses (campaign without cards 188 s → 129 s, others 106–124 s).
 - A slow test (every wave with hard-only enemies, about 4 s) gets 30 s, so it no longer times out on a busy runner.
 - Achievements (owner, 2026-12-23): *Wetterkundler* (open every Weather Guide section) is gone, 34 achievements remain.
   In return the new clouds need fewer: Blutschnee 12 (was 14), Virga 18 (was 20), the Säurewolke 24 (was 26); the key

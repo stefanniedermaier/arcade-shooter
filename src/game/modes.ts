@@ -102,12 +102,12 @@ export const roundPoints = (round: number) => (round <= 1 ? 1 : 0.5 + 0.5 * roun
 export const TOUR_HP = [1, 1.4, 1.8, 2.4, 3, 3.6, 4.2];
 /**
  * Boss hit points rise more gently than the waves' (owner, 2026-12-24: the fights lasted too long; bot runs put the late
- * bosses of lap 1 at 60 to 80 s with perfect aim, so 2 to 3 minutes for players). Until 0.11.1 up to ×3.6.
+ * bosses of lap 1 at 60 to 80 s with perfect aim, so 2 to 3 minutes for players). Until 0.12.0 up to ×3.6.
  */
 export const TOUR_BOSS_HP = [1, 1.15, 1.35, 1.6, 1.85, 2.1, 2.4];
 /**
  * Later laps go on from the end of lap 1: +4 % per world, ×1.25 enemy and ×1.15 boss hit points per further lap (bosses
- * ×1.3 until 0.11.1: card places and dearer levels hold the build back, and the bosses of lap 2 took the bots 90 to 150 s).
+ * ×1.3 until 0.12.0: card places and dearer levels hold the build back, and the bosses of lap 2 took the bots 90 to 150 s).
  */
 export const LAP_WORLD = 0.04;
 export const LAP_HP = 1.25;

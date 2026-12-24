@@ -267,6 +267,8 @@ const resumeCount = computed(() => Math.max(1, Math.ceil((resumeLeft.value / RES
 const resumeRing = computed(() => resumeLeft.value / RESUME_FREEZE);
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
+/** Rostwolke: the drop's colour by stage (green, yellow, orange, red-orange; more stages rust-red). */
+const RUST_TINT = [0x9ed040, 0xe8d84a, 0xf0a040, 0xf07040, 0xd8502e];
 /** Whirlwind: drawn at this scale and opacity, so it stays in the background of the cloud. */
 const WHIRL_DRAW_SCALE = 0.65;
 const WHIRL_ALPHA = 0.5;
@@ -1406,7 +1408,7 @@ async function startField(): Promise<void> {
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : avatar === 'bloodSnowCloud' ? 'bloodSnowCloud' : avatar === 'virgaCloud' ? 'virgaCloud' : avatar === 'acidCloud' ? 'acidCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : avatar === 'bloodSnowCloud' ? 'bloodSnowCloud' : avatar === 'virgaCloud' ? 'virgaCloud' : avatar === 'acidCloud' ? 'acidCloud' : avatar === 'rustCloud' ? 'rustCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
   /** Blutschnee: one look per rage stage, redder and darker with steam curls. */
   const rageTextures = avatar === 'bloodSnowCloud' ? [textures.bloodSnowCloud, textures.bloodSnowCloud1, textures.bloodSnowCloud2, textures.bloodSnowCloud3] : null;
   const cloudSprite = new Sprite(cloudTextures[0]);
@@ -1828,6 +1830,8 @@ async function startField(): Promise<void> {
       }
       markLayer.stroke({ width: 2.4, color: 0x9ed040, alpha: 0.95, cap: 'round' });
     }
+    // Rostwolke: a green rim round every slowed shot (orange vanished on the orange shots), fading as it rusts away
+    for (const sh of w.enemyShots) if (sh.slow !== undefined && sh.slow < 1 && sh.r > 0) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.6, color: 0x9ed040, alpha: Math.min(0.95, 0.25 + (sh.rustT ?? 0)) });
     // Säurespritzer: a green burst that widens and fades
     for (const p of w.splashes) {
       const k = 1 - p.life / SPLASH_LIFE;
@@ -2020,7 +2024,7 @@ async function startField(): Promise<void> {
   // prairie: the sprayers' shots and the crop duster's mist are poison green, the stubble fire spits flames
   const POISON_FROM = new Set<EnemyKind | undefined>(['sprayCan', 'fieldSprayer', 'cropDuster', 'pivotArm']);
   const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : sh.grain ? textures.grainShot : sh.mist || POISON_FROM.has(sh.from!) ? textures.poisonShot : forest || sh.from === 'stubbleFire' ? textures.flameShot : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead ? textures.acidBead : sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead ? textures.acidBead : sh.rust !== undefined && sh.rust >= 0 ? textures.rustDrop : sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures[light ? 'whirlDark' : 'whirl']);
@@ -2750,6 +2754,10 @@ async function startField(): Promise<void> {
       // a spark burns out over its last half second
       // a spark burns out over its last half second, the poison mist over its last second
       s.alpha = sh.shape === 'spark' ? Math.min(1, (sh.life ?? 1) / 0.5) : sh.mist ? Math.min(0.85, (sh.life ?? 1)) : 1;
+      // Rostwolke: a slowed shot is paler and fades over its last half second
+      const rusted = sh.slow !== undefined && sh.slow < 1;
+      s.tint = rusted ? 0xdde8c8 : 0xffffff;
+      if (rusted) s.alpha *= Math.min(1, Math.max(0.2, (sh.rustT ?? 1) / 0.5));
       if (sh.mist) s.scale.set(ENEMY_SHOT_SCALE * (1.25 - 0.1 * (sh.life ?? 0)));
     });
     drops.sync(world.shots, (s, sh) => {
@@ -2758,7 +2766,7 @@ async function startField(): Promise<void> {
       // a gust of the gust cloud is drawn the other way round (owner, 2026-12-07: it looks like a little whirlwind)
       s.rotation = sh.kind === 'flake' || sh.kind === 'bflake' ? world.time * (sh.kind === 'bflake' ? 3 : 2) + sh.x : Math.atan2(-sh.vx, sh.vy) + (sh.kind === 'gust' ? Math.PI : 0);
       // Ätzperlen: small round pearls, drawn at their size
-      s.tint = 0xffffff;
+      s.tint = sh.rust !== undefined && sh.rust >= 0 ? RUST_TINT[Math.min(RUST_TINT.length - 1, sh.rust)] : 0xffffff;
       if (sh.bead) s.scale.set(sh.r / 4.5);
       if (sh.kind === 'bflake') s.scale.set(0.9);
       // shots with a limited range (drizzle, flakes, splinters, spray, gusts) die away at its end instead of vanishing;

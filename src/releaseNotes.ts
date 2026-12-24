@@ -15,24 +15,36 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.12.0',
+    date: '2026-12-24',
+    en: [
+      'New cloud: the Rust Cloud, unlocked by the new achievement Rustproof (beat the bosses of 3 campaigns with the Acid Cloud) or by 30 achievements. Its large drops fly through enemy shots, slow them down and grow stronger with every one; slowed shots soon rust away.',
+      'Two new achievements: win a campaign without losing a single coin, and one without letting an enemy get away.',
+      'Tornado cloud: its funnel deals 10 % less damage; growing and shrinking stay the same.',
+      'Shorter boss fights: bosses in the World Tour and the Boss Rush have fewer hit points, especially in later worlds and laps, and the Garbage Maelstrom a quarter fewer everywhere.',
+      'Fixed: the green rings of the Acid Cloud no longer draw stray lines across the screen on some phones.',
+    ],
+    de: [
+      'Neue Wolke: die Rostwolke, freigeschaltet durch den neuen Erfolg Rostschutz (besiege die Bosse von 3 Kampagnen mit der Säurewolke) oder durch 30 Erfolge. Ihre großen Tropfen fliegen durch gegnerische Schüsse, bremsen sie und werden mit jedem stärker; gebremste Schüsse rosten bald weg.',
+      'Zwei neue Erfolge: Gewinne eine Kampagne, ohne eine Münze zu verlieren, und eine, ohne dass ein Gegner entkommt.',
+      'Tornadowolke: Der Rüssel macht 10 % weniger Schaden; Wachsen und Schrumpfen bleiben gleich.',
+      'Kürzere Bosskämpfe: Die Bosse in Weltreise und Bossbattle haben weniger Lebenspunkte, vor allem in späten Welten und Runden, und der Müll-Mahlstrom überall ein Viertel weniger.',
+      'Behoben: Die grünen Ringe der Säurewolke ziehen auf manchen Handys keine Linien mehr quer über das Bild.',
+    ],
+  },
+  {
     version: '0.11.1',
     date: '2026-12-23',
     en: [
       'Fixed: the Laser Show mid-boss no longer freezes the World Tour.',
       'The new clouds need fewer achievements: 12, 18 and 24 instead of 14, 20 and 26. The Weather Guide achievement is gone.',
       'Hail cloud: fires 10 % faster, the stones of a volley no longer overlap, Graupel shatters on the first hit, and instead of Hail Shower it gets Ice Pellets – a wide fan of small pellets that chill enemies.',
-      'Two new achievements: win a campaign without losing a single coin, and one without letting an enemy get away.',
-      'Tornado cloud: its funnel deals 10 % less damage; growing and shrinking stay the same.',
-      'Shorter boss fights: bosses in the World Tour and the Boss Rush have fewer hit points, especially in later worlds and laps, and the Garbage Maelstrom a quarter fewer everywhere.',
       'Acid cloud rebuilt: a narrow stream of etching beads corrodes enemies – each stack makes them take 8 % more damage from everything and fire less. Beads dissolve enemy shots instead of slowing them, Acid Fog corrodes the whole screen, and the new Acid Splash card spreads it on every kill.',
     ],
     de: [
       'Behoben: Der Zwischenboss Lasershow friert die Weltreise nicht mehr ein.',
       'Die neuen Wolken brauchen weniger Erfolge: 12, 18 und 24 statt 14, 20 und 26. Der Wetterkunde-Erfolg ist entfallen.',
       'Hagelwolke: schießt 10 % schneller, die Körner einer Salve liegen nicht mehr ineinander, Graupel zerspringt schon beim ersten Treffer, und statt Hagelschauer gibt es Eisregen – einen breiten Fächer kleiner Körnchen, die Gegner unterkühlen.',
-      'Zwei neue Erfolge: Gewinne eine Kampagne, ohne eine Münze zu verlieren, und eine, ohne dass ein Gegner entkommt.',
-      'Tornadowolke: Der Rüssel macht 10 % weniger Schaden; Wachsen und Schrumpfen bleiben gleich.',
-      'Kürzere Bosskämpfe: Die Bosse in Weltreise und Bossbattle haben weniger Lebenspunkte, vor allem in späten Welten und Runden, und der Müll-Mahlstrom überall ein Viertel weniger.',
       'Säurewolke neu: Ein schmaler Strahl Ätzperlen zersetzt Gegner – jede Stufe lässt sie 8 % mehr Schaden von allem nehmen und seltener schießen. Perlen lösen gegnerische Schüsse auf, statt sie zu bremsen, der Säurenebel zersetzt das ganze Bild, und die neue Karte Säurespritzer verteilt die Säure bei jedem Abschuss.',
     ],
   },

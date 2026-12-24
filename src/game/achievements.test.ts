@@ -17,9 +17,9 @@ const winAll = (d: SaveData, avatar: AvatarId, key: 'cleared' | 'clearedHard' | 
 };
 
 describe('achievements (plan 17)', () => {
-  it('lists 36 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(36);
-    expect(new Set(ACH_IDS).size).toBe(36);
+  it('lists 38 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(38);
+    expect(new Set(ACH_IDS).size).toBe(38);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -27,7 +27,7 @@ describe('achievements (plan 17)', () => {
         expect(lang.ach.texts[id as keyof typeof lang.ach.texts], id).toBeTruthy();
       }
     }
-    expect(ACHIEVEMENTS.filter((a) => a.key).map((a) => a.key)).toEqual(['acidCloud', 'virgaCloud', 'bloodSnowCloud']);
+    expect(ACHIEVEMENTS.filter((a) => a.key).map((a) => a.key)).toEqual(['acidCloud', 'rustCloud', 'virgaCloud', 'bloodSnowCloud']);
   });
 
   it('derives the campaign achievements from the save, Easy counting only for its own', () => {
@@ -104,10 +104,21 @@ describe('achievements (plan 17)', () => {
     expect(evaluate(d).earned).toEqual([]);
 
     const e = emptySave();
-    const ids = ACH_IDS.filter((id) => !['onTheRoad', 'hardBoiled', 'inTheBlood'].includes(id)).slice(0, 20);
+    const ids = ACH_IDS.filter((id) => !['onTheRoad', 'hardBoiled', 'inTheBlood', 'rustProof'].includes(id)).slice(0, 20);
     for (const id of ids) e.achievements[id] = '2026-12-01';
     expect(evaluate(e).clouds).toEqual(['bloodSnowCloud', 'virgaCloud']);
     expect(unlockProgress('acidCloud', e)?.count).toEqual([20, 24]);
+  });
+
+  it('Rostschutz: three campaigns won with the acid cloud unlock the rust cloud', () => {
+    const d = emptySave();
+    for (const c of CAMPAIGNS.slice(0, 2)) d.cleared[c] = { acidCloud: '2026-12-01' };
+    expect(evaluate(d).clouds).toEqual([]);
+    expect(unlockProgress('rustCloud', d)).toMatchObject({ key: 'rustProof', keyProgress: [2, 3] });
+    d.cleared[CAMPAIGNS[2]] = { acidCloud: '2026-12-01' };
+    const r = evaluate(d);
+    expect(r.earned).toEqual(['rustProof']);
+    expect(r.clouds).toEqual(['rustCloud']);
   });
 
   it('evaluates an older save once and keeps the number to tell', () => {
@@ -117,7 +128,7 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 36 });
+    expect(achievementCount()).toEqual({ done: 2, total: 38 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {

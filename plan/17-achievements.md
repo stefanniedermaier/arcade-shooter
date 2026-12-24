@@ -8,14 +8,14 @@ it together with the three new clouds of plans 18–20 in one release). Numbers 
 The seven campaign bosses unlock seven clouds; there is no boss left for a further cloud. The world tour and the boss
 rush open only once every boss has fallen, so long-term goals were missing for players who have seen everything. The
 backlog item *Rewards for beaten bosses* (plan/README) asked for a sticker album of campaigns × clouds. Achievements
-answer all three: an album of 35 goals (36 since 0.11.1: *Wetterkundler* out, *Kein Taler verloren* and *Reine Luft* in), three of which unlock the new clouds.
+answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in), four of which unlock clouds.
 
 ## Rules
 
 - **Visible, no secrets, no pressure:** every achievement shows with its text and, where it can be counted, its
   progress (*5/7 Bosse*).
 - **Retroactive** (owner: yes): what the save already proves counts at once – wins per campaign and cloud on every
-  difficulty, totals, the tour's and the rush's records. 20 of the 36 (21 of 35 before 0.11.1) can be derived from the save. The first start
+  difficulty, totals, the tour's and the rush's records. 22 of the 38 (21 of 35 before 0.11.1) can be derived from the save. The first start
   with this version evaluates them once, without a flood of messages: one notice *21 Erfolge aus deinem bisherigen
   Spiel*.
 - **Reported at the end of a run only**, never during a fight: a strip *Neuer Erfolg: …* above the end screen (a live
@@ -23,7 +23,7 @@ answer all three: an album of 35 goals (36 since 0.11.1: *Wetterkundler* out, *K
 - **"Normal" means Normal or Schwer**; *Einfach* never counts for *Normal* (as for *Schwer*'s unlock).
 - No rewards besides the three clouds for now (owner).
 
-## The list (36; 35 until 0.11.1)
+## The list (38 since 0.12.0; 35 in 0.11.0)
 
 Gold: key achievements (they unlock a cloud). *R*: retroactive.
 
@@ -35,7 +35,8 @@ Gold: key achievements (they unlock a cloud). *R*: retroactive.
 | | `hardBoiled` | **Hart gesotten / Hard-Boiled** | beat all 7 bosses on Schwer – key of the **Säurewolke** | R |
 | | `cloudVariety` | Wolkenvielfalt / Many Clouds | beat a boss on Normal with each of the 8 older clouds | R |
 | | `gentle` | Ganz sanft / Gently Does It | beat a boss on Einfach | R |
-| Wolken-Meisterschaft | `master.<cloud>` | Meister … / Master of … | all 7 bosses on Normal with this cloud; one per cloud, 11 | R (8) |
+| | `rustProof` | **Rostschutz / Rustproof** | beat the bosses of 3 campaigns on Normal with the Säurewolke – key of the **Rostwolke**; added 0.12.0 | R |
+| Wolken-Meisterschaft | `master.<cloud>` | Meister … / Master of … | all 7 bosses on Normal with this cloud; one per cloud, 12 | R (8) |
 | Weltreise | `halfWorld` | Halbe Welt / Half the World | reach world 4 of the world tour | R |
 | | `onTheRoad` | **Unterwegs / On the Road** | finish lap 1 of the world tour – key of **Virga** | R |
 | | `secondLap` | Zweite Runde / Second Lap | finish lap 2 | R |
@@ -50,8 +51,8 @@ Gold: key achievements (they unlock a cloud). *R*: retroactive.
 | | `rock` | Fels in der Brandung / Rock in the Surf | with the Tornadowolke, end a wave with the funnel at stage 3, having held it for at least 20 s without losing a stage | |
 | | `trio` | Dreiklang / Triad | three synergies active in one run | |
 | | `coinMountain` | Münzberg / Coin Mountain | own 300 coins at once | |
-| | `everyCoin` | Kein Taler verloren / Every Penny | win a campaign from wave 1 without losing a coin (not on *Einfach*); added 0.11.1, owner 2026-12-24 | |
-| | `cleanSweep` | Reine Luft / Clean Sweep | win a campaign from wave 1 without letting an enemy of its waves get away (not on *Einfach*; flowers, animals, moths, hard-only enemies, charges and fires that go off on their own (`fuse`) and thrown lumps (`ballistic`) do not count, nor the boss and mid-boss fights; bot runs found these nearly impossible to catch all); added 0.11.1, owner 2026-12-24 | |
+| | `everyCoin` | Kein Taler verloren / Every Penny | win a campaign from wave 1 without losing a coin (not on *Einfach*); added 0.12.0, owner 2026-12-24 | |
+| | `cleanSweep` | Reine Luft / Clean Sweep | win a campaign from wave 1 without letting an enemy of its waves get away (not on *Einfach*; flowers, animals, moths, hard-only enemies, charges and fires that go off on their own (`fuse`) and thrown lumps (`ballistic`) do not count, nor the boss and mid-boss fights; bot runs found these nearly impossible to catch all); added 0.12.0, owner 2026-12-24 | |
 | Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every catalogue card at least once (all clouds' own cards included) | |
 | | `synergist` | Synergetiker / Synergist | have every synergy active once | |
 | | `weatherproof` | Wetterfest / Weatherproof | meet every weather modifier of the world tour once | |
@@ -66,6 +67,7 @@ Key achievement **or** a number of achievements, whichever comes first:
 | Blutschnee (plan 18) | *Im Blut* | 12 achievements (was 14) |
 | Virga (plan 19) | *Unterwegs* | 18 achievements (was 20) |
 | Säurewolke (plan 20) | *Hart gesotten* | 24 achievements (was 26) |
+| Rostwolke (plan 21) | *Rostschutz* | 30 achievements |
 
 The clouds go into `unlocked` as every other cloud. The cloud choice shows a locked new cloud as a dark silhouette with
 a lock and both ways with their progress (*Im Blut: Kampf 8/14* · *12 Erfolge: 10/12*), the nearer one highlighted.
@@ -89,7 +91,7 @@ the rush's pass and fight, the modifiers met. Shops record cards bought and syne
 
 - Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/36*.
 - Screen: badges grouped as above in the hatched style of the card pictograms (gold when earned, grey with a progress
-  bar when open); the masteries as an album of 7 campaigns × 11 clouds (the new clouds' columns appear once they are
+  bar when open); the masteries as an album of 7 campaigns × 12 clouds (the new clouds' columns appear once they are
   unlocked). Tapping a badge shows its text and date or progress.
 - End of a run: the strip and the unlock picture (above).
 - Weather Guide: a short section *Erfolge*; the loading screen's tips may name the nearest open achievement.

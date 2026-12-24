@@ -890,7 +890,14 @@ const AC={c:'#cdd67a',d:'#6c7a1c',ol:'#f0f5c0',bg:'#2c3020',glow:'#d8e870'};
 const acid=(x,y,s)=>body(CLROUND,x,y,s,AC)+[[-14,14],[6,16],[22,12]].map(([a,b])=>`<path d="M${f(x+a*s)} ${f(y+b*s)}q${f(-2*s)} ${f(4*s)} 0 ${f(6*s)}q${f(2*s)} ${f(-2*s)} 0 ${f(-6*s)}z" fill="#a6c83a" opacity=".8"/>`).join('');
 // Ätzperle (plan 20, Fassung 2): a small round pearl in yellow-green with a pale highlight and a faint glow
 const acidBead=(x,y,s=1)=>glow(x,y,8*s,'#c8e870',.4)+pencil(circ([[x,y,5.5*s]]),{c:'#9ed040',d:'#5a7a20',ol:'#e4f4b0',gap:1.4,w:1.1,sh:[1.5*s,1.5*s],bg:'#86b83a'})+pencil(circ([[x-1.8*s,y-1.8*s,1.6*s]]),{c:'#f4ffd8',gap:1,w:.9,base:[.8,1]});
-return {blood,flake5,virga,acid,acidBead};
+// Rostwolke (plan 21): a broader, flatter cloud in rust tones with olive patches and rust runs below
+const RU={c:'#d6a070',d:'#7a3f1c',ol:'#f6dcb8',bg:'#3a261a',glow:'#e8a060'};
+const CLRUST=[[-30,6,14],[-15,-6,19],[8,-9,20],[27,1,16],[36,11,9],[-2,10,20]];
+const rust=(x,y,s)=>body(CLRUST,x,y,s,RU)+pencil(circ([[x-17*s,y-4*s,7*s],[x+13*s,y+7*s,8*s],[x+25*s,y-3*s,5*s]]),{c:'#a8a84a',d:'#6c6c1c',gap:1.7,w:1.1,base:[.35,.6]})+[[-22,13,9],[-6,20,12],[10,20,8],[26,13,11]].map(([a,b,l])=>`<path d="M${f(x+a*s)} ${f(y+b*s)}q${f(-1.5*s)} ${f(l*.6*s)} 0 ${f(l*s)}" fill="none" stroke="#b8552a" stroke-width="${f(2.4*s)}" stroke-linecap="round" opacity=".85"/>`).join('');
+/* the rust drop in pale tones: the game tints it green, yellow, orange, red-orange by its stage */
+const dropS=(x,y,s)=>`<path d="M${f(x)} ${f(y-9*s)}C${f(x+4*s)} ${f(y-3*s)} ${f(x+6*s)} ${f(y+1*s)} ${f(x+6*s)} ${f(y+4*s)}A${f(6*s)} ${f(6*s)} 0 0 1 ${f(x-6*s)} ${f(y+4*s)}C${f(x-6*s)} ${f(y+1*s)} ${f(x-4*s)} ${f(y-3*s)} ${f(x)} ${f(y-9*s)}Z"/>`;
+const rustDrop=(x,y,s=1)=>glow(x,y+2*s,9*s,'#ffffff',.35)+pencil(dropS(x,y,s),{c:'#f4f4ec',d:'#9a9a8a',ol:'#ffffff',gap:1.6,w:1.1,sh:[2*s,2*s],bg:'#d8d8c8'});
+return {blood,flake5,virga,acid,acidBead,rust,rustDrop};
 })();
 return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, HARD, NEW, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };

@@ -83,7 +83,7 @@ ${body(t, kind)}
 // the game guide: what the game is, controls, a run, the campaigns with their bosses, the clouds – with pictures
 const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night', 'prairie'];
 const CAMPAIGN_SLUG = { city: 'city', forest: 'forest', mountains: 'mountains', ocean: 'ocean', mine: 'open-pit-mine', night: 'starry-night', prairie: 'prairie' };
-const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud'];
+const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud'];
 const assets = join(root, 'dist', 'guide', 'img');
 mkdirSync(assets, { recursive: true });
 for (const c of CAMPAIGNS) copyFileSync(join(root, 'src', 'assets', 'bosses', `${c}.jpg`), join(assets, `${c}.jpg`));
@@ -156,7 +156,7 @@ const block = (sel) => {
   return css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at)).split('\n').map((l) => l.trim()).filter((l) => l.startsWith('--')).join('');
 };
 const TOKENS = `:root{color-scheme:light dark;${block(':root {')}}@media(prefers-color-scheme:dark){:root{${block(":root:not([data-theme='light'])")}}}`;
-const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud', bloodSnowCloud: 'blood-snow-cloud', virgaCloud: 'virga-cloud', acidCloud: 'acid-cloud' };
+const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud', bloodSnowCloud: 'blood-snow-cloud', virgaCloud: 'virga-cloud', acidCloud: 'acid-cloud', rustCloud: 'rust-cloud' };
 const CATS = ['weapon', 'projectile', 'element', 'control', 'special', 'risk'];
 const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 const icon = (markup) => `<svg class="ic" viewBox="0 0 100 100" aria-hidden="true">${markup}</svg>`;

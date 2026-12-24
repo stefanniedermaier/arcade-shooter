@@ -3,7 +3,7 @@
 Status: **Fassung 2 implemented** in 0.11.1 (owner, 2026-12-23: the first version was too close to the rain cloud, and
 its slowed shots clogged the field; of three variants the owner chose B, *Zersetzung*, with the splash of variant A as a
 card). Fassung 1 (0.11.0: drops that slowed enemy shots and gained stages) is in the git history. Numbers are starting
-values for bot runs and playtests. Sketch of the look: [sketches-new-clouds.html](../design/sketches/sketches-new-clouds.html).
+values for bot runs and playtests. Fassung 1 came back in 0.12.0 as a cloud of its own, the *Rostwolke* ([plan 21](21-rust-cloud.md)). Sketch of the look: [sketches-new-clouds.html](../design/sketches/sketches-new-clouds.html).
 
 ## 1. Idea
 

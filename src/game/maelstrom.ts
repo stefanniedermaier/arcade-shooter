@@ -16,7 +16,7 @@ import type { Boss, BossPart, BossZone, Enemy, World } from './sim';
  *   sucked in: each one that reaches the eye heals it and sets off an extra volley. Freed in time, they swim off.
  * As with the other bosses the plan's hit points are placeholders, to be settled in playtests.
  */
-// a quarter fewer since 0.11.1 (owner, 2026-12-24: the bots took about 1.5 times as long as for the other bosses;
+// a quarter fewer since 0.12.0 (owner, 2026-12-24: the bots took about 1.5 times as long as for the other bosses;
 // it was 2000, 2500 and 4000)
 export const KNOT_HP = 1500;
 export const DEEP_HP = 1900;
