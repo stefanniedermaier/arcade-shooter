@@ -1812,9 +1812,16 @@ async function startField(): Promise<void> {
       const max = rotMax(w);
       const seg = (Math.PI * 2) / max;
       const rr = e.r + 4;
+      // each piece as its own short polyline: moveTo followed by arc() repeats the start point, and that zero-length
+      // segment gave NaN vertices that some phone GPUs drew as long lines to the field's corner (owner, 2026-12-24)
       for (let i = 0; i < e.rot; i++) {
         const a0 = -Math.PI / 2 + i * seg + 0.12;
-        markLayer.moveTo(e.x + Math.cos(a0) * rr, e.y + Math.sin(a0) * rr).arc(e.x, e.y, rr, a0, a0 + seg - 0.24);
+        const span = seg - 0.24;
+        markLayer.moveTo(e.x + Math.cos(a0) * rr, e.y + Math.sin(a0) * rr);
+        for (let k = 1; k <= RING_STEPS; k++) {
+          const a = a0 + (span * k) / RING_STEPS;
+          markLayer.lineTo(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr);
+        }
       }
       markLayer.stroke({ width: 2.4, color: 0x9ed040, alpha: 0.95, cap: 'round' });
     }
@@ -1824,6 +1831,8 @@ async function startField(): Promise<void> {
       markLayer.circle(p.x, p.y, SPLASH_R * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: 0xc8e870, alpha: 0.8 * (1 - k) });
     }
   }
+  /** Points per piece of a Zersetzt ring. */
+  const RING_STEPS = 6;
   function drawFunnel(w: World, dt: number): void {
     const on = isTornado(w) && w.status !== 'dead';
     funnelSprite.visible = on;
