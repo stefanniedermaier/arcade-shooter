@@ -273,6 +273,8 @@ const RUST_TINT = light ? [0xa06448, 0xa85a28, 0x9a4020, 0x862c20, 0x6a2028] : [
  * enemy shot gets a rim too, since the fog takes some of its contrast. */
 const RUST_RIM = light ? 0x5a2008 : 0xffe4c8;
 const ACID_RIM = light ? 0x3a1c08 : 0xffe8c8;
+/** The mine: the rim of the plain enemy shots. */
+const MINE_RIM = 0xffe4c0;
 /** What sets the own shots off from the paper (and from enemy shots of a like colour): a rim under pearls and clots. */
 const BEAD_EDGE = light ? 0x24400a : 0xecffc0;
 const CLOT_EDGE = light ? 0x3a1408 : 0xf8dcc0;
@@ -1941,6 +1943,17 @@ async function startField(): Promise<void> {
     }
     // Rostwolke: a copper rim round every slowed shot, fading as it rusts away; in Rostnebel round every shot
     const rustFog = isRust(w) && w.special.active > 0;
+    // the mine's mid-brown paper swallows the orange shots (about 1.1:1): a thin pale rim there, for every cloud; shots
+    // that rust or fly through a fog have their own, stronger one
+    if (mine && !(w.special.active > 0 && (isAcid(w) || isRust(w)))) {
+      let any = false;
+      for (const sh of w.enemyShots) {
+        if (sh.r <= 0 || sh.shape || sh.mist || (sh.slow !== undefined && sh.slow < 1)) continue;
+        markLayer.circle(sh.x, sh.y, sh.r + 1.2);
+        any = true;
+      }
+      if (any) markLayer.stroke({ width: 1.4, color: MINE_RIM, alpha: 0.9 });
+    }
     if (isAcid(w) && w.special.active > 0) for (const sh of w.enemyShots) if (sh.r > 0) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.6, color: ACID_RIM, alpha: 0.85 });
     if (isRust(w)) for (const sh of w.enemyShots) {
       const slowed = sh.slow !== undefined && sh.slow < 1;
