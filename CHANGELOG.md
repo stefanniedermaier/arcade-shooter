@@ -51,6 +51,10 @@
     pass 1 30–65 s → 25–57 s, mid-bosses about 30 s → 27 s.
   - Garbage Maelstrom: a quarter fewer hit points (knots 1500, deep knots 1900, eye 3000; 11 300 instead of 15 000), it
     took about 1.5 times as long as the other bosses (campaign without cards 188 s → 129 s, others 106–124 s).
+- **Weather Guide and search pages:** the chosen cloud's weapon and special are explained in words, in the app and on each
+  cloud's static page. The static guide now also has *Zersetzt* and the *Wut* gauge, the start page's text says twelve
+  clouds (was eight) and names the World Tour, the Boss Rush and the achievements. Every cloud page has a description
+  of its own; descriptions are cut between words. `check-dist` checks that the start page names every cloud.
 - Another slow test (the fire of three *Schwer* sections, about 3 s) gets 30 s as well.
 
 ## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; a stronger hail cloud; fewer achievements needed for the new clouds

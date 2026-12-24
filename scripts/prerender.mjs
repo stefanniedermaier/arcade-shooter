@@ -22,6 +22,8 @@ const { en, de, LEGAL } = T;
 
 const SITE = 'https://cumulo.niedermaier.bayern';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+/** A description for search results: at most `max` characters, cut between words. */
+const clip = (s, max = 155) => (s.length <= max ? s : `${s.slice(0, max).replace(/[\s,;:–-]+\S*$/, '')} …`);
 // the design system's paper and graphite colours (src/theme.css, concept B), light and dark like the system
 const THEME = ':root{color-scheme:light dark;--bg:#f4efe3;--surface:#fffdf7;--ink:#2a2833;--mute:#5f5a52;--link:#2a62c4;--line:#b9ae96;--primary:#2f6fd6;--on:#fff}'
   + '@media(prefers-color-scheme:dark){:root{--bg:#1d1c22;--surface:#29282f;--ink:#f1ecdf;--mute:#b9b2a3;--link:#a9c8ff;--line:#5b5866;--primary:#7fb0ff;--on:#14131a}}'
@@ -84,6 +86,7 @@ ${body(t, kind)}
 const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night', 'prairie'];
 const CAMPAIGN_SLUG = { city: 'city', forest: 'forest', mountains: 'mountains', ocean: 'ocean', mine: 'open-pit-mine', night: 'starry-night', prairie: 'prairie' };
 const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud'];
+const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud', bloodSnowCloud: 'blood-snow-cloud', virgaCloud: 'virga-cloud', acidCloud: 'acid-cloud', rustCloud: 'rust-cloud' };
 const assets = join(root, 'dist', 'guide', 'img');
 mkdirSync(assets, { recursive: true });
 for (const c of CAMPAIGNS) copyFileSync(join(root, 'src', 'assets', 'bosses', `${c}.jpg`), join(assets, `${c}.jpg`));
@@ -96,7 +99,7 @@ for (const [lang, t, prefix] of [['en', en, ''], ['de', de, 'de/']]) {
   const camps = CAMPAIGNS.map((c) => `<li><img src="/guide/img/${c}.jpg" alt="${esc(t.campaignBosses[c])}" width="240" height="192" loading="lazy">
 <div><h3><a href="/${prefix}guide/${CAMPAIGN_SLUG[c]}/">${esc(t.campaigns[c])} – ${esc(t.campaignBosses[c])}</a></h3><p>${esc(t.bossTips[c])}</p></div></li>`).join('\n');
   const clouds = CLOUDS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="96" height="96" loading="lazy">
-<div><h3>${esc(t.avatars[a])}</h3><p>${esc(G.cloudSpecial.replace('{name}', t.specials[a]))}${a === 'rainCloud' ? '' : ` · ${esc(t.locked[a])}`}</p></div></li>`).join('\n');
+<div><h3><a href="/${prefix}weather-guide/${SLUG[a]}/">${esc(t.avatars[a])}</a></h3><p>${esc(G.cloudSpecial.replace('{name}', t.specials[a]))}${a === 'rainCloud' ? '' : ` · ${esc(t.locked[a])}`}</p></div></li>`).join('\n');
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'VideoGame', name: 'Cumulo – Clear Skies', description: G.intro, url: `${SITE}/`, inLanguage: lang, genre: "Shoot 'em up", gamePlatform: 'Web browser', isAccessibleForFree: true }).replace(/</g, '\\u003c');
   const html = `<!doctype html>
 <html lang="${lang}">
@@ -104,12 +107,12 @@ for (const [lang, t, prefix] of [['en', en, ''], ['de', de, 'de/']]) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(G.title)}</title>
-<meta name="description" content="${esc(G.intro.slice(0, 155))}">
+<meta name="description" content="${esc(clip(G.intro))}">
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${SITE}/guide/">
 <link rel="alternate" hreflang="de" href="${SITE}/de/guide/">
 <meta property="og:title" content="${esc(G.title)}">
-<meta property="og:description" content="${esc(G.intro.slice(0, 200))}">
+<meta property="og:description" content="${esc(clip(G.intro, 200))}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${SITE}/og-image.png">
 <script type="application/ld+json">${ld}</script>
@@ -156,7 +159,6 @@ const block = (sel) => {
   return css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at)).split('\n').map((l) => l.trim()).filter((l) => l.startsWith('--')).join('');
 };
 const TOKENS = `:root{color-scheme:light dark;${block(':root {')}}@media(prefers-color-scheme:dark){:root{${block(":root:not([data-theme='light'])")}}}`;
-const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud', bloodSnowCloud: 'blood-snow-cloud', virgaCloud: 'virga-cloud', acidCloud: 'acid-cloud', rustCloud: 'rust-cloud' };
 const CATS = ['weapon', 'projectile', 'element', 'control', 'special', 'risk'];
 const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 const icon = (markup) => `<svg class="ic" viewBox="0 0 100 100" aria-hidden="true">${markup}</svg>`;
@@ -179,12 +181,12 @@ function weatherPage({ lang, t, path, title, desc, h1, body, crumbs }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(desc.slice(0, 155))}">
+<meta name="description" content="${esc(clip(desc))}">
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${SITE}/${path}">
 <link rel="alternate" hreflang="de" href="${SITE}/de/${path}">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(desc.slice(0, 200))}">
+<meta property="og:description" content="${esc(clip(desc, 200))}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${SITE}/og-image.png">
 <style>${WG_STYLE}</style>
@@ -219,8 +221,8 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
     `<section><h2>${esc(g.signs)}</h2><p class="muted">${esc(g.signsIntro)}</p><ul>${T.ALL_AVATARS.map((a) => row(icon(T.baseIcon(a)), named(fill(g.weaponOf, { cloud: t.avatars[a] }), g.weapons[T.BASE_GLYPH[a]]))).join('')}${T.SIGNS.map((s) => row(icon(T.glyphIcon(s, s === 'star' ? 'special' : s === 'cloud' ? 'control' : s === 'foe' ? 'element' : 'weapon')), named(g.sign[s].name, g.sign[s].text))).join('')}</ul></section>`,
     `<section><h2>${esc(g.extras)}</h2><p class="muted">${esc(g.extrasIntro)}</p><ul>${T.EXTRA_SIGNS.map((s) => row(icon(T.glyphIcon(s, 'projectile')), `<b>${esc(g.extra[s])}</b>`)).join('')}</ul></section>`,
     `<section><h2>${esc(g.mods)}</h2><p class="muted">${esc(g.modsIntro)}</p><ul>${T.MODS.map((m) => row(icon(T.modIcon(m)).replace('class="ic"', 'class="ic small"'), esc(g.mod[m]))).join('')}</ul></section>`,
-    `<section><h2>${esc(g.statuses)}</h2><ul>${['nass', 'chill', 'gust', 'ice'].map((s) => `<li><p>${named(g.status[s].name, g.status[s].text)}</p></li>`).join('')}</ul></section>`,
-    `<section><h2>${esc(g.hud)}</h2><ul>${['wave', 'score', 'coins', 'funnel', 'special', 'pause'].map((h) => `<li><p>${named(g.hudItem[h].name, g.hudItem[h].text)}</p></li>`).join('')}</ul></section>`,
+    `<section><h2>${esc(g.statuses)}</h2><ul>${['nass', 'chill', 'gust', 'ice', 'rot'].map((s) => `<li><p>${named(g.status[s].name, g.status[s].text)}</p></li>`).join('')}</ul></section>`,
+    `<section><h2>${esc(g.hud)}</h2><ul>${['wave', 'score', 'coins', 'funnel', 'rage', 'special', 'pause'].map((h) => `<li><p>${named(g.hudItem[h].name, g.hudItem[h].text)}</p></li>`).join('')}</ul></section>`,
     `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'rush', 'rules', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
     `<section><h2>${esc(g.achievements.title)}</h2>${['intro', 'clouds', 'when'].map((k) => `<p>${esc(g.achievements[k])}</p>`).join('')}</section>`,
     `<section id="clouds"><h2>${esc(G.cloudPages)}</h2><ul class="clouds">${T.ALL_AVATARS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="64" height="64" loading="lazy"><p><a href="${pre}/weather-guide/${SLUG[a]}/">${esc(fill(G.cloudHeading, { cloud: t.avatars[a] }))}</a></p></li>`).join('')}</ul></section>`,
@@ -230,9 +232,11 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
   for (const a of T.ALL_AVATARS) {
     const cloud = t.avatars[a];
     const own = T.CARDS.filter((d) => !d.avatar || [d.avatar].flat().includes(a));
+    const weapon = t.glossary.weapons[T.BASE_GLYPH[a]], special = G.cloudSpecial.replace('{name}', t.specials[a]);
     const cat = (id) => T.CARDS.find((c) => c.id === id).category;
     const body = [
       `<div class="hero"><img src="/guide/img/${a}.svg" alt="" width="96" height="96"><p>${esc(fill(G.cloudIntro, { cloud }))} ${esc(G.cloudSpecial.replace('{name}', t.specials[a]))}${a === 'rainCloud' ? '' : ` · ${esc(t.locked[a])}`}</p></div>`,
+      `<section><h2>${esc(fill(g.weaponOf, { cloud }))}</h2><p>${esc(weapon[0].toUpperCase() + weapon.slice(1))}</p><h2>${esc(special)}</h2><p>${esc(t.specialText[a])}</p></section>`,
       `<section><h2>${esc(fill(g.synergies, { cloud }))}</h2><p class="muted">${esc(g.synergiesIntro)}</p><ul>${T.synergiesOf(a).map((r) => `<li>${icon(T.baseIcon(a))}<span class="plus" aria-hidden="true">+</span>${icon(T.cardIcon(r.card, cat(r.card), a))}<p><b>${esc(t.synergies[r.id].name)}</b> <small>(${esc(cloud)} + ${esc(t.cards[r.card].name)})</small><br>${esc(t.synergies[r.id].desc)}</p></li>`).join('')}</ul></section>`,
       `<section><h2>${esc(g.allCards)}</h2>${CATS.map((c) => {
         const list = own.filter((d) => d.category === c);
@@ -240,7 +244,9 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
       }).join('')}</section>`,
     ].join('\n');
     weatherPage({
-      lang, t, path: `weather-guide/${SLUG[a]}/`, title: fill(G.cloudTitle, { cloud }), desc: fill(G.cloudIntro, { cloud }),
+      lang, t, path: `weather-guide/${SLUG[a]}/`, title: fill(G.cloudTitle, { cloud }),
+      // its own text for every cloud: the weapon's first clause, the special, what the page lists
+      desc: `${cloud} – ${weapon.split(/[.;] /)[0].replace(/\.$/, '')}. ${special}. ${G.cloudAll}`,
       h1: fill(G.cloudHeading, { cloud }), body, crumbs: ` › <a href="${pre}/weather-guide/">${esc(G.back)}</a>`,
     });
   }

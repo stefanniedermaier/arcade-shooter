@@ -25,7 +25,7 @@ link to each other, nothing more.
 | 14 | [Boss rush](14-boss-rush.md) | implemented | All mid-bosses, then all bosses; a start in the shop with 120 coins and two free rerolls, shops between fights, par times and a time bonus, harder passes with the build kept, checkpoint, records |
 | 15 | [Hard-only enemies](15-hard-foes.md) | implemented | Two enemies of its own per campaign, only on *Schwer* and in the world tour from lap 2: new mechanics (frozen shots, vines, reflections, frost, quakes, rails, motion sensor, swallowed shots …), no coins, not pushed, tips and guide entries |
 | 16 | [Run balance](16-run-balance.md) | implemented | World tour and boss rush only: card places (tour 5 + 1 per boss, rush 4 + 1 per fight), selling for half, dearer levels, additive bonus pools, weaker sparks, Überladung capped at 5, fewer coins, coins left count as points, gentler tour health curve |
-| 17 | [Achievements](17-achievements.md) | implemented | 34 achievements in six groups, 20 retroactive from the save, reported at the end of a run, an album of campaigns × clouds; key achievements or a number of achievements unlock the three new clouds |
+| 17 | [Achievements](17-achievements.md) | implemented | 38 achievements in six groups, 20 retroactive from the save, reported at the end of a run, an album of campaigns × clouds; key achievements or a number of achievements unlock the four newer clouds |
 | 18 | [Blutschnee](18-blood-snow.md) | implemented | Cloud 9: *Blutflocken* in a narrow fan, rage from kills and boss phases (faster and piercing, weaker per hit), *Schliff* stacks, *Rote Lawine* special, cards, synergies |
 | 19 | [Virga](19-virga.md) | implemented | Cloud 10: dense fall streaks with a short range (50 %, 60 % at bosses) that leave cold layers, *Trockene Fallböe* special, cards, synergies |
 | 20 | [Säurewolke](20-acid-cloud.md) | implemented (Fassung 2, 0.11.1) | Cloud 11: a narrow stream of *Ätzperlen* that lay *Zersetzt* (more damage from every source, slower fire) and dissolve enemy shots, *Säurenebel* special, cards incl. *Säurespritzer*, synergies |
@@ -33,7 +33,7 @@ link to each other, nothing more.
 
 ## Backlog
 
-- **Rewards for beaten bosses** – partly answered by the achievements (plan 17, 2026-12-22): the cloud masteries are the album below, three achievements unlock clouds; further rewards are not decided (owner, 2026-12-22: none for now). Notes of 2026-12-10: The save keeps
+- **Rewards for beaten bosses** – partly answered by the achievements (plan 17, 2026-12-22): the cloud masteries are the album below, four achievements unlock clouds; further rewards are not decided (owner, 2026-12-22: none for now). Notes of 2026-12-10: The save keeps
   the first win per campaign and cloud since 2026-12-10 (`cleared`, also filled from older high scores), so rewards can be
   given retroactively. Ideas from the first draft (written for 6 campaigns × 7 clouds; now 7 × 8): a sticker album of campaigns × clouds; a full column (one cloud
   beats every campaign) could give a golden frame, a second look of the cloud, a chosen starting card or a harder

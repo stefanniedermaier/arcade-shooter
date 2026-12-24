@@ -12,6 +12,10 @@ need(/<meta name="description" content="[^"]{80,}"/.test(html), 'meta descriptio
 need(/<link rel="canonical" href="https:\/\/cumulo\.niedermaier\.bayern\/"/.test(html), 'canonical');
 for (const p of ['og:image', 'og:title', 'og:description', 'og:url', 'og:type']) need(html.includes(`property="${p}"`), p);
 need(/<h1>[^<]+<\/h1>/.test(html), 'static h1');
+// the start page's static text names every cloud and counts them (it still said eight with twelve, 2026-12-24)
+const clouds = existsSync(new URL('sitemap.xml', dist)) ? [...read('sitemap.xml').matchAll(/<loc>https:\/\/cumulo\.niedermaier\.bayern\/weather-guide\/([a-z-]+)\/<\/loc>/g)].map((m) => m[1].replaceAll('-', ' ')) : [];
+for (const c of clouds) need(html.toLowerCase().includes(c), `start page does not name the ${c}`);
+need(clouds.length === 12 && html.includes('Twelve clouds'), `start page's number of clouds (${clouds.length} pages)`);
 const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 try { need(ld && JSON.parse(ld[1])['@type'] === 'VideoGame', 'JSON-LD VideoGame'); } catch { errors.push('JSON-LD is not valid JSON'); }
 
@@ -24,7 +28,7 @@ for (const p of ['imprint/index.html', 'privacy/index.html', 'de/imprint/index.h
 if (existsSync(new URL('sitemap.xml', dist))) {
   const map = read('sitemap.xml');
   for (const loc of map.matchAll(/<loc>https:\/\/cumulo\.niedermaier\.bayern\/([^<]*)<\/loc>/g)) need(!loc[1] || existsSync(new URL(`${loc[1]}index.html`, dist)), `sitemap lists a missing page: /${loc[1]}`);
-  for (const p of ['weather-guide/', 'de/weather-guide/', 'weather-guide/aurora-cloud/', 'de/weather-guide/aurora-cloud/', 'guide/city/', 'de/guide/starry-night/', 'guide/prairie/', 'weather-guide/tornado-cloud/']) need(map.includes(`/${p}</loc>`), `sitemap misses /${p}`);
+  for (const p of ['weather-guide/', 'de/weather-guide/', 'weather-guide/aurora-cloud/', 'de/weather-guide/aurora-cloud/', 'guide/city/', 'de/guide/starry-night/', 'guide/prairie/', 'weather-guide/tornado-cloud/', 'weather-guide/rust-cloud/', 'de/weather-guide/rust-cloud/']) need(map.includes(`/${p}</loc>`), `sitemap misses /${p}`);
 }
 // the licence texts (scripts/licences.mjs): Cumulo's own, the engine's and the font's
 if (existsSync(new URL('licences.txt', dist))) {

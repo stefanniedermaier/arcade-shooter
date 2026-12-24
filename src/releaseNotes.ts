@@ -24,6 +24,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Shorter boss fights: bosses in the World Tour and the Boss Rush have fewer hit points, especially in later worlds and laps, and the Garbage Maelstrom a quarter fewer everywhere.',
       'Acid Cloud: Acid Fog now really fills the screen, bosses show their corrosion as a green ring, and the beads pull a thread of acid.',
       'Open-pit mine: enemy shots have a pale rim now, so they stand out from the brown background.',
+      'Weather Guide: it now explains the weapon and the special of the cloud you pick.',
       'Fixed: the green rings of the Acid Cloud no longer draw stray lines across the screen on some phones.',
     ],
     de: [
@@ -33,6 +34,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Kürzere Bosskämpfe: Die Bosse in Weltreise und Bossbattle haben weniger Lebenspunkte, vor allem in späten Welten und Runden, und der Müll-Mahlstrom überall ein Viertel weniger.',
       'Säurewolke: Der Säurenebel zieht jetzt sichtbar durchs Bild, Bosse zeigen ihre Zersetzung als grünen Ring, und die Perlen ziehen einen Säurefaden.',
       'Tagebau: Gegnerische Schüsse haben jetzt einen hellen Rand und heben sich vom braunen Hintergrund ab.',
+      'Wetterkunde: Sie erklärt jetzt auch Waffe und Spezial der gewählten Wolke.',
       'Behoben: Die grünen Ringe der Säurewolke ziehen auf manchen Handys keine Linien mehr quer über das Bild.',
     ],
   },

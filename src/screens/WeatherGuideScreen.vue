@@ -371,6 +371,8 @@ function track() {
       >
         {{ t('glossary.moreClouds') }}
       </p>
+      <p><b>{{ t('glossary.weaponOf', { cloud: t(`avatars.${cloud}`) }) }}</b> – {{ t(`glossary.weapons.${BASE_GLYPH[cloud]}`) }}</p>
+      <p><b>{{ t('cloudInfo.special', { name: t(`specials.${cloud}`) }) }}</b> – {{ t(`specialText.${cloud}`) }}</p>
       <template
         v-for="g in cards"
         :key="g.c"
