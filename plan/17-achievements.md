@@ -86,10 +86,12 @@ a lock and both ways with their progress (*Im Blut: Kampf 8/14* · *12 Erfolge: 
 synergies active, most coins held, card places used (tour), a tornado wave held at stage 3, the tour's lap and world,
 the rush's pass and fight, the modifiers met. Shops record cards bought and synergies reached into `seen` as they happen
 (no message during the run).
+The shop's detail card shows for the card and each synergy whether it is still missing or counts already (`collected`,
+owner, 2026-12-24).
 
 ## Interface
 
-- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/36*.
+- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/38*.
 - Screen: badges grouped as above in the hatched style of the card pictograms (gold when earned, grey with a progress
   bar when open); the masteries as an album of 7 campaigns × 12 clouds (the new clouds' columns appear once they are
   unlocked). Tapping a badge shows its text and date or progress.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.1 – the shop says what is still missing for the collections
+
+- The shop's detail card says whether the card still counts for *Kartenkenner* and each of its synergies for
+  *Synergetiker*, with the progress (owner, 2026-12-24). Nothing is shown once the achievement is earned, for Überladung
+  cards and in test runs, which do not count.
+
 ## 0.12.0 – a new cloud: the Rostwolke; shorter boss fights; new achievements; a weaker tornado cloud
 
 - **Rostwolke** (owner, 2026-12-24; plan 21): the Säurewolke's first version (0.11.0) is back as a cloud of its own, the

@@ -115,6 +115,18 @@ export function progress(id: AchId, d: SaveData): [number, number] | null {
   }
 }
 
+/**
+ * Whether a card (*Kartenkenner*) or synergy (*Synergetiker*) still counts towards its collection, for the shop's detail
+ * card; null once the achievement is earned and for cards outside the catalogue (Überladung).
+ */
+export function collected(kind: 'card' | 'synergy', id: string, d: SaveData): { ach: AchId; has: boolean; done: number; total: number } | null {
+  const ach: AchId = kind === 'card' ? 'cardExpert' : 'synergist';
+  const all: string[] = kind === 'card' ? CATALOGUE.map((c) => c.id) : SYNERGY_IDS;
+  const seen: string[] = kind === 'card' ? d.seen.cards : d.seen.synergies;
+  if (d.achievements[ach] || !all.includes(id)) return null;
+  return { ach, has: seen.includes(id), done: seen.length, total: all.length };
+}
+
 /** What the save alone proves (the retroactive achievements, and the collections once complete). */
 export function derived(d: SaveData): AchId[] {
   const out: AchId[] = [];

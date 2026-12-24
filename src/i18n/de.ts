@@ -310,6 +310,9 @@ const de: typeof en = {
     next: 'Nächster Abschnitt',
     toBoss: 'Zum Boss',
     details: 'Details zu {name}',
+    missingCard: '○ Fehlt noch für „{name}“ – zählt beim Kauf ({n} von {total})',
+    missingSynergy: '○ Fehlt noch für „{name}“ – zählt, sobald sie aktiv ist ({n} von {total})',
+    counted: '✓ Zählt schon für „{name}“ ({n} von {total})',
     synergy: 'Synergie',
     close: 'Schließen',
   },
@@ -543,7 +546,7 @@ const de: typeof en = {
       synergy: '★ Synergie: Diese Karte schaltet mit deiner Grundwaffe eine Synergie frei.',
       price: 'Der Preis in Münzen.',
       lock: 'Das Schloss hält die Karte beim Neu-Würfeln und für den nächsten Shop fest.',
-      info: 'Das i öffnet die ganze Erklärung mit allen Stufen und Synergien.',
+      info: 'Das i öffnet die ganze Erklärung mit allen Stufen und Synergien. Dort steht auch, ob die Karte oder Synergie für „Kartenkenner“ und „Synergetiker“ noch fehlt.',
     },
     categories: 'Kategorien',
     cat: {

@@ -15,6 +15,12 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.12.1',
+    date: '2026-12-24',
+    en: ['Shop: the details of an upgrade now say whether the card or its synergy is still missing for the achievements Card Expert and Synergist.'],
+    de: ['Shop: Die Details eines Upgrades zeigen jetzt, ob die Karte oder ihre Synergie für die Erfolge Kartenkenner und Synergetiker noch fehlt.'],
+  },
+  {
     version: '0.12.0',
     date: '2026-12-24',
     en: [

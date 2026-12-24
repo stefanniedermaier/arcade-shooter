@@ -308,6 +308,9 @@ export default {
     next: 'Next section',
     toBoss: 'To the boss',
     details: 'Details on {name}',
+    missingCard: '○ Still missing for “{name}” – counts when you buy it ({n} of {total})',
+    missingSynergy: '○ Still missing for “{name}” – counts once it is active ({n} of {total})',
+    counted: '✓ Already counts for “{name}” ({n} of {total})',
     synergy: 'Synergy',
     close: 'Close',
   },
@@ -541,7 +544,7 @@ export default {
       synergy: '★ Synergy: with your base weapon this card unlocks a synergy.',
       price: 'The price in coins.',
       lock: 'The lock keeps the card through a reroll and into the next shop.',
-      info: 'The i opens the full explanation with every level and synergy.',
+      info: 'The i opens the full explanation with every level and synergy. It also says whether the card or synergy is still missing for “Card Expert” and “Synergist”.',
     },
     categories: 'Categories',
     cat: {
