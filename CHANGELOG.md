@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; shorter boss fights; a weaker tornado cloud; a stronger hail cloud; fewer achievements needed for the new clouds
+## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; shorter boss fights; two new achievements; a weaker tornado cloud; a stronger hail cloud; fewer achievements needed for the new clouds
 
 - The night's mid-boss wave (*Lasershow*) has no stars, but the section's constellation art was still drawn: its lines
   pointed at stars that did not exist, and the error in every frame stopped the game in the world tour (owner,
@@ -32,6 +32,12 @@
   - Green rings round corroded enemies, one piece per stack; a green burst for Säurespritzer; new pearl sprite
     (`acidBead`, seed 233) and glyph; *Zersetzt* in the Weather Guide's statuses once the cloud is unlocked.
   - The bots put it at 0.97 of the rain cloud: 1.11 on single targets (bosses, elites), 0.83 on waves.
+- **Two new achievements** (owner, 2026-12-24), 36 in all: *Kein Taler verloren* – win a campaign from wave 1 without
+  losing a coin; *Reine Luft* – win a campaign from wave 1 without letting an enemy of its waves get away. Neither counts
+  on *Einfach*; for *Reine Luft* flowers, animals, moths, the hard-only enemies (some shrug off whole kinds of shots),
+  blast charges and stubble fires (they go off on their own after 1–2 s) and thrown coal lumps do not count, nor the boss and mid-boss fights. The simulation counts faded coins and escaped enemies per world, the
+  play field adds them up over the run. A new run (*Nochmal*) now also starts its achievement tracking from nothing
+  (cards bought for *Sparfuchs* used to carry over).
 - **Tornado cloud: 10 % less damage** (owner, 2026-12-24: growing and shrinking fit, the damage was a little too
   high). The funnel deals 4.5 / 7.2 / 11.7 / 16.2 drops a second at stages 0–3 (was 5 / 8 / 13 / 18). Bots: balance
   index 2.17 → 2.02 (single target −10 %, waves −3 %); the target is now 2.0.

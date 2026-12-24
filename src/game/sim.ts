@@ -11,7 +11,7 @@ import type { CombineState } from './combine';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { DUST_FIRST, catchShots, dustTakes, stepDust, washRect, type DustFront } from './dust';
 import { EASY, HARD, sectionTuning, type SectionTuning } from './difficulty';
-import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
+import { ANIMALS, ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { onePerPart } from './zones';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
@@ -444,6 +444,10 @@ export interface World {
   /** Prairie (plan 11 §3): the dust fronts on the field and the seconds to the next one. */
   dust: DustFront[];
   dustCd: number;
+  /** Achievements *Kein Taler verloren* and *Reine Luft* (plan 17): coins that faded uncaught, and enemies of the waves
+   * that left the field without being defeated (the play field adds them up and resets them). */
+  lostCoins: number;
+  missed: number;
   /** Coins of the run (plan 02 §9), the ones still flying on the field, and the share of a coin not dropped yet. */
   coins: number;
   coinDrops: Coin[];
@@ -585,6 +589,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     easy: easy && !hard,
     score,
     blooms: 0,
+    lostCoins: 0,
+    missed: 0,
     coins: 0,
     coinDrops: [],
     coinFrac: 0,
@@ -3074,6 +3080,16 @@ export function step(w: World, dt: number, input: Input): void {
     logGone(w);
   }
   w.shots = w.shots.filter((s) => s.r > 0 && inField(s));
+  // Reine Luft: an enemy of the waves gone without a kill (flowers, animals and moths are saved or harmless; the
+  // hard-only enemies are left out, some of them shrug off whole kinds of shots, and so are charges and fires that go off
+  // on their own after a second or two, and thrown lumps; the boss and mid-boss fights never count)
+  if (!w.boss && !w.midWave) {
+    for (const e of w.enemies) {
+      if (e.end || (e.hp > 0 && e.y > -e.r - 10 && e.x > -60 && e.x < FIELD_W + 60)) continue;
+      const def = ENEMY_DEFS[e.kind];
+      if (!def.flower && !def.moth && !def.hard && !def.fuse && !def.ballistic && !ANIMALS.includes(e.kind)) w.missed++;
+    }
+  }
   w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10 && e.x > -60 && e.x < FIELD_W + 60);
   for (const f of w.shatters) f.life -= dt;
   w.shatters = w.shatters.filter((f) => f.life > 0);

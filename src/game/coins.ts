@@ -136,7 +136,10 @@ export function stepCoins(w: World, dt: number): void {
     c.x += c.vx * dt;
     c.y += c.vy * dt;
     if (c.caught || (c.age < coinLife(w) && c.y > -10)) left.push(c);
-    else if (w.log) logCoins(w, 'expired', c.value);
+    else {
+      w.lostCoins++;
+      if (w.log) logCoins(w, 'expired', c.value);
+    }
   }
   w.coinDrops = left;
 }
