@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; shorter boss fights; a stronger hail cloud; fewer achievements needed for the new clouds
+## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; shorter boss fights; a weaker tornado cloud; a stronger hail cloud; fewer achievements needed for the new clouds
 
 - The night's mid-boss wave (*Lasershow*) has no stars, but the section's constellation art was still drawn: its lines
   pointed at stars that did not exist, and the error in every frame stopped the game in the world tour (owner,
@@ -32,6 +32,9 @@
   - Green rings round corroded enemies, one piece per stack; a green burst for Säurespritzer; new pearl sprite
     (`acidBead`, seed 233) and glyph; *Zersetzt* in the Weather Guide's statuses once the cloud is unlocked.
   - The bots put it at 0.97 of the rain cloud: 1.11 on single targets (bosses, elites), 0.83 on waves.
+- **Tornado cloud: about a third less damage** (owner, 2026-12-24: growing and shrinking fit, the damage was too
+  high). The funnel deals 3.5 / 5.5 / 9 / 12 drops a second at stages 0–3 (was 5 / 8 / 13 / 18). Bots: balance index
+  2.17 → 1.67 (single target −33 %, waves −9 %); the target is now 1.65.
 - **Shorter boss fights** (owner, 2026-12-24: bosses had too many hit points for the damage, fights lasted too long).
   Bot runs (rain cloud, a typical build for the point of the run, perfect aim, never hit; players need roughly twice
   as long) before → after:
