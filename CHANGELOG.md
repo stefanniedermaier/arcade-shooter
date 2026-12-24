@@ -55,6 +55,7 @@
   cloud's static page. The static guide now also has *Zersetzt* and the *Wut* gauge, the start page's text says twelve
   clouds (was eight) and names the World Tour, the Boss Rush and the achievements. Every cloud page has a description
   of its own; descriptions are cut between words. `check-dist` checks that the start page names every cloud.
+- **Privacy page:** names achievements, records and saved runs among what is stored on the device (owner, 2026-12-24).
 - Another slow test (the fire of three *Schwer* sections, about 3 s) gets 30 s as well.
 
 ## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; a stronger hail cloud; fewer achievements needed for the new clouds
