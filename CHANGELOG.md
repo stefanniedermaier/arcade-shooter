@@ -23,6 +23,10 @@
   - *Ätzperlen* are drawn larger and pull a fine thread of acid.
   - *Rosttropfen* are jagged clots with trailing flakes instead of rain drops; in *Rostnebel* every enemy shot turns rust
     brown. Green now belongs to the Säurewolke alone.
+  - Contrast checked in all seven campaigns, attack and special: pearls, clots, rings and the enemy shots inside the fogs
+    now reach at least 3:1 against the paper (pearls and rings had 1.0–1.3 on light paper, dark clots 1.0–1.6 on dark).
+    Pearls and clots get a contrasting rim; on light paper pearls and rings are dark green, which also sets them apart from
+    the prairie's green spray; every enemy shot gets a rim in both fogs; fogs, bubbles and flakes are fainter.
 - **Zersetzt rings:** drawn as short polylines, so phones no longer show stray lines to the field's corner (owner,
   2026-12-24).
 - **Two new achievements** (owner, 2026-12-24), 38 in all with *Rostschutz* and the Rostwolke's mastery: *Kein Taler verloren* – win a campaign from wave 1 without

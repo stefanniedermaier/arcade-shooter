@@ -26,6 +26,9 @@ targets.
   wears it round the part hit last (0.12.0).
 - Since 0.12.0 the pearls are drawn larger and pull a fine thread of acid, and *Säurenebel* is visible: green hatched puffs
   (`fogPuff`) rise from the bottom with bubbles, behind everything that plays.
+- Contrast (2026-12-24): at least 3:1 against the paper in every campaign, by the fill or the rim. On light paper the
+  pearls and rings are dark green (`BEAD_TINT`, `ROT_RING`), also to keep them apart from the prairie's green spray; pearls
+  have a rim (`BEAD_EDGE`), rings a contrasting line underneath, enemy shots a rim while the fog lasts (`ACID_RIM`).
 - **Säurespritzer**: a short green burst that widens and fades.
 - Enemy shots are never changed – a shot is either there or dissolved.
 

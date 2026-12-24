@@ -25,6 +25,9 @@ achievements.
 - A slowed shot is a dull rust brown with a bright copper rim that fades (`RUST_RIM`); it fades over its last half second.
 - *Rostnebel*: brown hatched puffs (`fogPuff`, seed 235) sink from the top with tumbling flakes, behind everything that
   plays; every enemy shot turns rust brown while it lasts.
+- Contrast (2026-12-24): at least 3:1 against the paper in every campaign, by the fill or the rim. The clots have a
+  rim (`CLOT_EDGE`) and darker tones on light paper. Copper and orange stay close to the common orange enemy shots in hue;
+  rim, size, jagged outline and trailing flakes tell them apart.
 
 ## 4. Numbers (`sim.ts`, `RUST_…`)
 
