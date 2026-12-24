@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; a stronger hail cloud; fewer achievements needed for the new clouds
+## 0.11.1 – fix: the Laser Show no longer stops the world tour; a new Säurewolke; shorter boss fights; a stronger hail cloud; fewer achievements needed for the new clouds
 
 - The night's mid-boss wave (*Lasershow*) has no stars, but the section's constellation art was still drawn: its lines
   pointed at stars that did not exist, and the error in every frame stopped the game in the world tour (owner,
@@ -32,6 +32,16 @@
   - Green rings round corroded enemies, one piece per stack; a green burst for Säurespritzer; new pearl sprite
     (`acidBead`, seed 233) and glyph; *Zersetzt* in the Weather Guide's statuses once the cloud is unlocked.
   - The bots put it at 0.97 of the rain cloud: 1.11 on single targets (bosses, elites), 0.83 on waves.
+- **Shorter boss fights** (owner, 2026-12-24: bosses had too many hit points for the damage, fights lasted too long).
+  Bot runs (rain cloud, a typical build for the point of the run, perfect aim, never hit; players need roughly twice
+  as long) before → after:
+  - World tour lap 1: boss hit points rise to ×2.4 instead of ×3.6 (`TOUR_BOSS_HP` 1, 1.15, 1.35, 1.6, 1.85, 2.1, 2.4);
+    late bosses 60–80 s → 45–56 s.
+  - World tour from lap 2: boss hit points ×1.15 per lap instead of ×1.3 (`LAP_BOSS_HP`); bosses 90–153 s → 57–76 s.
+  - Boss rush: every boss and mid-boss 80 % of its hit points (`RUSH_BOSS_HP`), the growth per pass stays; bosses of
+    pass 1 30–65 s → 25–57 s, mid-bosses about 30 s → 27 s.
+  - Garbage Maelstrom: a quarter fewer hit points (knots 1500, deep knots 1900, eye 3000; 11 300 instead of 15 000), it
+    took about 1.5 times as long as the other bosses (campaign without cards 188 s → 129 s, others 106–124 s).
 - A slow test (every wave with hard-only enemies, about 4 s) gets 30 s, so it no longer times out on a busy runner.
 - Achievements (owner, 2026-12-23): *Wetterkundler* (open every Weather Guide section) is gone, 34 achievements remain.
   In return the new clouds need fewer: Blutschnee 12 (was 14), Virga 18 (was 20), the Säurewolke 24 (was 26); the key

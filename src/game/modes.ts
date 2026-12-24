@@ -100,13 +100,22 @@ export const roundPoints = (round: number) => (round <= 1 ? 1 : 0.5 + 0.5 * roun
  * enemies need not either. (First ×(1 + 0.12·(k − 1)) and ×(1 + 0.1·(k − 1)), when a build was complete by world 3 or 4.)
  */
 export const TOUR_HP = [1, 1.4, 1.8, 2.4, 3, 3.6, 4.2];
-export const TOUR_BOSS_HP = [1, 1.3, 1.6, 2.1, 2.5, 3, 3.6];
-/** Later laps go on from the end of lap 1: +4 % per world, ×1.25 enemy and ×1.3 boss hit points per further lap. */
+/**
+ * Boss hit points rise more gently than the waves' (owner, 2026-12-24: the fights lasted too long; bot runs put the late
+ * bosses of lap 1 at 60 to 80 s with perfect aim, so 2 to 3 minutes for players). Until 0.11.1 up to ×3.6.
+ */
+export const TOUR_BOSS_HP = [1, 1.15, 1.35, 1.6, 1.85, 2.1, 2.4];
+/**
+ * Later laps go on from the end of lap 1: +4 % per world, ×1.25 enemy and ×1.15 boss hit points per further lap (bosses
+ * ×1.3 until 0.11.1: card places and dearer levels hold the build back, and the bosses of lap 2 took the bots 90 to 150 s).
+ */
 export const LAP_WORLD = 0.04;
+export const LAP_HP = 1.25;
+export const LAP_BOSS_HP = 1.15;
 
 /**
  * The tour (plans 13, 16): lap 1 along `TOUR_HP` and `TOUR_BOSS_HP`; laps 2, 3, … start where lap 1 ended, grow by
- * `LAP_WORLD` per world and multiply hit points by 1.25 (bosses 1.3) per lap, the time between volleys by 0.9 (down to
+ * `LAP_WORLD` per world and multiply hit points by `LAP_HP` (bosses `LAP_BOSS_HP`) per lap, the time between volleys by 0.9 (down to
  * 0.6), and add the extra enemies of "Schwer".
  */
 export function tourFactors(world: number, lap: number, mods: ModId[] = []): RunFactors {
@@ -114,8 +123,8 @@ export function tourFactors(world: number, lap: number, mods: ModId[] = []): Run
   const more = Math.max(0, lap - 1);
   const later = (table: number[], grow: number) => table[table.length - 1] * (1 + LAP_WORLD * world) * grow ** more;
   return {
-    hp: more === 0 ? TOUR_HP[k] : later(TOUR_HP, 1.25),
-    bossHp: more === 0 ? TOUR_BOSS_HP[k] : later(TOUR_BOSS_HP, 1.3),
+    hp: more === 0 ? TOUR_HP[k] : later(TOUR_HP, LAP_HP),
+    bossHp: more === 0 ? TOUR_BOSS_HP[k] : later(TOUR_BOSS_HP, LAP_BOSS_HP),
     pace: 1,
     fire: Math.max(0.6, 0.9 ** more),
     shotSpeed: 1,
@@ -139,11 +148,16 @@ export function passFactors(pass: number): { hp: number; pace: number; shotSpeed
   return { hp, pace, shotSpeed: pass >= 2 ? 1.1 : 1, minionHp: pass >= 3 ? 2 : 1 };
 }
 
+/**
+ * Every boss and mid-boss of the rush has this share of its hit points (owner, 2026-12-24: 14 fights a pass of 1 to 2
+ * minutes each were too long; the bots took 30 to 65 s for a boss of pass 1).
+ */
+export const RUSH_BOSS_HP = 0.8;
 /** Fight n (0-based) of pass `pass`: rising gently within its half, ×(1 + 0.05·(n − 1)), times the pass. */
 export function rushFactors(fight: number, pass: number, mods: ModId[] = []): RunFactors {
   const p = passFactors(pass);
   const grow = 1 + 0.05 * (fight % WORLDS);
-  return { hp: 1, bossHp: grow * p.hp, pace: p.pace, fire: 1, shotSpeed: p.shotSpeed, minionHp: p.minionHp, extras: false, points: roundPoints(pass), rush: true, mods };
+  return { hp: 1, bossHp: RUSH_BOSS_HP * grow * p.hp, pace: p.pace, fire: 1, shotSpeed: p.shotSpeed, minionHp: p.minionHp, extras: false, points: roundPoints(pass), rush: true, mods };
 }
 
 /** Rush rewards (plan 14): coins after a mid-boss and after a boss, the coins to start with, par times for the time bonus. */
