@@ -6,9 +6,10 @@ import type { Difficulty } from './difficulty';
 export { ROCK_TIME } from './sim';
 
 /**
- * Achievements (plan 17, owner 2026-12-22): 34 visible goals in six groups (*Wetterkundler* removed in 0.11.1). 20 of them follow from the save alone
- * (`derived`) and count retroactively; the others need what happened in a run (`RunEnd`). Three of them, or a number of
- * achievements, unlock the three new clouds. Everything here is a pure function of the save and a run's end, except
+ * Achievements (plan 17, owner 2026-12-22): 38 visible goals in six groups (*Wetterkundler* removed in 0.11.1; *Kein Taler
+ * verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery added in 0.12.0). 22 of them follow from the save alone
+ * (`derived`) and count retroactively; the others need what happened in a run (`RunEnd`). Four of them, or a number of
+ * achievements, unlock the four newer clouds. Everything here is a pure function of the save and a run's end, except
  * `checkAchievements` and the `note…` helpers, which store the result.
  */
 export type AchGroup = 'campaign' | 'master' | 'tour' | 'rush' | 'skill' | 'collect';
@@ -18,11 +19,11 @@ export const ACH_GROUPS: AchGroup[] = ['campaign', 'master', 'tour', 'rush', 'sk
 export const OLD_CLOUDS: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud'];
 export type MasterId = `master.${AvatarId}`;
 export type AchId =
-  | 'firstLight' | 'sevenLands' | 'firstHard' | 'hardBoiled' | 'cloudVariety' | 'gentle'
+  | 'firstLight' | 'sevenLands' | 'firstHard' | 'hardBoiled' | 'cloudVariety' | 'gentle' | 'rustProof'
   | MasterId
   | 'halfWorld' | 'onTheRoad' | 'secondLap' | 'travelLight'
   | 'halftime' | 'inTheBlood' | 'againstClock' | 'secondPass'
-  | 'blitz' | 'noSpecial' | 'thrifty' | 'rock' | 'trio' | 'coinMountain'
+  | 'blitz' | 'noSpecial' | 'thrifty' | 'rock' | 'trio' | 'coinMountain' | 'everyCoin' | 'cleanSweep'
   | 'cardExpert' | 'synergist' | 'weatherproof';
 
 export interface AchDef {
@@ -42,6 +43,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'hardBoiled', group: 'campaign', key: 'acidCloud' },
   { id: 'cloudVariety', group: 'campaign' },
   { id: 'gentle', group: 'campaign' },
+  { id: 'rustProof', group: 'campaign', key: 'rustCloud' },
   ...ALL_AVATARS.map(master),
   { id: 'halfWorld', group: 'tour' },
   { id: 'onTheRoad', group: 'tour', key: 'virgaCloud' },
@@ -57,6 +59,8 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'rock', group: 'skill' },
   { id: 'trio', group: 'skill' },
   { id: 'coinMountain', group: 'skill' },
+  { id: 'everyCoin', group: 'skill' },
+  { id: 'cleanSweep', group: 'skill' },
   { id: 'cardExpert', group: 'collect' },
   { id: 'synergist', group: 'collect' },
   { id: 'weatherproof', group: 'collect' },
@@ -69,6 +73,7 @@ export const UNLOCK_BY: { cloud: AvatarId; key: AchId; count: number }[] = [
   { cloud: 'bloodSnowCloud', key: 'inTheBlood', count: 12 },
   { cloud: 'virgaCloud', key: 'onTheRoad', count: 18 },
   { cloud: 'acidCloud', key: 'hardBoiled', count: 24 },
+  { cloud: 'rustCloud', key: 'rustProof', count: 30 },
 ];
 export const unlockRule = (cloud: AvatarId) => UNLOCK_BY.find((u) => u.cloud === cloud);
 
@@ -82,6 +87,8 @@ export const THRIFTY_CARDS = 3;
 export const TRIO = 3;
 export const COIN_MOUNTAIN = 300;
 export const LIGHT_PLACES = 6;
+/** *Rostschutz*: campaigns won with the acid cloud. */
+export const RUST_PROOF = 3;
 
 /** Lap `lap` of the tour (or pass `pass` of the rush) was finished: its record reached past its last wave (fight). */
 const lapDone = (d: SaveData, lap: number) => Object.values(d.tour).some((r) => r && (tourRank(r) >= tourRank({ lap, world: WORLDS, wave: TOUR_WAVES + 1 }) || (lap === 1 && !!r.done)));
@@ -96,6 +103,7 @@ export function progress(id: AchId, d: SaveData): [number, number] | null {
     case 'sevenLands': return [won(d), CAMPAIGNS.length];
     case 'hardBoiled': return [wonHard(d), CAMPAIGNS.length];
     case 'cloudVariety': return [OLD_CLOUDS.filter((a) => won(d, a) > 0).length, OLD_CLOUDS.length];
+    case 'rustProof': return [Math.min(RUST_PROOF, won(d, 'acidCloud')), RUST_PROOF];
     case 'halfWorld': return [Math.min(4, Math.max(0, ...Object.values(d.tour).map((r) => (r ? (r.lap > 1 ? 4 : r.world) : 0)))), 4];
     case 'onTheRoad': return [Math.min(WORLDS, Math.max(0, ...Object.values(d.tour).map((r) => (r ? (r.lap > 1 || r.done ? WORLDS : r.world - 1) : 0)))), WORLDS];
     case 'halftime': return [Math.min(FIGHTS / 2, Math.max(0, ...Object.values(d.rush).map((r) => (r ? (r.pass > 1 ? FIGHTS / 2 : r.fight - 1) : 0)))), FIGHTS / 2];
@@ -117,6 +125,7 @@ export function derived(d: SaveData): AchId[] {
   add('hardBoiled', wonHard(d) >= CAMPAIGNS.length);
   add('cloudVariety', OLD_CLOUDS.every((a) => won(d, a) > 0));
   add('gentle', CAMPAIGNS.some((c) => Object.keys(d.clearedEasy[c] ?? {}).length > 0));
+  add('rustProof', won(d, 'acidCloud') >= RUST_PROOF);
   for (const a of ALL_AVATARS) add(`master.${a}`, won(d, a) >= CAMPAIGNS.length);
   add('halfWorld', Object.values(d.tour).some((r) => r && tourRank(r) >= tourRank({ lap: 1, world: 4, wave: 1 })));
   add('onTheRoad', lapDone(d, 1));
@@ -148,6 +157,10 @@ export interface RunEnd {
   coins?: number;
   /** The tornado held stage 3 for ROCK_TIME s to a wave's end. */
   rock?: boolean;
+  /** A campaign played from its first wave: coins that faded uncaught, enemies of the waves that got away. */
+  fullCampaign?: boolean;
+  lostCoins?: number;
+  missed?: number;
   /** The tour's lap just finished (with this many card places used). */
   lapDone?: number;
   places?: number;
@@ -160,6 +173,11 @@ export function fromRun(end: RunEnd): AchId[] {
   if (end.bossWon && counts && end.bossTime !== undefined && end.bossTime < BLITZ_TIME) out.push('blitz');
   if (end.bossWon && end.mode === 'campaign' && !end.specialUsed && !end.levels?.endlessRain) out.push('noSpecial');
   if (end.bossWon && end.mode === 'campaign' && (end.cardsBought ?? Infinity) <= THRIFTY_CARDS) out.push('thrifty');
+  // Kein Taler verloren, Reine Luft (owner, 2026-12-24): a whole campaign won without losing a coin, without letting an
+  // enemy of its waves get away
+  const whole = end.bossWon && counts && end.fullCampaign;
+  if (whole && end.lostCoins === 0) out.push('everyCoin');
+  if (whole && end.missed === 0) out.push('cleanSweep');
   if (end.rock) out.push('rock');
   if ((end.synergies ?? 0) >= TRIO) out.push('trio');
   if ((end.coins ?? 0) >= COIN_MOUNTAIN) out.push('coinMountain');

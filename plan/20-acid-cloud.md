@@ -3,7 +3,7 @@
 Status: **Fassung 2 implemented** in 0.11.1 (owner, 2026-12-23: the first version was too close to the rain cloud, and
 its slowed shots clogged the field; of three variants the owner chose B, *Zersetzung*, with the splash of variant A as a
 card). Fassung 1 (0.11.0: drops that slowed enemy shots and gained stages) is in the git history. Numbers are starting
-values for bot runs and playtests. Sketch of the look: [sketches-new-clouds.html](../design/sketches/sketches-new-clouds.html).
+values for bot runs and playtests. Fassung 1 came back in 0.12.0 as a cloud of its own, the *Rostwolke* ([plan 21](21-rust-cloud.md)). Sketch of the look: [sketches-new-clouds.html](../design/sketches/sketches-new-clouds.html).
 
 ## 1. Idea
 
@@ -22,7 +22,13 @@ targets.
 
 - The cloud stays as in Fassung 1: round, pale yellow-green with an olive shade, no toxic green, no face.
 - **Ätzperlen**: small round pearls in yellow-green with a pale highlight and a faint glow (sprite `acidBead`).
-- **Zersetzt**: a green ring round the enemy, one piece per stack, starting at the top; the ring is the readout.
+- **Zersetzt**: a green ring round the enemy, one piece per stack, starting at the top; the ring is the readout. The boss
+  wears it round the part hit last (0.12.0).
+- Since 0.12.0 the pearls are drawn larger and pull a fine thread of acid, and *Säurenebel* is visible: green hatched puffs
+  (`fogPuff`) rise from the bottom with bubbles, behind everything that plays.
+- Contrast (2026-12-24): at least 3:1 against the paper in every campaign, by the fill or the rim. On light paper the
+  pearls and rings are dark green (`BEAD_TINT`, `ROT_RING`), also to keep them apart from the prairie's green spray; pearls
+  have a rim (`BEAD_EDGE`), rings a contrasting line underneath, enemy shots a rim while the fog lasts (`ACID_RIM`).
 - **Säurespritzer**: a short green burst that widens and fades.
 - Enemy shots are never changed – a shot is either there or dissolved.
 

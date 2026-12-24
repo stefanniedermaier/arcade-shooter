@@ -27,10 +27,11 @@ special and cards; every cloud may play every campaign.
 | Starry night | Light Eater (Lasershow) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
 | Prairie | Giant Combine (Ballenpresse) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
 
-The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (34, plan [17](plan/17-achievements.md)) unlock
-three more: the blood snow cloud (*Rote Lawine*, [18](plan/18-blood-snow.md)), the virga cloud (*Trockene Fallböe*,
-[19](plan/19-virga.md)) and the acid cloud (*Säurenebel*, [20](plan/20-acid-cloud.md)), each by its key achievement or
-by 12, 18 or 24 achievements in all. Cards and synergies: [plan 02](plan/02-upgrade-cards.md);
+The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (38, plan [17](plan/17-achievements.md)) unlock
+four more: the blood snow cloud (*Rote Lawine*, [18](plan/18-blood-snow.md)), the virga cloud (*Trockene Fallböe*,
+[19](plan/19-virga.md)), the acid cloud (*Säurenebel*, [20](plan/20-acid-cloud.md)) and the
+rust cloud (*Rostnebel*, [21](plan/21-rust-cloud.md)), each by its key achievement or by 12, 18, 24 or 30 achievements in
+all. Cards and synergies: [plan 02](plan/02-upgrade-cards.md);
 menus, save data, PWA, legal pages, SEO and accessibility: [plan 09](plan/09-app-shell-and-compliance.md).
 
 **Difficulty** (chosen in the campaign choice, `src/game/difficulty.ts`): *Einfach* / Easy – enemies fire less
@@ -43,7 +44,7 @@ on which difficulty.
 all seven worlds in a row, three waves, the mid-boss and the boss each, the build carried over; after the full pass
 laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless-mode.md)). The **Bosskampf** / boss
 rush – a start in the shop with 120 coins and two free rerolls, then all mid-bosses and all bosses against the clock, and a harder pass with the same
-build for whoever beats them all (twice the boss health, less pay, weather) ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.
+build for whoever beats them all (1.5 times the boss health per pass, less pay, weather) ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.
 
 Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad.
 

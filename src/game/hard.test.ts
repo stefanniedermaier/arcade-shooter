@@ -70,7 +70,8 @@ describe('difficulty "Schwer"', () => {
       expect(hard.threat / normal.threat, c).toBeGreaterThan(1.3);
       expect(hard.enemies).toBeGreaterThan(normal.enemies);
     }
-  });
+    // plays six sections: about 3 s alone, more than the default 5 s on a busy runner
+  }, 30000);
 
   it('lets a boss take half as much damage again', () => {
     const hit = (hard: boolean) => {

@@ -11,7 +11,7 @@ import type { CombineState } from './combine';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { DUST_FIRST, catchShots, dustTakes, stepDust, washRect, type DustFront } from './dust';
 import { EASY, HARD, sectionTuning, type SectionTuning } from './difficulty';
-import { ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
+import { ANIMALS, ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { onePerPart } from './zones';
 import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
@@ -71,6 +71,12 @@ export interface Shot {
    * (Saurer Niesel). */
   bead?: boolean;
   rots?: boolean;
+  /** Rostwolke (plan 21): a Rosttropfen's stage (-1: Rostniesel, slows only). On an enemy shot: its speed factor, how
+   * often a drop hit it and the seconds until it has rusted away. */
+  rust?: number;
+  slow?: number;
+  etched?: number;
+  rustT?: number;
   /** Virga (plan 19): the height at which this drop evaporates into a cold layer. */
   virga?: number;
 }
@@ -430,6 +436,10 @@ export interface World {
   /** Säurewolke: the boss's stacks of Zersetzt (all its parts share them) and the seconds they last. */
   bossRot: number;
   bossRotT: number;
+  /** Where a pearl last hit the boss: its ring of stacks is drawn round that spot. */
+  bossRotAt: { x: number; y: number } | null;
+  /** Rostbad: a stage more for the next volley. */
+  rustBonus: number;
   /** The coin magnet's reach relative to its normal one (Updraft). */
   magnet: number;
   /** A world of the world tour or the boss rush (plans 13, 14): its factors and weather modifiers. */
@@ -444,6 +454,10 @@ export interface World {
   /** Prairie (plan 11 §3): the dust fronts on the field and the seconds to the next one. */
   dust: DustFront[];
   dustCd: number;
+  /** Achievements *Kein Taler verloren* and *Reine Luft* (plan 17): coins that faded uncaught, and enemies of the waves
+   * that left the field without being defeated (the play field adds them up and resets them). */
+  lostCoins: number;
+  missed: number;
   /** Coins of the run (plan 02 §9), the ones still flying on the field, and the share of a coin not dropped yet. */
   coins: number;
   coinDrops: Coin[];
@@ -585,6 +599,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     easy: easy && !hard,
     score,
     blooms: 0,
+    lostCoins: 0,
+    missed: 0,
     coins: 0,
     coinDrops: [],
     coinFrac: 0,
@@ -628,6 +644,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     splashes: [],
     bossRot: 0,
     bossRotT: 0,
+    bossRotAt: null,
+    rustBonus: 0,
     magnet: 1,
     foes: newFoeWorld(),
   };
@@ -793,10 +811,11 @@ export const TWISTER_STAGE_AT = [0, 0.55, 1.4, 2.4];
  * 2026-12-13 wider and shorter (was 0.15/0.35/0.6/to the ground and 0.5/0.6/0.8/1 widths); since 2026-12-14 much longer,
  * wider and stronger again (was 0.1/0.2/0.32/0.45, 0.75/0.95/1.2/1.45 widths and 2/4/6/9 drops): only Supercell reaches the ground.
  * Owner, 2026-12-19: stage 0 as strong as stage 1 was (0.36, 1.3 widths, 5 drops); the damage of the others scaled by the
- * same 5/3 (was 3/5/8/11), their size spread evenly up to the old stage 3 (was 0.2/0.36/0.52 and 1/1.3/1.6 widths). */
+ * same 5/3 (was 3/5/8/11), their size spread evenly up to the old stage 3 (was 0.2/0.36/0.52 and 1/1.3/1.6 widths).
+ * Owner, 2026-12-24: growing and shrinking fit, the damage was a little too high – 10 % less (was 5/8/13/18). */
 export const TWISTER_LEN = [0.36, 0.47, 0.58, 0.7];
 export const TWISTER_WIDTH = [1.3, 1.5, 1.75, 1.95];
-export const TWISTER_DPS = [5, 8, 13, 18];
+export const TWISTER_DPS = [4.5, 7.2, 11.7, 16.2];
 export const TWISTER_TICK = 0.25;
 /** The cloud stands still below this speed (20 % of the top speed of keys and joystick). */
 export const TWISTER_TOP_SPEED = 260;
@@ -1569,6 +1588,100 @@ function acidKill(w: World, e: Enemy): void {
     w.src = was;
   }
 }
+// ---- Rostwolke (plan 21, the Säurewolke's first version): drops slow the enemy shots they pass through and gain stages.
+export const isRust = (w: World) => w.avatar === 'rustCloud';
+/** One drop a volley, larger and faster than the rain cloud's; its damage share, per stage, the most stages (Tiefer Rost adds). */
+export const RUST_R = 1.35;
+export const RUST_SPEED = 1.25;
+export const RUST_DAMAGE = 0.85;
+export const RUST_STAGE = 0.4;
+export const RUST_STAGES = 4;
+/** A hit slows a shot to this share, to no less than the floor (Festgerostet: harder); Weite Tropfen's radius. */
+export const RUST_SLOW = 0.65;
+export const RUST_MIN = 0.5;
+export const RUST_CHILL_SLOW = 0.5;
+export const RUST_CHILL_MIN = 0.35;
+export const RUST_WIDE = 1.4;
+/** So that slowed shots never clog the field (owner, 2026-12-24): the third hit dissolves a shot (Durchgerostet: the
+ * second), and a slowed shot is gone after this many seconds. */
+export const RUST_HITS = 3;
+export const RUST_KEEP = 3;
+/** Rostnebel: every shot's speed at most, the stages every drop starts with. */
+export const RUST_FOG_SLOW = 0.5;
+export const RUST_FOG_START = 2;
+/** Rostspritzer: from this stage on a drop splashes this many neighbours within this reach with this share. */
+export const RUST_SPLASH_FROM = 3;
+export const RUST_SPLASH_COUNT = 2;
+export const RUST_SPLASH_SHARE = 0.3;
+export const RUST_SPLASH_REACH = 90;
+
+export const rustMax = (w: World) => RUST_STAGES + lv(w, 'deepRust');
+function fireRust(w: World, storm: boolean): void {
+  const st = w.stats;
+  const drops = storm ? st.drops + SPECIAL_EXTRA_DROPS : st.drops;
+  w.volleys++;
+  const split = st.aftershower && w.volleys % AFTERSHOWER_EVERY === 0;
+  const wet = (storm && st.puddles) || synergy(w, 'freezingRain') || synergy(w, 'thundershower');
+  // Rostnebel lets the drops start with two stages, Rostbad with one more
+  const stage = Math.min(rustMax(w), (storm ? RUST_FOG_START : 0) + w.rustBonus);
+  w.rustBonus = 0;
+  for (let i = 0; i < drops; i++) {
+    const off = (i - (drops - 1) / 2) * DROP_SPACING * RUST_R + (w.rand() * 2 - 1) * DROP_JITTER_X;
+    const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
+    w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed * RUST_SPEED, r: st.dropRadius * RUST_R, dmg: st.damage * RUST_DAMAGE * (1 + RUST_STAGE * stage), pierce: 0, hit: new Set(), wet, split, rust: stage });
+  }
+}
+/** Slowed shots rust away; drops meet enemy shots: the shot slows or dissolves, the drop flies on a stage stronger. */
+function stepRust(w: World, dt: number): void {
+  if (w.enemyShots.length === 0) return;
+  for (const es of w.enemyShots) {
+    if (es.rustT === undefined || es.r <= 0) continue;
+    es.rustT -= dt;
+    if (es.rustT <= 0) es.r = 0;
+  }
+  const wide = lv(w, 'wideRust') > 0 ? RUST_WIDE : 1;
+  const chill = synergy(w, 'rustChill');
+  const hits = lv(w, 'rustThrough') > 0 ? RUST_HITS - 1 : RUST_HITS;
+  const max = rustMax(w);
+  for (const sh of w.shots) {
+    if (sh.r <= 0 || sh.rust === undefined) continue;
+    for (const es of w.enemyShots) {
+      if (es.r <= 0 || sh.hit?.has(es)) continue;
+      const rr = sh.r * wide + es.r;
+      if ((sh.x - es.x) ** 2 + (sh.y - es.y) ** 2 > rr * rr) continue;
+      sh.hit?.add(es);
+      es.slow = Math.max(chill ? RUST_CHILL_MIN : RUST_MIN, (es.slow ?? 1) * (chill ? RUST_CHILL_SLOW : RUST_SLOW));
+      es.rustT ??= RUST_KEEP;
+      // the drizzle only slows: its many droplets would dissolve every shot at once
+      if (sh.rust < 0) continue;
+      es.etched = (es.etched ?? 0) + 1;
+      if (es.etched >= hits) {
+        es.r = -1;
+        markBlock(w, es.x, es.y);
+      }
+      if (sh.rust < max) {
+        sh.dmg = ((sh.dmg ?? 0) / (1 + RUST_STAGE * sh.rust)) * (1 + RUST_STAGE * (sh.rust + 1));
+        sh.rust++;
+      }
+    }
+  }
+}
+/** A coloured drop hit an enemy: Rostspritzer, Rostbad, Galvanik. */
+function rustHit(w: World, sh: Shot, e: Enemy, dmg: number): void {
+  if ((sh.rust ?? 0) >= RUST_SPLASH_FROM && lv(w, 'rustSplash') > 0) {
+    const near = w.enemies
+      .filter((o) => o !== e && o.hp > 0 && o.y - o.r < FIELD_H && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= RUST_SPLASH_REACH ** 2)
+      .sort((a, b) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 - ((b.x - e.x) ** 2 + (b.y - e.y) ** 2))
+      .slice(0, RUST_SPLASH_COUNT);
+    const was = w.src;
+    w.src = 'rustSplash';
+    for (const o of near) hurt(w, o, dmg * RUST_SPLASH_SHARE, false, false);
+    w.src = was;
+  }
+  if ((e.nass ?? 0) > 0 && synergy(w, 'rustBath')) w.rustBonus = 1;
+  if (synergy(w, 'galvanic') && e.hp > 0) spark(w, e, dmg, e);
+}
+
 /** Seconds a Säurespritzer stays on screen. */
 export const SPLASH_LIFE = 0.35;
 
@@ -2160,9 +2273,10 @@ function stepExtras(w: World, dt: number): void {
   if (dv > 0 && due('drizzleVeil', 0.05)) {
     // the rainbow cloud's drizzle falls below the feet of its rainbow, where its beams start, by turns
     const foot = w.avatar === 'rainbowCloud' ? twinFoot(w, Math.random() < 0.5 ? 0 : 1) : null;
-    // Nieselstreifen: the drizzle evaporates at Virga's limit; Saurer Niesel: it lays Zersetzt like the pearls
+    // Nieselstreifen: the drizzle evaporates at Virga's limit; Saurer Niesel: it lays Zersetzt like the pearls;
+    // Rostniesel: it slows enemy shots
     const streak = synergy(w, 'drizzleStreaks');
-    w.shots.push({ x: foot ? foot.x + (Math.random() - 0.5) * 24 : px + (Math.random() - 0.5) * 40, y: foot ? foot.y + 4 : py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: streak ? undefined : dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower'), virga: streak ? py + virgaReach(w) : undefined, rots: synergy(w, 'acidDrizzle') || undefined });
+    w.shots.push({ x: foot ? foot.x + (Math.random() - 0.5) * 24 : px + (Math.random() - 0.5) * 40, y: foot ? foot.y + 4 : py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: streak ? undefined : dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower'), virga: streak ? py + virgaReach(w) : undefined, rots: synergy(w, 'acidDrizzle') || undefined, rust: synergy(w, 'rustDrizzle') ? -1 : undefined });
   }
 
   // Sun Behind: a rainbow beam sweeps left and right below the cloud and hurts whatever it crosses
@@ -2497,7 +2611,7 @@ export function step(w: World, dt: number, input: Input): void {
     const swirl = isSwirl(w);
     const gustAv = isGust(w);
     // the three newer clouds' specials do not speed up the fire (rage, the downburst and the fog do their work)
-    const plain = gustAv || isBlood(w) || isVirga(w) || isAcid(w);
+    const plain = gustAv || isBlood(w) || isVirga(w) || isAcid(w) || isRust(w);
     w.fireCooldown = Math.max(-dt, w.fireCooldown) + ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : plain ? 1 : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : gustAv ? FAN_INTERVAL_FACTOR : isBlood(w) ? 1 / rageRate(w) : isVirga(w) ? VIRGA_INTERVAL_FACTOR : isAcid(w) ? BEAD_INTERVAL_FACTOR : 1);
     if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
     else if (w.avatar === 'rainbowCloud') hitBeams(w, storm);
@@ -2507,6 +2621,7 @@ export function step(w: World, dt: number, input: Input): void {
     else if (isBlood(w)) fireFlakes(w);
     else if (isVirga(w)) fireStreaks(w, storm);
     else if (isAcid(w)) fireBeads(w);
+    else if (isRust(w)) fireRust(w, storm);
     else if (isAurora(w) || isTornado(w)) {
       // the curtain and the funnel are no volleys: they hurt on their own rhythm (stepCurtain, stepTwister)
     }
@@ -2868,6 +2983,7 @@ export function step(w: World, dt: number, input: Input): void {
   const shotPace = runShotSpeed(w);
   const wallRect = isTornado(w) && lv(w, 'wallCloud') > 0 ? twisterRect(w) : null;
   const red = w.foes.light === 'red';
+  const rustFog = isRust(w) && w.special.active > 0;
   for (const es of w.enemyShots) {
     // the smog light's red stops every shot where it is; a dust devil moves the shots it holds itself (plan 15)
     if (es.hold) continue;
@@ -2879,7 +2995,9 @@ export function step(w: World, dt: number, input: Input): void {
     const slip = lv(w, 'slipstream') > 0 && es.y > w.player.y && Math.abs(es.x - w.player.x) <= st.shelfWidth / 2 ? SLIPSTREAM : 1;
     // Wall Cloud: shots inside the tornado's funnel are slowed
     const wall = wallRect && inRect(wallRect, es.x, es.y, es.r) ? WALL_CLOUD_SLOW : 1;
-    const f = wall * slip * (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * shotPace;
+    // Rostwolke: rusted shots fly slower, Rostnebel slows every shot; the two do not multiply (no crawling shots)
+    const rusty = Math.min(es.slow ?? 1, rustFog ? RUST_FOG_SLOW : 1);
+    const f = rusty * wall * slip * (st.haze < 1 && (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 <= HAZE_RANGE ** 2 ? st.haze : 1) * (blizzard(w) ? BLIZZARD_SLOW : 1) * shotPace;
     es.x += es.vx * dt * f;
     es.x += windNow(w) * dt;
     es.y += es.vy * dt * f;
@@ -2906,6 +3024,7 @@ export function step(w: World, dt: number, input: Input): void {
   w.bloomFx = w.bloomFx.filter((b) => b.life > 0);
 
   if (isAcid(w)) stepAcid(w, dt);
+  if (isRust(w)) stepRust(w, dt);
   for (const p of w.splashes) p.life -= dt;
   if (w.splashes.length) w.splashes = w.splashes.filter((p) => p.life > 0);
   // Quench: drops put out soot balls (not bottle caps), one per charge of the tank; the tank refills over time
@@ -2966,6 +3085,7 @@ export function step(w: World, dt: number, input: Input): void {
         if (sh.kind === 'bflake' || (sh.kind === 'flake' && synergy(w, 'saharaSnow'))) addScour(w, e, sh.kind === 'bflake' && w.special.active > 0 ? 2 : 1);
         // Ätzperlen and Saurer Niesel lay Zersetzt
         if (sh.bead || sh.rots) addRot(w, e, rotHit(w, e));
+        if ((sh.rust ?? 0) > 0) rustHit(w, sh, e, dmg);
         // a gust of the gust cloud pushes small enemies back (Verweht); Gale Warning lets them crash into others
         if (sh.kind === 'gust' && e.hp > 0 && e.r <= RING_SMALL && !ENEMY_DEFS[e.kind].hard) {
           // Driving Rain: wet enemies fly further
@@ -3009,7 +3129,10 @@ export function step(w: World, dt: number, input: Input): void {
       if (!zone) continue;
       w.src = sh.src ?? sh.kind ?? 'drop';
       hitZone(w, zone, rollDamage(sh.dmg ?? BASE_DAMAGE, w.rand, shotUnit(sh)));
-      if (sh.bead || sh.rots) addBossRot(w, 1);
+      if (sh.bead || sh.rots) {
+        addBossRot(w, 1);
+        w.bossRotAt = { x: zone.x, y: zone.y };
+      }
       if ((sh.pierce ?? 0) > 0) {
         sh.pierce!--;
         sh.hit?.add(core);
@@ -3073,6 +3196,16 @@ export function step(w: World, dt: number, input: Input): void {
     logGone(w);
   }
   w.shots = w.shots.filter((s) => s.r > 0 && inField(s));
+  // Reine Luft: an enemy of the waves gone without a kill (flowers, animals and moths are saved or harmless; the
+  // hard-only enemies are left out, some of them shrug off whole kinds of shots, and so are charges and fires that go off
+  // on their own after a second or two, and thrown lumps; the boss and mid-boss fights never count)
+  if (!w.boss && !w.midWave) {
+    for (const e of w.enemies) {
+      if (e.end || (e.hp > 0 && e.y > -e.r - 10 && e.x > -60 && e.x < FIELD_W + 60)) continue;
+      const def = ENEMY_DEFS[e.kind];
+      if (!def.flower && !def.moth && !def.hard && !def.fuse && !def.ballistic && !ANIMALS.includes(e.kind)) w.missed++;
+    }
+  }
   w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10 && e.x > -60 && e.x < FIELD_W + 60);
   for (const f of w.shatters) f.life -= dt;
   w.shatters = w.shatters.filter((f) => f.life > 0);

@@ -28,7 +28,7 @@ import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
 import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
-import { BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, COLD_H, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { isAcid, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, COLD_H, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -267,6 +267,27 @@ const resumeCount = computed(() => Math.max(1, Math.ceil((resumeLeft.value / RES
 const resumeRing = computed(() => resumeLeft.value / RESUME_FREEZE);
 /** The drawn rain drop is a bit smaller than its hit circle suggests (playtest 7: drops looked too big). */
 const DROP_DRAW_SCALE = 0.6;
+/** Rostwolke: the drop's colour by stage (copper, orange, rust red, red, dark red; green belongs to the Säurewolke). */
+const RUST_TINT = light ? [0xa06448, 0xa85a28, 0x9a4020, 0x862c20, 0x6a2028] : [0xf4cca8, 0xf0a468, 0xd8683c, 0xc04434, 0xa83440];
+/** Rostwolke: the rim of a slowed shot, bright copper on dark paper, deep copper on light paper; in Säurenebel every
+ * enemy shot gets a rim too, since the fog takes some of its contrast. */
+const RUST_RIM = light ? 0x5a2008 : 0xffe4c8;
+const ACID_RIM = light ? 0x3a1c08 : 0xffe8c8;
+/** The mine: the rim of the plain enemy shots. */
+const MINE_RIM = 0xffe4c0;
+/** What sets the own shots off from the paper (and from enemy shots of a like colour): a rim under pearls and clots. */
+const BEAD_EDGE = light ? 0x24400a : 0xecffc0;
+const CLOT_EDGE = light ? 0x3a1408 : 0xf8dcc0;
+/** Säurewolke on light paper: darker pearls (bright green vanished there and looked like the prairie's spray). */
+const BEAD_TINT = light ? 0x8ea468 : 0xffffff;
+/** Zersetzt: the ring's green on this paper, with a contrasting line under it. */
+const ROT_RING = light ? 0x3f6a08 : mine ? 0xccf47c : 0xa8dc48;
+const ROT_UNDER = light ? 0xf4ffdc : 0x1c2410;
+/** The outline of a Rosttropfen (scripts/sprites/lib.js, `clot`). */
+const CLOT = [-2.4, -8.4, 2.2, -9, 3.4, -5.4, 6.4, -3.8, 5, 0.2, 7.6, 3.2, 5.4, 5.6, 5, 8.6, 1.4, 8.2, -1, 10, -3.4, 7.6, -6.6, 7.4, -6.2, 3.6, -7.8, 1, -4.8, -1.6, -5.4, -5, -3, -5.6];
+/** Säurenebel and Rostnebel: puffs in the field, bubbles or flakes between them. */
+const FOG_PUFFS = 14;
+const FOG_BITS = 26;
 /** Whirlwind: drawn at this scale and opacity, so it stays in the background of the cloud. */
 const WHIRL_DRAW_SCALE = 0.65;
 const WHIRL_ALPHA = 0.5;
@@ -613,7 +634,7 @@ function recordPending() {
  * Achievements (plan 17): what this play field's run did – the special fired in a boss fight, cards bought, the most
  * synergies and coins at once, a funnel held at stage 3 – reported when the run (or a world of a run) ends.
  */
-const track = { special: false, bought: 0, coins: 0, synergies: 0, rock: false };
+const track = { special: false, bought: 0, coins: 0, synergies: 0, rock: false, lostCoins: 0, missed: 0 };
 const achNews = ref<AchResult | null>(null);
 function trackSynergies() {
   const on = SYNERGY_IDS.filter((s) => SYNERGIES[s](world.levels, world.avatar));
@@ -624,7 +645,8 @@ function reportRun(extra: Partial<RunEnd> = {}) {
   if (testRun) return;
   const r = checkAchievements({
     mode: run?.mode ?? 'campaign', avatar: world.avatar, difficulty, specialUsed: track.special, levels: world.levels,
-    cardsBought: track.bought, synergies: track.synergies, coins: track.coins, rock: track.rock, ...extra,
+    cardsBought: track.bought, synergies: track.synergies, coins: track.coins, rock: track.rock,
+    fullCampaign: !run && startSection === 1 && !startMid, lostCoins: track.lostCoins, missed: track.missed, ...extra,
   });
   if (!r.earned.length && !r.clouds.length) return;
   const before = achNews.value;
@@ -675,6 +697,8 @@ function restart() {
     return;
   }
   world = withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
+  // a new run tracks its achievements from nothing (cards bought, coins lost, …)
+  Object.assign(track, { special: false, bought: 0, coins: 0, synergies: 0, rock: false, lostCoins: 0, missed: 0 });
   status.value = 'playing';
   paused.value = false;
   kills.value = 0;
@@ -1236,10 +1260,22 @@ async function startField(): Promise<void> {
   const foeUnder = new Graphics();
   /** Virga's cold layer (under the enemies), Blutschnee's Schliff marks and the rims of etched shots (over them). */
   const coldLayer = new Graphics();
+  /** Säurenebel, Rostnebel: a haze over the field with hatched puffs and bubbles or flakes, behind everything that plays. */
+  const fogLayer = new Container();
+  const fogHaze = new Graphics();
+  const fogBits = new Graphics();
+  fogLayer.addChild(fogHaze);
+  const fogPuffs = new Pool<number>(fogLayer, () => textures.fogPuff);
+  let fogK = 0;
+  let fogRise = 0;
   const markLayer = new Graphics();
   const foeLayer = new Container();
   const shellLayer = new Container();
   const shotLayer = new Container();
+  const edgeLayer = new Container();
+  const beadEdge = [created.renderer.generateTexture({ target: new Graphics().circle(0, 0, 10).fill(0xffffff), resolution: 2 })];
+  const clotEdge = [created.renderer.generateTexture({ target: new Graphics().poly(CLOT.map((v) => v * 0.9)).fill(0xffffff).stroke({ width: 3.6, color: 0xffffff, join: 'round' }), resolution: 3 })];
+  const shotEdges = new Pool<Shot>(edgeLayer, (sh) => (sh.bead ? beadEdge : clotEdge));
   // enemy shots get a layer of their own, the topmost of the play (over the cloud too): what can hit the player is never hidden
   const emberLayer = new Container();
   const sunSprite = new Sprite(textures.sun[0]);
@@ -1403,7 +1439,7 @@ async function startField(): Promise<void> {
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : avatar === 'bloodSnowCloud' ? 'bloodSnowCloud' : avatar === 'virgaCloud' ? 'virgaCloud' : avatar === 'acidCloud' ? 'acidCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : avatar === 'bloodSnowCloud' ? 'bloodSnowCloud' : avatar === 'virgaCloud' ? 'virgaCloud' : avatar === 'acidCloud' ? 'acidCloud' : avatar === 'rustCloud' ? 'rustCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
   /** Blutschnee: one look per rage stage, redder and darker with steam curls. */
   const rageTextures = avatar === 'bloodSnowCloud' ? [textures.bloodSnowCloud, textures.bloodSnowCloud1, textures.bloodSnowCloud2, textures.bloodSnowCloud3] : null;
   const cloudSprite = new Sprite(cloudTextures[0]);
@@ -1783,12 +1819,88 @@ async function startField(): Promise<void> {
   }
   /**
    * The three clouds of 0.11.0: Virga's cold layer (a pale blue band with frost glints that fades), Blutschnee's
-   * Schliff (red scratch marks, one per stack up to six) and the green rim of shots the acid slowed.
+   * Schliff (red scratch marks, one per stack up to six) the Säurewolke's threads
+   * and stack rings, and the copper rim of shots the Rostwolke slowed.
    */
   const SCRATCH = [[-8, -6], [2, -9], [-3, 0], [7, -2], [-9, 6], [3, 7]] as const;
-  function drawNewClouds(w: World): void {
+  /**
+   * Säurenebel rises from the bottom edge in green puffs with bubbles, Rostnebel sinks from the top in brown ones with
+   * flakes. It fades in as it spreads and fades out after the special. Reduced motion: it stands still.
+   */
+  function drawFog(w: World, dt: number): void {
+    const rust = isRust(w);
+    const on = (rust || isAcid(w)) && w.special.active > 0;
+    fogK = Math.max(0, Math.min(1, fogK + (on ? dt / 0.45 : -dt / 0.7)));
+    fogRise = fogK === 0 ? 0 : still ? 1 : Math.min(1, fogRise + dt / 1.1);
+    const shown = fogK > 0;
+    fogLayer.visible = fogBits.visible = shown;
+    if (!shown) return;
+    const tint = rust ? (light ? 0xb87c58 : 0x8a5230) : light ? 0x9cc058 : 0x5f8a24;
+    const t = still ? 0 : w.time;
+    // how far the fog has come across the field, from the bottom (acid) or the top (rust)
+    const reach = (1 - (1 - fogRise) ** 2) * (FIELD_H + 60);
+    const at = (d: number) => (rust ? d - 40 : FIELD_H + 40 - d);
+    // the haze fades in over the whole field: spreading with the puffs it had a hard edge
+    fogHaze.clear().rect(0, 0, FIELD_W, FIELD_H).fill({ color: tint, alpha: 0.12 * fogK });
+    fogPuffs.sync(Array.from({ length: FOG_PUFFS }, (_, i) => i), (sp, i) => {
+      const f = (i / FOG_PUFFS + t * 0.07) % 1;
+      sp.position.set(((i * 151) % (FIELD_W + 60)) - 30 + Math.sin(t * 0.7 + i * 1.9) * 22, at(f * reach));
+      sp.scale.set(1.35 + ((i * 5) % 4) * 0.2, 1.1 + ((i * 3) % 3) * 0.15);
+      sp.tint = tint;
+      // thickest where it comes from
+      sp.alpha = fogK * Math.min(1, f * 8, (1 - f) * 5) * (0.56 - 0.26 * f);
+    });
+    fogBits.clear();
+    for (let i = 0; i < FOG_BITS; i++) {
+      const f = (i / FOG_BITS + t * (0.12 + (i % 4) * 0.03)) % 1;
+      const y = at(f * reach);
+      const x = ((i * 97) % FIELD_W) + Math.sin(t * 2.2 + i) * 7;
+      // faint: they must not read as shots
+      const a = fogK * Math.min(1, (1 - f) * 4) * 0.42;
+      const r = 2 + (i % 4) * 1.1;
+      if (rust) {
+        // a flake tumbles: it narrows and widens as it sinks
+        const q = r * (0.35 + 0.65 * Math.abs(Math.sin(t * 3 + i)));
+        fogBits.poly([x - q, y, x, y - r * 0.8, x + q, y + r * 0.2, x + q * 0.2, y + r]).fill({ color: light ? 0xf4d8bc : 0xe89458, alpha: light ? a : a * 0.75 });
+      } else fogBits.circle(x, y, r).stroke({ width: 1.3, color: light ? 0x567a10 : 0xd8f090, alpha: a });
+    }
+  }
+  /** A ring of `n` of `max` pieces, starting at the top. */
+  function stackRing(x: number, y: number, rr: number, n: number, max: number): void {
+    const seg = (Math.PI * 2) / max;
+    // each piece as its own short polyline: moveTo followed by arc() repeats the start point, and that zero-length
+    // segment gave NaN vertices that some phone GPUs drew as long lines to the field's corner (owner, 2026-12-24)
+    for (let i = 0; i < n; i++) {
+      const a0 = -Math.PI / 2 + i * seg + 0.12;
+      const span = seg - 0.24;
+      markLayer.moveTo(x + Math.cos(a0) * rr, y + Math.sin(a0) * rr);
+      for (let k = 1; k <= RING_STEPS; k++) {
+        const a = a0 + (span * k) / RING_STEPS;
+        markLayer.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+    }
+  }
+  function drawNewClouds(w: World, dt: number): void {
+    drawFog(w, dt);
     coldLayer.clear();
     markLayer.clear();
+    // Ätzperlen: a fine thread of acid behind each pearl, thinner towards its end
+    if (isAcid(w)) {
+      for (const [from, to, width, alpha] of [[2, 15, 2.6, 0.6], [15, 30, 1.3, 0.35]]) {
+        let any = false;
+        for (const sh of w.shots) {
+          if (!sh.bead || sh.r <= 0) continue;
+          const v = Math.hypot(sh.vx, sh.vy) || 1;
+          const ux = sh.vx / v;
+          const uy = sh.vy / v;
+          const top = w.player.y + 8;
+          if (sh.y - uy * to < top) continue;
+          any = true;
+          coldLayer.moveTo(sh.x - ux * from, sh.y - uy * from).lineTo(sh.x - ux * to, sh.y - uy * to);
+        }
+        if (any) coldLayer.stroke({ width, color: light ? 0x3f6a08 : 0xb4e060, alpha, cap: 'round' });
+      }
+    }
     for (const c of w.colds) {
       const k = Math.min(1, c.life / Math.min(c.max, 0.8));
       coldLayer.roundRect(c.x - c.w / 2, c.y - COLD_H / 2, c.w, COLD_H, COLD_H / 2).fill({ color: 0x9fd4ff, alpha: 0.2 * k }).stroke({ width: 1.2, color: 0xd8f0ff, alpha: 0.55 * k });
@@ -1809,14 +1921,43 @@ async function startField(): Promise<void> {
     // Zersetzt: a green ring around the enemy, one segment per stack (a gap between segments), brighter at the top
     for (const e of w.enemies) {
       if (!e.rot || e.hp <= 0) continue;
-      const max = rotMax(w);
-      const seg = (Math.PI * 2) / max;
-      const rr = e.r + 4;
-      for (let i = 0; i < e.rot; i++) {
-        const a0 = -Math.PI / 2 + i * seg + 0.12;
-        markLayer.moveTo(e.x + Math.cos(a0) * rr, e.y + Math.sin(a0) * rr).arc(e.x, e.y, rr, a0, a0 + seg - 0.24);
+      stackRing(e.x, e.y, e.r + 4, e.rot, rotMax(w));
+      markLayer.stroke({ width: 4.4, color: ROT_UNDER, alpha: 0.5, cap: 'round' });
+      stackRing(e.x, e.y, e.r + 4, e.rot, rotMax(w));
+      markLayer.stroke({ width: 2.4, color: ROT_RING, alpha: 0.95, cap: 'round' });
+    }
+    // the boss wears its stacks round the part hit last (the part moves, so the ring follows the nearest one)
+    if (w.boss && w.bossRot > 0) {
+      const spot = w.bossRotAt;
+      const zones = bossZones(w.boss);
+      const dist = (z: { x: number; y: number }) => (spot ? (z.x - spot.x) ** 2 + (z.y - spot.y) ** 2 : 0);
+      const z = zones.length ? zones.reduce((p, q) => (dist(q) < dist(p) ? q : p)) : null;
+      if (z) {
+        if (spot) w.bossRotAt = { x: z.x, y: z.y };
+        // a contrasting line underneath, so the green stands out on glowing parts
+        stackRing(z.x, z.y, z.r + 7, w.bossRot, rotMax(w));
+        markLayer.stroke({ width: 6, color: ROT_UNDER, alpha: 0.6, cap: 'round' });
+        stackRing(z.x, z.y, z.r + 7, w.bossRot, rotMax(w));
+        markLayer.stroke({ width: 3.4, color: ROT_RING, alpha: 0.98, cap: 'round' });
       }
-      markLayer.stroke({ width: 2.4, color: 0x9ed040, alpha: 0.95, cap: 'round' });
+    }
+    // Rostwolke: a copper rim round every slowed shot, fading as it rusts away; in Rostnebel round every shot
+    const rustFog = isRust(w) && w.special.active > 0;
+    // the mine's mid-brown paper swallows the orange shots (about 1.1:1): a thin pale rim there, for every cloud; shots
+    // that rust or fly through a fog have their own, stronger one
+    if (mine && !(w.special.active > 0 && (isAcid(w) || isRust(w)))) {
+      let any = false;
+      for (const sh of w.enemyShots) {
+        if (sh.r <= 0 || sh.shape || sh.mist || (sh.slow !== undefined && sh.slow < 1)) continue;
+        markLayer.circle(sh.x, sh.y, sh.r + 1.2);
+        any = true;
+      }
+      if (any) markLayer.stroke({ width: 1.4, color: MINE_RIM, alpha: 0.9 });
+    }
+    if (isAcid(w) && w.special.active > 0) for (const sh of w.enemyShots) if (sh.r > 0) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.6, color: ACID_RIM, alpha: 0.85 });
+    if (isRust(w)) for (const sh of w.enemyShots) {
+      const slowed = sh.slow !== undefined && sh.slow < 1;
+      if (sh.r > 0 && (slowed || rustFog)) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.8, color: RUST_RIM, alpha: rustFog ? 0.9 : Math.min(0.95, 0.25 + (sh.rustT ?? 0)) });
     }
     // Säurespritzer: a green burst that widens and fades
     for (const p of w.splashes) {
@@ -1824,6 +1965,8 @@ async function startField(): Promise<void> {
       markLayer.circle(p.x, p.y, SPLASH_R * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: 0xc8e870, alpha: 0.8 * (1 - k) });
     }
   }
+  /** Points per piece of a Zersetzt ring. */
+  const RING_STEPS = 6;
   function drawFunnel(w: World, dt: number): void {
     const on = isTornado(w) && w.status !== 'dead';
     funnelSprite.visible = on;
@@ -1886,7 +2029,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, coldLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -2008,7 +2151,7 @@ async function startField(): Promise<void> {
   // prairie: the sprayers' shots and the crop duster's mist are poison green, the stubble fire spits flames
   const POISON_FROM = new Set<EnemyKind | undefined>(['sprayCan', 'fieldSprayer', 'cropDuster', 'pivotArm']);
   const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : sh.grain ? textures.grainShot : sh.mist || POISON_FROM.has(sh.from!) ? textures.poisonShot : forest || sh.from === 'stubbleFire' ? textures.flameShot : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead ? textures.acidBead : sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead ? textures.acidBead : sh.rust !== undefined && sh.rust >= 0 ? textures.rustDrop : sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures[light ? 'whirlDark' : 'whirl']);
@@ -2061,6 +2204,11 @@ async function startField(): Promise<void> {
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
     if (props.playtest?.charged && world.status === 'playing') world.special.charge = world.stats.specialCharges;
     step(world, dt, readInput(dt));
+    // Kein Taler verloren, Reine Luft: the world counts, the run adds up (every section has a world of its own)
+    track.lostCoins += world.lostCoins;
+    track.missed += world.missed;
+    world.lostCoins = 0;
+    world.missed = 0;
     if (world.status !== status.value) {
       status.value = world.status;
       if (world.status === 'dead') buzz(220);
@@ -2733,6 +2881,10 @@ async function startField(): Promise<void> {
       // a spark burns out over its last half second
       // a spark burns out over its last half second, the poison mist over its last second
       s.alpha = sh.shape === 'spark' ? Math.min(1, (sh.life ?? 1) / 0.5) : sh.mist ? Math.min(0.85, (sh.life ?? 1)) : 1;
+      // Rostwolke: a slowed shot (in Rostnebel every shot) turns a dull rust brown; it fades over its last half second
+      const rusted = sh.slow !== undefined && sh.slow < 1;
+      s.tint = rusted || (isRust(world) && world.special.active > 0) ? (light ? 0xb88a70 : 0xd8ac90) : 0xffffff;
+      if (rusted) s.alpha *= Math.min(1, Math.max(0.2, (sh.rustT ?? 1) / 0.5));
       if (sh.mist) s.scale.set(ENEMY_SHOT_SCALE * (1.25 - 0.1 * (sh.life ?? 0)));
     });
     drops.sync(world.shots, (s, sh) => {
@@ -2740,9 +2892,11 @@ async function startField(): Promise<void> {
       s.scale.set(sh.pellet ? 0.55 : sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
       // a gust of the gust cloud is drawn the other way round (owner, 2026-12-07: it looks like a little whirlwind)
       s.rotation = sh.kind === 'flake' || sh.kind === 'bflake' ? world.time * (sh.kind === 'bflake' ? 3 : 2) + sh.x : Math.atan2(-sh.vx, sh.vy) + (sh.kind === 'gust' ? Math.PI : 0);
-      // Ätzperlen: small round pearls, drawn at their size
-      s.tint = 0xffffff;
-      if (sh.bead) s.scale.set(sh.r / 4.5);
+      // Ätzperlen: small round pearls, drawn a little larger than they reach
+      s.tint = sh.rust !== undefined && sh.rust >= 0 ? RUST_TINT[Math.min(RUST_TINT.length - 1, sh.rust)] : sh.bead ? BEAD_TINT : 0xffffff;
+      if (sh.bead) s.scale.set(sh.r / 3.4);
+      // Rosttropfen: heavier with every stage (only drawn so, its reach stays)
+      if (sh.rust !== undefined && sh.rust >= 0) s.scale.set(((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (1.05 + 0.08 * sh.rust));
       if (sh.kind === 'bflake') s.scale.set(0.9);
       // shots with a limited range (drizzle, flakes, splinters, spray, gusts) die away at its end instead of vanishing;
       // a gust also widens a little; Sunshower droplets are drawn as coloured dots below
@@ -2755,7 +2909,13 @@ async function startField(): Promise<void> {
         s.scale.set(((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (0.55 + 0.45 * left));
       }
     });
-    drawNewClouds(world);
+    if (isAcid(world) || isRust(world)) shotEdges.sync(world.shots.filter((sh) => sh.r > 0 && (sh.bead || (sh.rust !== undefined && sh.rust >= 0))), (s, sh) => {
+      s.position.set(sh.x, sh.y);
+      s.rotation = sh.bead ? 0 : Math.atan2(-sh.vx, sh.vy);
+      s.tint = sh.bead ? BEAD_EDGE : CLOT_EDGE;
+      s.scale.set(sh.bead ? ((sh.r / 3.4) * 4.95 + 1.3) / 10 : ((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (1.05 + 0.08 * (sh.rust ?? 0)));
+    });
+    drawNewClouds(world, dt);
     // Whirlwind: smaller and see-through (2026-12-09: drawn as big and bright as the cloud, it drew the eye away from it);
     // the drawn funnel now matches its reach (14 units plus the enemy)
     whirls.sync(whirlPositions(world), (s, p) => {

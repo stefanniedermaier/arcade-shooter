@@ -890,7 +890,16 @@ const AC={c:'#cdd67a',d:'#6c7a1c',ol:'#f0f5c0',bg:'#2c3020',glow:'#d8e870'};
 const acid=(x,y,s)=>body(CLROUND,x,y,s,AC)+[[-14,14],[6,16],[22,12]].map(([a,b])=>`<path d="M${f(x+a*s)} ${f(y+b*s)}q${f(-2*s)} ${f(4*s)} 0 ${f(6*s)}q${f(2*s)} ${f(-2*s)} 0 ${f(-6*s)}z" fill="#a6c83a" opacity=".8"/>`).join('');
 // Ätzperle (plan 20, Fassung 2): a small round pearl in yellow-green with a pale highlight and a faint glow
 const acidBead=(x,y,s=1)=>glow(x,y,8*s,'#c8e870',.4)+pencil(circ([[x,y,5.5*s]]),{c:'#9ed040',d:'#5a7a20',ol:'#e4f4b0',gap:1.4,w:1.1,sh:[1.5*s,1.5*s],bg:'#86b83a'})+pencil(circ([[x-1.8*s,y-1.8*s,1.6*s]]),{c:'#f4ffd8',gap:1,w:.9,base:[.8,1]});
-return {blood,flake5,virga,acid,acidBead};
+// Rostwolke (plan 21): a broader, flatter cloud in rust tones with olive patches and rust runs below
+const RU={c:'#d6a070',d:'#7a3f1c',ol:'#f6dcb8',bg:'#3a261a',glow:'#e8a060'};
+const CLRUST=[[-30,6,14],[-15,-6,19],[8,-9,20],[27,1,16],[36,11,9],[-2,10,20]];
+const rust=(x,y,s)=>body(CLRUST,x,y,s,RU)+pencil(circ([[x-17*s,y-4*s,7*s],[x+13*s,y+7*s,8*s],[x+25*s,y-3*s,5*s]]),{c:'#a8a84a',d:'#6c6c1c',gap:1.7,w:1.1,base:[.35,.6]})+[[-22,13,9],[-6,20,12],[10,20,8],[26,13,11]].map(([a,b,l])=>`<path d="M${f(x+a*s)} ${f(y+b*s)}q${f(-1.5*s)} ${f(l*.6*s)} 0 ${f(l*s)}" fill="none" stroke="#b8552a" stroke-width="${f(2.4*s)}" stroke-linecap="round" opacity=".85"/>`).join('');
+/* Rosttropfen: a heavy, jagged clot with flakes trailing above, in pale tones: the game tints it by its stage */
+const clot=(x,y,s)=>{const P=[[-2.4,-8.4],[2.2,-9],[3.4,-5.4],[6.4,-3.8],[5,.2],[7.6,3.2],[5.4,5.6],[5,8.6],[1.4,8.2],[-1,10],[-3.4,7.6],[-6.6,7.4],[-6.2,3.6],[-7.8,1],[-4.8,-1.6],[-5.4,-5],[-3,-5.6]];return `<path stroke-linejoin="round" d="M${P.map(([a,b])=>f(x+a*s)+' '+f(y+b*s)).join('L')}Z"/>`};
+const rustDrop=(x,y,s=1)=>glow(x,y+2*s,9*s,'#ffffff',.35)+pencil(clot(x,y,s),{c:'#f4f4ec',d:'#77705f',ol:'#ffffff',gap:1.5,w:1.2,sh:[2.5*s,2.5*s],bg:'#d0ccba'})+pencil(circ([[x-2.4*s,y+3.4*s,2*s],[x+2.4*s,y-1.6*s,1.5*s],[x+2.2*s,y+4.8*s,1.2*s]]),{c:'#5c5648',gap:1,w:1,base:[.7,1],over:0})+[[-2,-15,1.5],[2.4,-18,1.2],[-.6,-22,1]].map(([a,b,r])=>`<path d="M${f(x+(a-r)*s)} ${f(y+b*s)}L${f(x+a*s)} ${f(y+(b-r*1.5)*s)}L${f(x+(a+r)*s)} ${f(y+b*s)}L${f(x+a*s)} ${f(y+(b+r*1.5)*s)}Z" fill="#f4f4ec" opacity=".8"/>`).join('');
+/* a hatched puff of fog without an outline, soft at its rim, in pale tones: tinted green (Säurenebel) or brown (Rostnebel) */
+const fogPuff=()=>{const P=[[-46,8,30],[-18,-12,36],[20,-8,38],[48,10,28],[2,14,40]];const m='fm'+Math.floor(rnd()*1e6);return `<defs><filter id="${m}b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="11"/></filter><mask id="${m}" maskUnits="userSpaceOnUse" x="-120" y="-90" width="240" height="180"><g fill="#fff" filter="url(#${m}b)">${circ(P.map(([a,b,r])=>[a,b,r-10]))}</g></mask></defs><g mask="url(#${m})"><rect x="-110" y="-80" width="220" height="160" fill="#fff" opacity=".45"/>${pencil('<rect x="-110" y="-80" width="220" height="160"/>',{c:'#ffffff',gap:3.4,w:1.7,ang:-14,base:[.35,.85],over:0})}</g>`};
+return {blood,flake5,virga,acid,acidBead,rust,rustDrop,fogPuff};
 })();
 return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, HARD, NEW, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };

@@ -198,7 +198,7 @@ spin with it and make every enemy inside *Nass*.
   Ember shots use the forest's smaller radius. The flare of the rig's destruction (clear water) is not implemented.
 - **Current:** from section 4 on enemies drift sideways by up to 9 units/s (`OCEAN_DRIFT`, sine over time).
 - **Sections:** `ocean1`–`ocean5` in `waves.ts`; animals are about 30 % of section 1 and a good deal less in section 5.
-- **Garbage Maelstrom** (`maelstrom.ts`): 3 knots of 2000, 2 deep knots of 2500 and the eye of 4000 (15 000, placeholders),
+- **Garbage Maelstrom** (`maelstrom.ts`): 3 knots of 1500, 2 deep knots of 1900 and the eye of 3000 (11 300 since 0.12.0, a quarter fewer: it took about 1.5 times as long as the other bosses; first 2000, 2500 and 4000),
   one health bar of the sum with marks at 9000 and 4000. Knots orbit the centre (radius 92, squashed to 0.8); spin 0.35 rad/s,
   −0.55 in phase 2, 0.45 in phase 3. Riders and suckers are animals with `held` set: the sim skips their movement and the boss
   places them. Oil rings are checked in the boss step (drops) and in `sim.ts` (`inOil`, cause `boss:maelstrom:oil`). The eye is

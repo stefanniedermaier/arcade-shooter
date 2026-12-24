@@ -16,9 +16,11 @@ import type { Boss, BossPart, BossZone, Enemy, World } from './sim';
  *   sucked in: each one that reaches the eye heals it and sets off an extra volley. Freed in time, they swim off.
  * As with the other bosses the plan's hit points are placeholders, to be settled in playtests.
  */
-export const KNOT_HP = 2000;
-export const DEEP_HP = 2500;
-export const EYE_HP = 4000;
+// a quarter fewer since 0.12.0 (owner, 2026-12-24: the bots took about 1.5 times as long as for the other bosses;
+// it was 2000, 2500 and 4000)
+export const KNOT_HP = 1500;
+export const DEEP_HP = 1900;
+export const EYE_HP = 3000;
 export const MAELSTROM_HP = 3 * KNOT_HP + 2 * DEEP_HP + EYE_HP;
 export const CENTRE = { x: FIELD_W / 2, y: 470 };
 /** The knots ride on the spiral at this distance from the centre. */

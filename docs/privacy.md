@@ -6,7 +6,7 @@ offline use. A unit test (`src/game/save.test.ts`) fails when the code uses a ke
 
 | Key | Content |
 | --- | ------- |
-| `cumulo.save` | The versioned save: unlocked clouds, last chosen cloud, campaign and difficulty, settings (control, language, accessibility), the campaigns beaten per cloud and difficulty, totals |
+| `cumulo.save` | The versioned save: unlocked clouds, last chosen cloud, campaign and difficulty, settings (control, language, accessibility), the campaigns beaten per cloud and difficulty, totals, records and checkpoints of the World Tour and the Boss Rush, achievements with their dates and what they count |
 | `cumulo.save.backup` | The save that an import replaced; kept until the next run starts (for *Undo import*) |
 | `cumulo.unlocked`, `cumulo.avatar`, `cumulo.campaign`, `cumulo.input`, `cumulo.best.` | Loose keys of older versions; read once for the migration and then deleted |
 | `cumulo.playtestStats` | Only after playtest runs: the balancing statistics of the last 20 test runs (damage, enemies, shop, no personal data), for *Export all runs* |

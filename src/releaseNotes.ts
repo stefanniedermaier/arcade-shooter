@@ -15,6 +15,30 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.12.0',
+    date: '2026-12-24',
+    en: [
+      'New cloud: the Rust Cloud, unlocked by the new achievement Rustproof (beat the bosses of 3 campaigns with the Acid Cloud) or by 30 achievements. Its large drops fly through enemy shots, slow them down and grow stronger with every one; slowed shots soon rust away.',
+      'Two new achievements: win a campaign without losing a single coin, and one without letting an enemy get away.',
+      'Tornado cloud: its funnel deals 10 % less damage; growing and shrinking stay the same.',
+      'Shorter boss fights: bosses in the World Tour and the Boss Rush have fewer hit points, especially in later worlds and laps, and the Garbage Maelstrom a quarter fewer everywhere.',
+      'Acid Cloud: Acid Fog now really fills the screen, bosses show their corrosion as a green ring, and the beads pull a thread of acid.',
+      'Open-pit mine: enemy shots have a pale rim now, so they stand out from the brown background.',
+      'Weather Guide: it now explains the weapon and the special of the cloud you pick.',
+      'Fixed: the green rings of the Acid Cloud no longer draw stray lines across the screen on some phones.',
+    ],
+    de: [
+      'Neue Wolke: die Rostwolke, freigeschaltet durch den neuen Erfolg Rostschutz (besiege die Bosse von 3 Kampagnen mit der Säurewolke) oder durch 30 Erfolge. Ihre großen Tropfen fliegen durch gegnerische Schüsse, bremsen sie und werden mit jedem stärker; gebremste Schüsse rosten bald weg.',
+      'Zwei neue Erfolge: Gewinne eine Kampagne, ohne eine Münze zu verlieren, und eine, ohne dass ein Gegner entkommt.',
+      'Tornadowolke: Der Rüssel macht 10 % weniger Schaden; Wachsen und Schrumpfen bleiben gleich.',
+      'Kürzere Bosskämpfe: Die Bosse in Weltreise und Bossbattle haben weniger Lebenspunkte, vor allem in späten Welten und Runden, und der Müll-Mahlstrom überall ein Viertel weniger.',
+      'Säurewolke: Der Säurenebel zieht jetzt sichtbar durchs Bild, Bosse zeigen ihre Zersetzung als grünen Ring, und die Perlen ziehen einen Säurefaden.',
+      'Tagebau: Gegnerische Schüsse haben jetzt einen hellen Rand und heben sich vom braunen Hintergrund ab.',
+      'Wetterkunde: Sie erklärt jetzt auch Waffe und Spezial der gewählten Wolke.',
+      'Behoben: Die grünen Ringe der Säurewolke ziehen auf manchen Handys keine Linien mehr quer über das Bild.',
+    ],
+  },
+  {
     version: '0.11.1',
     date: '2026-12-23',
     en: [

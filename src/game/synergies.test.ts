@@ -32,8 +32,8 @@ describe('synergies: base weapon + one card (2026-12-10)', () => {
         expect(!def.avatar || [def.avatar].flat().includes(a)).toBe(true);
       }
     }
-    expect(SYNERGY_IDS).toHaveLength(42);
-    expect(SYNERGY_IDS.flatMap((id) => synergyRecipes(id))).toHaveLength(44);
+    expect(SYNERGY_IDS).toHaveLength(46);
+    expect(SYNERGY_IDS.flatMap((id) => synergyRecipes(id))).toHaveLength(48);
   });
 
   it('needs the base weapon: the same card on another cloud completes nothing', () => {

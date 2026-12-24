@@ -371,6 +371,8 @@ function track() {
       >
         {{ t('glossary.moreClouds') }}
       </p>
+      <p><b>{{ t('glossary.weaponOf', { cloud: t(`avatars.${cloud}`) }) }}</b> – {{ t(`glossary.weapons.${BASE_GLYPH[cloud]}`) }}</p>
+      <p><b>{{ t('cloudInfo.special', { name: t(`specials.${cloud}`) }) }}</b> – {{ t(`specialText.${cloud}`) }}</p>
       <template
         v-for="g in cards"
         :key="g.c"
@@ -510,7 +512,7 @@ function track() {
 .swatch.chill { background: var(--status-chill); }
 .swatch.gust { background: var(--status-gust); }
 .swatch.ice { background: var(--status-chill); box-shadow: inset 0 0 0 4px var(--status-wet); }
-.swatch.rot { background: transparent; box-shadow: inset 0 0 0 4px var(--status-rot); }
+.swatch.rot { background: transparent; box-shadow: inset 0 0 0 1px var(--status-rot-edge), inset 0 0 0 4px var(--status-rot), inset 0 0 0 5px var(--status-rot-edge); }
 .rows li:has(.hud-ic) { grid-template-columns: 64px minmax(0, 1fr); }
 /* small copies of the HUD on its dark ground (PlayField) */
 .hud-ic { box-sizing: border-box; width: 64px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-button);

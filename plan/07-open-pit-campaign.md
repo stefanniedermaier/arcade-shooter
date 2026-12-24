@@ -33,6 +33,9 @@ is free – it gathers into the new avatar, the **Böenwolke** (gust cloud).
 - **Readability:** the player's shots are cold blue on brown – they stand out naturally. Coal is
   black with **light outlines and a grey glint**, so dark enemies never vanish into the dark seam.
 
+- Enemy shots have a thin pale rim here (owner, 2026-12-24; `MINE_RIM` in `PlayField.vue`): their orange had only about
+  1.1:1 against the mid-brown paper, the rim has at least 3:1.
+
 ## 3. Campaign mechanic: gusts out of the pit (*Grubenböen*)
 
 Hot air rises out of the pit and comes in **gusts**:
