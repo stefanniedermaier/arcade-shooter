@@ -330,7 +330,7 @@ export default {
     charged: { desc: '25 % chance per hit: a spark with half the damage jumps to a nearby enemy', levels: '25 % chance per hit · 50 % chance per hit' },
   },
   cards: {
-    heavyRain: { name: 'High Pressure', desc: '+20 % fire rate (swirl and aurora: faster damage ticks)', more: 'Your base weapon and every extra projectile fire more often. For the swirl and aurora clouds the damage comes in shorter intervals.', levels: '+20 % fire rate · +40 % fire rate · +60 % fire rate' },
+    heavyRain: { name: 'High Pressure', desc: '+20 % fire rate, damage ticks or funnel growth', more: 'Your base weapon and every extra projectile fire more often. For the swirl and aurora clouds the damage comes in shorter intervals, for the tornado cloud the funnel grows faster.', levels: '+20 % fire rate · +40 % fire rate · +60 % fire rate' },
     fatDrops: { name: 'Impact', desc: '+25 % damage', more: 'All your projectiles deal more damage.', levels: '+25 % damage · +50 % damage · +75 % damage' },
     downdraft: { name: 'Tailwind', desc: 'Momentum: each hit in a row on the same target does +5 % damage, up to +50 %', more: 'Stay on target: each hit on the same enemy builds momentum and makes the next hits on it 5 % stronger (at most one step every 0.1 s). An enemy you leave alone for 1 s loses its momentum. Works with every cloud, on bosses too.', levels: 'up to +50 % · up to +80 %' },
     compact: { name: 'Compact', desc: 'Hitbox 15 % smaller', more: 'Your hitbox shrinks, and the cloud is drawn smaller too. You fit through tighter gaps.', levels: '15 % smaller · 28 % smaller' },

@@ -332,7 +332,7 @@ const de: typeof en = {
     charged: { desc: '25 % Chance pro Treffer: ein Funke mit halbem Schaden springt auf einen nahen Gegner', levels: '25 % Chance je Treffer · 50 % Chance je Treffer' },
   },
   cards: {
-    heavyRain: { name: 'Hochdruck', desc: '+20 % Feuerrate (bei Wirbel und Polarlicht: schnellerer Schadenstakt)', more: 'Deine Grundwaffe und alle Zusatzgeschosse feuern öfter. Bei Wirbel- und Polarlichtwolke kommt der Schaden in kürzeren Abständen.', levels: '+20 % Feuerrate · +40 % Feuerrate · +60 % Feuerrate' },
+    heavyRain: { name: 'Hochdruck', desc: '+20 % Feuerrate, Schadenstakt oder Rüsselwachstum', more: 'Deine Grundwaffe und alle Zusatzgeschosse feuern öfter. Bei Wirbel- und Polarlichtwolke kommt der Schaden in kürzeren Abständen, bei der Tornadowolke wächst der Rüssel schneller.', levels: '+20 % Feuerrate · +40 % Feuerrate · +60 % Feuerrate' },
     fatDrops: { name: 'Wucht', desc: '+25 % Schaden', more: 'Alle deine Geschosse machen mehr Schaden.', levels: '+25 % Schaden · +50 % Schaden · +75 % Schaden' },
     downdraft: { name: 'Rückenwind', desc: 'Schwung: jeder Treffer in Folge auf dasselbe Ziel macht +5 % Schaden, bis +50 %', more: 'Bleib dran: Jeder Treffer auf denselben Gegner baut Schwung auf und macht die folgenden Treffer auf ihn 5 % stärker (höchstens ein Schritt alle 0,1 s). Ein Gegner, den du 1 s nicht triffst, verliert seinen Schwung. Wirkt mit jeder Wolke, auch auf Bosse.', levels: 'bis +50 % · bis +80 %' },
     compact: { name: 'Kompakt', desc: 'Trefferbox 15 % kleiner', more: 'Deine Trefferbox wird kleiner; die Wolke wird auch kleiner gezeichnet. Du passt durch engere Lücken.', levels: '15 % kleiner · 28 % kleiner' },
