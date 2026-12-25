@@ -724,7 +724,7 @@ export default {
     snowball: { name: 'Soot snowball', tip: 'Rolls up slowly and shoots nothing. Sometimes it is frozen in ice: break the ice block first.' },
     snowballBig: { name: 'Big soot snowball', tip: 'Splits into two smaller snowballs when it bursts. Keep room above it.' },
     cup: { name: 'Disposable cup', tip: 'Hovers for a moment and fires a fan of 3 embers at you.' },
-    gondola: { name: 'Gondola', tip: 'Runs along its cable and fires an aimed ember every 1.2 s. Its height never changes – stay off its line.' },
+    gondola: { name: 'Gondola', tip: 'Runs along its cable and fires an aimed ember every 1.2 s. Its height never changes – stay off its line. An arrow at the edge shows just before which side it comes from.' },
     cabin: { name: 'Cable car cabin', tip: 'Slower and tougher than a gondola, it fires along its cable too.' },
     cannon: { name: 'Snow cannon', tip: 'Sprays a slow, sweeping arc of 6 embers. Fly against the sweep.' },
     yeti: { name: 'Soot yeti (elite)', tip: 'A slow ring of 8 embers every 3 s, and now and then it throws a snowball up at you.' },

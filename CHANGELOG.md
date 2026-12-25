@@ -6,6 +6,8 @@
   drops, chain lightning, the rainbow's two beams, hail, swirl rings, gusts, the light curtain, the growing funnel, blood
   flakes, virga with its cold layer, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).
   Moved by CSS only; a still picture with reduced motion, fainter lightning with reduced flashing.
+- Mountains: an arrow at the edge shows which side a gondola or cable car cabin comes from, one second ahead with its
+  cable, like the crop duster of the prairie (owner, 2026-12-25).
 - Pause menu and the end of a run: all buttons have the same width (owner, 2026-12-25).
 - *Hochdruck*: the text now fits the tornado cloud too – there it makes the funnel grow faster, not hit more often
   (owner, 2026-12-25). Text only.

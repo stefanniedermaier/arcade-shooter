@@ -3293,17 +3293,16 @@ async function startField(): Promise<void> {
       }
     }
     // gondola cables: the line is shown a second before the gondola comes, and stays faintly while it runs
-    // (a crop duster's flight line is the same dashed line at its own height, with arrows where it comes from)
+    // (a crop duster's flight line is the same dashed line at its own height); an arrow at the edge shows the side it comes from
     for (const c of world.cables) {
       const k = 1 - c.left / 1;
       const duster = c.kind === 'cropDuster';
+      const color = duster ? 0x5a4a1a : 0x2e3640;
       const y = duster ? c.y : c.y - 28;
       for (let x = 0; x < FIELD_W; x += 14) beamLayer.moveTo(x, y).lineTo(x + 8, y);
-      beamLayer.stroke({ width: 1.6, color: duster ? 0x5a4a1a : 0x2e3640, alpha: 0.25 + 0.6 * k, cap: 'round' });
-      if (duster) {
-        const x0 = c.dir > 0 ? 8 : FIELD_W - 8;
-        beamLayer.moveTo(x0, y - 7).lineTo(x0 + c.dir * 9, y).lineTo(x0, y + 7).stroke({ width: 2.4, color: 0x5a4a1a, alpha: 0.4 + 0.6 * k, cap: 'round', join: 'round' });
-      }
+      beamLayer.stroke({ width: 1.6, color, alpha: 0.25 + 0.6 * k, cap: 'round' });
+      const x0 = c.dir > 0 ? 8 : FIELD_W - 8;
+      beamLayer.moveTo(x0, y - 7).lineTo(x0 + c.dir * 9, y).lineTo(x0, y + 7).stroke({ width: 2.4, color, alpha: 0.4 + 0.6 * k, cap: 'round', join: 'round' });
     }
     for (const e of world.enemies) {
       if (!ENEMY_DEFS[e.kind].cable || e.kind === 'cropDuster') continue;

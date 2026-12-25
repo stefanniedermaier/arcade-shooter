@@ -726,7 +726,7 @@ const de: typeof en = {
     snowball: { name: 'Rußschneeball', tip: 'Rollt langsam heran und schießt nicht. Manchmal steckt er in einem Eisblock: Erst das Eis brechen.' },
     snowballBig: { name: 'Großer Rußschneeball', tip: 'Zerfällt beim Platzen in zwei kleinere Schneebälle. Lass Platz darüber.' },
     cup: { name: 'Einwegbecher', tip: 'Schwebt kurz und feuert einen Fächer aus 3 Glutfunken auf dich.' },
-    gondola: { name: 'Gondel', tip: 'Fährt am Seil entlang und schießt alle 1,2 s gezielt. Ihre Höhe bleibt gleich – meide ihre Linie.' },
+    gondola: { name: 'Gondel', tip: 'Fährt am Seil entlang und schießt alle 1,2 s gezielt. Ihre Höhe bleibt gleich – meide ihre Linie. Ein Pfeil am Rand zeigt kurz vorher, von welcher Seite sie kommt.' },
     cabin: { name: 'Seilbahnkabine', tip: 'Langsamer und zäher als die Gondel, schießt aber genauso am Seil entlang.' },
     cannon: { name: 'Schneekanone', tip: 'Sprüht einen langsamen, schwenkenden Bogen aus 6 Glutfunken. Flieg gegen die Schwenkrichtung.' },
     yeti: { name: 'Rußyeti (Elite)', tip: 'Alle 3 s ein langsamer Ring aus 8 Glutfunken, und ab und zu wirft er einen Schneeball nach oben.' },
