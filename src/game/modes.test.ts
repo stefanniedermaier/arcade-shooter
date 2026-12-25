@@ -5,7 +5,7 @@ import { CARDS, OVER, computeStats, offerCards, type Levels } from './cards';
 import { MID_OF } from './midboss';
 import { ENEMY_DEFS } from './enemies';
 import {
-  FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_MODS, RUSH_STEPS, rushReward, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
+  FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_MID_HP, RUSH_MODS, RUSH_STEPS, rushReward, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
   roundPoints, runStep, rushFactors, timeBonus, TOUR_BOSS_HP, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState, gather,
 } from './modes';
 import { emptySave, load, loadResume, migrate, recordRush, recordTour, saveResume, clearResume, SAVE_KEY } from './save';
@@ -112,6 +112,10 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
     expect(rushFactors(6, 1).bossHp).toBeCloseTo(0.8 * 1.3);
     expect(rushFactors(7, 1).bossHp).toBe(0.8);
     expect(rushFactors(13, 2).bossHp).toBeCloseTo(0.8 * 1.95);
+    // from pass 2 on the mid-bosses meet a finished build: tougher on top; the bosses met it in pass 1 already
+    expect(rushFactors(0, 2).bossHp).toBeCloseTo(0.8 * 1.5 * RUSH_MID_HP);
+    expect(rushFactors(6, 3).bossHp).toBeCloseTo(0.8 * 1.3 * 2.25 * RUSH_MID_HP);
+    expect(rushFactors(7, 2).bossHp).toBeCloseTo(0.8 * 1.5);
   });
 
   it('gives a time bonus below the par time only, times the pass', () => {

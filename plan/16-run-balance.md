@@ -47,6 +47,7 @@ stay as they are; the run modes get rules of their own.
 - Rush: boss hit points ×1.5 per pass again (`RUSH_PASS_HP`; ×2 since 2026-12-20). Since 0.12.0 every boss and mid-boss
   of the rush has 80 % of its hit points (`RUSH_BOSS_HP`; bots: bosses of pass 1 25–57 s instead of 30–65 s). The tornado's funnel no longer deals
   20 % less to bosses in the rush (`RUSH_FUNNEL_BOSS` removed); the pools and places keep it in check.
+  Since 0.12.2 mid-bosses have ×1.8 on top from pass 2 on (`RUSH_MID_HP`, plan 14).
 
 ## Measurements (bots in `balance.ts`, `run` flag; test `runrules.test.ts`)
 

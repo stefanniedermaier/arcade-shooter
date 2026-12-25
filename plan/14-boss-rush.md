@@ -63,6 +63,19 @@ owner on 2026-12-19: buying with more coins and rerolling for free gives the sam
   (Owner, 2026-12-20: hit points were ×1.5, ×2.25, +50 % per pass, with no weather and full rewards – see *Later
   passes* below; ×2 per pass from 2026-12-20 until plan 16 brought back ×1.5 with card places and bonus pools.)
 
+  From pass 2 on the **mid-bosses** have ×1.8 hit points on top (`RUSH_MID_HP`; owner, 2026-12-25: they fell too fast).
+  They meet a build of a few cards in pass 1 but nearly the finished one in pass 2, while the bosses already met it.
+  Bots (two runs each with eight clouds, real shops and coins, unsteady aim), seconds a fight takes once it can be hit:
+
+  | | Pass 1 | Pass 2 | Pass 3 |
+  | --- | --- | --- | --- |
+  | Mid-bosses before | 26 | 16 | 23 |
+  | ×1.5 (not taken) | 26 | 23 | 32 |
+  | **×1.8** | 26 | 26 | 38 |
+  | Bosses | 50 | 50 | 70 |
+
+  The ghost net stays the shortest (16 s in pass 2): the factor does not count for its buoys.
+
   Every pass beaten counts as a record; there is no last pass.
 
 ## Score and records

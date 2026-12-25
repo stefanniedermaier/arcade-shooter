@@ -12,6 +12,9 @@
 - **Fix – *Eisschlot* froze mid-bosses for good** (owner, 2026-12-20; left behind too): in the full funnel a mid-boss froze
   again the moment it thawed and never acted. Mid-bosses and their parts no longer freeze in it, and a stun no longer
   stops a mid-boss on its way in.
+- **Boss rush: tougher mid-bosses from pass 2 on** (owner, 2026-12-25: they fell too fast): ×1.8 hit points on top of the
+  pass (`RUSH_MID_HP`). In pass 1 they meet a build of a few cards, in pass 2 nearly the finished one. Bots, eight clouds
+  with real shops: 16 → 26 s in pass 2 (pass 1: 26 s), 23 → 38 s in pass 3. Pass 1, the bosses and the world tour stay.
 - **Shop at 320 px** (owner, 2026-12-25): *Nächster Abschnitt* no longer sticks out of the screen, both buttons share the
   width; a rarity's name sits between the round lock and info buttons, a little smaller on narrow tiles, instead of under
   them; the short text of *Zerfressen* fits its tile.

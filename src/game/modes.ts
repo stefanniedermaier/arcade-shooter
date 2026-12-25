@@ -154,11 +154,18 @@ export function passFactors(pass: number): { hp: number; pace: number; shotSpeed
  * minutes each were too long; the bots took 30 to 65 s for a boss of pass 1).
  */
 export const RUSH_BOSS_HP = 0.8;
+/**
+ * From pass 2 on the mid-bosses have this many times more hit points (owner, 2026-12-25: they fell too fast). In pass 1
+ * they meet a build of a few cards, in pass 2 nearly the finished one; the bosses met it already. Bots: 16 → 26 s in pass 2,
+ * as long as in pass 1.
+ */
+export const RUSH_MID_HP = 1.8;
 /** Fight n (0-based) of pass `pass`: rising gently within its half, ×(1 + 0.05·(n − 1)), times the pass. */
 export function rushFactors(fight: number, pass: number, mods: ModId[] = []): RunFactors {
   const p = passFactors(pass);
   const grow = 1 + 0.05 * (fight % WORLDS);
-  return { hp: 1, bossHp: RUSH_BOSS_HP * grow * p.hp, pace: p.pace, fire: 1, shotSpeed: p.shotSpeed, minionHp: p.minionHp, extras: false, points: roundPoints(pass), rush: true, mods };
+  const mid = pass >= 2 && fight < WORLDS ? RUSH_MID_HP : 1;
+  return { hp: 1, bossHp: RUSH_BOSS_HP * grow * p.hp * mid, pace: p.pace, fire: 1, shotSpeed: p.shotSpeed, minionHp: p.minionHp, extras: false, points: roundPoints(pass), rush: true, mods };
 }
 
 /** Rush rewards (plan 14): coins after a mid-boss and after a boss, the coins to start with, par times for the time bonus. */
