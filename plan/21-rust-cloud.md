@@ -49,7 +49,18 @@ bosses), 2026-12-25:
 | and *Dauertief* | 74 / 66 % → 45 / 18 % | 0 / 5.1 → 1.7 / 9.6 | 7.1 / 10.7 |
 | and *Durchgerostet*, *Weite Tropfen*, *Tiefer Rost* 2 | 79 / 70 % → 68 / 36 % | 0 / 3.7 → 0.5 / 5.9 | 5.2 / 10.1 |
 
-A gap of 1 s with rust that never comes back was measured too: the cloud then lost its defence altogether.
+Decision (owner, 2026-12-25), measured with *Hochdruck* 3 and *Wucht* 2 – shots removed / hits a minute, waves and bosses:
+
+| Option | Shots removed | Hits a minute |
+| --- | --- | --- |
+| before | 71 / 63 % | 2.5 / 4.8 |
+| **1: rust flakes off, a hit counts at most every 0.4 s (chosen)** | 34 / 14 % | 7.2 / 10.1 |
+| 2: half the fire rate, twice the damage a drop | 52 / 53 % | 11.2 / 6.1 |
+| 3: a drop rusts one shot only | 56 / 59 % | 5.6 / 6.1 |
+| 4: option 1 with a third less fire rate, 50 % more damage a drop | 19 / 9 % | 12.1 / 11.2 |
+
+The fire rate alone was not the cause: one hit was enough to make a shot vanish after 3 s. A gap of 1 s with rust that never
+comes back was measured too: the cloud then lost its defence altogether. Next step if it still feels too strong: option 4.
 
 ## 5. Cards and synergies
 
