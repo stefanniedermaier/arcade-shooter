@@ -2,6 +2,7 @@ import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { CARDS, type CardId, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
 import { priceOf } from './shop';
+import type { World } from './sim';
 
 /**
  * The two modes beyond the campaigns (plans 13 and 14, owner 2026-12-19): the world tour through all seven worlds and
@@ -206,6 +207,18 @@ export interface RunState {
 /** A new run: the tour starts with wave A of the City, the rush in the shop with its start coins. */
 export function newRun(mode: RunMode, avatar: AvatarId): RunState {
   return { mode, avatar, round: 1, at: 0, step: 0, levels: {}, coins: mode === 'rush' ? RUSH_COINS.start : 0, score: 0, kills: 0, charge: 0, kept: [], mods: [], time: 0, opening: mode === 'rush' ? 'shop' : 'none' };
+}
+
+/**
+ * The run takes what a world gathered: cards, coins, points, kills, the special's charge. Never the locked cards: they
+ * change only when a shop closes – a fight without a shop wrote an empty list back and lost them (owner, 2026-12-25).
+ */
+export function gather(r: RunState, w: Pick<World, 'levels' | 'coins' | 'score' | 'kills' | 'special'>): void {
+  r.levels = { ...w.levels };
+  r.coins = w.coins;
+  r.score = w.score;
+  r.kills = w.kills;
+  r.charge = w.special.charge;
 }
 
 /** The step the run is at. */

@@ -26,7 +26,7 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
@@ -112,6 +112,8 @@ function collectLine(kind: 'card' | 'synergy', id: string) {
 const showUpgrades = ref(false);
 const coins = ref(0);
 let kept: (CardId | null)[] = [];
+/** A run keeps its locked cards itself: a fight without a shop must not lose them (owner, 2026-12-21 and 2026-12-25). */
+const lockedCards = () => (run ? run.kept : kept);
 /**
  * Boss test level: first pick cards as in a normal run (5 section picks, the last with an epic, plus 7 elite
  * picks: 2 in section 2, 2 in section 4, 3 in section 5), then fight the boss only, again and again with the same cards.
@@ -751,7 +753,8 @@ function carry(next: World, prev: World): World {
 // tour's boss an epic, after a mid-boss a rare; the tour offers Überladung and its rerolls cost a coin more per world
 const shopContext = (): ShopContext => (run
   ? {
-    avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, world.section + 1),
+    // a shop handed over after a win weighs rarities as the next world's opening shop does (its first step's section)
+    avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, (handoff ? runStep(run).section : world.section) + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
     overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0, slots: cardSlots(run), run: true,
     freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
@@ -794,26 +797,18 @@ function lockOffer(i: number) {
 function leaveShop() {
   if (!shop.value) return;
   kept = keptCards(shop.value);
+  if (run) run.kept = [...kept];
   if (world.log) logShopLeave(world.log, kept.filter((id): id is CardId => !!id), world.coins);
   shop.value = null;
   if (run) nextRunStep();
   else next(world.levels);
 }
-/** The run takes what the world gathered: cards, coins, points, kills, the special's charge, the locked cards. */
-function syncRun(r: RunState) {
-  r.levels = { ...world.levels };
-  r.coins = world.coins;
-  r.score = world.score;
-  r.kills = world.kills;
-  r.charge = world.special.charge;
-  r.kept = [...kept];
-}
 /** After a shop: the run's next step in this world (after the opening shop: its first), saved as the checkpoint. */
 function nextRunStep() {
   if (!run) return;
-  syncRun(run);
+  gather(run, world);
   if (handoff) {
-    // the rush's shop after a fight: the next fight is a play field of its own, its sprites were drawn meanwhile
+    // the shop after a won fight or world: the next one is a play field of its own, its sprites were drawn meanwhile
     run.opening = 'none';
     if (!testRun) saveResume(run);
     emit('advance', JSON.parse(JSON.stringify(run)) as RunState, true);
@@ -847,7 +842,7 @@ function runWon() {
     world.score += bonus;
     run.time += time;
   } else world.coins += TOUR_BOSS_COINS;
-  syncRun(run);
+  gather(run, world);
   const passTime = run.time;
   const { next, finished } = advance(run);
   if (!testRun) {
@@ -871,7 +866,7 @@ function runLost() {
   if (!run) return;
   coinsToPoints();
   if (testRun) return;
-  syncRun(run);
+  gather(run, world);
   clearResume(run.mode);
   if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score);
   else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: Math.max(1, tourWave(run.step) || (runStep(run).kind === 'mid' ? 2 : TOUR_WAVES)) }, world.score);
@@ -952,30 +947,26 @@ async function shareRun() {
   sharing.value = false;
 }
 /**
- * On to the next world or fight (App.vue loads it and hands the run on). The rush goes straight to its shop here instead
- * (owner, 2026-12-20): the next fight's sprites are drawn while the shop is open, and leaving it starts the fight –
- * with a loading screen only if they are not ready yet.
+ * On to the next world or fight: its shop opens here at once (owner, 2026-12-20; the tour too since 0.12.2), its sprites
+ * are drawn while the shop is open, and leaving it hands the run to App.vue, which starts the next play field – with a
+ * loading screen only if the sprites are not ready yet.
  */
 function goOn() {
   const e = runEnd.value;
-  if (!e) return;
+  if (!e || !run) return;
   achNews.value = null;
-  if (run?.mode === 'rush') {
-    Object.assign(run, e.next);
-    runEnd.value = null;
-    // a beaten boss leaves the world "won" (a mid-boss "cleared"): without this the campaign's win screen hid the shop
-    world.status = status.value = 'cleared';
-    prelude = true;
-    handoff = true;
-    kept = [...run.kept];
-    runRev.value++;
-    shop.value = openShop(world.levels, kept, shopContext());
-    preloadSprites(spriteRes, runCampaign(run));
-    return;
-  }
-  emit('advance', e.next);
+  Object.assign(run, e.next);
+  runEnd.value = null;
+  // a beaten boss leaves the world "won" (a mid-boss "cleared"): without this the campaign's win screen hid the shop
+  world.status = status.value = 'cleared';
+  prelude = true;
+  handoff = true;
+  runRev.value++;
+  refilled.value = false;
+  shop.value = openShop(world.levels, lockedCards(), shopContext());
+  preloadSprites(spriteRes, runCampaign(run));
 }
-/** The rush's shop after a fight is open in the fight's play field: leaving it hands the run to the next one. */
+/** The shop after a won fight or world is open in the old play field: leaving it hands the run to the next one. */
 let handoff = false;
 /** The size the sprites were drawn at (the next fight's are drawn ahead at the same). */
 let spriteRes = 1;
@@ -1025,8 +1016,7 @@ function pickCard(id: CardId) {
 
 // a run's world that opens with the shop (plans 13, 14)
 if (run && prelude) {
-  kept = [...run.kept];
-  shop.value = openShop(world.levels, kept, shopContext());
+  shop.value = openShop(world.levels, lockedCards(), shopContext());
 }
 
 /** Thundercell's inner flicker: shown until `until`, next one at `next` (game seconds). */
@@ -2285,7 +2275,7 @@ async function startField(): Promise<void> {
       if (world.status === 'cleared' && run?.mode === 'rush') runWon();
       else if (world.status === 'cleared') {
         refilled.value = false;
-        shop.value = openShop(world.levels, kept, shopContext());
+        shop.value = openShop(world.levels, lockedCards(), shopContext());
         if (world.log) logShopOpen(world.log, world.section, world.coins);
       }
       // a test run's statistics are kept on this device and can be shown and exported (plan 09 §13)

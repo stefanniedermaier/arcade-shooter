@@ -69,6 +69,34 @@ describe('mid-bosses', () => {
     }
   });
 
+  // owner, 2026-12-20: with Eisschlot a mid-boss in the funnel froze again the moment it thawed and never acted
+  it('is not frozen for good by the ice funnel, and a stun does not stop it on its way in', () => {
+    for (const c of CAMPAIGNS) {
+      const w = createMidWorld({ chilled: 1 }, 0, 0, 'tornadoCloud', c, 0, true);
+      let frozen = 0;
+      for (let i = 0; i < 60 * 20; i++) {
+        w.invulnerable = Infinity;
+        const m = w.mid?.e;
+        if (m) {
+          m.hp = 1e7;
+          w.player.x = m.x;
+          w.player.y = Math.min(330, m.y - 110);
+        }
+        w.twister.stage = 3;
+        w.twister.still = 99;
+        step(w, 1 / 60, still);
+        if ((m?.stun ?? 0) > 0) frozen++;
+      }
+      expect(frozen, c).toBe(0);
+      const s = ready(c, true);
+      for (let i = 0; i < 60 * 15 && (!s.mid || arriving(s.mid)); i++) {
+        if (s.mid) s.mid.e.stun = 1;
+        step(s, 1 / 60, still);
+      }
+      expect(arriving(s.mid!), c).toBe(false);
+    }
+  });
+
   it('gives every campaign its own mid-boss', () => {
     expect(new Set(Object.values(MID_OF)).size).toBe(CAMPAIGNS.length);
     for (const c of CAMPAIGNS) expect(MID_OF[c]).toBeTruthy();

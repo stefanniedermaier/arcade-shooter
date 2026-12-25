@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.2 – locked cards stay locked in the boss rush; the tour's next world loads behind its shop
+
+- **Fix – locks were lost between two shops of the boss rush** (owner, 2026-12-21 and 2026-12-25): a fight starts without a
+  shop, so its play field had an empty list of locked cards, and its win wrote that over the run's. The same after going on
+  with a saved run. The run now keeps the locks itself and only a closing shop changes them (`gather`, `lockedCards`).
+  A first fix of 2026-12-21 was pushed after its pull request had been merged and never reached `main`.
+- **World tour, no loading screen between worlds** (owner, 2026-12-20; left behind on a branch in the same way): after a
+  beaten boss or a finished lap the next world's shop opens at once, as in the boss rush. The next sprites are drawn
+  meanwhile; the loading screen shows only if they are not ready 0.6 s after leaving the shop.
+- **Fix – *Eisschlot* froze mid-bosses for good** (owner, 2026-12-20; left behind too): in the full funnel a mid-boss froze
+  again the moment it thawed and never acted. Mid-bosses and their parts no longer freeze in it, and a stun no longer
+  stops a mid-boss on its way in.
+
 ## 0.12.1 – the shop says what is still missing for the collections; every cloud's own attack while loading
 
 - **Fix – the boss rush was stuck after its first boss** (fight 8, owner, 2026-12-25): "Weiter" opened the shop, but the

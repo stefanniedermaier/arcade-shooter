@@ -258,7 +258,8 @@ export function stepMid(w: World, dt: number): void {
   // a mid-boss with two phases turns at half health (the ghost net turns when its buoys are gone)
   if (m.phase === 1 && m.kind !== 'ghostNet' && e.hp <= m.maxHp * MID_PHASE_AT) turn(w, m);
   if (m.phase === 1 && m.kind === 'ghostNet' && m.parts.every((p) => p.hp <= 0)) turn(w, m);
-  if ((e.stun ?? 0) > 0) return; // Thunderclap holds it a moment
+  // Thunderclap holds it a moment – but not on its way in: it still reaches its place
+  if ((e.stun ?? 0) > 0 && !arriving(m)) return;
   STEP[m.kind](w, m, d);
   // parts are gone with their enemy
   m.parts = m.parts.filter((p) => p.hp > 0);

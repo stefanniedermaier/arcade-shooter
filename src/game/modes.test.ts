@@ -6,10 +6,10 @@ import { MID_OF } from './midboss';
 import { ENEMY_DEFS } from './enemies';
 import {
   FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_MODS, RUSH_STEPS, rushReward, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
-  roundPoints, runStep, rushFactors, timeBonus, TOUR_BOSS_HP, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState,
+  roundPoints, runStep, rushFactors, timeBonus, TOUR_BOSS_HP, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState, gather,
 } from './modes';
 import { emptySave, load, loadResume, migrate, recordRush, recordTour, saveResume, clearResume, SAVE_KEY } from './save';
-import { OVER_PRICE, buy, openShop, priceOf, reroll, rerollCost, rerollPrice } from './shop';
+import { OVER_PRICE, buy, keptCards, openShop, priceOf, reroll, rerollCost, rerollPrice, toggleLock } from './shop';
 import { applyRun, createBossWorld, createMidWorld, createWorld, step, windNow, type Shot, type World } from './sim';
 import { buildSection } from './waves';
 
@@ -41,6 +41,28 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
     expect(r.coins).toBe(120);
     // an old checkpoint that still opens with the draft opens with the shop
     expect(validateRun({ ...JSON.parse(JSON.stringify(r)), opening: 'draft' })!.opening).toBe('shop');
+  });
+
+  // owner, 2026-12-25: a fight has no shop of its own, and its win wrote an empty list over the locked cards
+  it('keeps the locked cards through fights and worlds, also from a saved run', () => {
+    const ctx = { avatar: 'rainCloud' as const, campaign: 'city' as const, section: 4, random: seq(5), run: true };
+    for (const mode of ['rush', 'tour'] as const) {
+      let run = newRun(mode, 'rainCloud');
+      const shop = toggleLock(toggleLock(openShop({}, run.kept, ctx), 1), 3);
+      run.kept = keptCards(shop);
+      for (let fight = 0; fight < 3; fight++) {
+        saveResume(run);
+        run = loadResume(mode)!;
+        const w = createWorld([], run.levels, 0, 2);
+        w.coins = 50 + fight;
+        gather(run, w);
+        expect(run.coins).toBe(50 + fight);
+        run = advance(run).next;
+        const next = openShop(run.levels, run.kept, ctx);
+        expect(next.locked).toEqual([false, true, false, true]);
+        expect([next.offers[1]?.id, next.offers[3]?.id]).toEqual([shop.offers[1]!.id, shop.offers[3]!.id]);
+      }
+    }
   });
 
   it('moves on world by world; after the last a new lap (with weather) or pass starts, keeping the build', () => {

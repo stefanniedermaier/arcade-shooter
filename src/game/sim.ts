@@ -952,8 +952,9 @@ function stepTwister(w: World, dt: number, speed: number): void {
   for (const e of w.enemies) {
     const inside = e.hp > 0 && !ENEMY_DEFS[e.kind].moth && e.y - e.r < FIELD_H && inRect(rect, e.x, e.y, e.r);
     e.inFunnel = inside ? (e.inFunnel ?? 0) + dt : 0;
-    // Ice Funnel: an enemy that stays a second in the funnel at stage 3 freezes for a second
-    if (ice && inside && stage >= 3 && (e.chill ?? 0) > 0 && e.inFunnel >= ICE_FUNNEL_AFTER && !(e.stun && e.stun > 0)) {
+    // Ice Funnel: an enemy that stays a second in the funnel at stage 3 freezes for a second (not a mid-boss or its
+    // parts: they would freeze again the moment they thaw and never act; owner, 2026-12-20)
+    if (ice && !anchored(e) && inside && stage >= 3 && (e.chill ?? 0) > 0 && e.inFunnel >= ICE_FUNNEL_AFTER && !(e.stun && e.stun > 0)) {
       e.stun = ICE_FUNNEL_FREEZE;
       e.inFunnel = 0;
     }

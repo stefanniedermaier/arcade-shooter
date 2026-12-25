@@ -22,7 +22,8 @@ it **a wave of its own, only on *Schwer***.
   the drill (underground it is not even there). Every mid-boss also shrugs off hits until it has reached its starting
   place (owner, 2026-12-20; `arriving`).
 - **Not pushed:** gusts, funnels and rings hurt a mid-boss and its parts but never move them (`anchored`, 2026-12-25; the
-  gust cloud had blown the beetle queen out of the field for good).
+  gust cloud had blown the beetle queen out of the field for good). *Eisschlot* does not freeze them either, and a stun
+  does not stop one on its way in (0.12.2).
 
 ## The seven
 

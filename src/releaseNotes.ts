@@ -15,6 +15,12 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.12.2',
+    date: '2026-12-25',
+    en: ['Fixed: in the Boss Rush, locked cards stay locked into the next shop.', 'World Tour: after a boss the shop opens at once, and the next world loads meanwhile.', 'Fixed: the Tornado Cloud can no longer freeze mid-bosses for good with Ice Funnel.'],
+    de: ['Behoben: Im Bosskampf bleiben gesperrte Karten bis in den nächsten Shop gesperrt.', 'Weltreise: Nach einem Boss öffnet sich der Shop sofort, die nächste Welt lädt währenddessen.', 'Behoben: Die Tornadowolke kann Zwischenbosse mit Eisschlot nicht mehr dauerhaft einfrieren.'],
+  },
+  {
     version: '0.12.1',
     date: '2026-12-25',
     en: ['Fixed: after a boss in the Boss Rush the next fight could not be reached.', 'Fixed: mid-bosses such as the Bark Beetle Queen can no longer be pushed out of the field.', 'Hard: enemies fire less often and fewer small ones come, so the screen is less crowded with shots.', 'Rust Cloud: a high fire rate no longer wipes nearly all enemy shots; rust now flakes off after a while.', 'Acid Cloud: its acid now dissolves two shots at once and then refills (dots above the cloud); when it is empty, beads fly through shots and hit enemies. Eat Through refills it faster.', 'Virga Cloud rebuilt: salvos of three big drops pierce everything, shrink and evaporate in a small burst that leaves cold mist. It now hits far targets too.', 'Loading screen: every cloud now shows its own attack.', 'Shop: the details of an upgrade now say whether the card or its synergy is still missing for the achievements Card Expert and Synergist.', 'Mountains: an arrow shows which side a gondola comes from.', 'Achievements: the key note disappears once its cloud is unlocked.'],
