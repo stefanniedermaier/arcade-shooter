@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Levels } from './cards';
 import { FIELD_H } from './field';
 import { bossZones } from './boss';
-import { ACID_STORE, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
+import { ACID_STORE, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, EVAP_CHARGE, VIRGA_DROPS, virgaLimit, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
 
 const idle = { dx: 0, dy: 0 };
@@ -59,21 +59,65 @@ describe('Blutschnee (plan 18)', () => {
 });
 
 describe('Virga (plan 19)', () => {
-  it('rains in four streaks only down to half the field, leaving a cold layer that chills', () => {
+  const salvo = (w: World) => w.shots.filter((s) => s.salvo);
+
+  it('fires a salvo of three big drops every 1.1 s that shrink and evaporate at their limit with a burst and cold air', () => {
     const w = quiet('virgaCloud');
     step(w, 1 / 60, idle);
-    const drops = w.shots.filter((s) => s.virga !== undefined);
-    expect(drops).toHaveLength(VIRGA_STREAKS);
-    expect(virgaReach(w)).toBe(FIELD_H * 0.5);
-    run(w, 1.5);
-    expect(w.shots.every((s) => s.y <= w.player.y + virgaReach(w) + 20)).toBe(true);
-    expect(w.colds.length).toBeGreaterThan(0);
-    expect(w.colds[0].max).toBe(COLD_LIFE);
-    const c = w.colds[0];
-    const e = enemy(c.x, c.y);
+    expect(salvo(w)).toHaveLength(VIRGA_DROPS);
+    expect(virgaReach(w)).toBeCloseTo(FIELD_H * 0.7);
+    const [d] = salvo(w);
+    const { r, dmg } = d;
+    run(w, 0.5);
+    expect(salvo(w)).toHaveLength(VIRGA_DROPS);
+    expect(d.r).toBeLessThan(r);
+    expect(d.dmg).toBeLessThan(dmg!);
+    // beside the drops' way, within the burst
+    const e = enemy(w.player.x + 50, w.player.y + virgaReach(w), 1000);
     w.enemies.push(e);
+    for (let t = 0; t < 2 && w.colds.length === 0; t += 1 / 60) step(w, 1 / 60, idle);
+    expect(w.bursts.length).toBeGreaterThan(0);
+    expect(e.hp).toBeLessThan(1000);
+    expect(w.colds[0].max).toBe(COLD_LIFE);
     step(w, 1 / 60, idle);
     expect(e.chill).toBeGreaterThan(0);
+    expect(w.shots.every((s) => s.y <= w.player.y + virgaReach(w) + 20)).toBe(true);
+  });
+
+  it('a drop pierces a whole column, and the limit never lies below the field', () => {
+    const w = quiet('virgaCloud', { moistBelow: 2 });
+    const column = [200, 260, 320].map((y) => enemy(w.player.x, y, 1000));
+    w.enemies.push(...column);
+    run(w, 1);
+    expect(column.every((e) => e.hp < 1000)).toBe(true);
+    w.player.y = FIELD_H - 60;
+    expect(virgaLimit(w)).toBeLessThan(FIELD_H);
+  });
+
+  it('Feuchte Schicht: over a wet enemy a drop bursts once and falls on; Verdunstungskälte charges per drop', () => {
+    const w = quiet('virgaCloud', { wetness: 1, evapCooling: 1 });
+    w.special.charge = 0;
+    const deep = enemy(w.player.x, FIELD_H - 40, 1000);
+    deep.nass = 99;
+    w.enemies.push(deep);
+    step(w, 1 / 60, idle);
+    w.fireCooldown = 99;
+    let bursts = 0;
+    for (let t = 0; t < 1.5; t += 1 / 60) { const n = w.bursts.length; step(w, 1 / 60, idle); bursts += Math.max(0, w.bursts.length - n); }
+    expect(bursts).toBe(VIRGA_DROPS);
+    expect(deep.hp).toBeLessThan(1000);
+    const plain = quiet('virgaCloud', { wetness: 1 });
+    plain.special.charge = 0;
+    for (let t = 0; t < 1.5 + 1 / 60; t += 1 / 60) step(plain, 1 / 60, idle);
+    expect(w.special.charge - plain.special.charge).toBeCloseTo(VIRGA_DROPS * EVAP_CHARGE, 2);
+  });
+
+  it('Rückenwind keeps its momentum between two salvos', () => {
+    const w = quiet('virgaCloud', { downdraft: 1 });
+    const e = enemy(w.player.x, 300, 1e6);
+    w.enemies.push(e);
+    for (let t = 0; t < 4; t += 1 / 60) { e.x = e.baseX = w.player.x; e.y = 300; step(w, 1 / 60, idle); }
+    expect(e.mom).toBe(w.stats.momentum);
   });
 
   it('the downburst stops the lower half and lays a layer across the field', () => {
@@ -84,6 +128,8 @@ describe('Virga (plan 19)', () => {
     activateSpecial(w);
     expect(e.stun).toBeGreaterThan(0);
     expect(w.colds.some((c) => c.w >= 360)).toBe(true);
+    step(w, 1 / 60, idle);
+    expect(w.shots.filter((q) => q.salvo)).toHaveLength(VIRGA_DROPS + 2);
   });
 });
 

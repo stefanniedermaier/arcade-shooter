@@ -15,9 +15,19 @@
   (`ACID_STORE`, `ACID_REFILL`); when it is empty the pearls fly through shots. Two dots over the cloud show it. *Zerfressen*
   also refills it 50 % faster (`EAT_REFILL`). Bots with *Hochdruck* 3 and *Wucht* 2: shots removed 75 % → 29 % in waves,
   66 % → 41 % at bosses; hits a minute 3.5 → 17.1 and 4.5 → 6.9; damage in waves 0.85 → 1.00 of the rain cloud.
+- **Virgawolke rebuilt** (owner and a tester, 2026-12-25; plan 19, Fassung 2). Its rain ended at half the field and did
+  nothing below, so from the top of the field it did 40 % less than the rain cloud to bosses. Now a salvo of 3 big drops
+  every 1.1 s: they pierce everything, lose size and force on the way and evaporate at 70 % of the field (80 % at bosses) in
+  a small round burst that leaves cold air. *Trockene Fallböe*: 2 drops more per salvo, bursts 60 % wider; the stop and the
+  cold air across the field stay. As strong as the rain cloud on single targets and bosses, near and far.
+  - The cold layer is drawn as hatched puffs with frost stars instead of outlined capsules (`drawCold`).
+  - Cards: *Dichter Schleier* +1 drop per salvo; *Feuchte Luft unten* also widens the burst by 15 %; *Verdunstungskälte*
+    1.5 % per big drop (there are far fewer); *Feuchte Schicht*: drops fall on after their burst over wet enemies.
+    *Rückenwind* keeps Virga's momentum 2.5 s and counts each hit four times, else it was lost between two salvos.
+  - The attack on the loading screen and the card pictogram follow.
 - **Loading screen:** the cloud shows its own attack instead of the same fine rain for all twelve (owner, 2026-12-24):
   drops, chain lightning, the rainbow's two beams, hail, swirl rings, gusts, the light curtain, the growing funnel, blood
-  flakes, virga with its cold layer, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).
+  flakes, virga with its cold air, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).
   Moved by CSS only; a still picture with reduced motion, fainter lightning with reduced flashing.
 - Mountains: an arrow at the edge shows which side a gondola or cable car cabin comes from, one second ahead with its
   cable, like the crop duster of the prairie (owner, 2026-12-25).

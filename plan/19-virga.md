@@ -1,8 +1,8 @@
 # 19 – Virga
 
-Status: **implemented** in 0.11.0 (owner, 2026-12-22: concept *Neue Wolken und Erfolge*, Fassung 2; range 50 % of
-the field, 60 % in boss fights, as test values). Numbers are starting values for bot runs and playtests. Sketch:
-[sketches-new-clouds.html](../design/sketches/sketches-new-clouds.html).
+Status: **Fassung 2 implemented** in 0.12.1 (owner, 2026-12-25, after a tester's idea: salvos of three piercing drops that
+shrink and burst). Fassung 1 (0.11.0: dense rain in four streaks down to half the field) is in the git history. Sketch of
+the cloud: [sketches-new-clouds.html](../design/sketches/sketches-new-clouds.html).
 
 ## 1. Idea
 
@@ -16,41 +16,65 @@ and in reality that makes dry downbursts. Both become the mechanic. The cloud as
 | Böenwolke | half field, knockback | staying close |
 | Polarlichtwolke | a fixed curtain below the cloud | staying close |
 | Tornadowolke | grows while standing still | standing still |
-| **Virga** | **50 % of the field (60 % at bosses); leaves cold layers where it was** | **holding a line, sweeping walls** |
+| **Virga** | **70 % of the field (80 % at bosses), then a burst; leaves cold air there** | **lining up columns, timing salvos** |
 
 ## 3. Look
 
-A high, bright cloud with a flat, smooth underside, cool blue-grey. Below it hang the **fall streaks**: rain that thins
-and frays downwards; the drops get smaller the further they fall and vanish at the range. The **cold layer** is a pale
-blue, wavy band with frost glints, as wide as the cloud; it fades over its life. Enemies in it get the known *Unterkühlt*
-mark. No face.
+A high, bright cloud with a flat, smooth underside, cool blue-grey, no face. Its **big drops** get smaller the further they
+fall. At the limit they **burst**: short strokes flying outwards. The **cold air** they leave is a patch of hatched mist
+puffs with frost stars that spreads and thins out (`drawCold`; until 0.12.1 outlined capsules, which looked artificial).
+Enemies in it get the known *Unterkühlt* mark.
 
 ## 4. Base weapon, special
 
 | | **Virga** |
 | - | --------- |
-| Base weapon | ***Fallstreifen* / Fall Streaks**: very dense rain in **4 streaks** (each drop 0.35 of a rain drop; the bot runs put the cloud at 1.18 of the rain cloud), the strongest close-range damage of all clouds, but only down to **50 % of the field height** below the cloud (60 % in boss and mid-boss fights). |
-| Cold layer | a drop that hit nothing **evaporates** at that limit into a *Kaltluftschicht*: a band as wide as the cloud that stays **2 s**. Enemies crossing it are chilled (*Unterkühlt*: slower) and run into the rain. Flying sideways leaves a trail of pieces: whoever sweeps, builds a wall. |
-| Special | ***Trockene Fallböe* / Dry Downburst**: the gathered cold air drops to the ground under the cloud and runs out to both sides. The ground wave **stops every enemy in the lower half for 1 s**, leaves a cold layer **across the full width**, and the rain reaches **80 %** for 4 s. |
-| Role | holds a line; must dodge what shoots from far below. |
+| Base weapon | ***Fallstreifen* / Fall Streaks**: every **1.1 s** a salvo of **3 big drops**, 17 apart, that pierce everything. Each carries **4.4** drops of damage under the cloud and shrinks to 35 % of its size and 60 % of its damage. |
+| Burst | at **70 %** of the field height below the cloud (80 % in boss and mid-boss fights, never below the field) a drop **evaporates**: 1.5 drops of damage within 45. |
+| Cold air | stays there for **2 s**; enemies crossing it are chilled (*Unterkühlt*: slower). |
+| Special | ***Trockene Fallböe* / Dry Downburst**: **stops every enemy in the lower half for 1 s** and lays cold air **across the full width**; for 4 s a salvo has **2 drops more**, bursts are **60 % wider** and the reach is 80 %. |
+| Role | pierces columns; a missed salvo costs more than a missed drop. |
 
 ## 5. Avatar cards
 
 | # | Name (DE / EN) | R | Effect | Max |
 | - | -------------- | - | ------ | --- |
-| 58 | Feuchte Luft unten / Moist Air Below | C | +15 % range per level | 2 |
-| 59 | Kaltluftsee / Cold Pool | R | the layer lasts 3.5 s and is 30 % wider | 1 |
-| 60 | Dichter Schleier / Dense Veil | C | +1 streak per level | 2 |
-| 61 | Verdunstungskälte / Evaporative Cooling | R | every evaporated drop charges the special by 0.2 % | 1 |
+| 58 | Feuchte Luft unten / Moist Air Below | C | +15 % range and burst radius per level (the limit stays inside the field) | 2 |
+| 59 | Kaltluftsee / Cold Pool | R | the cold air lasts 3.5 s and is 30 % wider | 1 |
+| 60 | Dichter Schleier / Dense Veil | C | +1 drop per salvo per level | 2 |
+| 61 | Verdunstungskälte / Evaporative Cooling | R | every big drop that evaporates charges the special by 1.5 % (drizzle: 0.2 %) | 1 |
 
 ## 6. Synergies
 
 | Card | Synergy (DE / EN) | Bonus |
 | --- | --- | --- |
-| Nässe | Feuchte Schicht / Damp Layer | drops do not evaporate above wet enemies: the rain hits wet enemies below the limit too |
+| Nässe | Feuchte Schicht / Damp Layer | above wet enemies a drop falls on after its burst and hits them too |
 | Unterkühlt | Kaltfront / Cold Front | the layer chills twice as long and by 35 % instead of 20 % |
 | Nieselschleier | Nieselstreifen / Drizzle Streaks | the drizzle evaporates at the same limit and thickens the layer (+50 % width) |
 | Böen | Fallwind / Katabatic Wind | enemies in the layer are pushed down a little, out of the range and back in |
+
+## 6a. Balance
+
+Fassung 1 was rated 1.18 of the rain cloud by the bots of `balance.ts`, which stand close and give the rain cloud one drop
+instead of its two. Measured as in play (unsteady aim, the real rain cloud), damage per second with *Hochdruck* 3 and
+*Wucht* 2 (2026-12-25):
+
+| Variant | Near (150) | Far (450) | Boss from the top | Boss from close |
+| --- | --- | --- | --- | --- |
+| rain cloud | 198 | 191 | 161 | 165 |
+| Fassung 1 | 236 | **0** | 94 | 213 |
+| Fassung 1, 43 % more damage | 334 | 0 | 119 | 296 |
+| the same with 70 / 80 % reach | 334 | 314 | 289 | 296 |
+| salvo every 1.5 s (the tester's idea) | 217 | 226 | 160 | 182 |
+| salvo every 0.75 s | 213 | 220 | 158 | 183 |
+| **salvo every 1.1 s (chosen, as implemented)** | 205 | 222 | 157 | 173 |
+
+The owner found 1.5 s too harsh. In waves with two to three times the hit points Virga sits level with the swirl cloud,
+well above a rain cloud without cards, because its drops pierce; `balance.test.ts` expects 1.8 there. If waves turn out too
+easy, lower `VIRGA_BURST_SHARE` or `VIRGA_END_DAMAGE` first: bosses hardly notice.
+
+*Rückenwind* loses its momentum after 1 s, shorter than the pause between salvos: for Virga it lasts 2.5 s and a hit counts
+four times (`VIRGA_MOMENTUM`).
 
 ## 7. Unlock
 
@@ -58,7 +82,5 @@ Key achievement *Unterwegs* (lap 1 of the world tour) or 18 achievements (plan 1
 
 ## 8. Risks
 
-- Short range: enemies come close; the layer must slow them enough.
-- Enemies that shoot from far below (coal, fireworks): Virga must dodge instead of destroy – character, but may feel
-  unfair; the playtest decides.
-- Bosses often stand low: hence 60 % in boss fights (test value).
+- A missed salvo costs 1.1 s: the playtest decides whether that feels fair.
+- *Verdunstungskälte* charges with every salvo now, as nothing stops the drops; 1.5 % keeps it at the old 4 % a second.

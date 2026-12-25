@@ -79,8 +79,10 @@ export interface Shot {
   rustT?: number;
   /** When a rust drop's hit last counted towards dissolving it (world time). */
   rustAt?: number;
-  /** Virga (plan 19): the height at which this drop evaporates into a cold layer. */
+  /** Virga (plan 19): the height at which this drop evaporates into a cold layer; a big drop of a salvo: where it started
+   * and its full damage. */
   virga?: number;
+  salvo?: { from: number; dmg: number };
 }
 
 export interface Enemy {
@@ -437,6 +439,8 @@ export interface World {
   colds: ColdLayer[];
   /** Säurewolke's Säurespritzer bursts, for the play field. */
   splashes: { x: number; y: number; life: number }[];
+  /** Virga: bursts of evaporating drops (visual; the damage is done). */
+  bursts: { x: number; y: number; r: number; life: number }[];
   /** Säurewolke: the boss's stacks of Zersetzt (all its parts share them) and the seconds they last. */
   bossRot: number;
   bossRotT: number;
@@ -646,6 +650,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     rageMid: 1,
     colds: [],
     splashes: [],
+    bursts: [],
     bossRot: 0,
     bossRotT: 0,
     bossRotAt: null,
@@ -1396,48 +1401,73 @@ function avalancheEnd(w: World): void {
   w.rageIdle = 0;
 }
 
-// ---- Virga (plan 19): dense fall streaks with a short reach that evaporate into a cold layer.
+// ---- Virga (plan 19, Fassung 2, owner and a tester 2026-12-25): every 1.1 s a salvo of big drops that pierce everything,
+// shrink on their way and evaporate at their limit in a small round burst that leaves a cold cloud.
 export const isVirga = (w: World) => w.avatar === 'virgaCloud';
-/** Streaks per volley, damage of each drop in drops, seconds between volleys relative to the drop rhythm, their gap. */
-export const VIRGA_STREAKS = 4;
-export const VIRGA_SHARE = 0.35;
-export const VIRGA_INTERVAL_FACTOR = 0.8;
-export const VIRGA_SPACING = 11;
-/** Reach below the cloud as a share of the field: normally, in boss and mid-boss fights, during the downburst; Feuchte Luft unten per level. */
-export const VIRGA_RANGE = 0.5;
-export const VIRGA_BOSS_RANGE = 0.6;
+/** Drops per salvo (Dichter Schleier: +1 per level), more during the downburst, their gap; damage of each in drops. */
+export const VIRGA_DROPS = 3;
+export const VIRGA_STORM_DROPS = 2;
+export const VIRGA_SPACING = 17;
+export const VIRGA_SHARE = 4.4;
+/** Seconds between salvos without cards, as a factor on the drop rhythm. */
+export const VIRGA_INTERVAL_FACTOR = 1.1 / BASE_FIRE_INTERVAL;
+/** A drop's radius under the cloud; what is left of its size and of its damage at the limit. */
+export const VIRGA_R = 9;
+export const VIRGA_END_SIZE = 0.35;
+export const VIRGA_END_DAMAGE = 0.6;
+/** The burst: reach (the downburst: larger), damage in drops, how long it shows. */
+export const VIRGA_BURST_R = 45;
+export const VIRGA_STORM_BURST = 1.6;
+export const VIRGA_BURST_SHARE = 1.5;
+export const VIRGA_BURST_LIFE = 0.4;
+/** Reach below the cloud as a share of the field: normally, in boss and mid-boss fights, during the downburst; Feuchte
+ * Luft unten per level (the burst grows with it). The limit never lies below the field. */
+export const VIRGA_RANGE = 0.7;
+export const VIRGA_BOSS_RANGE = 0.8;
 export const VIRGA_STORM_RANGE = 0.8;
 export const VIRGA_MOIST = 0.15;
+export const VIRGA_FLOOR = 20;
+/** Rückenwind: a salvo hits seldom but hard, so each step counts for this many and the momentum lasts longer (s). */
+export const VIRGA_MOMENTUM = 4;
+export const VIRGA_MOMENTUM_DECAY = 2.5;
 /** The cold layer: life (Kaltluftsee: longer, wider), height, the most pieces, Kaltfront's slow, Fallwind's push. */
 export const COLD_LIFE = 2;
 export const COLD_POOL_LIFE = 3.5;
 export const COLD_POOL_WIDE = 1.3;
-export const COLD_H = 14;
+export const COLD_H = 30;
 export const COLD_MAX = 48;
 export const COLD_FRONT_SLOW = 0.65;
 export const KATABATIC_PUSH = 26;
 /** Drizzle Streaks: the layer is this much wider. */
 export const DRIZZLE_WIDE = 1.5;
-/** Verdunstungskälte: charge per evaporated drop. */
-export const EVAP_CHARGE = 0.002;
+/** Verdunstungskälte: charge per evaporated drop of a salvo, and of the drizzle (Nieselstreifen). */
+export const EVAP_CHARGE = 0.015;
+export const EVAP_DRIZZLE = 0.002;
 /** Trockene Fallböe: seconds the lower half stands still. */
 export const DOWNBURST_STUN = 1;
 
-/** How far below the cloud the streaks reach now (field units). */
+const moist = (w: World) => 1 + VIRGA_MOIST * lv(w, 'moistBelow');
+/** How far below the cloud the drops reach now (field units). */
 export function virgaReach(w: World): number {
   const share = w.special.active > 0 ? VIRGA_STORM_RANGE : w.boss || w.midWave ? VIRGA_BOSS_RANGE : VIRGA_RANGE;
-  return FIELD_H * share * (1 + VIRGA_MOIST * lv(w, 'moistBelow'));
+  return FIELD_H * share * moist(w);
 }
-function fireStreaks(w: World, storm: boolean): void {
+/** Where the drops evaporate now: at their reach, but always inside the field. */
+export const virgaLimit = (w: World) => Math.min(FIELD_H - VIRGA_FLOOR, w.player.y + virgaReach(w));
+function fireSalvo(w: World, storm: boolean): void {
   const st = w.stats;
-  const n = VIRGA_STREAKS + lv(w, 'denseVeil');
-  const limit = w.player.y + virgaReach(w);
-  const wet = (storm && st.puddles) || false;
+  const n = VIRGA_DROPS + lv(w, 'denseVeil') + (storm ? VIRGA_STORM_DROPS : 0);
+  const y = w.player.y + SHELF_OFFSET * cloudScale(w.player.r);
+  const dmg = VIRGA_SHARE * st.damage;
   for (let i = 0; i < n; i++) {
-    const off = (i - (n - 1) / 2) * VIRGA_SPACING + (w.rand() * 2 - 1) * DROP_JITTER_X;
-    const lag = (w.rand() * 2 - 1) * DROP_JITTER_Y;
-    w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed, r: 4, dmg: VIRGA_SHARE * st.damage, pierce: st.pierce, hit: new Set(), wet, virga: limit });
+    w.shots.push({ x: w.player.x + (i - (n - 1) / 2) * VIRGA_SPACING, y, vx: 0, vy: st.dropSpeed, r: VIRGA_R, dmg, pierce: Infinity, hit: new Set(), wet: (storm && st.puddles) || false, virga: virgaLimit(w), salvo: { from: y, dmg } });
   }
+}
+/** A salvo's drop loses size and force on its way down. */
+function shrink(sh: Shot): void {
+  const k = Math.max(0, Math.min(1, (sh.y - sh.salvo!.from) / Math.max(1, sh.virga! - sh.salvo!.from)));
+  sh.r = VIRGA_R * (1 - (1 - VIRGA_END_SIZE) * k);
+  sh.dmg = sh.salvo!.dmg * (1 - (1 - VIRGA_END_DAMAGE) * k);
 }
 /** The width of a piece of the cold layer: as wide as the cloud's rain layer. */
 const coldWidth = (w: World) => Math.max(w.stats.shelfWidth, 44) * (lv(w, 'coldPool') > 0 ? COLD_POOL_WIDE : 1) * (synergy(w, 'drizzleStreaks') ? DRIZZLE_WIDE : 1);
@@ -1451,15 +1481,27 @@ function addCold(w: World, x: number, y: number, width: number, life: number): v
   if (w.colds.length >= COLD_MAX) w.colds.shift();
   w.colds.push({ x, y, w: width, life, max: life });
 }
-/** A drop at its limit: over a wet enemy it falls on (Feuchte Schicht), else it evaporates into the layer. */
+/** A drop at its limit evaporates into the cold layer, a salvo's drop with a burst; over a wet enemy it falls on after
+ * that (Feuchte Schicht). */
 function evaporate(w: World, sh: Shot): void {
-  if (synergy(w, 'dampLayer') && w.enemies.some((e) => e.hp > 0 && (e.nass ?? 0) > 0 && e.y > sh.y && Math.abs(e.x - sh.x) < e.r + sh.r)) {
-    sh.virga = undefined;
-    return;
-  }
-  sh.r = -1;
-  addCold(w, sh.x, sh.virga!, coldWidth(w), lv(w, 'coldPool') > 0 ? COLD_POOL_LIFE : COLD_LIFE);
-  if (lv(w, 'evapCooling') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + EVAP_CHARGE);
+  const y = sh.virga!;
+  addCold(w, sh.x, y, coldWidth(w), lv(w, 'coldPool') > 0 ? COLD_POOL_LIFE : COLD_LIFE);
+  if (sh.salvo) virgaBurst(w, sh.x, y);
+  if (lv(w, 'evapCooling') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + (sh.salvo ? EVAP_CHARGE : EVAP_DRIZZLE));
+  if (synergy(w, 'dampLayer') && w.enemies.some((e) => e.hp > 0 && (e.nass ?? 0) > 0 && e.y > y && Math.abs(e.x - sh.x) < e.r + sh.r)) sh.virga = undefined;
+  else sh.r = -1;
+}
+/** The burst hurts every enemy within its reach and one boss part. */
+function virgaBurst(w: World, x: number, y: number): void {
+  const r = VIRGA_BURST_R * moist(w) * (w.special.active > 0 ? VIRGA_STORM_BURST : 1);
+  const dmg = VIRGA_BURST_SHARE * w.stats.damage;
+  w.bursts.push({ x, y, r, life: VIRGA_BURST_LIFE });
+  const was = w.src;
+  w.src = 'virga';
+  for (const e of w.enemies) if (e.hp > 0 && e.y - e.r < FIELD_H && !ENEMY_DEFS[e.kind].moth && (e.x - x) ** 2 + (e.y - y) ** 2 <= (r + e.r) ** 2) hurt(w, e, dmg, false, false, BASE_DAMAGE);
+  const zone = w.boss && bossZones(w.boss).find((z) => (z.x - x) ** 2 + (z.y - y) ** 2 <= (r + z.r) ** 2);
+  if (zone) hitZone(w, zone, rollDamage(dmg, w.rand, BASE_DAMAGE));
+  w.src = was;
 }
 /** The cold layer chills what crosses it (Kaltfront: longer and stronger; Fallwind: pushed down) and fades. */
 function stepVirga(w: World, dt: number): void {
@@ -1480,7 +1522,7 @@ function stepVirga(w: World, dt: number): void {
 /** Trockene Fallböe: the lower half stands still, a cold layer across the whole width. */
 function downburst(w: World): void {
   for (const e of w.enemies) if (e.hp > 0 && e.y > FIELD_H / 2 && e.y - e.r < FIELD_H && !e.mid) e.stun = Math.max(e.stun ?? 0, DOWNBURST_STUN);
-  addCold(w, FIELD_W / 2, Math.min(FIELD_H - 20, w.player.y + virgaReach(w)), FIELD_W, w.stats.specialDuration);
+  addCold(w, FIELD_W / 2, virgaLimit(w), FIELD_W, w.stats.specialDuration);
 }
 
 // ---- Säurewolke (plan 20, Fassung 2, owner 2026-12-23): Ätzperlen in a narrow stream lay Zersetzt, which makes
@@ -2295,7 +2337,7 @@ function stepExtras(w: World, dt: number): void {
     // Nieselstreifen: the drizzle evaporates at Virga's limit; Saurer Niesel: it lays Zersetzt like the pearls;
     // Rostniesel: it slows enemy shots
     const streak = synergy(w, 'drizzleStreaks');
-    w.shots.push({ x: foot ? foot.x + (Math.random() - 0.5) * 24 : px + (Math.random() - 0.5) * 40, y: foot ? foot.y + 4 : py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: streak ? undefined : dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower'), virga: streak ? py + virgaReach(w) : undefined, rots: synergy(w, 'acidDrizzle') || undefined, rust: synergy(w, 'rustDrizzle') ? -1 : undefined });
+    w.shots.push({ x: foot ? foot.x + (Math.random() - 0.5) * 24 : px + (Math.random() - 0.5) * 40, y: foot ? foot.y + 4 : py + 14, vx: (Math.random() - 0.5) * 30, vy: 420, r: 2, dmg: 0.25 * st.damage, pierce: 0, hit: new Set(), kind: 'mist', life: streak ? undefined : dv >= 2 ? 0.8 : 0.45, wet: dv >= 3 || synergy(w, 'thundershower'), virga: streak ? virgaLimit(w) : undefined, rots: synergy(w, 'acidDrizzle') || undefined, rust: synergy(w, 'rustDrizzle') ? -1 : undefined });
   }
 
   // Sun Behind: a rainbow beam sweeps left and right below the cloud and hurts whatever it crosses
@@ -2370,16 +2412,17 @@ function stepExtras(w: World, dt: number): void {
 /** One hit on an enemy: damage (bolts do more to wet enemies), statuses from Element cards, a Charged spark, the kill. */
 /**
  * Rückenwind: the damage of a hit on `t` grows with the target's momentum, and the hit builds momentum (one step per
- * MOMENTUM_EVERY s, up to the card's cap); a target left alone for MOMENTUM_DECAY s loses it all.
+ * MOMENTUM_EVERY s, up to the card's cap); a target left alone for MOMENTUM_DECAY s loses it all. Virga's salvos have
+ * steps of their own.
  */
 function momentum(w: World, t: { mom?: number; momHit?: number; momStep?: number }, dmg: number): number {
   const cap = w.stats.momentum;
   if (cap <= 0 || dmg <= 0) return dmg;
-  if (w.time - (t.momHit ?? -Infinity) > MOMENTUM_DECAY) t.mom = 0;
+  if (w.time - (t.momHit ?? -Infinity) > (isVirga(w) ? VIRGA_MOMENTUM_DECAY : MOMENTUM_DECAY)) t.mom = 0;
   const out = dmg * (1 + MOMENTUM_STEP * (t.mom ?? 0));
   t.momHit = w.time;
   if (w.time - (t.momStep ?? -Infinity) >= MOMENTUM_EVERY) {
-    t.mom = Math.min(cap, (t.mom ?? 0) + 1);
+    t.mom = Math.min(cap, (t.mom ?? 0) + (isVirga(w) ? VIRGA_MOMENTUM : 1));
     t.momStep = w.time;
   }
   return out;
@@ -2638,7 +2681,7 @@ export function step(w: World, dt: number, input: Input): void {
     else if (swirl) fireRing(w);
     else if (gustAv) fireFan(w, storm);
     else if (isBlood(w)) fireFlakes(w);
-    else if (isVirga(w)) fireStreaks(w, storm);
+    else if (isVirga(w)) fireSalvo(w, storm);
     else if (isAcid(w)) fireBeads(w);
     else if (isRust(w)) fireRust(w, storm);
     else if (isAurora(w) || isTornado(w)) {
@@ -2765,7 +2808,10 @@ export function step(w: World, dt: number, input: Input): void {
       if (w.log) logMisses(w, [sh]);
       sh.r = -1;
     }
-    if (sh.virga !== undefined && sh.r > 0 && sh.y >= sh.virga) evaporate(w, sh);
+    if (sh.virga !== undefined && sh.r > 0) {
+      if (sh.salvo) shrink(sh);
+      if (sh.y >= sh.virga) evaporate(w, sh);
+    }
     if (sh.flung || sh.r <= 0) continue;
     if (rainSwirl && sh.kind === 'mist' && sh.pierce !== undefined) {
       const ring = ringSpots.find(([x, y, rad]) => (sh.x - x) ** 2 + (sh.y - y) ** 2 <= rad * rad);
@@ -3046,6 +3092,8 @@ export function step(w: World, dt: number, input: Input): void {
   if (isRust(w)) stepRust(w, dt);
   for (const p of w.splashes) p.life -= dt;
   if (w.splashes.length) w.splashes = w.splashes.filter((p) => p.life > 0);
+  for (const p of w.bursts) p.life -= dt;
+  if (w.bursts.length) w.bursts = w.bursts.filter((p) => p.life > 0);
   // Quench: drops put out soot balls (not bottle caps), one per charge of the tank; the tank refills over time
   if (st.quench > 0) {
     w.tank = Math.min(st.quench, (w.tank ?? st.quench) + dt / st.quenchRefill);
