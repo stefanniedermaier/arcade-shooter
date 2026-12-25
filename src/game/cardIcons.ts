@@ -128,8 +128,8 @@ const G: Record<Glyph, (c: Colour) => string> = {
   whirl: (c) => pen('M18 20Q50 10 82 20Q76 32 64 38Q60 50 54 58Q52 70 50 86Q44 72 46 60Q36 50 34 40Q22 32 18 20Z', c) + strokes('M28 26q22 8 44 0M38 40q12 5 24 0M45 54q5 3 10 0', 'ink', 2.5),
   // Blutschnee: a five-armed flake around a red core
   bflake: (c) => strokes(flake5(50, 52, 3.8), c, 5) + pen(circ(50, 52, 11), 'var(--danger)'),
-  // Virga: four streaks that thin out downwards and end in a cold band
-  streaks: (c) => pen('M24 10h8l-2 50h-4zM40 10h8l-2 56h-4zM56 10h8l-2 56h-4zM72 10h8l-2 50h-4z', c) + strokes('M14 80q9-6 18 0t18 0 18 0 18 0', 'ink', 3.5),
+  // Virga: big drops that shrink on their way and evaporate in a burst
+  streaks: (c) => pen('M32 8C38 18 42 24 42 31A10 10 0 0 1 22 31C22 24 26 18 32 8ZM66 8C72 18 76 24 76 31A10 10 0 0 1 56 31C56 24 60 18 66 8ZM49 38C54 46 57 51 57 56A8 8 0 0 1 41 56C41 51 44 46 49 38Z', c) + strokes('M50 71v-1M50 92v-8M34 88l6-5M66 88l-6-5M26 76h9M74 76h-9', 'ink', 4),
   // Ätzperlen: three pearls in a narrow stream, the front one with a corrosion ring
   adrop: (c) => pen('M50 14a9 9 0 1 0 0.01 0ZM50 40a10 10 0 1 0 0.01 0ZM50 66a12 12 0 1 0 0.01 0Z', c) + strokes('M30 78a22 22 0 0 0 40 0', 'var(--danger)', 4),
   // Rostwolke: a jagged clot of rust with two flakes above

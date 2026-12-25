@@ -5,9 +5,37 @@
 - **Fix – the boss rush was stuck after its first boss** (fight 8, owner, 2026-12-25): "Weiter" opened the shop, but the
   campaign's win screen lay over it, because a beaten boss leaves the world "won" and the shop shows only when "cleared".
   The same after fight 14 on the way to the next pass. The checkpoint was saved all along.
+- **Fix – a mid-boss could be pushed out of the field** (a tester, 2026-12-25): the gust cloud's Orkan blew the bark-beetle
+  queen below the edge, where nothing hits her and from where she never returned in phase 1, so the run was stuck. The same
+  with the tornado cloud's *Wasserhose* and, held at the edge, the swirl cloud's *Eiswirbel*; the giant drill was moved
+  too. Mid-bosses and their parts now keep their place like bosses (`anchored`); damage and effects stay.
+- **Schwer: fewer enemy shots** (a tester and the owner, 2026-12-25: the screen was flooded). Enemies fire a quarter more
+  often than on Normal instead of half again (`HARD.fire` 0.65 → 0.8), and every 3rd instead of every 2nd small enemy brings a
+  second one (`HARD.extraEvery`). Shots on screen with a rain cloud, all campaigns: a quarter fewer on average, still
+  about 1.8 times Normal. A wave's coins stay the same (they are a fixed budget). Also in the world tour from lap 2.
+- **Rostwolke weaker in defence** (owner, 2026-12-25: with a high fire rate it wiped nearly all enemy shots). A shot now
+  counts a hit at most every 0.4 s towards dissolving (`RUST_GAP`), and after 2.5 s the rust flakes off and the shot flies
+  on at full speed, instead of vanishing after 3 s. Damage and stages unchanged. Bots with *Hochdruck* 3 and *Wucht* 2:
+  shots removed 71 % → 34 % in waves, 63 % → 14 % at bosses; hits a minute 2.5 → 7.2 and 4.8 → 10.1 (rain cloud 13.1
+  and 10.7).
+- **Säurewolke: an acid store** (owner, 2026-12-25). Every pearl dissolved a shot, so fire rate wiped the field, while in
+  waves the pearls were spent on shots instead of enemies. The acid now dissolves 2 shots at once and refills by one a second
+  (`ACID_STORE`, `ACID_REFILL`); when it is empty the pearls fly through shots. Two dots over the cloud show it. *Zerfressen*
+  also refills it 50 % faster (`EAT_REFILL`). Bots with *Hochdruck* 3 and *Wucht* 2: shots removed 75 % → 29 % in waves,
+  66 % → 41 % at bosses; hits a minute 3.5 → 17.1 and 4.5 → 6.9; damage in waves 0.85 → 1.00 of the rain cloud.
+- **Virgawolke rebuilt** (owner and a tester, 2026-12-25; plan 19, Fassung 2). Its rain ended at half the field and did
+  nothing below, so from the top of the field it did 40 % less than the rain cloud to bosses. Now a salvo of 3 big drops
+  every 1.1 s: they pierce everything, lose size and force on the way and evaporate at 70 % of the field (80 % at bosses) in
+  a small round burst that leaves cold air. *Trockene Fallböe*: 2 drops more per salvo, bursts 60 % wider; the stop and the
+  cold air across the field stay. As strong as the rain cloud on single targets and bosses, near and far.
+  - The cold layer is drawn as hatched puffs with frost stars instead of outlined capsules (`drawCold`).
+  - Cards: *Dichter Schleier* +1 drop per salvo; *Feuchte Luft unten* also widens the burst by 15 %; *Verdunstungskälte*
+    1.5 % per big drop (there are far fewer); *Feuchte Schicht*: drops fall on after their burst over wet enemies.
+    *Rückenwind* keeps Virga's momentum 2.5 s and counts each hit four times, else it was lost between two salvos.
+  - The attack on the loading screen and the card pictogram follow.
 - **Loading screen:** the cloud shows its own attack instead of the same fine rain for all twelve (owner, 2026-12-24):
   drops, chain lightning, the rainbow's two beams, hail, swirl rings, gusts, the light curtain, the growing funnel, blood
-  flakes, virga with its cold layer, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).
+  flakes, virga with its cold air, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).
   Moved by CSS only; a still picture with reduced motion, fainter lightning with reduced flashing.
 - Mountains: an arrow at the edge shows which side a gondola or cable car cabin comes from, one second ahead with its
   cable, like the crop duster of the prairie (owner, 2026-12-25).

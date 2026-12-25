@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import type { CampaignId } from '../game/campaigns';
 import type { AvatarId } from '../game/save';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
-import { ATTACKS, shotsOf, tintMatrix } from './cloudAttacks';
+import { ATTACKS, MIST, shotsOf, tintMatrix } from './cloudAttacks';
 
 /**
  * The cloud with its own attack, as in the play field (`cloudAttacks.ts`). Everything moves by CSS transforms and opacity,
@@ -15,6 +15,8 @@ const attack = ATTACKS[props.avatar];
 const shot = computed(() => (attack.kind === 'shots' ? spriteUrl((props.light && attack.light) || attack.sprite) : undefined));
 const tint = attack.kind === 'shots' ? attack.tint?.[props.light ? 'light' : 'dark'] : undefined;
 const tintId = `attack-tint-${props.avatar}`;
+/** The cold air the big drops leave, tinted as in the play field. */
+const mist = attack.kind === 'shots' && attack.reach ? spriteUrl('fogPuff') : undefined;
 const shots = attack.kind === 'shots' ? shotsOf(attack) : [];
 const fallStyle = (s: { x: number; dx: number; at: number }) => {
   if (attack.kind !== 'shots') return {};
@@ -55,6 +57,15 @@ const BOLTS = [
       :id="tintId"
       color-interpolation-filters="sRGB"
     ><feColorMatrix :values="tintMatrix(tint)" /></filter></svg>
+    <svg
+      v-if="attack.kind === 'shots' && attack.reach"
+      class="defs"
+      width="0"
+      height="0"
+    ><filter
+      :id="`${tintId}-mist`"
+      color-interpolation-filters="sRGB"
+    ><feColorMatrix :values="tintMatrix(MIST[light ? 'light' : 'dark'])" /></filter></svg>
     <div class="field">
       <template v-if="attack.kind === 'shots'">
         <span
@@ -65,17 +76,23 @@ const BOLTS = [
         ><i
           v-if="attack.thread"
           class="thread"
-        /><span :style="{ transform: angle(s) }"><img
+        /><span
+          :class="{ shrink: attack.reach }"
+          :style="{ transform: attack.reach && calm ? `scale(${1 - 0.65 * s.at})` : angle(s) }"
+        ><img
           v-if="shot"
           :src="shot"
           :class="{ spin: attack.spin }"
           :style="{ scale: attack.scale, filter: tint === undefined ? undefined : `url(#${tintId})` }"
           alt=""
         ></span></span>
-        <i
-          v-if="attack.reach"
+        <img
+          v-if="attack.reach && mist"
           class="cold"
-        />
+          :src="mist"
+          :style="{ filter: `url(#${tintId}-mist)` }"
+          alt=""
+        >
       </template>
       <svg v-else-if="attack.kind === 'beam'">
         <path
@@ -169,10 +186,11 @@ const BOLTS = [
   100% { transform: translate(calc(var(--x) + var(--dx)), calc(var(--fall) * var(--reach))); opacity: 0; }
 }
 @keyframes turn { to { transform: rotate(360deg); } }
-/* virga: the rain evaporates into a cold layer */
-.cold { position: absolute; left: 50%; top: calc(80px + var(--fall) * .5); width: 130px; height: 14px; border-radius: 7px; background: var(--fx-cold); border: 1.2px solid var(--fx-cold-edge); transform: translateX(-50%);
-  box-sizing: border-box; animation: breathe 1.8s ease-in-out infinite; }
-@keyframes breathe { 50% { opacity: .55; } }
+/* virga: the big drops shrink and evaporate into cold air */
+.shrink { animation: shrink var(--time) linear infinite; animation-delay: inherit; }
+@keyframes shrink { to { transform: scale(.35); } }
+.cold { position: absolute; left: 50%; top: calc(48px + var(--fall) * .62); width: 170px; height: 76px; transform: translateX(-50%); opacity: .85; animation: breathe 1.8s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .4; } }
 
 .band { fill: none; stroke-width: 3.7; }
 .b1 { stroke: var(--fx-red); } .b2 { stroke: var(--fx-orange); } .b3 { stroke: var(--fx-yellow); }

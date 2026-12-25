@@ -3,7 +3,8 @@ import { CAMPAIGNS } from './campaigns';
 import { ENEMY_DEFS } from './enemies';
 import { HARD } from './difficulty';
 import { MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
-import { MID_CALM, createMidWorld, createWorld, sectionDone, step } from './sim';
+import { FIELD_H } from './field';
+import { MID_CALM, activateSpecial, createMidWorld, createWorld, sectionDone, step } from './sim';
 import { SECTION_COUNT } from './waves';
 
 const still = { dx: 0, dy: 0 };
@@ -40,6 +41,32 @@ describe('mid-bosses', () => {
     expect(w.midState).toBe('pending');
     for (let t = 0; t < 0.2; t += 1 / 60) step(w, 1 / 60, still);
     expect(w.midState).toBe('active');
+  });
+
+  // a tester, 2026-12-25: the gust cloud's special blew the beetle queen out of the field for good, the run was stuck
+  it('cannot be pushed out of the field by gusts, funnels or rings', () => {
+    const pushers = [['gustCloud', {}], ['tornadoCloud', { wetness: 1 }], ['swirlCloud', { chilled: 1 }]] as const;
+    for (const c of CAMPAIGNS) for (const [avatar, levels] of pushers) {
+      const w = createMidWorld(levels, 0, 0, avatar, c, 0, true);
+      let up = 0, storms = 0;
+      for (let i = 0; i < 60 * 24; i++) {
+        w.invulnerable = Infinity;
+        const m = w.mid?.e;
+        if (m) m.hp = 1e7;
+        if (i > 60 * 10 && w.special.active <= 0 && storms < 2) {
+          w.special.charge = 1;
+          activateSpecial(w);
+          storms++;
+        }
+        const to = m ? { x: m.x, y: Math.min(330, m.y - 110) } : w.player;
+        const go = (d: number) => Math.max(-4, Math.min(4, d));
+        step(w, 1 / 60, { dx: go(to.x - w.player.x), dy: go(to.y - w.player.y) });
+        // the drill is underground for a moment by itself, so not every moment counts
+        if (i > 60 * 14 && m && m.y + m.r < FIELD_H) up++;
+      }
+      expect(storms, `${c} ${avatar}`).toBeGreaterThan(0);
+      expect(up / (60 * 10), `${c} ${avatar}`).toBeGreaterThan(0.6);
+    }
   });
 
   it('gives every campaign its own mid-boss', () => {
