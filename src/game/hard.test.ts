@@ -46,13 +46,14 @@ describe('difficulty "Schwer"', () => {
   it('brings a second small enemy from the other side, never a flower, elite or ground unit', () => {
     const out = withExtras([
       { t: 1, kind: 'smogPuff', x: 60 },
+      { t: 1.2, kind: 'smogPuff', x: 60 },
       { t: 2, kind: 'smogPuff', x: 170 },
       { t: 3, kind: 'sunflower', x: 100 },
       { t: 4, kind: 'oilDrop', x: 100 },
       { t: 5, kind: 'smokestack', x: 100 },
     ]);
-    expect(out).toHaveLength(6);
-    expect(out[2]).toEqual({ t: 2 + HARD.extraDelay, kind: 'smogPuff', x: 230, extra: true });
+    expect(out).toHaveLength(7);
+    expect(out[3]).toEqual({ t: 2 + HARD.extraDelay, kind: 'smogPuff', x: 230, extra: true });
     expect((['sunflower', 'oilDrop', 'smokestack'] as const).map(isSmall)).toEqual([false, false, false]);
   });
 

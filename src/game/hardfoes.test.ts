@@ -68,7 +68,8 @@ describe('hard-only enemies (plan 15)', () => {
       w.invulnerable = 1e9;
       w.fireCooldown = 1e9;
       const seen = new Set<EnemyKind>();
-      for (let i = 0; i < 120 / DT && w.status === 'playing'; i++) {
+      // without a shot fired the yeti's frozen crowd takes about 125 s to drift out
+      for (let i = 0; i < 150 / DT && w.status === 'playing'; i++) {
         step(w, DT, still);
         w.fireCooldown = 1e9;
         for (const e of w.enemies) if (ENEMY_DEFS[e.kind].hard) seen.add(e.kind);

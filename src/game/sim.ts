@@ -969,7 +969,7 @@ function stepTwister(w: World, dt: number, speed: number): void {
     // stage 3 lifts small enemies (Verweht); Water Funnel: wet ones of any size
     if (stage >= 3 && (e.r <= RING_SMALL || (water && (e.nass ?? 0) > 0)) && !ENEMY_DEFS[e.kind].ground && !ENEMY_DEFS[e.kind].fuse && !ENEMY_DEFS[e.kind].hard) {
       e.gust = GUST_TIME;
-      e.y += TWISTER_LIFT;
+      if (!anchored(e)) e.y += TWISTER_LIFT;
     }
     hurt(w, e, dmg, false);
   }
@@ -1046,12 +1046,15 @@ function fireFan(w: World, storm: boolean): void {
   }
 }
 
+/** A mid-boss and its parts keep their place, like a boss: most of them would never come back from below the field. */
+const anchored = (e: Enemy) => !!(e.mid || e.part);
+
 /** Orkan pushes every non-boss enemy on screen down towards the pit; Gale Warning: a pushed enemy that hits another hurts both. */
 function stepGusts(w: World, dt: number): void {
   w.src = 'gale';
   if (w.special.active > 0) {
     for (const e of w.enemies) {
-      if (e.hp <= 0 || ENEMY_DEFS[e.kind].ground || ENEMY_DEFS[e.kind].cable || ENEMY_DEFS[e.kind].hard || e.y - e.r >= FIELD_H) continue;
+      if (e.hp <= 0 || anchored(e) || ENEMY_DEFS[e.kind].ground || ENEMY_DEFS[e.kind].cable || ENEMY_DEFS[e.kind].hard || e.y - e.r >= FIELD_H) continue;
       // a hovering drone (the Factory Stack's pipe drones too) is pushed down but stays in the field, where it can be hit
       const floor = (e.hoverLeft ?? 0) > 0 ? Math.max(e.y, FIELD_H - e.r - HOVER_FLOOR) : Infinity;
       e.y = Math.min(floor, e.y + HURRICANE_PUSH * dt);
@@ -1159,7 +1162,7 @@ function stepRings(w: World, dt: number): void {
   const iceSwirl = synergy(w, 'iceSwirl');
   const surge = synergy(w, 'stormSurge');
   for (const e of w.enemies) {
-    if (e.hp <= 0 || e.y - e.r >= FIELD_H || (e.ice ?? 0) > 0 || ENEMY_DEFS[e.kind].hard) continue;
+    if (e.hp <= 0 || anchored(e) || e.y - e.r >= FIELD_H || (e.ice ?? 0) > 0 || ENEMY_DEFS[e.kind].hard) continue;
     if (e.r > RING_SMALL && !(iceSwirl && (e.chill ?? 0) > 0)) continue;
     const p = pull * (surge && (e.nass ?? 0) > 0 ? STORM_SURGE_PULL : 1);
     for (const r of w.rings) {
@@ -1511,7 +1514,7 @@ function stepVirga(w: World, dt: number): void {
   const front = synergy(w, 'coldFront');
   const kata = synergy(w, 'katabatic');
   for (const e of w.enemies) {
-    if (e.hp <= 0 || e.mid || e.part || e.y - e.r >= FIELD_H) continue;
+    if (e.hp <= 0 || anchored(e) || e.y - e.r >= FIELD_H) continue;
     const inside = w.colds.some((c) => Math.abs(e.x - c.x) <= c.w / 2 + e.r && Math.abs(e.y - c.y) <= COLD_H / 2 + e.r);
     if (!inside) continue;
     e.chill = Math.max(e.chill ?? 0, CHILL_TIME * (front ? 2 : 1));
@@ -2470,7 +2473,7 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   if (st.chill && !wasChilled && (e.nass ?? 0) > 0 && synergy(w, 'freezingRain')) e.stun = 1;
   if (st.gust && e.r <= 14 && !ENEMY_DEFS[e.kind].hard) {
     if (!e.gust) {
-      e.y += 14; // pushed back, away from the cloud
+      if (!anchored(e)) e.y += 14; // pushed back, away from the cloud
       // Sandsturm: a pushed-back enemy gets two stacks of Schliff
       if (synergy(w, 'sandstorm')) addScour(w, e, 2);
     }
@@ -3156,7 +3159,7 @@ export function step(w: World, dt: number, input: Input): void {
         // a gust of the gust cloud pushes small enemies back (Verweht); Gale Warning lets them crash into others
         if (sh.kind === 'gust' && e.hp > 0 && e.r <= RING_SMALL && !ENEMY_DEFS[e.kind].hard) {
           // Driving Rain: wet enemies fly further
-          if (!e.gust) e.y += 16 * ((e.nass ?? 0) > 0 && synergy(w, 'drivingRain') ? DRIVING_RAIN_PUSH : 1);
+          if (!e.gust && !anchored(e)) e.y += 16 * ((e.nass ?? 0) > 0 && synergy(w, 'drivingRain') ? DRIVING_RAIN_PUSH : 1);
           e.gust = GUST_TIME;
           if (lv(w, 'galeWarning') > 0 || synergy(w, 'thunderGust')) e.gale = true;
         }
