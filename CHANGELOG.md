@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.2 – achievements without spent keys
+
+- Achievements: a key achievement is marked ("Schlüssel: …", coloured frame, the line in its details) only until its cloud is
+  unlocked, by the key or by the number of achievements (owner, 2026-12-25). The achievement itself stays in the list.
+
 ## 0.12.1 – the shop says what is still missing for the collections; every cloud's own attack while loading
 
 - **Fix – the boss rush was stuck after its first boss** (fight 8, owner, 2026-12-25): "Weiter" opened the shop, but the

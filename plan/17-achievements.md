@@ -25,7 +25,7 @@ answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *K
 
 ## The list (38 since 0.12.0; 35 in 0.11.0)
 
-Gold: key achievements (they unlock a cloud). *R*: retroactive.
+Gold: key achievements (they unlock a cloud; marked in the overview only until that cloud is unlocked). *R*: retroactive.
 
 | Group | Id | Name (DE / EN) | Condition | |
 | --- | --- | --- | --- | --- |
