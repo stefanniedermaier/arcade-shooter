@@ -17,8 +17,8 @@ export const releaseNotes: readonly ReleaseNote[] = [
   {
     version: '0.12.2',
     date: '2026-12-25',
-    en: ['Fixed: in the Boss Rush, locked cards stay locked into the next shop.', 'World Tour: after a boss the shop opens at once, and the next world loads meanwhile.', 'Fixed: the Tornado Cloud can no longer freeze mid-bosses for good with Ice Funnel.'],
-    de: ['Behoben: Im Bosskampf bleiben gesperrte Karten bis in den nächsten Shop gesperrt.', 'Weltreise: Nach einem Boss öffnet sich der Shop sofort, die nächste Welt lädt währenddessen.', 'Behoben: Die Tornadowolke kann Zwischenbosse mit Eisschlot nicht mehr dauerhaft einfrieren.'],
+    en: ['Fixed: in the Boss Rush, locked cards stay locked into the next shop.', 'World Tour: after a boss the shop opens at once, and the next world loads meanwhile.', 'Fixed: the Tornado Cloud can no longer freeze mid-bosses for good with Ice Funnel.', 'Shop on narrow phones: buttons and labels no longer cover each other or stick out of the screen.'],
+    de: ['Behoben: Im Bosskampf bleiben gesperrte Karten bis in den nächsten Shop gesperrt.', 'Weltreise: Nach einem Boss öffnet sich der Shop sofort, die nächste Welt lädt währenddessen.', 'Behoben: Die Tornadowolke kann Zwischenbosse mit Eisschlot nicht mehr dauerhaft einfrieren.', 'Shop auf schmalen Handys: Knöpfe und Beschriftungen verdecken sich nicht mehr und ragen nicht aus dem Bild.'],
   },
   {
     version: '0.12.1',

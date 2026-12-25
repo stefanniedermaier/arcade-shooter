@@ -12,6 +12,9 @@
 - **Fix – *Eisschlot* froze mid-bosses for good** (owner, 2026-12-20; left behind too): in the full funnel a mid-boss froze
   again the moment it thawed and never acted. Mid-bosses and their parts no longer freeze in it, and a stun no longer
   stops a mid-boss on its way in.
+- **Shop at 320 px** (owner, 2026-12-25): *Nächster Abschnitt* no longer sticks out of the screen, both buttons share the
+  width; a rarity's name sits between the round lock and info buttons, a little smaller on narrow tiles, instead of under
+  them; the short text of *Zerfressen* fits its tile.
 
 ## 0.12.1 – the shop says what is still missing for the collections; every cloud's own attack while loading
 

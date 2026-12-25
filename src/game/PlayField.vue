@@ -4361,7 +4361,7 @@ button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; 
 .pips i.on { background: var(--ink); border-color: var(--ink); }
 /* the rarity is what a tile shows first (2026-12-10): a coloured band across the top with its name, the frame in the
    same colour, thicker on the left edge, and a tinted ground; the category is the square before its name */
-.tile .band { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: center;
+.tile .band { position: absolute; top: 0; left: 0; right: 0; height: 40px; box-sizing: border-box; padding: 0 36px 0 38px; display: flex; align-items: center; justify-content: center;
   font-size: var(--fs-small); font-weight: 700; letter-spacing: .02em; background: var(--band-common); color: var(--on-band-common); }
 .tile.common { border-color: var(--band-common); }
 .tile.rare { background: var(--rare); border: 3px solid var(--band-rare); }
@@ -4388,15 +4388,17 @@ button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; 
 .tile .no-slot { align-self: flex-start; padding: 1px 8px; border: 2px solid var(--ink); border-radius: 999px; font-size: .75rem; font-weight: 700; color: var(--ink); }
 .offer .info, .offer .lock { position: absolute; top: 5px; z-index: 1; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; font-size: .85rem; color: var(--ink); background: var(--surface); border: 2px solid var(--ink); }
-.offer .info { right: 6px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
+.offer .info { right: 5px; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
 /* the lock sits right of the category stripe; one colour from the theme, filled with the accent when locked */
-.offer .lock { left: 12px; }
+.offer .lock { left: 10px; }
+/* two tiles side by side at 320 px: the rarity's name fits between the round buttons (2026-12-25) */
+@container (max-width: 160px) { .tile .band { font-size: .72rem; letter-spacing: 0; } }
 .lock.on { background: var(--accent); color: var(--on-accent); border-color: var(--on-accent); box-shadow: 0 0 0 2px var(--accent); }
 .detail { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: var(--scrim); }
 .detail .card { width: min(340px, 92vw); max-height: 92%; overflow-y: auto; }
 .detail .card button { margin-top: var(--sp-2); }
 .shop-actions { display: flex; gap: var(--sp-2); width: min(440px, 100%); }
-.shop-actions button { flex: 1; }
+.shop-actions button { flex: 1 1 0; min-width: 0; padding-inline: var(--sp-2); }
 .reroll { display: flex; align-items: center; justify-content: center; gap: 6px; padding-inline: var(--sp-2); }
 .dice { width: 26px; height: 20px; flex: none; }
 .reroll span { line-height: 1.15; }
