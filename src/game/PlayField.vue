@@ -4276,6 +4276,8 @@ screen.orientation?.addEventListener('change', onBlur);
 .unlock figcaption { font-weight: 600; color: var(--accent-ink); }
 /* menu buttons with a sign before their text (MenuIcon, ShareIcon) */
 button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+/* pause and the end of a run: one width for all buttons below each other (owner, 2026-12-25) */
+.overlay:not(.shop) > button:has(> .menu-ic), .overlay:not(.shop) > .share-btn { box-sizing: border-box; width: min(300px, calc(100% - 2 * var(--sp-4))); padding-inline: var(--sp-3); }
 .share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
 
 /* the shop: four tiles of one size; a long text is cut off and the info button shows it whole */

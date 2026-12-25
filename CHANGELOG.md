@@ -6,6 +6,7 @@
   drops, chain lightning, the rainbow's two beams, hail, swirl rings, gusts, the light curtain, the growing funnel, blood
   flakes, virga with its cold layer, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).
   Moved by CSS only; a still picture with reduced motion, fainter lightning with reduced flashing.
+- Pause menu and the end of a run: all buttons have the same width (owner, 2026-12-25).
 - The shop's detail card says whether the card still counts for *Kartenkenner* and each of its synergies for
   *Synergetiker*, with the progress (owner, 2026-12-24). Nothing is shown once the achievement is earned, for Überladung
   cards and in test runs, which do not count.
