@@ -956,6 +956,8 @@ function goOn() {
   if (run?.mode === 'rush') {
     Object.assign(run, e.next);
     runEnd.value = null;
+    // a beaten boss leaves the world "won" (a mid-boss "cleared"): without this the campaign's win screen hid the shop
+    world.status = status.value = 'cleared';
     prelude = true;
     handoff = true;
     kept = [...run.kept];
