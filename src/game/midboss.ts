@@ -310,7 +310,8 @@ const DRILL_WARN = 1;
 /**
  * Laser Show: how long the two beams burn and how fast they turn (rad/s). Owner, 2026-12-20: the first beams (3.2 s at
  * 0.55, about 100°) were far too harmless – now they turn about 210°, so the cloud has to circle with them, best close
- * to the rig where that is a short way.
+ * to the rig where that is a short way. The rush's pace does not count for them (owner, 2026-12-25: in pass 2 they turned
+ * far too fast): warning, burning and turning stay as in pass 1, only the pauses get shorter.
  */
 const SWEEP_LIVE = 4;
 const SWEEP_TURN = 0.9;
@@ -669,9 +670,10 @@ const STEP: Record<MidKind, Step> = {
       m.burst++;
     }
     if (m.mode === 'sweep') {
-      m.modeT -= d;
+      const beat = d / (w.run?.pace ?? 1);
+      m.modeT -= beat;
       const warm = Math.max(0, m.modeT - SWEEP_LIVE);
-      if (warm <= 0) m.angle += m.spin * SWEEP_TURN * d;
+      if (warm <= 0) m.angle += m.spin * SWEEP_TURN * beat;
       w.midFx = w.midFx.filter((f) => !f.sweep);
       if (m.modeT > 0) {
         for (const off of [0, Math.PI]) {

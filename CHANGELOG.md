@@ -15,6 +15,10 @@
 - **Boss rush: tougher mid-bosses from pass 2 on** (owner, 2026-12-25: they fell too fast): ×1.8 hit points on top of the
   pass (`RUSH_MID_HP`). In pass 1 they meet a build of a few cards, in pass 2 nearly the finished one. Bots, eight clouds
   with real shops: 16 → 26 s in pass 2 (pass 1: 26 s), 23 → 38 s in pass 3. Pass 1, the bosses and the world tour stay.
+- **Boss rush: the Laser Show's beams turn as fast in every pass** (owner, 2026-12-25: far too fast in pass 2). The pass's
+  pace (×1.2 in pass 2, up to ×1.6) also sped up their turning, 52°/s → 62°/s and up to 83°/s, and shortened their
+  warning; no weather did. Warning, burning and turning now stay as in pass 1, only the pauses and the other attacks get
+  faster. On Schwer in the campaigns nothing changes.
 - **Shop at 320 px** (owner, 2026-12-25): *Nächster Abschnitt* no longer sticks out of the screen, both buttons share the
   width; a rarity's name sits between the round lock and info buttons, a little smaller on narrow tiles, instead of under
   them; the short text of *Zerfressen* fits its tile.

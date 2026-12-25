@@ -76,6 +76,9 @@ owner on 2026-12-19: buying with more coins and rerolling for free gives the sam
 
   The ghost net stays the shortest (16 s in pass 2): the factor does not count for its buoys.
 
+  The pace does not count for the **Laser Show's** sweeping beams (owner, 2026-12-25: far too fast in pass 2): warning
+  1.4 s, burning 4 s and 0.9 rad/s in every pass; its pauses and other attacks follow the pace. Not taken: half the pace.
+
   Every pass beaten counts as a record; there is no last pass.
 
 ## Score and records
