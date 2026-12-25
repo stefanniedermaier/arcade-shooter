@@ -199,7 +199,7 @@ describe('Rostwolke (plan 21)', () => {
     expect(es.slow).toBeCloseTo(RUST_SLOW);
   });
 
-  it('hits count at most once a second: the third dissolves the shot (Durchgerostet: the second), whatever the fire rate', () => {
+  it('hits count only every RUST_GAP seconds: the third dissolves the shot (Durchgerostet: the second), whatever the fire rate', () => {
     const run = (w: World, secs: number) => { for (let t = 0; t < secs; t += 1 / 60) { w.fireCooldown = 99; w.shots = [drop()]; step(w, 1 / 60, idle); } };
     const w = calm();
     const es = shot();
@@ -218,7 +218,7 @@ describe('Rostwolke (plan 21)', () => {
     expect(c.enemyShots).toHaveLength(0);
   });
 
-  it('the rust flakes off: the shot stays, flies at full speed again and rusts no more; drops still gain stages', () => {
+  it('the rust flakes off: the shot stays, flies at full speed again, and can rust anew', () => {
     const w = calm();
     const es = shot();
     w.enemyShots.push(es);
@@ -232,7 +232,7 @@ describe('Rostwolke (plan 21)', () => {
     const d = drop();
     w.shots.push(d);
     step(w, 1 / 60, idle);
-    expect(es.slow).toBeUndefined();
+    expect(es.slow).toBe(RUST_SLOW);
     expect(d.rust).toBe(1);
   });
 

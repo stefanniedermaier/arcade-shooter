@@ -407,7 +407,7 @@ export default {
     acidSplash: { name: 'Acid Splash', desc: 'Every kill splashes: enemies nearby take damage and 2 stacks of corrosion', more: 'Whatever falls splashes acid on its neighbours – dense waves corrode each other.', levels: '2 stacks + damage' },
     wideRust: { name: 'Wide Drops', desc: 'Rust drops catch shots in a 40 % larger radius', more: 'The rust reaches further: a drop also catches shots that pass close by.', levels: '+40 % catch radius' },
     deepRust: { name: 'Deep Rust', desc: '+1 stage at most (level 2: +2)', more: 'A drop takes up more shots and hits even harder.', levels: '5 stages · 6 stages' },
-    rustThrough: { name: 'Rusted Through', desc: 'Shots dissolve on the second hit instead of the third', more: 'A shot that stays in the rust rain for more than a second dissolves. At most one hit a second counts.', levels: 'dissolves on hit 2' },
+    rustThrough: { name: 'Rusted Through', desc: 'Shots dissolve on the second hit instead of the third', more: 'Whatever has to pass the rust rain twice never arrives. A hit counts at most every 0.4 s.', levels: 'dissolves on hit 2' },
     rustSplash: { name: 'Rust Splash', desc: 'A drop with 3+ stages splashes two neighbours on impact (30 % each)', more: 'A full drop bursts and hits the two nearest enemies too.', levels: '2 × 30 %' },
     puddles: { name: 'Puddles', desc: 'Cloudburst makes every enemy it hits wet', more: 'Former card, now level 2 of Downpour.', levels: 'makes wet' },
   },
@@ -571,7 +571,7 @@ export default {
       bflake: 'blood flakes: three small, fast flakes in a narrow fan; hits lay scour, rage makes them faster and piercing.',
       streaks: 'fall streaks: dense rain in 4 streaks that reaches only half the field and evaporates there into a cold layer.',
       adrop: 'etching beads: a narrow, fast stream of small beads. Every hit lays corrosion (up to 5 stacks, each +8 % damage from everything, and the enemy fires less); a bead that hits an enemy shot dissolves it and is used up.',
-      rdrop: 'rust drops: a large, fast drop that flies on through enemy shots. Each shot is slowed for 2.5 s (to half at most), then the rust flakes off and the shot rusts no more. It dissolves on the third hit, counting at most one hit a second; the drop gains a stage per shot (+40 %, up to 4: from copper over orange and rust red to dark red).',
+      rdrop: 'rust drops: a large, fast drop that flies on through enemy shots. Each shot is slowed for 2.5 s (to half at most), then the rust flakes off. It dissolves on the third hit, and a hit counts at most every 0.4 s; the drop gains a stage per shot (+40 %, up to 4: from copper over orange and rust red to dark red).',
     },
     sign: {
       cloud: { name: 'Cloud', text: 'your cloud itself: size and agility.' },

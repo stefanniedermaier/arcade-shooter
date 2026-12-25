@@ -409,7 +409,7 @@ const de: typeof en = {
     acidSplash: { name: 'Säurespritzer', desc: 'Jeder Abschuss spritzt: Gegner in der Nähe nehmen Schaden und 2 Stufen Zersetzt', more: 'Wer fällt, verspritzt Säure auf seine Nachbarn – dichte Wellen zersetzen sich gegenseitig.', levels: '2 Stufen + Schaden' },
     wideRust: { name: 'Weite Tropfen', desc: 'Rosttropfen fangen Schüsse in einem 40 % größeren Umkreis', more: 'Der Rost greift weiter um sich: Ein Tropfen erwischt auch Schüsse, die knapp vorbeifliegen.', levels: '+40 % Fangradius' },
     deepRust: { name: 'Tiefer Rost', desc: '+1 Stufe höchstens (Stufe 2: +2)', more: 'Ein Tropfen kann mehr Schüsse aufnehmen und noch härter treffen.', levels: '5 Stufen · 6 Stufen' },
-    rustThrough: { name: 'Durchgerostet', desc: 'Schüsse lösen sich schon beim zweiten Treffer auf statt beim dritten', more: 'Bleibt ein Schuss länger als eine Sekunde im Rostregen, löst er sich auf. Es zählt höchstens ein Treffer je Sekunde.', levels: 'löst beim 2. Treffer auf' },
+    rustThrough: { name: 'Durchgerostet', desc: 'Schüsse lösen sich schon beim zweiten Treffer auf statt beim dritten', more: 'Wer zweimal durch den Rostregen muss, kommt nicht an. Ein Treffer zählt höchstens alle 0,4 s.', levels: 'löst beim 2. Treffer auf' },
     rustSplash: { name: 'Rostspritzer', desc: 'Ein Tropfen mit 3+ Stufen spritzt beim Einschlag auf zwei Nachbarn (je 30 %)', more: 'Ein voller Tropfen platzt und trifft die zwei nächsten Gegner mit.', levels: '2 × 30 %' },
     puddles: { name: 'Pfützen', desc: 'Wolkenbruch macht jeden getroffenen Gegner nass', more: 'Frühere Karte, heute Stufe 2 von Platzregen.', levels: 'macht nass' },
   },
@@ -573,7 +573,7 @@ const de: typeof en = {
       bflake: 'Blutflocken: drei kleine, schnelle Flocken im engen Fächer; Treffer legen Schliff, Wut macht sie schneller und durchschlagend.',
       streaks: 'Fallstreifen: dichter Regen in 4 Streifen, der nur bis zur Hälfte des Felds reicht und dort zu einer kalten Schicht verdunstet.',
       adrop: 'Ätzperlen: ein schmaler, schneller Strahl kleiner Perlen. Jeder Treffer legt Zersetzt (bis 5 Stufen, je +8 % Schaden von allem, der Gegner schießt seltener); eine Perle, die einen gegnerischen Schuss trifft, löst ihn auf und vergeht.',
-      rdrop: 'Rosttropfen: ein großer, schneller Tropfen, der durch gegnerische Schüsse hindurchfliegt. Jeder Schuss wird 2,5 s lang gebremst (bis auf die Hälfte), dann blättert der Rost ab und der Schuss rostet nicht mehr. Beim dritten Treffer löst er sich auf, es zählt höchstens ein Treffer je Sekunde; der Tropfen wird je Schuss eine Stufe stärker (+40 %, bis 4 Stufen: von Kupfer über Orange und Rostrot bis Dunkelrot).',
+      rdrop: 'Rosttropfen: ein großer, schneller Tropfen, der durch gegnerische Schüsse hindurchfliegt. Jeder Schuss wird 2,5 s lang gebremst (bis auf die Hälfte), dann blättert der Rost ab. Beim dritten Treffer löst er sich auf, ein Treffer zählt höchstens alle 0,4 s; der Tropfen wird je Schuss eine Stufe stärker (+40 %, bis 4 Stufen: von Kupfer über Orange und Rostrot bis Dunkelrot).',
     },
     sign: {
       cloud: { name: 'Wolke', text: 'deine Wolke selbst: Größe und Beweglichkeit.' },

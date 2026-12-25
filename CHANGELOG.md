@@ -6,9 +6,10 @@
   campaign's win screen lay over it, because a beaten boss leaves the world "won" and the shop shows only when "cleared".
   The same after fight 14 on the way to the next pass. The checkpoint was saved all along.
 - **Rostwolke weaker in defence** (owner, 2026-12-25: with a high fire rate it wiped nearly all enemy shots). A shot now
-  counts at most one hit a second towards dissolving (`RUST_GAP`), and after 2.5 s the rust flakes off: the shot flies on
-  at full speed and rusts no more, instead of vanishing after 3 s. Damage and stages unchanged. Bots with *Hochdruck* 3 and
-  *Sprühregen*: shots removed 87 % → 7 % in waves, 82 % → 17 % at bosses; hits a minute at bosses 0.4 → 9.8 (rain cloud 13.8).
+  counts a hit at most every 0.4 s towards dissolving (`RUST_GAP`), and after 2.5 s the rust flakes off and the shot flies
+  on at full speed, instead of vanishing after 3 s. Damage and stages unchanged. Bots with *Hochdruck* 3 and *Wucht* 2:
+  shots removed 71 % → 34 % in waves, 63 % → 14 % at bosses; hits a minute 2.5 → 7.2 and 4.8 → 10.1 (rain cloud 13.1
+  and 10.7).
 - **Loading screen:** the cloud shows its own attack instead of the same fine rain for all twelve (owner, 2026-12-24):
   drops, chain lightning, the rainbow's two beams, hail, swirl rings, gusts, the light curtain, the growing funnel, blood
   flakes, virga with its cold layer, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).

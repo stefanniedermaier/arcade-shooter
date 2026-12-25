@@ -15,8 +15,8 @@ achievements.
 | Old problem | Now |
 | --- | --- |
 | Too close to the rain cloud | one drop a volley instead of two, 35 % larger, 25 % faster; a rust cloud with a flatter outline |
-| Slowed shots clogged the field | at least 50 % speed (was 35 %); the third hit dissolves a shot; the rust lasts 2.5 s, then the shot flies on clean (0.12.0: it was gone after 3 s) |
-| 0.12.0: fire rate wiped the field (owner, 2026-12-25) | at most one hit a second counts towards dissolving a shot (`RUST_GAP`); a shot whose rust has flaked off rusts no more |
+| Slowed shots clogged the field | at least 50 % speed (was 35 %); the third hit dissolves a shot; the rust lasts 2.5 s, then the shot flies on at full speed (0.12.0: it was gone after 3 s) |
+| 0.12.0: fire rate wiped the field (owner, 2026-12-25) | a hit counts towards dissolving a shot at most every 0.4 s (`RUST_GAP`) |
 
 ## 3. Look
 
@@ -35,17 +35,21 @@ achievements.
 | | |
 | --- | --- |
 | *Rosttropfen* | 0.85 of a drop's damage, +40 % per stage, up to 4 stages; no pierce |
-| Slowing | ×0.65 per hit, floor 0.5; dissolved on hit 3, at most one hit a second counts; flakes off 2.5 s after the first hit |
+| Slowing | ×0.65 per hit, floor 0.5; dissolved on hit 3, a hit counts at most every 0.4 s; flakes off 2.5 s after the first hit |
 | *Rostnebel* (4 s) | every enemy shot at half speed (the lower of fog and rust counts, they do not multiply), 2 more drops, drops start with 2 stages |
 
-Bots: 1.00 of the rain cloud (0.86 on single targets, 1.14 on waves). Defence, a bot under fire in three campaigns (waves /
+Bots: 0.99 of the rain cloud (0.86 on single targets, 1.12 on waves). Defence, a bot under fire in five campaigns (waves /
 bosses), 2026-12-25:
 
 | Build | Shots removed before → now | Hits a minute before → now | Rain cloud |
 | --- | --- | --- | --- |
-| no cards | 34 / 54 % → 1 / 0 % | 57 / 8.4 → 69 / 16 | 60 / 14 |
-| *Hochdruck* 3, *Sprühregen* | 87 / 82 % → 7 / 17 % | 0 / 0.4 → 8.2 / 9.8 | 11 / 14 |
-| and *Durchgerostet*, *Weite Tropfen*, *Tiefer Rost* 2, *Wucht* 2 | 86 / 84 % → 50 / 63 % | 0 / 0 → 1.3 / 4.9 | 4.2 / 13 |
+| no cards | 40 / 57 % → 11 / 10 % | 46 / 6.9 → 54 / 10.7 | 54 / 10.7 |
+| *Hochdruck* 2, *Wucht* 1 | 66 / 60 % → 29 / 12 % | 8.8 / 5.6 → 15.9 / 10.9 | 20.7 / 10.7 |
+| *Hochdruck* 3, *Wucht* 2 | 71 / 63 % → 34 / 14 % | 2.5 / 4.8 → 7.2 / 10.1 | 13.1 / 10.7 |
+| and *Dauertief* | 74 / 66 % → 45 / 18 % | 0 / 5.1 → 1.7 / 9.6 | 7.1 / 10.7 |
+| and *Durchgerostet*, *Weite Tropfen*, *Tiefer Rost* 2 | 79 / 70 % → 68 / 36 % | 0 / 3.7 → 0.5 / 5.9 | 5.2 / 10.1 |
+
+A gap of 1 s with rust that never comes back was measured too: the cloud then lost its defence altogether.
 
 ## 5. Cards and synergies
 
