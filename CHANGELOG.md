@@ -35,7 +35,8 @@
 - **Schwer: fewer enemy shots** (a tester and the owner, 2026-12-25: the screen was flooded). Enemies fire a quarter more
   often than on Normal instead of half again (`HARD.fire` 0.65 → 0.8), and every 3rd instead of every 2nd small enemy brings a
   second one (`HARD.extraEvery`). Shots on screen with a rain cloud, all campaigns: a quarter fewer on average, still
-  about 1.8 times Normal. A wave's coins stay the same (they are a fixed budget). Also in the world tour from lap 2.
+  about 1.8 times Normal. A wave's coins stay the same (they are a fixed budget). In the world tour from
+  lap 2 only the fewer extra enemies apply; its fire rate has a curve of its own and did not change (corrected in 0.12.2).
 - **Rostwolke weaker in defence** (owner, 2026-12-25: with a high fire rate it wiped nearly all enemy shots). A shot now
   counts a hit at most every 0.4 s towards dissolving (`RUST_GAP`), and after 2.5 s the rust flakes off and the shot flies
   on at full speed, instead of vanishing after 3 s. Damage and stages unchanged. Bots with *Hochdruck* 3 and *Wucht* 2:
