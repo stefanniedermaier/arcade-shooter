@@ -15,16 +15,10 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
-    version: '0.12.2',
-    date: '2026-12-25',
-    en: ['Achievements: the key note disappears once its cloud is unlocked.'],
-    de: ['Erfolge: Der Schlüssel-Hinweis verschwindet, sobald die Wolke freigeschaltet ist.'],
-  },
-  {
     version: '0.12.1',
-    date: '2026-12-24',
-    en: ['Fixed: after a boss in the Boss Rush the next fight could not be reached.', 'Loading screen: every cloud now shows its own attack.', 'Shop: the details of an upgrade now say whether the card or its synergy is still missing for the achievements Card Expert and Synergist.', 'Mountains: an arrow shows which side a gondola comes from.'],
-    de: ['Behoben: Im Bosskampf ging es nach einem Boss nicht zum nächsten Kampf weiter.', 'Ladebildschirm: Jede Wolke zeigt jetzt ihre eigene Attacke.', 'Shop: Die Details eines Upgrades zeigen jetzt, ob die Karte oder ihre Synergie für die Erfolge Kartenkenner und Synergetiker noch fehlt.', 'Gebirge: Ein Pfeil zeigt, von welcher Seite eine Gondel kommt.'],
+    date: '2026-12-25',
+    en: ['Fixed: after a boss in the Boss Rush the next fight could not be reached.', 'Loading screen: every cloud now shows its own attack.', 'Shop: the details of an upgrade now say whether the card or its synergy is still missing for the achievements Card Expert and Synergist.', 'Mountains: an arrow shows which side a gondola comes from.', 'Achievements: the key note disappears once its cloud is unlocked.'],
+    de: ['Behoben: Im Bosskampf ging es nach einem Boss nicht zum nächsten Kampf weiter.', 'Ladebildschirm: Jede Wolke zeigt jetzt ihre eigene Attacke.', 'Shop: Die Details eines Upgrades zeigen jetzt, ob die Karte oder ihre Synergie für die Erfolge Kartenkenner und Synergetiker noch fehlt.', 'Gebirge: Ein Pfeil zeigt, von welcher Seite eine Gondel kommt.', 'Erfolge: Der Schlüssel-Hinweis verschwindet, sobald die Wolke freigeschaltet ist.'],
   },
   {
     version: '0.12.0',
