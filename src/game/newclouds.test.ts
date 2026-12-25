@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Levels } from './cards';
 import { FIELD_H } from './field';
 import { bossZones } from './boss';
-import { createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
+import { ACID_STORE, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
 
 const idle = { dx: 0, dy: 0 };
@@ -118,6 +118,34 @@ describe('Säurewolke (plan 20, Fassung 2)', () => {
     step(c, 1 / 60, idle);
     expect(c.enemyShots).toHaveLength(0);
     expect(c.shots).toContain(bead2);
+  });
+
+  it('the acid store dissolves two shots, then pearls fly through until it refills; Zerfressen refills faster', () => {
+    const left = (levels: Levels, wait: number) => {
+      const w = quiet('acidCloud', levels);
+      const volley = () => {
+        w.fireCooldown = 99;
+        w.shots = [];
+        w.enemyShots = [];
+        for (let i = 0; i < 4; i++) {
+          w.enemyShots.push({ x: 40 * i, y: 0, vx: 0, vy: 0, r: 5 });
+          w.shots.push({ x: 40 * i, y: 0, vx: 0, vy: 0, r: 3, dmg: 4, pierce: 0, hit: new Set<Enemy>(), bead: true });
+        }
+        step(w, 1 / 60, idle);
+      };
+      volley();
+      expect(w.enemyShots).toHaveLength(4 - ACID_STORE);
+      if (!levels.corrode) expect(w.shots.filter((s) => s.bead)).toHaveLength(4 - ACID_STORE);
+      w.enemyShots = [];
+      w.shots = [];
+      for (let t = 0; t < wait; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
+      volley();
+      return w.enemyShots.length;
+    };
+    expect(left({}, 0.5)).toBe(4);
+    expect(left({}, 1.1)).toBe(3);
+    expect(left({ corrode: 1 }, 0.75)).toBe(3);
+    expect(left({}, 9)).toBe(2);
   });
 
   it('stacks wear off after a pause, and a dying enemy passes half of them on', () => {

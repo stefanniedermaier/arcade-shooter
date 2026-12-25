@@ -405,7 +405,7 @@ const de: typeof en = {
     evapCooling: { name: 'Verdunstungskälte', desc: 'Jeder verdunstete Tropfen lädt das Spezial um 0,2 %', more: 'Die Kälte der Verdunstung sammelt sich für die Trockene Fallböe.', levels: '0,2 % je Tropfen' },
     wideDrops: { name: 'Große Perlen', desc: 'Ätzperlen sind 40 % größer: Sie treffen und fangen leichter', more: 'Größere Perlen erwischen Gegner und Schüsse, die knapp vorbeifliegen.', levels: '+40 % Größe' },
     concentrate: { name: 'Konzentrat', desc: 'Zersetzt bis zu 2 Stufen mehr (Stufe 2: 4 mehr)', more: 'Stärkere Säure: Gegner lassen sich tiefer zersetzen und nehmen noch mehr Schaden.', levels: '7 Stufen · 9 Stufen' },
-    corrode: { name: 'Zerfressen', desc: 'Eine Perle, die einen Schuss auflöst, fliegt weiter', more: 'Die Perlen fressen sich durch ganze Salven, statt am ersten Schuss zu vergehen.', levels: 'fliegt weiter' },
+    corrode: { name: 'Zerfressen', desc: 'Perlen überstehen Schüsse; Säure füllt sich 50 % schneller', more: 'Eine Perle, die einen Schuss auflöst, fliegt weiter, und der Säurevorrat reicht für mehr Schüsse.', levels: 'fliegt weiter, Vorrat +50 %' },
     acidSplash: { name: 'Säurespritzer', desc: 'Jeder Abschuss spritzt: Gegner in der Nähe nehmen Schaden und 2 Stufen Zersetzt', more: 'Wer fällt, verspritzt Säure auf seine Nachbarn – dichte Wellen zersetzen sich gegenseitig.', levels: '2 Stufen + Schaden' },
     wideRust: { name: 'Weite Tropfen', desc: 'Rosttropfen fangen Schüsse in einem 40 % größeren Umkreis', more: 'Der Rost greift weiter um sich: Ein Tropfen erwischt auch Schüsse, die knapp vorbeifliegen.', levels: '+40 % Fangradius' },
     deepRust: { name: 'Tiefer Rost', desc: '+1 Stufe höchstens (Stufe 2: +2)', more: 'Ein Tropfen kann mehr Schüsse aufnehmen und noch härter treffen.', levels: '5 Stufen · 6 Stufen' },
@@ -572,7 +572,7 @@ const de: typeof en = {
       funnel: 'Rüssel unter der Wolke, der im Stillstand wächst.',
       bflake: 'Blutflocken: drei kleine, schnelle Flocken im engen Fächer; Treffer legen Schliff, Wut macht sie schneller und durchschlagend.',
       streaks: 'Fallstreifen: dichter Regen in 4 Streifen, der nur bis zur Hälfte des Felds reicht und dort zu einer kalten Schicht verdunstet.',
-      adrop: 'Ätzperlen: ein schmaler, schneller Strahl kleiner Perlen. Jeder Treffer legt Zersetzt (bis 5 Stufen, je +8 % Schaden von allem, der Gegner schießt seltener); eine Perle, die einen gegnerischen Schuss trifft, löst ihn auf und vergeht.',
+      adrop: 'Ätzperlen: ein schmaler, schneller Strahl kleiner Perlen. Jeder Treffer legt Zersetzt (bis 5 Stufen, je +8 % Schaden von allem, der Gegner schießt seltener); eine Perle, die einen gegnerischen Schuss trifft, löst ihn auf und vergeht. Der Säurevorrat reicht für 2 Schüsse und füllt sich um einen pro Sekunde (Punkte über der Wolke); ist er leer, fliegen die Perlen durch Schüsse hindurch.',
       rdrop: 'Rosttropfen: ein großer, schneller Tropfen, der durch gegnerische Schüsse hindurchfliegt. Jeder Schuss wird 2,5 s lang gebremst (bis auf die Hälfte), dann blättert der Rost ab. Beim dritten Treffer löst er sich auf, ein Treffer zählt höchstens alle 0,4 s; der Tropfen wird je Schuss eine Stufe stärker (+40 %, bis 4 Stufen: von Kupfer über Orange und Rostrot bis Dunkelrot).',
     },
     sign: {

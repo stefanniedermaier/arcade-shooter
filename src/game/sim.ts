@@ -355,6 +355,8 @@ export interface World {
   rodCd: number;
   /** Quench: soot balls left in the tank (fractions refill); undefined = full. */
   tank?: number;
+  /** Säurewolke: enemy shots its acid can still dissolve (fractions refill); undefined = full. */
+  acidStore?: number;
   /** Catch Ring: enemy shots its tank can still catch (fractions refill); undefined = full. */
   catchTank?: number;
   /** Rainbow beam of Sun Behind: sweep angle (radians, pi/2 = straight down) and length; null without the card. */
@@ -1508,6 +1510,14 @@ export const SPLASH_R = 70;
 export const SPLASH_STACKS = 2;
 export const SPLASH_DAMAGE = 1.5;
 
+/** Säurevorrat (owner, 2026-12-25: with a high fire rate the pearls wiped nearly every shot): how many enemy shots the
+ * acid can dissolve at once, how many refill a second, and how much faster Zerfressen refills it. */
+export const ACID_STORE = 2;
+export const ACID_REFILL = 1;
+export const EAT_REFILL = 1.5;
+
+/** How much acid is left, 0 to `ACID_STORE`. */
+export const acidStore = (w: World) => w.acidStore ?? ACID_STORE;
 export const rotMax = (w: World) => ROT_MAX + 2 * lv(w, 'concentrate');
 /** The extra damage factor of Zersetzt on an enemy (or the boss, with its own stacks). */
 const rotBonus = (w: World, stacks: number, wet: boolean) => 1 + stacks * (wet && synergy(w, 'acidBath') ? ROT_BATH_BONUS : ROT_BONUS);
@@ -1535,7 +1545,8 @@ function fireBeads(w: World): void {
     w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r), vx: 0, vy: st.dropSpeed * BEAD_SPEED, r, dmg: BEAD_SHARE * st.damage, pierce: st.pierce, hit: new Set(), bead: true, src: 'bead' });
   }
 }
-/** Stacks wear off, except during Säurenebel; pearls meet enemy shots and dissolve them (Zerfressen: the pearl flies on). */
+/** Stacks wear off, except during Säurenebel; pearls meet enemy shots and dissolve them (Zerfressen: the pearl flies on).
+ * Without acid in store the pearls fly through the shots to the enemies. */
 function stepAcid(w: World, dt: number): void {
   const fog = w.special.active > 0;
   if (!fog) {
@@ -1549,20 +1560,21 @@ function stepAcid(w: World, dt: number): void {
       if (w.bossRotT <= 0) w.bossRot = 0;
     }
   }
-  if (w.enemyShots.length === 0) return;
   const eat = lv(w, 'corrode') > 0;
+  w.acidStore = Math.min(ACID_STORE, acidStore(w) + dt * ACID_REFILL * (eat ? EAT_REFILL : 1));
+  if (w.enemyShots.length === 0) return;
   for (const sh of w.shots) {
+    if (acidStore(w) < 1) break;
     if (sh.r <= 0 || !sh.bead) continue;
     for (const es of w.enemyShots) {
       if (es.r <= 0) continue;
       const rr = sh.r + es.r;
       if ((sh.x - es.x) ** 2 + (sh.y - es.y) ** 2 > rr * rr) continue;
       es.r = -1;
+      w.acidStore -= 1;
       markBlock(w, es.x, es.y);
-      if (!eat) {
-        sh.r = -1;
-        break;
-      }
+      if (!eat) sh.r = -1;
+      if (!eat || w.acidStore < 1) break;
     }
   }
 }

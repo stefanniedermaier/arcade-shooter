@@ -403,7 +403,7 @@ export default {
     evapCooling: { name: 'Evaporative Cooling', desc: 'Every evaporated drop charges the special by 0.2 %', more: 'The cold of evaporation gathers for the Dry Downburst.', levels: '0.2 % per drop' },
     wideDrops: { name: 'Big Beads', desc: 'Etching beads are 40 % bigger: they hit and catch more easily', more: 'Bigger beads catch enemies and shots that pass close by.', levels: '+40 % size' },
     concentrate: { name: 'Concentrate', desc: 'Corroded up to 2 more stacks (level 2: 4 more)', more: 'Stronger acid: enemies corrode deeper and take even more damage.', levels: '7 stacks · 9 stacks' },
-    corrode: { name: 'Eat Through', desc: 'A bead that dissolves a shot flies on', more: 'The beads eat through whole volleys instead of ending at the first shot.', levels: 'flies on' },
+    corrode: { name: 'Eat Through', desc: 'Beads survive shots; acid refills 50 % faster', more: 'A bead that dissolves a shot flies on, and the acid store lasts for more shots.', levels: 'flies on, store +50 %' },
     acidSplash: { name: 'Acid Splash', desc: 'Every kill splashes: enemies nearby take damage and 2 stacks of corrosion', more: 'Whatever falls splashes acid on its neighbours – dense waves corrode each other.', levels: '2 stacks + damage' },
     wideRust: { name: 'Wide Drops', desc: 'Rust drops catch shots in a 40 % larger radius', more: 'The rust reaches further: a drop also catches shots that pass close by.', levels: '+40 % catch radius' },
     deepRust: { name: 'Deep Rust', desc: '+1 stage at most (level 2: +2)', more: 'A drop takes up more shots and hits even harder.', levels: '5 stages · 6 stages' },
@@ -570,7 +570,7 @@ export default {
       funnel: 'a funnel below the cloud that grows while it stands still.',
       bflake: 'blood flakes: three small, fast flakes in a narrow fan; hits lay scour, rage makes them faster and piercing.',
       streaks: 'fall streaks: dense rain in 4 streaks that reaches only half the field and evaporates there into a cold layer.',
-      adrop: 'etching beads: a narrow, fast stream of small beads. Every hit lays corrosion (up to 5 stacks, each +8 % damage from everything, and the enemy fires less); a bead that hits an enemy shot dissolves it and is used up.',
+      adrop: 'etching beads: a narrow, fast stream of small beads. Every hit lays corrosion (up to 5 stacks, each +8 % damage from everything, and the enemy fires less); a bead that hits an enemy shot dissolves it and is used up. The acid store lasts for 2 shots and refills by one a second (dots above the cloud); when it is empty, beads fly through shots.',
       rdrop: 'rust drops: a large, fast drop that flies on through enemy shots. Each shot is slowed for 2.5 s (to half at most), then the rust flakes off. It dissolves on the third hit, and a hit counts at most every 0.4 s; the drop gains a stage per shot (+40 %, up to 4: from copper over orange and rust red to dark red).',
     },
     sign: {

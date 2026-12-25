@@ -28,7 +28,7 @@ import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
 import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
-import { isAcid, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, COLD_H, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { ACID_STORE, acidStore, isAcid, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, COLD_H, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -285,6 +285,9 @@ const MINE_RIM = 0xffe4c0;
 /** What sets the own shots off from the paper (and from enemy shots of a like colour): a rim under pearls and clots. */
 const BEAD_EDGE = light ? 0x24400a : 0xecffc0;
 const CLOT_EDGE = light ? 0x3a1408 : 0xf8dcc0;
+/** Säurevorrat: the dots over the cloud, their ground and their fill (the rim is `BEAD_EDGE`). */
+const STORE_GROUND = light ? 0xffffff : 0x10140a;
+const STORE_FILL = light ? 0x5c8a1e : 0xb4e04a;
 /** Säurewolke on light paper: darker pearls (bright green vanished there and looked like the prairie's spray). */
 const BEAD_TINT = light ? 0x8ea468 : 0xffffff;
 /** Zersetzt: the ring's green on this paper, with a contrasting line under it. */
@@ -1893,6 +1896,17 @@ async function startField(): Promise<void> {
     drawFog(w, dt);
     coldLayer.clear();
     markLayer.clear();
+    // Säurevorrat: one dot over the cloud per shot the acid can still dissolve, filling up as it refills
+    if (isAcid(w)) {
+      const s = cloudScale(w.player.r);
+      for (let i = 0; i < ACID_STORE; i++) {
+        const x = w.player.x + (i - (ACID_STORE - 1) / 2) * 11;
+        const y = w.player.y - 10 - 26 * s;
+        const full = Math.max(0, Math.min(1, acidStore(w) - i));
+        markLayer.circle(x, y, 4).fill({ color: STORE_GROUND, alpha: 0.7 }).circle(x, y, 4).stroke({ width: 1.4, color: BEAD_EDGE, alpha: 0.95 });
+        if (full > 0) markLayer.circle(x, y, 3.1 * Math.sqrt(full)).fill({ color: STORE_FILL, alpha: full >= 1 ? 1 : 0.55 });
+      }
+    }
     // Ätzperlen: a fine thread of acid behind each pearl, thinner towards its end
     if (isAcid(w)) {
       for (const [from, to, width, alpha] of [[2, 15, 2.6, 0.6], [15, 30, 1.3, 0.35]]) {

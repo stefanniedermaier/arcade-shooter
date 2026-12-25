@@ -10,6 +10,11 @@
   on at full speed, instead of vanishing after 3 s. Damage and stages unchanged. Bots with *Hochdruck* 3 and *Wucht* 2:
   shots removed 71 % → 34 % in waves, 63 % → 14 % at bosses; hits a minute 2.5 → 7.2 and 4.8 → 10.1 (rain cloud 13.1
   and 10.7).
+- **Säurewolke: an acid store** (owner, 2026-12-25). Every pearl dissolved a shot, so fire rate wiped the field, while in
+  waves the pearls were spent on shots instead of enemies. The acid now dissolves 2 shots at once and refills by one a second
+  (`ACID_STORE`, `ACID_REFILL`); when it is empty the pearls fly through shots. Two dots over the cloud show it. *Zerfressen*
+  also refills it 50 % faster (`EAT_REFILL`). Bots with *Hochdruck* 3 and *Wucht* 2: shots removed 75 % → 29 % in waves,
+  66 % → 41 % at bosses; hits a minute 3.5 → 17.1 and 4.5 → 6.9; damage in waves 0.85 → 1.00 of the rain cloud.
 - **Loading screen:** the cloud shows its own attack instead of the same fine rain for all twelve (owner, 2026-12-24):
   drops, chain lightning, the rainbow's two beams, hail, swirl rings, gusts, the light curtain, the growing funnel, blood
   flakes, virga with its cold layer, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).
