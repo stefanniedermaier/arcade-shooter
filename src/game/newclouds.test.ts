@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Levels } from './cards';
 import { FIELD_H } from './field';
 import { bossZones } from './boss';
-import { createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
+import { createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, VIRGA_STREAKS, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
 
 const idle = { dx: 0, dy: 0 };
@@ -199,33 +199,41 @@ describe('Rostwolke (plan 21)', () => {
     expect(es.slow).toBeCloseTo(RUST_SLOW);
   });
 
-  it('the second hit slows to the floor, the third dissolves the shot (Durchgerostet: the second)', () => {
+  it('hits count at most once a second: the third dissolves the shot (Durchgerostet: the second), whatever the fire rate', () => {
+    const run = (w: World, secs: number) => { for (let t = 0; t < secs; t += 1 / 60) { w.fireCooldown = 99; w.shots = [drop()]; step(w, 1 / 60, idle); } };
     const w = calm();
     const es = shot();
     w.enemyShots.push(es);
-    w.shots.push(drop(), drop());
-    step(w, 1 / 60, idle);
+    // a drop every frame: far more than any fire rate
+    run(w, RUST_GAP * 1.9);
     expect(es.slow).toBe(RUST_MIN);
-    w.shots.push(drop());
-    step(w, 1 / 60, idle);
+    expect(w.enemyShots).toContain(es);
+    run(w, RUST_GAP * 0.3);
     expect(w.enemyShots).not.toContain(es);
     const c = calm({ rustThrough: 1 });
     c.enemyShots.push(shot());
-    c.shots.push(drop(), drop());
-    step(c, 1 / 60, idle);
+    run(c, RUST_GAP * 0.9);
+    expect(c.enemyShots).toHaveLength(1);
+    run(c, RUST_GAP * 0.3);
     expect(c.enemyShots).toHaveLength(0);
   });
 
-  it('a slowed shot is gone after three seconds, the drizzle slows without dissolving', () => {
+  it('the rust flakes off: the shot stays, flies at full speed again and rusts no more; drops still gain stages', () => {
     const w = calm();
     const es = shot();
     w.enemyShots.push(es);
     w.shots.push(drop(-1), drop(-1), drop(-1), drop(-1));
     step(w, 1 / 60, idle);
-    expect(w.enemyShots).toContain(es);
     expect(es.slow).toBe(RUST_MIN);
+    w.shots = [];
     for (let t = 0; t < RUST_KEEP + 0.1; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
-    expect(w.enemyShots).not.toContain(es);
+    expect(w.enemyShots).toContain(es);
+    expect(es.slow).toBeUndefined();
+    const d = drop();
+    w.shots.push(d);
+    step(w, 1 / 60, idle);
+    expect(es.slow).toBeUndefined();
+    expect(d.rust).toBe(1);
   });
 
   it('Rostnebel halves every shot, not on top of the rust, and lets drops start with two stages', () => {

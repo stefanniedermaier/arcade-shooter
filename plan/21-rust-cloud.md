@@ -15,14 +15,15 @@ achievements.
 | Old problem | Now |
 | --- | --- |
 | Too close to the rain cloud | one drop a volley instead of two, 35 % larger, 25 % faster; a rust cloud with a flatter outline |
-| Slowed shots clogged the field | at least 50 % speed (was 35 %); the third hit dissolves a shot; a slowed shot is gone after 3 s |
+| Slowed shots clogged the field | at least 50 % speed (was 35 %); the third hit dissolves a shot; the rust lasts 2.5 s, then the shot flies on clean (0.12.0: it was gone after 3 s) |
+| 0.12.0: fire rate wiped the field (owner, 2026-12-25) | at most one hit a second counts towards dissolving a shot (`RUST_GAP`); a shot whose rust has flaked off rusts no more |
 
 ## 3. Look
 
 - Cloud `rustCloud` (seed 234): broad and flat, rust tones, olive patches, rust runs below. Drop `rustDrop` (seed 232):
   a blunt, jagged, pitted clot with trailing flakes, pale, tinted by stage from copper to dark red (`RUST_TINT`; no green, that is the
   Säurewolke's) and drawn 8 % larger per stage.
-- A slowed shot is a dull rust brown with a bright copper rim that fades (`RUST_RIM`); it fades over its last half second.
+- A slowed shot is a dull rust brown with a bright copper rim that fades (`RUST_RIM`); the rim is gone when the rust flakes off (the shot itself never fades: it stays dangerous).
 - *Rostnebel*: brown hatched puffs (`fogPuff`, seed 235) sink from the top with tumbling flakes, behind everything that
   plays; every enemy shot turns rust brown while it lasts.
 - Contrast (2026-12-24): at least 3:1 against the paper in every campaign, by the fill or the rim. The clots have a
@@ -34,10 +35,17 @@ achievements.
 | | |
 | --- | --- |
 | *Rosttropfen* | 0.85 of a drop's damage, +40 % per stage, up to 4 stages; no pierce |
-| Slowing | ×0.65 per hit, floor 0.5; dissolved on hit 3; gone 3 s after the first hit |
+| Slowing | ×0.65 per hit, floor 0.5; dissolved on hit 3, at most one hit a second counts; flakes off 2.5 s after the first hit |
 | *Rostnebel* (4 s) | every enemy shot at half speed (the lower of fog and rust counts, they do not multiply), 2 more drops, drops start with 2 stages |
 
-Bots: 0.99 of the rain cloud (0.86 on single targets, 1.12 on waves).
+Bots: 1.00 of the rain cloud (0.86 on single targets, 1.14 on waves). Defence, a bot under fire in three campaigns (waves /
+bosses), 2026-12-25:
+
+| Build | Shots removed before → now | Hits a minute before → now | Rain cloud |
+| --- | --- | --- | --- |
+| no cards | 34 / 54 % → 1 / 0 % | 57 / 8.4 → 69 / 16 | 60 / 14 |
+| *Hochdruck* 3, *Sprühregen* | 87 / 82 % → 7 / 17 % | 0 / 0.4 → 8.2 / 9.8 | 11 / 14 |
+| and *Durchgerostet*, *Weite Tropfen*, *Tiefer Rost* 2, *Wucht* 2 | 86 / 84 % → 50 / 63 % | 0 / 0 → 1.3 / 4.9 | 4.2 / 13 |
 
 ## 5. Cards and synergies
 

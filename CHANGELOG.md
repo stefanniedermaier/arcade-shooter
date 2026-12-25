@@ -5,6 +5,10 @@
 - **Fix – the boss rush was stuck after its first boss** (fight 8, owner, 2026-12-25): "Weiter" opened the shop, but the
   campaign's win screen lay over it, because a beaten boss leaves the world "won" and the shop shows only when "cleared".
   The same after fight 14 on the way to the next pass. The checkpoint was saved all along.
+- **Rostwolke weaker in defence** (owner, 2026-12-25: with a high fire rate it wiped nearly all enemy shots). A shot now
+  counts at most one hit a second towards dissolving (`RUST_GAP`), and after 2.5 s the rust flakes off: the shot flies on
+  at full speed and rusts no more, instead of vanishing after 3 s. Damage and stages unchanged. Bots with *Hochdruck* 3 and
+  *Sprühregen*: shots removed 87 % → 7 % in waves, 82 % → 17 % at bosses; hits a minute at bosses 0.4 → 9.8 (rain cloud 13.8).
 - **Loading screen:** the cloud shows its own attack instead of the same fine rain for all twelve (owner, 2026-12-24):
   drops, chain lightning, the rainbow's two beams, hail, swirl rings, gusts, the light curtain, the growing funnel, blood
   flakes, virga with its cold layer, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).

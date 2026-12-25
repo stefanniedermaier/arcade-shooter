@@ -2890,10 +2890,10 @@ async function startField(): Promise<void> {
       // a spark burns out over its last half second
       // a spark burns out over its last half second, the poison mist over its last second
       s.alpha = sh.shape === 'spark' ? Math.min(1, (sh.life ?? 1) / 0.5) : sh.mist ? Math.min(0.85, (sh.life ?? 1)) : 1;
-      // Rostwolke: a slowed shot (in Rostnebel every shot) turns a dull rust brown; it fades over its last half second
+      // Rostwolke: a slowed shot (in Rostnebel every shot) turns a dull rust brown; its rim fades before the rust flakes off (the shot itself stays, so it
+      // must never look as if it vanished)
       const rusted = sh.slow !== undefined && sh.slow < 1;
       s.tint = rusted || (isRust(world) && world.special.active > 0) ? (light ? 0xb88a70 : 0xd8ac90) : 0xffffff;
-      if (rusted) s.alpha *= Math.min(1, Math.max(0.2, (sh.rustT ?? 1) / 0.5));
       if (sh.mist) s.scale.set(ENEMY_SHOT_SCALE * (1.25 - 0.1 * (sh.life ?? 0)));
     });
     drops.sync(world.shots, (s, sh) => {

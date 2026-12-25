@@ -72,11 +72,13 @@ export interface Shot {
   bead?: boolean;
   rots?: boolean;
   /** Rostwolke (plan 21): a Rosttropfen's stage (-1: Rostniesel, slows only). On an enemy shot: its speed factor, how
-   * often a drop hit it and the seconds until it has rusted away. */
+   * often a drop hit it and the seconds until its rust flakes off (0: clean for good). */
   rust?: number;
   slow?: number;
   etched?: number;
   rustT?: number;
+  /** When a rust drop's hit last counted towards dissolving it (world time). */
+  rustAt?: number;
   /** Virga (plan 19): the height at which this drop evaporates into a cold layer. */
   virga?: number;
 }
@@ -1602,10 +1604,12 @@ export const RUST_MIN = 0.5;
 export const RUST_CHILL_SLOW = 0.5;
 export const RUST_CHILL_MIN = 0.35;
 export const RUST_WIDE = 1.4;
-/** So that slowed shots never clog the field (owner, 2026-12-24): the third hit dissolves a shot (Durchgerostet: the
- * second), and a slowed shot is gone after this many seconds. */
+/** So that slowed shots never clog the field (owner, 2026-12-24) the third hit dissolves a shot (Durchgerostet: the
+ * second). Fire rate must not wipe the field (owner, 2026-12-25: far too strong): a shot counts a hit at most every
+ * `RUST_GAP` s, and after `RUST_KEEP` s the rust flakes off – the shot flies on at full speed and rusts no more. */
 export const RUST_HITS = 3;
-export const RUST_KEEP = 3;
+export const RUST_GAP = 1;
+export const RUST_KEEP = 2.5;
 /** Rostnebel: every shot's speed at most, the stages every drop starts with. */
 export const RUST_FOG_SLOW = 0.5;
 export const RUST_FOG_START = 2;
@@ -1631,13 +1635,13 @@ function fireRust(w: World, storm: boolean): void {
     w.shots.push({ x: w.player.x + off, y: w.player.y + SHELF_OFFSET * cloudScale(w.player.r) + lag, vx: 0, vy: st.dropSpeed * RUST_SPEED, r: st.dropRadius * RUST_R, dmg: st.damage * RUST_DAMAGE * (1 + RUST_STAGE * stage), pierce: 0, hit: new Set(), wet, split, rust: stage });
   }
 }
-/** Slowed shots rust away; drops meet enemy shots: the shot slows or dissolves, the drop flies on a stage stronger. */
+/** The rust flakes off in time; drops meet enemy shots: the shot slows or dissolves, the drop flies on a stage stronger. */
 function stepRust(w: World, dt: number): void {
   if (w.enemyShots.length === 0) return;
   for (const es of w.enemyShots) {
-    if (es.rustT === undefined || es.r <= 0) continue;
-    es.rustT -= dt;
-    if (es.rustT <= 0) es.r = 0;
+    if (!es.rustT || es.r <= 0) continue;
+    es.rustT = Math.max(0, es.rustT - dt);
+    if (es.rustT === 0) es.slow = undefined;
   }
   const wide = lv(w, 'wideRust') > 0 ? RUST_WIDE : 1;
   const chill = synergy(w, 'rustChill');
@@ -1650,14 +1654,20 @@ function stepRust(w: World, dt: number): void {
       const rr = sh.r * wide + es.r;
       if ((sh.x - es.x) ** 2 + (sh.y - es.y) ** 2 > rr * rr) continue;
       sh.hit?.add(es);
-      es.slow = Math.max(chill ? RUST_CHILL_MIN : RUST_MIN, (es.slow ?? 1) * (chill ? RUST_CHILL_SLOW : RUST_SLOW));
-      es.rustT ??= RUST_KEEP;
+      // a shot whose rust has flaked off (0) stays clean; the drop still gains its stage
+      if (es.rustT !== 0) {
+        es.slow = Math.max(chill ? RUST_CHILL_MIN : RUST_MIN, (es.slow ?? 1) * (chill ? RUST_CHILL_SLOW : RUST_SLOW));
+        es.rustT ??= RUST_KEEP;
+      }
       // the drizzle only slows: its many droplets would dissolve every shot at once
       if (sh.rust < 0) continue;
-      es.etched = (es.etched ?? 0) + 1;
-      if (es.etched >= hits) {
-        es.r = -1;
-        markBlock(w, es.x, es.y);
+      if (es.rustT > 0 && w.time - (es.rustAt ?? -Infinity) >= RUST_GAP) {
+        es.rustAt = w.time;
+        es.etched = (es.etched ?? 0) + 1;
+        if (es.etched >= hits) {
+          es.r = -1;
+          markBlock(w, es.x, es.y);
+        }
       }
       if (sh.rust < max) {
         sh.dmg = ((sh.dmg ?? 0) / (1 + RUST_STAGE * sh.rust)) * (1 + RUST_STAGE * (sh.rust + 1));
