@@ -38,7 +38,9 @@ function close() {
   info.value = null;
   void nextTick(() => opener?.focus());
 }
-const unlockOf = computed(() => (info.value?.key ? UNLOCK_BY.find((u) => u.key === info.value!.id) : undefined));
+/** The cloud this achievement still unlocks; nothing once the cloud is there, by the key or by the count (owner, 2026-12-25). */
+const keyFor = (a: AchDef | null) => (a?.key && !(a.key in save.unlocked) ? a.key : undefined);
+const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.key === info.value!.id) : undefined));
 </script>
 
 <template>
@@ -68,7 +70,7 @@ const unlockOf = computed(() => (info.value?.key ? UNLOCK_BY.find((u) => u.key =
           <button
             type="button"
             class="badge"
-            :class="{ done: earned(a.id), key: a.key }"
+            :class="{ done: earned(a.id), key: keyFor(a) }"
             @click="open(a, $event)"
           >
             <svg
@@ -96,9 +98,9 @@ const unlockOf = computed(() => (info.value?.key ? UNLOCK_BY.find((u) => u.key =
               <small v-if="earned(a.id)">{{ dateOf(earned(a.id)!) }}</small>
               <small v-else-if="prog(a.id)">{{ prog(a.id)![0] }}/{{ prog(a.id)![1] }}</small>
               <small
-                v-if="a.key"
+                v-if="keyFor(a)"
                 class="key-note"
-              >{{ t('ach.keyOf', { cloud: t(`avatars.${a.key}`) }) }}</small>
+              >{{ t('ach.keyOf', { cloud: t(`avatars.${keyFor(a)}`) }) }}</small>
               <span
                 v-if="!earned(a.id) && prog(a.id)"
                 class="bar"
