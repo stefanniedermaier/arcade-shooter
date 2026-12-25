@@ -25,7 +25,7 @@ import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, OIL_PIECES, OIL_W, SURFACE_WARN
 import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, dragonPart, dragonPhase, headLocked, mawAt, sweepAnnounced, SWEEP_ARC as DRAGON_SWEEP, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
-import { clearResume, dropBackup, hardUnlocked, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
+import { clearResume, dropBackup, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
 import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { isAcid, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, COLD_H, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
@@ -38,7 +38,7 @@ import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
 import AchievementStrip from './AchievementStrip.vue';
-import { checkAchievements, noteSeen, type AchResult, type RunEnd } from './achievements';
+import { achName, checkAchievements, collected, noteSeen, type AchResult, type RunEnd } from './achievements';
 import { bossPortrait, share } from '../share';
 import { arcPath } from './arcPath';
 import { BLOWER, BRAMBLE, DEVIL, MOTION, RIME, SEA_MINE, SPONGE, THUMPER, blowerCone, bugsLeft, ghost, lampCone, mirrorAngle, vineGrown } from './hardfoes';
@@ -101,6 +101,13 @@ const shop = ref<Shop | null>(null);
 const refilled = ref(false);
 /** The shop card whose whole text is shown in an overlay over the shop. */
 const detail = ref<CardDef | null>(null);
+/** The save as it stands when the detail card opens: it says what still counts for *Kartenkenner* and *Synergetiker*. */
+const detailSave = computed(() => (detail.value && !testRun ? load() : null));
+/** The detail card's line on a collection achievement; null in test runs (they do not count) and once it is earned. */
+function collectLine(kind: 'card' | 'synergy', id: string) {
+  const c = detailSave.value && collected(kind, id, detailSave.value);
+  return c && { has: c.has, text: t(`shop.${c.has ? 'counted' : kind === 'card' ? 'missingCard' : 'missingSynergy'}`, { name: achName(t, c.ach), n: c.done, total: c.total }) };
+}
 /** The list of the run's upgrades and synergies, opened from the shop or the pause menu. */
 const showUpgrades = ref(false);
 const coins = ref(0);
@@ -949,6 +956,8 @@ function goOn() {
   if (run?.mode === 'rush') {
     Object.assign(run, e.next);
     runEnd.value = null;
+    // a beaten boss leaves the world "won" (a mid-boss "cleared"): without this the campaign's win screen hid the shop
+    world.status = status.value = 'cleared';
     prelude = true;
     handoff = true;
     kept = [...run.kept];
@@ -3286,17 +3295,16 @@ async function startField(): Promise<void> {
       }
     }
     // gondola cables: the line is shown a second before the gondola comes, and stays faintly while it runs
-    // (a crop duster's flight line is the same dashed line at its own height, with arrows where it comes from)
+    // (a crop duster's flight line is the same dashed line at its own height); an arrow at the edge shows the side it comes from
     for (const c of world.cables) {
       const k = 1 - c.left / 1;
       const duster = c.kind === 'cropDuster';
+      const color = duster ? 0x5a4a1a : 0x2e3640;
       const y = duster ? c.y : c.y - 28;
       for (let x = 0; x < FIELD_W; x += 14) beamLayer.moveTo(x, y).lineTo(x + 8, y);
-      beamLayer.stroke({ width: 1.6, color: duster ? 0x5a4a1a : 0x2e3640, alpha: 0.25 + 0.6 * k, cap: 'round' });
-      if (duster) {
-        const x0 = c.dir > 0 ? 8 : FIELD_W - 8;
-        beamLayer.moveTo(x0, y - 7).lineTo(x0 + c.dir * 9, y).lineTo(x0, y + 7).stroke({ width: 2.4, color: 0x5a4a1a, alpha: 0.4 + 0.6 * k, cap: 'round', join: 'round' });
-      }
+      beamLayer.stroke({ width: 1.6, color, alpha: 0.25 + 0.6 * k, cap: 'round' });
+      const x0 = c.dir > 0 ? 8 : FIELD_W - 8;
+      beamLayer.moveTo(x0, y - 7).lineTo(x0 + c.dir * 9, y).lineTo(x0, y + 7).stroke({ width: 2.4, color, alpha: 0.4 + 0.6 * k, cap: 'round', join: 'round' });
     }
     for (const e of world.enemies) {
       if (!ENEMY_DEFS[e.kind].cable || e.kind === 'cropDuster') continue;
@@ -4024,6 +4032,14 @@ screen.orientation?.addEventListener('change', onBlur);
               {{ t('shop.levelLine', { n: n + 1, text: line }) }}
             </li>
           </ol>
+          <p
+            v-for="c in [collectLine('card', detail.id)].filter((x) => !!x)"
+            :key="c.text"
+            class="collect"
+            :class="{ has: c.has }"
+          >
+            {{ c.text }}
+          </p>
           <div
             v-for="r in recipesOf(detail)"
             :key="r.id"
@@ -4036,6 +4052,12 @@ screen.orientation?.addEventListener('change', onBlur);
             <p>
               <b>{{ t('shop.synergyName', { name: t(`synergies.${r.id}.name`) }) }}</b>
               {{ t(`synergies.${r.id}.desc`) }}
+              <span
+                v-for="c in [collectLine('synergy', r.id)].filter((x) => !!x)"
+                :key="c.text"
+                class="collect"
+                :class="{ has: c.has }"
+              >{{ c.text }}</span>
             </p>
           </div>
           <small><span
@@ -4255,6 +4277,8 @@ screen.orientation?.addEventListener('change', onBlur);
 .unlock figcaption { font-weight: 600; color: var(--accent-ink); }
 /* menu buttons with a sign before their text (MenuIcon, ShareIcon) */
 button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+/* pause and the end of a run: one width for all buttons below each other (owner, 2026-12-25) */
+.overlay:not(.shop) > button:has(> .menu-ic), .overlay:not(.shop) > .share-btn { box-sizing: border-box; width: min(300px, calc(100% - 2 * var(--sp-4))); padding-inline: var(--sp-3); }
 .share-note { margin: 0; font-size: var(--fs-small); color: var(--accent-ink); }
 
 /* the shop: four tiles of one size; a long text is cut off and the info button shows it whole */
@@ -4352,6 +4376,9 @@ button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; 
 .card .recipe .r-icon { width: 36px; height: 36px; }
 .card .recipe p { margin: 0 0 0 4px; }
 .card .recipe.fresh b { color: var(--success); }
+/* does it still count for a collection achievement? missing stands out, counted steps back */
+.card .collect { display: block; margin: 2px 0 0; font-size: var(--fs-small); font-weight: 600; color: var(--accent-ink); }
+.card .collect.has { font-weight: 400; color: var(--mute); }
 
 /* on the field: joystick and the special button (a ring fills as it charges) */
 .joy { position: absolute; z-index: 1; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;

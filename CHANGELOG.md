@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.12.1 – the shop says what is still missing for the collections; every cloud's own attack while loading
+
+- **Fix – the boss rush was stuck after its first boss** (fight 8, owner, 2026-12-25): "Weiter" opened the shop, but the
+  campaign's win screen lay over it, because a beaten boss leaves the world "won" and the shop shows only when "cleared".
+  The same after fight 14 on the way to the next pass. The checkpoint was saved all along.
+- **Loading screen:** the cloud shows its own attack instead of the same fine rain for all twelve (owner, 2026-12-24):
+  drops, chain lightning, the rainbow's two beams, hail, swirl rings, gusts, the light curtain, the growing funnel, blood
+  flakes, virga with its cold layer, etching pearls on their thread, rust drops (`CloudAttack.vue`, `cloudAttacks.ts`).
+  Moved by CSS only; a still picture with reduced motion, fainter lightning with reduced flashing.
+- Mountains: an arrow at the edge shows which side a gondola or cable car cabin comes from, one second ahead with its
+  cable, like the crop duster of the prairie (owner, 2026-12-25).
+- Pause menu and the end of a run: all buttons have the same width (owner, 2026-12-25).
+- *Hochdruck*: the text now fits the tornado cloud too – there it makes the funnel grow faster, not hit more often
+  (owner, 2026-12-25). Text only.
+- The shop's detail card says whether the card still counts for *Kartenkenner* and each of its synergies for
+  *Synergetiker*, with the progress (owner, 2026-12-24). Nothing is shown once the achievement is earned, for Überladung
+  cards and in test runs, which do not count.
+
 ## 0.12.0 – a new cloud: the Rostwolke; shorter boss fights; new achievements; a weaker tornado cloud
 
 - **Rostwolke** (owner, 2026-12-24; plan 21): the Säurewolke's first version (0.11.0) is back as a cloud of its own, the

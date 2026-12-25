@@ -119,8 +119,24 @@
   --camp-night: #070a1c;
   --camp-prairie: #efe6c8;
   --camp-paper-ink: #26303a;
-  --drop: #6fb8ee;
-  --drop-paper: #2f6fa8;
+  /* the clouds' attacks on the loading screen, as the play field draws them */
+  --fx-red: #e0524a;
+  --fx-orange: #e8963a;
+  --fx-yellow: #e8cf48;
+  --fx-green: #5fb46a;
+  --fx-blue: #4a8fd8;
+  --fx-violet: #7a62d0;
+  --fx-bolt: #ffcf3a;
+  --fx-bolt-paper: #d89400;
+  --fx-bolt-core: #fffbe6;
+  --fx-ring: #e8fbff;
+  --fx-ring-paper: #3f8f9a;
+  --fx-cold: rgba(159, 212, 255, .3);
+  --fx-cold-edge: #8cc4ee;
+  --fx-acid: #7fae30;
+  --fx-aurora-1: #4fd8b0;
+  --fx-aurora-2: #5cc0d0;
+  --fx-aurora-3: #9a86e0;
   --tip-dark: rgba(29, 28, 34, .8);
   --tip-paper: rgba(255, 252, 242, .85);
   --tip-paper-line: #9a8a64;

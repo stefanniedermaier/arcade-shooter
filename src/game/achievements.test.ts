@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ACH_IDS, CLOCK_PAR, achievementCount, derived, evaluate, fromRun, noteSeen, progress, startCheck, unlockProgress, type AchId } from './achievements';
+import { ACHIEVEMENTS, ACH_IDS, CLOCK_PAR, achievementCount, collected, derived, evaluate, fromRun, noteSeen, progress, startCheck, unlockProgress, type AchId } from './achievements';
 import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS } from './cards';
 import { MODS } from './modes';
@@ -15,6 +15,25 @@ beforeEach(() => localStorage.clear());
 const winAll = (d: SaveData, avatar: AvatarId, key: 'cleared' | 'clearedHard' | 'clearedEasy' = 'cleared') => {
   for (const c of CAMPAIGNS) (d[key][c] ??= {})[avatar] = '2026-12-01';
 };
+
+describe('collections in the shop detail', () => {
+  it('tells a card or synergy that is still missing from one that counts already', () => {
+    const d = emptySave();
+    expect(collected('card', CATALOGUE[0].id, d)).toMatchObject({ ach: 'cardExpert', has: false, done: 0, total: CATALOGUE.length });
+    noteSeen({ cards: [CATALOGUE[0].id], synergies: [SYNERGY_IDS[0]] });
+    expect(collected('card', CATALOGUE[0].id, load())).toMatchObject({ has: true, done: 1 });
+    expect(collected('card', CATALOGUE[1].id, load())).toMatchObject({ has: false, done: 1 });
+    expect(collected('synergy', SYNERGY_IDS[0], load())).toMatchObject({ ach: 'synergist', has: true, total: SYNERGY_IDS.length });
+    expect(collected('synergy', SYNERGY_IDS[1], load())!.has).toBe(false);
+  });
+  it('says nothing for Überladung cards and once the achievement is earned', () => {
+    const d = emptySave();
+    expect(collected('card', 'overDamage', d)).toBeNull();
+    d.achievements.cardExpert = '2026-12-24';
+    expect(collected('card', CATALOGUE[0].id, d)).toBeNull();
+    expect(collected('synergy', SYNERGY_IDS[0], d)).not.toBeNull();
+  });
+});
 
 describe('achievements (plan 17)', () => {
   it('lists 38 achievements with names and texts in both languages', () => {

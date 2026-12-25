@@ -264,8 +264,8 @@ Implemented in the game (campaign `mountains`, chosen on the start screen next t
 - **Enemies** (`enemies.ts`, ×10 scale): black snow 10 HP, soot snowball 30, big snowball 60 (splits into two small ones), cup 20
   (fan of 3 every 1.6 s), gondola 60 (fast, one aimed ember every 1.2 s) and cabin 90 (slow), snow cannon 120 (ground, six embers
   over 1 s turning by 0.2 rad each, every 3.5 s, 16 s lifetime), soot yeti 300 (ring of 8 every 3 s, throws a snowball upward with
-  every second volley, elite). Gondolas get a cable line one second before they come (`world.cables`, drawn dashed, then faintly
-  while they run); they run along it at a fixed height (190 to 330, never in the control zone) and only shoot while on screen. The
+  every second volley, elite). Gondolas get a cable line one second before they come (`world.cables`, drawn dashed with an arrow at
+  the edge they come from (owner, 2026-12-25; like the crop duster of plan 11), then faintly while they run); they run along it at a fixed height (190 to 330, never in the control zone) and only shoot while on screen. The
   snow cannon leaves no patch of clean snow and the yeti does not crumble into white snow (visual extras left out).
 - **Sections** as in §6 (45 / 50 / 55 / 60 / 60 s): section 2 one yeti, gondolas every 7 s and a cabin; section 3 four snow cannons and
   the first shells; section 4 big snowballs, two yetis, cabins; section 5 two crossing cables every 8 s, many shells, one yeti.
