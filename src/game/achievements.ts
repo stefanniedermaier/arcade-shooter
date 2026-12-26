@@ -1,13 +1,14 @@
 import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS, type CardId, type Levels, type SynergyId } from './cards';
+import { MID_KINDS, type MidKind } from './midboss';
 import { FIGHTS, MODS, RUSH_PAR, TOUR_WAVES, WORLDS, passesFinished, rushRank, tourRank, type ModId, type RunMode } from './modes';
 import { ALL_AVATARS, load, today, write, type AvatarId, type SaveData } from './save';
 import type { Difficulty } from './difficulty';
 export { ROCK_TIME } from './sim';
 
 /**
- * Achievements (plan 17, owner 2026-12-22): 38 visible goals in six groups (*Wetterkundler* removed in 0.11.1; *Kein Taler
- * verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery added in 0.12.0). 22 of them follow from the save alone
+ * Achievements (plan 17, owner 2026-12-22): 39 visible goals in six groups (*Wetterkundler* removed in 0.11.1; *Kein Taler
+ * verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery added in 0.12.0; *Zwischen den Fronten* in 0.13.0). 23 of them follow from the save alone
  * (`derived`) and count retroactively; the others need what happened in a run (`RunEnd`). Four of them, or a number of
  * achievements, unlock the four newer clouds. Everything here is a pure function of the save and a run's end, except
  * `checkAchievements` and the `note…` helpers, which store the result.
@@ -24,7 +25,7 @@ export type AchId =
   | 'halfWorld' | 'onTheRoad' | 'secondLap' | 'travelLight'
   | 'halftime' | 'inTheBlood' | 'againstClock' | 'secondPass'
   | 'blitz' | 'noSpecial' | 'thrifty' | 'rock' | 'trio' | 'coinMountain' | 'everyCoin' | 'cleanSweep'
-  | 'cardExpert' | 'synergist' | 'weatherproof';
+  | 'cardExpert' | 'synergist' | 'weatherproof' | 'allMids';
 
 export interface AchDef {
   id: AchId;
@@ -64,6 +65,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'cardExpert', group: 'collect' },
   { id: 'synergist', group: 'collect' },
   { id: 'weatherproof', group: 'collect' },
+  { id: 'allMids', group: 'collect' },
 ];
 export const ACH_IDS = ACHIEVEMENTS.map((a) => a.id);
 export const isAchId = (v: unknown): v is AchId => typeof v === 'string' && (ACH_IDS as string[]).includes(v);
@@ -111,6 +113,7 @@ export function progress(id: AchId, d: SaveData): [number, number] | null {
     case 'cardExpert': return [d.seen.cards.length, CATALOGUE.length];
     case 'synergist': return [d.seen.synergies.length, SYNERGY_IDS.length];
     case 'weatherproof': return [d.seen.mods.length, MODS.length];
+    case 'allMids': return [d.seen.mids.length, MID_KINDS.length];
     default: return null;
   }
 }
@@ -149,6 +152,7 @@ export function derived(d: SaveData): AchId[] {
   add('cardExpert', CATALOGUE.every((c) => d.seen.cards.includes(c.id)));
   add('synergist', SYNERGY_IDS.every((s) => d.seen.synergies.includes(s)));
   add('weatherproof', MODS.every((m) => d.seen.mods.includes(m)));
+  add('allMids', MID_KINDS.every((m) => d.seen.mids.includes(m)));
   return out;
 }
 
@@ -247,14 +251,15 @@ const addSeen = <T extends string>(list: T[], items: T[]): boolean => {
   for (const i of items) if (!list.includes(i)) { list.push(i); changed = true; }
   return changed;
 };
-/** A card bought, synergies active, weather met: kept in `seen` (no message until the run ends). The save's `seen.guide`
+/** A card bought, synergies active, weather met, a mid-boss beaten: kept in `seen` (no message until the run ends). The save's `seen.guide`
  * is left from *Wetterkundler* (removed in 0.11.1, owner 2026-12-23) and no longer filled. */
-export function noteSeen(part: { cards?: CardId[]; synergies?: SynergyId[]; mods?: ModId[] }): void {
+export function noteSeen(part: { cards?: CardId[]; synergies?: SynergyId[]; mods?: ModId[]; mids?: MidKind[] }): void {
   const d = load();
   const changed = [
     addSeen(d.seen.cards, part.cards ?? []),
     addSeen(d.seen.synergies, part.synergies ?? []),
     addSeen(d.seen.mods, part.mods ?? []),
+    addSeen(d.seen.mids, part.mids ?? []),
   ].some(Boolean);
   if (changed) write(d);
 }

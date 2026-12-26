@@ -490,7 +490,7 @@ export default {
       halfWorld: 'Half the World', onTheRoad: 'On the Road', secondLap: 'Second Lap', travelLight: 'Travelling Light',
       halftime: 'Half Time', inTheBlood: 'In the Blood', againstClock: 'Against the Clock', secondPass: 'Second Pass',
       blitz: 'Blitz', noSpecial: 'No Special', thrifty: 'Penny Pincher', rock: 'Rock in the Surf', trio: 'Triad', coinMountain: 'Coin Mountain', everyCoin: 'Every Penny', cleanSweep: 'Clean Sweep',
-      cardExpert: 'Card Expert', synergist: 'Synergist', weatherproof: 'Weatherproof',
+      cardExpert: 'Card Expert', synergist: 'Synergist', weatherproof: 'Weatherproof', allMids: 'Between the Fronts',
     },
     texts: {
       firstLight: 'Beat a boss on Normal (or Hard).',
@@ -519,6 +519,7 @@ export default {
       cardExpert: 'Buy every catalogue card at least once (every cloud’s own cards included).',
       synergist: 'Have every synergy active once.',
       weatherproof: 'Meet every weather of the world tour once.',
+      allMids: 'Beat each of the 14 mid-bosses at least once – on Hard, in the World Tour or in the Boss Rush.',
     },
   },
   glossary: {
@@ -529,7 +530,7 @@ export default {
     nav: { read: 'Read a card', cats: 'Categories', signs: 'Base signs', extras: 'Extras', mods: 'Modifiers', status: 'Statuses', hud: 'Screen', cards: 'All cards', syn: 'Synergies', modes: 'Modes', ach: 'Achievements' },
     achievements: {
       title: 'Achievements',
-      intro: '38 achievements in six groups – campaign, cloud mastery, world tour, boss rush, skill and collecting. Every one is visible, with its progress where it can be counted. What your save already proves counts retroactively.',
+      intro: '39 achievements in six groups – campaign, cloud mastery, world tour, boss rush, skill and collecting. Every one is visible, with its progress where it can be counted. What your save already proves counts retroactively.',
       clouds: 'Four achievements are keys: “In the Blood” unlocks the blood snow cloud, “On the Road” the virga cloud, “Hard-Boiled” the acid cloud and “Rustproof” the rust cloud. Or 12, 18, 24 and 30 achievements in all open the four clouds.',
       when: 'New achievements show only at the end of a run, never in the middle of a fight.',
     },

@@ -2299,6 +2299,8 @@ async function startField(): Promise<void> {
       status.value = world.status;
       if (world.status === 'dead') buzz(220);
       if (world.status === 'won') buzz([60, 60, 60, 60, 160]);
+      // before the run's own bookkeeping: its checks at the end of a run read the save
+      if (world.midBeaten && world.status !== 'dead' && !testRun) noteSeen({ mids: [world.midBeaten] });
       // the boss rush: a beaten mid-boss ends the fight (its shop opens in the next world, plan 14)
       if (world.status === 'cleared' && run?.mode === 'rush') runWon();
       else if (world.status === 'cleared') {

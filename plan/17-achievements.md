@@ -8,14 +8,14 @@ it together with the three new clouds of plans 18–20 in one release). Numbers 
 The seven campaign bosses unlock seven clouds; there is no boss left for a further cloud. The world tour and the boss
 rush open only once every boss has fallen, so long-term goals were missing for players who have seen everything. The
 backlog item *Rewards for beaten bosses* (plan/README) asked for a sticker album of campaigns × clouds. Achievements
-answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in), four of which unlock clouds.
+answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in; 39 since 0.13.0: *Zwischen den Fronten*), four of which unlock clouds.
 
 ## Rules
 
 - **Visible, no secrets, no pressure:** every achievement shows with its text and, where it can be counted, its
   progress (*5/7 Bosse*).
 - **Retroactive** (owner: yes): what the save already proves counts at once – wins per campaign and cloud on every
-  difficulty, totals, the tour's and the rush's records. 22 of the 38 (21 of 35 before 0.11.1) can be derived from the save. The first start
+  difficulty, totals, the tour's and the rush's records. 23 of the 39 (22 of 38 in 0.12, 21 of 35 before 0.11.1) can be derived from the save. The first start
   with this version evaluates them once, without a flood of messages: one notice *21 Erfolge aus deinem bisherigen
   Spiel*.
 - **Reported at the end of a run only**, never during a fight: a strip *Neuer Erfolg: …* above the end screen (a live
@@ -23,7 +23,7 @@ answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *K
 - **"Normal" means Normal or Schwer**; *Einfach* never counts for *Normal* (as for *Schwer*'s unlock).
 - No rewards besides the three clouds for now (owner).
 
-## The list (38 since 0.12.0; 35 in 0.11.0)
+## The list (39 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
 
 Gold: key achievements (they unlock a cloud; marked in the overview only until that cloud is unlocked). *R*: retroactive.
 
@@ -56,6 +56,7 @@ Gold: key achievements (they unlock a cloud; marked in the overview only until t
 | Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every catalogue card at least once (all clouds' own cards included) | |
 | | `synergist` | Synergetiker / Synergist | have every synergy active once | |
 | | `weatherproof` | Wetterfest / Weatherproof | meet every weather modifier of the world tour once | |
+| | `allMids` | Zwischen den Fronten / Between the Fronts | beat each of the 14 mid-bosses (plan 12) at least once, on Schwer, in the tour or the rush; added 0.13.0, owner 2026-12-26 | R (first 7) |
 | | ~~`weatherScholar`~~ | ~~Wetterkundler / Weather Scholar~~ | removed in 0.11.1 (owner, 2026-12-23); the counts below went down in return | |
 
 ## Unlocking the new clouds (route C, owner)
@@ -75,7 +76,10 @@ a lock and both ways with their progress (*Im Blut: Kampf 8/14* · *12 Erfolge: 
 ## Save (version 3)
 
 - `achievements: Partial<Record<AchId, string>>` – the date each was earned.
-- `seen: { cards: CardId[]; synergies: SynergyId[]; mods: ModId[]; guide: string[] }` – amounts only, no history.
+- `seen: { cards: CardId[]; synergies: SynergyId[]; mods: ModId[]; mids: MidKind[]; guide: string[] }` – amounts only, no history.
+  `mids` (0.13.0) is filled the moment a mid-boss falls. A save without it is from an older version, when every world had only
+  its first mid-boss: the records and checkpoints of the tour and the rush and wins on *Schwer* since 2026-12-20 prove which
+  of the first seven were beaten (`oldMids`).
 - `achNotice: number` – earned on migration, still to be told (the start page shows the notice once).
 - Evaluation is a **pure function** over the save and an optional run end (`evaluate(save, end?)`); tests check every
   achievement. Derived achievements are recomputed on every check, so an import or an older save never loses any.
@@ -91,7 +95,7 @@ owner, 2026-12-24).
 
 ## Interface
 
-- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/38*.
+- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/39*.
 - Screen: badges grouped as above in the hatched style of the card pictograms (gold when earned, grey with a progress
   bar when open); the masteries as an album of 7 campaigns × 12 clouds (the new clouds' columns appear once they are
   unlocked). Tapping a badge shows its text and date or progress.

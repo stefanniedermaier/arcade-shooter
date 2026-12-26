@@ -231,6 +231,7 @@ function finishMid(w: World): void {
   w.midWalls = [];
   // the boss rush pays its reward directly (plan 14)
   if (!w.run?.rush) scatter(w, m.e.x, m.e.y, 6, Math.round(MID_COINS * (w.easy ? 1.2 : 1)));
+  w.midBeaten = m.kind;
   w.mid = null;
   w.midState = 'done';
 }

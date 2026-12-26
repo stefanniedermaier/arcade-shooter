@@ -492,7 +492,7 @@ const de: typeof en = {
       halfWorld: 'Halbe Welt', onTheRoad: 'Unterwegs', secondLap: 'Zweite Runde', travelLight: 'Mit leichtem Gepäck',
       halftime: 'Halbzeit', inTheBlood: 'Im Blut', againstClock: 'Gegen die Uhr', secondPass: 'Zweiter Durchgang',
       blitz: 'Blitzsieg', noSpecial: 'Ohne Spezial', thrifty: 'Sparfuchs', rock: 'Fels in der Brandung', trio: 'Dreiklang', coinMountain: 'Münzberg', everyCoin: 'Kein Taler verloren', cleanSweep: 'Reine Luft',
-      cardExpert: 'Kartenkenner', synergist: 'Synergetiker', weatherproof: 'Wetterfest',
+      cardExpert: 'Kartenkenner', synergist: 'Synergetiker', weatherproof: 'Wetterfest', allMids: 'Zwischen den Fronten',
     },
     texts: {
       firstLight: 'Besiege einen Boss auf Normal (oder Schwer).',
@@ -521,6 +521,7 @@ const de: typeof en = {
       cardExpert: 'Kaufe jede Karte des Katalogs mindestens einmal (auch die eigenen Karten aller Wolken).',
       synergist: 'Habe jede Synergie einmal aktiv.',
       weatherproof: 'Erlebe jede Wetterlage der Weltreise einmal.',
+      allMids: 'Besiege jeden der 14 Zwischenbosse mindestens einmal – auf Schwer, in der Weltreise oder im Bosskampf.',
     },
   },
   glossary: {
@@ -531,7 +532,7 @@ const de: typeof en = {
     nav: { read: 'Karte lesen', cats: 'Kategorien', signs: 'Grundzeichen', extras: 'Zusatzgeschosse', mods: 'Zusatzzeichen', status: 'Zustände', hud: 'Bildschirm', cards: 'Alle Karten', syn: 'Synergien', modes: 'Modi', ach: 'Erfolge' },
     achievements: {
       title: 'Erfolge',
-      intro: '38 Erfolge in sechs Gruppen – Kampagne, Wolken-Meisterschaft, Weltreise, Bosskampf, Können und Sammeln. Alle sind sichtbar, mit Fortschritt, wo er sich zählen lässt. Was dein Spielstand schon beweist, zählt rückwirkend.',
+      intro: '39 Erfolge in sechs Gruppen – Kampagne, Wolken-Meisterschaft, Weltreise, Bosskampf, Können und Sammeln. Alle sind sichtbar, mit Fortschritt, wo er sich zählen lässt. Was dein Spielstand schon beweist, zählt rückwirkend.',
       clouds: 'Vier Erfolge sind Schlüssel: „Im Blut“ schaltet die Blutschneewolke frei, „Unterwegs“ die Virgawolke, „Hart gesotten“ die Säurewolke und „Rostschutz“ die Rostwolke. Alternativ öffnen 12, 18, 24 und 30 Erfolge insgesamt die vier Wolken.',
       when: 'Neue Erfolge erscheinen erst am Ende eines Laufs, nie mitten im Kampf.',
     },

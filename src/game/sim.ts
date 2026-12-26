@@ -340,6 +340,8 @@ export interface World {
   boss: Boss | null;
   /** The mid-boss between waves 3 and 4 (plan 12): due, running, beaten, or none in this world; its state, lines and snow walls. */
   midState: 'none' | 'pending' | 'active' | 'done';
+  /** The mid-boss that fell in this world (for *Zwischen den Fronten*, plan 17). */
+  midBeaten?: MidKind;
   /** This world is the mid-boss wave between waves 3 and 4 (its `section` is 3). */
   midWave: boolean;
   /** Which of the campaign's two mid-bosses comes (0.13.0); none given: the first. */

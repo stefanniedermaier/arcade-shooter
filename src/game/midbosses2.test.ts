@@ -378,6 +378,7 @@ describe('the second mid-bosses (owner, 2026-12-26; plan 12)', () => {
     m.fuses[0].at = 1;
     run(w, 6);
     expect(w.midState).toBe('done');
+    expect(w.midBeaten).toBeDefined();
     expect(w.kills).toBe(kills + 1);
     expect(w.score - score).toBe(1500);
   });

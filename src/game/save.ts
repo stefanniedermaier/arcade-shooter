@@ -1,7 +1,8 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
 import type { Difficulty } from './difficulty';
 import { CATALOGUE, SYNERGY_IDS, type CardId, type SynergyId } from './cards';
-import { MODS, RUN_MODES, passesFinished, rushRank, tourRank, validateRun, type ModId, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
+import { MID_KINDS, MID_OF, type MidKind } from './midboss';
+import { MODS, RUN_MODES, TOUR_ORDER, TOUR_STAGE, passesFinished, rushRank, tourRank, validateRun, type ModId, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
 
 /** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
 export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud' | 'bloodSnowCloud' | 'virgaCloud' | 'acidCloud' | 'rustCloud';
@@ -51,8 +52,8 @@ export interface SaveData {
   resume: Partial<Record<RunMode, RunState>>;
   /** Achievements earned (plan 17): id → date. Ids are checked by achievements.ts; here only their shape. */
   achievements: Record<string, string>;
-  /** What the collections count: cards bought, synergies reached, weather met, Weather Guide sections opened. */
-  seen: { cards: CardId[]; synergies: SynergyId[]; mods: ModId[]; guide: string[] };
+  /** What the collections count: cards bought, synergies reached, weather met, mid-bosses beaten, Weather Guide sections opened. */
+  seen: { cards: CardId[]; synergies: SynergyId[]; mods: ModId[]; mids: MidKind[]; guide: string[] };
   /** Achievements the first evaluation found in an older save, still to be told; -1: not evaluated yet. */
   achNotice: number;
 }
@@ -84,7 +85,7 @@ export function emptySave(): SaveData {
     rush: {},
     resume: {},
     achievements: {},
-    seen: { cards: [], synergies: [], mods: [], guide: [] },
+    seen: { cards: [], synergies: [], mods: [], mids: [], guide: [] },
     achNotice: 0,
   };
 }
@@ -93,6 +94,22 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const num = (v: unknown, max = 1e9): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0);
 const date = (v: unknown): string => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '1970-01-01');
 export const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * The mid-bosses a save from before 0.13.0 proves beaten: until then every world had only its first one. They came in worlds'
+ * order in the tour and the rush; a win on Schwer counts from the day after they were released (0.8.0, 2026-12-19).
+ */
+function oldMids(d: SaveData): MidKind[] {
+  const all = TOUR_ORDER.length;
+  const mid = TOUR_STAGE.findIndex((s) => s.kind === 'mid');
+  const done = Math.max(
+    0,
+    ...Object.values(d.rush).map((r) => (r.pass > 1 || r.done ? all : r.fight - 1)),
+    ...Object.values(d.tour).map((r) => (r.lap > 1 || r.done ? all : r.world - 1)),
+    ...Object.values(d.resume).map((r) => (r.round > 1 ? all : r.at + (r.mode === 'tour' && r.step > mid ? 1 : 0))),
+  );
+  return TOUR_ORDER.filter((c, i) => i < done || Object.values(d.clearedHard[c] ?? {}).some((day) => day > '2026-12-19')).map((c) => MID_OF[c]);
+}
 
 /** Whitelist everything: known ids and modes, numbers capped, lists cut; unknown fields are dropped (plan 09 §3.1). */
 export function validate(raw: unknown): SaveData {
@@ -175,9 +192,11 @@ export function validate(raw: unknown): SaveData {
       cards: pick(raw.seen.cards, CATALOGUE.map((c) => c.id)),
       synergies: pick(raw.seen.synergies, SYNERGY_IDS),
       mods: pick(raw.seen.mods, MODS),
+      mids: pick(raw.seen.mids, MID_KINDS),
       guide: Array.isArray(raw.seen.guide) ? raw.seen.guide.filter((g): g is string => typeof g === 'string' && /^[a-z]{2,12}$/.test(g)).slice(0, 32) : [],
     };
   }
+  if (!isObj(raw.seen) || !Array.isArray(raw.seen.mids)) out.seen.mids = oldMids(out);
   return out;
 }
 

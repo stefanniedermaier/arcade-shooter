@@ -9,6 +9,9 @@
 - **Drawn at random** (owner, 2026-12-26): on *Schwer* when a campaign starts; in the World Tour and the Boss Rush once per world, and the
   next lap or pass brings the other one. The draw is saved with the run (`RunState.mids`); older saved runs keep their mid-bosses.
 - Loading tip, Weather Guide, the static campaign pages, the playtest panel and `?mid=<id>` know both mid-bosses of a campaign.
+- **New achievement *Zwischen den Fronten* / *Between the Fronts*** (owner, 2026-12-26; plan 17): beat each of the 14 mid-bosses at least
+  once. It shows its progress; what an older save proves about the first seven counts (`seen.mids`, `oldMids`). 39 achievements now;
+  the counts that unlock clouds stay.
 - Shared mid-boss helpers moved to `midkit.ts`; the new ones are in `midbosses2.ts` and `midDraw.ts`.
 
 ## 0.12.3 – the Garbage Maelstrom aims at the cloud; an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer

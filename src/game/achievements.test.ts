@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, ACH_IDS, CLOCK_PAR, achievementCount, collected, derived, evaluate, fromRun, noteSeen, progress, startCheck, unlockProgress, type AchId } from './achievements';
 import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS } from './cards';
+import { MID_KINDS } from './midboss';
 import { MODS } from './modes';
 import { COIN_LIFE } from './coins';
 import { createBossWorld, createWorld, step } from './sim';
@@ -36,9 +37,9 @@ describe('collections in the shop detail', () => {
 });
 
 describe('achievements (plan 17)', () => {
-  it('lists 38 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(38);
-    expect(new Set(ACH_IDS).size).toBe(38);
+  it('lists 39 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(39);
+    expect(new Set(ACH_IDS).size).toBe(39);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -152,19 +153,45 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 38 });
+    expect(achievementCount()).toEqual({ done: 2, total: 39 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {
     const d = migrate({ app: 'cumulo', version: 3, achievements: { firstLight: '2026-12-01', 'bad key!': 'x' }, achNotice: 0, seen: { cards: ['heavyRain', 'nope'], synergies: [], mods: ['fog', 'x'], guide: ['read', 'BAD'] } })!;
     expect(d.achievements).toEqual({ firstLight: '2026-12-01' });
-    expect(d.seen).toEqual({ cards: ['heavyRain'], synergies: [], mods: ['fog'], guide: ['read'] });
+    expect(d.seen).toEqual({ cards: ['heavyRain'], synergies: [], mods: ['fog'], mids: [], guide: ['read'] });
   });
 
   it('notes what was seen in the save', () => {
     noteSeen({ cards: ['heavyRain'], mods: ['fog'] });
     noteSeen({ cards: ['heavyRain', 'fatDrops'] });
-    expect(load().seen).toEqual({ cards: ['heavyRain', 'fatDrops'], synergies: [], mods: ['fog'], guide: [] });
+    expect(load().seen).toEqual({ cards: ['heavyRain', 'fatDrops'], synergies: [], mods: ['fog'], mids: [], guide: [] });
+  });
+
+  it('Zwischen den Fronten: every one of the 14 mid-bosses, each counted once', () => {
+    noteSeen({ mids: ['jamBus'] });
+    noteSeen({ mids: ['jamBus', 'emberFox'] });
+    expect(load().seen.mids).toEqual(['jamBus', 'emberFox']);
+    expect(progress('allMids', load())).toEqual([2, 14]);
+    noteSeen({ mids: MID_KINDS.slice(0, 13) });
+    expect(derived(load())).not.toContain('allMids');
+    noteSeen({ mids: MID_KINDS });
+    expect(progress('allMids', load())).toEqual([14, 14]);
+    expect(evaluate(load()).earned).toEqual(['allMids']);
+  });
+
+  it('Zwischen den Fronten: a save from before 0.13.0 counts the first mid-bosses it proves beaten', () => {
+    const mids = (x: object) => migrate({ app: 'cumulo', version: 3, achievements: {}, seen: { cards: [] }, ...x })!.seen.mids;
+    const first = MID_KINDS.slice(0, 7);
+    expect(mids({})).toEqual([]);
+    expect(mids({ rush: { rainCloud: { pass: 1, fight: 4, best: 1 } } })).toEqual(first.slice(0, 3));
+    expect(mids({ rush: { rainCloud: { pass: 1, fight: 12, best: 1 } } })).toEqual(first);
+    expect(mids({ tour: { rainCloud: { lap: 1, world: 3, wave: 1, best: 1 } } })).toEqual(first.slice(0, 2));
+    expect(mids({ tour: { rainCloud: { lap: 2, world: 1, wave: 1, best: 1 } } })).toEqual(first);
+    // a win on Schwer from before the mid-bosses proves nothing
+    expect(mids({ clearedHard: { city: { rainCloud: '2026-12-15' }, night: { rainCloud: '2026-12-22' } } })).toEqual(['laserRig']);
+    // since 0.13.0 the list itself counts: a record no longer tells which of the two it was
+    expect(mids({ seen: { mids: ['emberFox', 'nope'] }, rush: { rainCloud: { pass: 1, fight: 12, best: 1 } } })).toEqual(['emberFox']);
   });
 
   it('has a mastery per cloud', () => {
