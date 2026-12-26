@@ -191,10 +191,10 @@ const de: typeof en = {
     overwriteTitle: 'Gespeicherter Lauf',
     overwrite: 'Es gibt einen gespeicherten Lauf ({at}). Ein neuer Lauf überschreibt ihn.',
     startNew: 'Neu beginnen',
-    tour: { title: 'Weltreise', text: 'Alle sieben Welten nacheinander: je drei Wellen, Zwischenboss und Boss. Danach geht es härter weiter.', record: 'Bestes: Welt {n}/{total} (Runde {lap})', doneRecord: 'Weltreise geschafft', resume: 'Weltreise fortsetzen', at: 'Runde {lap} · Welt {n}/{total}' },
-    rush: { title: 'Bosskampf', text: 'Erst alle sieben Zwischenbosse, dann alle sieben Bosse. Wer alle schafft, kämpft im nächsten Durchgang noch einmal, härter.', record: 'Bestes: Kampf {n}/{total} (Durchgang {pass})', doneRecord: 'Durchgang {pass} geschafft', resume: 'Bosskampf fortsetzen', at: 'Durchgang {pass} · Kampf {n}/{total}' },
+    tour: { title: 'Weltreise', text: 'Alle sieben Welten nacheinander: je drei Wellen, Zwischenboss und Boss. Danach geht es härter weiter.', resume: 'Weltreise fortsetzen', at: 'Runde {lap} · Welt {n}/{total}' },
+    rush: { title: 'Bosskampf', text: 'Erst alle sieben Zwischenbosse, dann alle sieben Bosse. Wer alle schafft, kämpft im nächsten Durchgang noch einmal, härter.', resume: 'Bosskampf fortsetzen', at: 'Durchgang {pass} · Kampf {n}/{total}' },
   },
-  records: { tour: 'Rekord: Welt {n}/{total}, Runde {lap}', tourDone: 'Weltreise geschafft', rush: 'Rekord: Kampf {n}/{total}, Durchgang {pass}', points: '{n} Punkte', fastest: 'schnellster Durchgang {time}' },
+  records: { tour: 'Welt\u00a0{n}/{total}, Runde\u00a0{lap}', tourDone: 'Weltreise geschafft', lapDone: 'Runde {lap} geschafft', passDone: 'Durchgang {pass} geschafft', rush: 'Kampf\u00a0{n}/{total}, Durchgang\u00a0{pass}', points: '{n}\u00a0Punkte', fastest: 'Bestzeit\u00a0{time}' },
   run: {
     coinPoints: 'Übrige {coins} Münzen: +{n} Punkte',
     round: 'Runde {n}',

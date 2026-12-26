@@ -846,7 +846,7 @@ function runWon() {
   const passTime = run.time;
   const { next, finished } = advance(run);
   if (!testRun) {
-    if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score, finished && run.round === 1 ? passTime : undefined, finished && run.round === 1, false);
+    if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score, finished && run.round === 1 ? passTime : undefined, finished, false);
     else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: TOUR_WAVES + 1 }, world.score, finished && run.round === 1, false);
     saveResume(next);
     reportRun(finished && run.mode === 'tour' ? { lapDone: run.round, places: usedSlots(world.levels) } : {});
@@ -975,7 +975,7 @@ function stopRun() {
   if (run) coinsToPoints();
   if (run && !testRun) {
     clearResume(run.mode);
-    if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: FIGHTS }, world.score);
+    if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: FIGHTS }, world.score, undefined, true);
     else recordTour(world.avatar, { lap: run.round, world: WORLDS, wave: TOUR_WAVES + 1 }, world.score);
   }
   emit('exit');

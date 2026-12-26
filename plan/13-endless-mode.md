@@ -105,7 +105,8 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 - Points as in the campaigns; in lap 2 ×1.5, lap 3 ×2, …
 - Saved per cloud (no longer per campaign): **furthest point** (lap, world, wave), **best points**, and the date of the
   **first full pass**. New field `tour` in the save data, a new save version with a migration.
-- The start page shows the record on the *Weltreise* button (*Bestes: Welt 5/7* or a medal for a full pass); the
+- The start page shows the record on the *Weltreise* button (*Welt 5/7, Runde 1*, *Weltreise geschafft*, and since
+  0.12.2 also how far later laps got); the
   statistics page gets a *Weltreise* row per cloud.
 - The win screen after lap 1: the seven healed worlds as a strip, the points, the cards, *Beenden* / *Weiter*. Sharing
   gets a *Weltreise* card (the cloud, *Weltreise geschafft* or *bis Welt 5*).

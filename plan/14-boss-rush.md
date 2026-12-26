@@ -87,7 +87,9 @@ owner on 2026-12-19: buying with more coins and rerolling for free gives the sam
   plus a **time bonus** per fight: faster fights give more points (a fight's par time from the balance bots).
 - Saved per cloud: **furthest fight** (pass, fight), **best points**, **fastest full pass** (time of pass 1) and the
   date of the first full pass. New field `rush` in the save data, with the tour's migration (one save version for
-  both modes).
+  both modes). Since 0.12.2 also the number of finished passes (`passes`), as the furthest fight does not tell whether it
+  was won; the start page and the choice of clouds show the same words: *Kampf 6/14, Durchgang 2*, or *Durchgang 2
+  geschafft* only when nothing of the next pass is reached.
 - The start page shows the record on the button, the statistics page a *Bosskampf* row per cloud, sharing gets a
   *Bosskampf* card (*Durchgang 2 geschafft*, *bis Kampf 11*).
 

@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { BASE_GLYPH } from '../game/cardIcons';
 import { achName, unlockProgress } from '../game/achievements';
 import type { CampaignId } from '../game/campaigns';
-import { FIGHTS, WORLDS, type RunMode } from '../game/modes';
+import { type RunMode } from '../game/modes';
+import { clock, rushRecordText, tourRecordText } from './runRecord';
 import { ALL_AVATARS, clearedLevels, loadRushRecords, loadTourRecords, loadUnlocked, type AvatarId } from '../game/save';
 import DifficultyBadge from './DifficultyBadge.vue';
 import LockIcon from '../game/LockIcon.vue';
@@ -22,19 +23,12 @@ const cleared = props.mode ? {} : clearedLevels(props.campaign);
 /** In a mode: each cloud's record (plans 13, 14), the furthest point and the best points. */
 const tour = loadTourRecords();
 const rush = loadRushRecords();
-function record(a: AvatarId): string | null {
-  if (props.mode === 'tour') {
-    const r = tour[a];
-    if (!r) return null;
-    return `${r.done ? t('records.tourDone') : t('records.tour', { n: r.world, total: WORLDS, lap: r.lap })} · ${t('records.points', { n: r.best })}`;
-  }
-  if (props.mode === 'rush') {
-    const r = rush[a];
-    if (!r) return null;
-    const time = r.fastest ? ` · ${t('records.fastest', { time: `${Math.floor(r.fastest / 60)}:${String(r.fastest % 60).padStart(2, '0')}` })}` : '';
-    return `${t('records.rush', { n: r.fight, total: FIGHTS, pass: r.pass })} · ${t('records.points', { n: r.best })}${time}`;
-  }
-  return null;
+function record(a: AvatarId): string[] {
+  const r = props.mode === 'tour' ? tour[a] : props.mode === 'rush' ? rush[a] : undefined;
+  if (!r) return [];
+  const lines = ['lap' in r ? tourRecordText(t, r) : rushRecordText(t, r), t('records.points', { n: r.best })];
+  if ('pass' in r && r.fastest) lines.push(t('records.fastest', { time: clock(r.fastest) }));
+  return lines;
 }
 
 /**
@@ -124,9 +118,10 @@ function closeInfo() {
             :shut="true"
           /> {{ w.text }}</small>
           <small
-            v-if="record(a)"
+            v-for="line in record(a)"
+            :key="line"
             class="record"
-          >{{ record(a) }}</small>
+          >{{ line }}</small>
         </button>
         <button
           type="button"

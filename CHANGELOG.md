@@ -24,6 +24,13 @@
   between their drops (owner, 2026-12-26); only without any pause left, as in the downburst with *Hochdruck* 2 and *Dichter
   Schleier* 2, do they move closer together. Loading screen, pictogram and texts follow. Damage values unchanged; with
   unsteady aim −3 to +15 % on a single target, waves level (plan 19).
+- **Fix – the start page called a pass of the boss rush finished that was only reached** (owner, 2026-12-26; since 0.8.0):
+  "Durchgang 2 geschafft" for a cloud that had got to fight 6 of pass 2. The start page and the choice of clouds now show
+  the same record in the same words (`runRecord.ts`); a pass or lap is called finished only if it was the furthest point.
+  - The save counts finished passes (`RushRecord.passes`); older records count as pass n − 1, or 1 with a first full pass.
+  - **Fix – *Zweiter Durchgang*** was not earned by whoever finished pass 2 and stopped there; it came only in pass 3.
+  - World tour: after lap 1 both places show how far lap 2 and later got, not only "Weltreise geschafft".
+  - In the choice of clouds the record, points and fastest pass each have a line of their own.
 - **Shop at 320 px** (owner, 2026-12-25): *Nächster Abschnitt* no longer sticks out of the screen, both buttons share the
   width; a rarity's name sits between the round lock and info buttons, a little smaller on narrow tiles, instead of under
   them; the short text of *Zerfressen* fits its tile.

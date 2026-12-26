@@ -326,9 +326,16 @@ export function validateRun(raw: unknown): RunState | null {
 
 /** The tour's record of a cloud: the furthest point (lap, world, wave), the best points, the first full pass. */
 export interface TourRecord { lap: number; world: number; wave: number; best: number; done?: string }
-/** The rush's record of a cloud: the furthest fight (pass, fight), the best points, the fastest full pass (seconds), the first full pass. */
-export interface RushRecord { pass: number; fight: number; best: number; fastest?: number; done?: string }
+/** The rush's record of a cloud: the furthest fight (pass, fight), the best points, the fastest full pass (seconds), the first full pass,
+ * and how many passes were finished (since 0.12.2: the furthest fight alone does not tell whether it was won). */
+export interface RushRecord { pass: number; fight: number; best: number; fastest?: number; done?: string; passes?: number }
 
 /** A position counts further when its lap, then world, then wave is higher. */
 export const tourRank = (r: { lap: number; world: number; wave: number }) => r.lap * 1000 + r.world * 10 + r.wave;
 export const rushRank = (r: { pass: number; fight: number }) => r.pass * 100 + r.fight;
+
+/** Passes of the rush finished; a record from before 0.12.2 has no count, but whoever reached pass n finished n − 1. */
+export const passesFinished = (r: RushRecord) => Math.max(r.passes ?? 0, r.pass - 1, r.done ? 1 : 0);
+/** The furthest point is a finished pass or lap, nothing of the next one yet. */
+export const passFinished = (r: RushRecord) => r.fight >= FIGHTS && passesFinished(r) >= r.pass;
+export const tourLapFinished = (r: TourRecord) => r.world >= WORLDS && r.wave > TOUR_WAVES;

@@ -6,7 +6,7 @@ import { MID_OF } from './midboss';
 import { ENEMY_DEFS } from './enemies';
 import {
   FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_MID_HP, RUSH_MODS, RUSH_STEPS, rushReward, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
-  roundPoints, runStep, rushFactors, timeBonus, TOUR_BOSS_HP, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState, gather,
+  roundPoints, runStep, rushFactors, passesFinished, timeBonus, TOUR_BOSS_HP, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState, gather,
 } from './modes';
 import { emptySave, load, loadResume, migrate, recordRush, recordTour, saveResume, clearResume, SAVE_KEY } from './save';
 import { OVER_PRICE, buy, keptCards, openShop, priceOf, reroll, rerollCost, rerollPrice, toggleLock } from './shop';
@@ -191,6 +191,20 @@ describe('records and checkpoints in the save (save version 2)', () => {
     recordRush('thundercell', { pass: 1, fight: 14 }, 40000, 1500, true, false);
     recordRush('thundercell', { pass: 2, fight: 3 }, 20000, 1300);
     expect(load().rush.thundercell).toMatchObject({ pass: 2, fight: 3, best: 40000, fastest: 1300 });
+  });
+
+  it('counts the finished passes, also when the run stops after pass 2, and reads records without a count', () => {
+    recordRush('hailCloud', { pass: 1, fight: 14 }, 100);
+    expect(load().rush.hailCloud?.passes).toBeUndefined();
+    recordRush('hailCloud', { pass: 1, fight: 14 }, 100, 1500, true, false);
+    expect(load().rush.hailCloud?.passes).toBe(1);
+    recordRush('hailCloud', { pass: 2, fight: 14 }, 200);
+    expect(load().rush.hailCloud?.passes).toBe(1);
+    recordRush('hailCloud', { pass: 2, fight: 14 }, 200, undefined, true, false);
+    recordRush('hailCloud', { pass: 1, fight: 3 }, 50);
+    expect(load().rush.hailCloud).toMatchObject({ pass: 2, fight: 14, passes: 2, fastest: 1500 });
+    expect(passesFinished({ pass: 2, fight: 6, best: 1, done: '2026-12-20' })).toBe(1);
+    expect(passesFinished({ pass: 1, fight: 14, best: 1 })).toBe(0);
   });
 
   it('stores one checkpoint per mode and survives a reload', () => {

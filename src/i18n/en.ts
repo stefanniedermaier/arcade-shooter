@@ -189,10 +189,10 @@ export default {
     overwriteTitle: 'Saved run',
     overwrite: 'There is a saved run ({at}). A new run overwrites it.',
     startNew: 'Start new',
-    tour: { title: 'World Tour', text: 'All seven worlds in a row: three waves, the mid-boss and the boss each. Then it goes on, harder.', record: 'Best: world {n}/{total} (lap {lap})', doneRecord: 'World tour finished', resume: 'Continue the world tour', at: 'Lap {lap} · world {n}/{total}' },
-    rush: { title: 'Boss Rush', text: 'First all seven mid-bosses, then all seven bosses. Beat them all and fight them again in the next pass, harder.', record: 'Best: fight {n}/{total} (pass {pass})', doneRecord: 'Pass {pass} finished', resume: 'Continue the boss rush', at: 'Pass {pass} · fight {n}/{total}' },
+    tour: { title: 'World Tour', text: 'All seven worlds in a row: three waves, the mid-boss and the boss each. Then it goes on, harder.', resume: 'Continue the world tour', at: 'Lap {lap} · world {n}/{total}' },
+    rush: { title: 'Boss Rush', text: 'First all seven mid-bosses, then all seven bosses. Beat them all and fight them again in the next pass, harder.', resume: 'Continue the boss rush', at: 'Pass {pass} · fight {n}/{total}' },
   },
-  records: { tour: 'Record: world {n}/{total}, lap {lap}', tourDone: 'World tour finished', rush: 'Record: fight {n}/{total}, pass {pass}', points: '{n} points', fastest: 'fastest pass {time}' },
+  records: { tour: 'World\u00a0{n}/{total}, lap\u00a0{lap}', tourDone: 'World tour finished', lapDone: 'Lap {lap} finished', passDone: 'Pass {pass} finished', rush: 'Fight\u00a0{n}/{total}, pass\u00a0{pass}', points: '{n}\u00a0points', fastest: 'Best\u00a0time\u00a0{time}' },
   run: {
     coinPoints: '{coins} coins left: +{n} points',
     round: 'Lap {n}',
