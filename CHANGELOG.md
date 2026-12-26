@@ -20,9 +20,10 @@
   warning; no weather did. Warning, burning and turning now stay as in pass 1, only the pauses and the other attacks get
   faster. On Schwer in the campaigns nothing changes.
 - **Virgawolke: the drops of a salvo fall one after another** instead of side by side (owner, 2026-12-25): 0.13 s apart
-  (`VIRGA_GAP`), each from where the cloud is then. A fast salvo with many drops moves closer together and takes at most
-  70 % of the time until the next (`VIRGA_BUSY`). Loading screen, pictogram and texts follow. Damage values unchanged; with
-  unsteady aim −3 to +14 % on a single target, waves level (plan 19).
+  (`VIRGA_GAP`), each from where the cloud is then. A higher fire rate shortens the pause between two salvos, not the gap
+  between their drops (owner, 2026-12-26); only without any pause left, as in the downburst with *Hochdruck* 2 and *Dichter
+  Schleier* 2, do they move closer together. Loading screen, pictogram and texts follow. Damage values unchanged; with
+  unsteady aim −3 to +15 % on a single target, waves level (plan 19).
 - **Shop at 320 px** (owner, 2026-12-25): *Nächster Abschnitt* no longer sticks out of the screen, both buttons share the
   width; a rarity's name sits between the round lock and info buttons, a little smaller on narrow tiles, instead of under
   them; the short text of *Zerfressen* fits its tile.

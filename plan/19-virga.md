@@ -29,7 +29,7 @@ Enemies in it get the known *Unterkühlt* mark.
 
 | | **Virga** |
 | - | --------- |
-| Base weapon | ***Fallstreifen* / Fall Streaks**: every **1.1 s** a salvo of **3 big drops** that pierce everything, **one after another**, 0.13 s apart, each from where the cloud is then (side by side, 17 apart, in 0.12.1). A salvo takes at most 70 % of the time until the next. Each carries **4.4** drops of damage under the cloud and shrinks to 35 % of its size and 60 % of its damage. |
+| Base weapon | ***Fallstreifen* / Fall Streaks**: every **1.1 s** a salvo of **3 big drops** that pierce everything, **one after another**, 0.13 s apart, each from where the cloud is then (side by side, 17 apart, in 0.12.1). A higher fire rate shortens the pause between salvos, not the gap between drops (owner, 2026-12-26): with *Hochdruck* 3 and *Dichter Schleier* 2 the pause is 0.17 s instead of 0.84 s. Only when none is left (the downburst's 7 drops from *Hochdruck* 2 on) do the drops move closer together, so that none is lost. Each carries **4.4** drops of damage under the cloud and shrinks to 35 % of its size and 60 % of its damage. |
 | Burst | at **70 %** of the field height below the cloud (80 % in boss and mid-boss fights, never below the field) a drop **evaporates**: 1.5 drops of damage within 45. |
 | Cold air | stays there for **2 s**; enemies crossing it are chilled (*Unterkühlt*: slower). |
 | Special | ***Trockene Fallböe* / Dry Downburst**: **stops every enemy in the lower half for 1 s** and lays cold air **across the full width**; for 4 s a salvo has **2 drops more**, bursts are **60 % wider** and the reach is 80 %. |

@@ -1413,13 +1413,12 @@ function avalancheEnd(w: World): void {
 export const isVirga = (w: World) => w.avatar === 'virgaCloud';
 /**
  * Drops per salvo (Dichter Schleier: +1 per level), more during the downburst; seconds between two drops of a salvo, which
- * fall one after another from where the cloud is then (owner, 2026-12-25; side by side until 0.12.1), and the most of the
- * time between two salvos that a salvo may take, so that a fast one still leaves a pause; damage of each in drops.
+ * fall one after another from where the cloud is then (owner, 2026-12-25; side by side until 0.12.1); damage of each in
+ * drops. A higher fire rate shortens the pause between two salvos, not this gap (owner, 2026-12-26).
  */
 export const VIRGA_DROPS = 3;
 export const VIRGA_STORM_DROPS = 2;
 export const VIRGA_GAP = 0.13;
-export const VIRGA_BUSY = 0.7;
 export const VIRGA_SHARE = 4.4;
 /** Seconds between salvos without cards, as a factor on the drop rhythm. */
 export const VIRGA_INTERVAL_FACTOR = 1.1 / BASE_FIRE_INTERVAL;
@@ -1466,10 +1465,13 @@ export function virgaReach(w: World): number {
 }
 /** Where the drops evaporate now: at their reach, but always inside the field. */
 export const virgaLimit = (w: World) => Math.min(FIELD_H - VIRGA_FLOOR, w.player.y + virgaReach(w));
-/** A salvo begins: its first drop falls at once, the others wait their turn (`pause`: seconds until the next salvo). */
-function startSalvo(w: World, storm: boolean, pause: number): void {
+/**
+ * A salvo begins: its first drop falls at once, the others wait their turn. Only when the salvo would run into the next one
+ * (`until`: seconds to it) and no pause is left do its drops move closer together, so that none is lost.
+ */
+function startSalvo(w: World, storm: boolean, until: number): void {
   const n = VIRGA_DROPS + lv(w, 'denseVeil') + (storm ? VIRGA_STORM_DROPS : 0);
-  w.salvo = { left: n, cd: 0, gap: Math.min(VIRGA_GAP, (VIRGA_BUSY * pause) / n) };
+  w.salvo = { left: n, cd: 0, gap: Math.min(VIRGA_GAP, until / n) };
 }
 function stepSalvo(w: World, dt: number): void {
   const s = w.salvo;
