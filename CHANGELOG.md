@@ -10,7 +10,7 @@
   next lap or pass brings the other one. The draw is saved with the run (`RunState.mids`); older saved runs keep their mid-bosses.
 - Loading tip, Weather Guide, the static campaign pages, the playtest panel and `?mid=<id>` know both mid-bosses of a campaign.
 - **New achievement *Zwischen den Fronten* / *Between the Fronts*** (owner, 2026-12-26; plan 17): beat each of the 14 mid-bosses at least
-  once. It shows its progress; what an older save proves about the first seven counts (`seen.mids`, `oldMids`). 39 achievements now;
+  once. It shows its progress, and its details list all of them by campaign with a tick for those beaten; what an older save proves about the first seven counts (`seen.mids`, `oldMids`). 39 achievements now;
   the counts that unlock clouds stay.
 - Shared mid-boss helpers moved to `midkit.ts`; the new ones are in `midbosses2.ts` and `midDraw.ts`.
 

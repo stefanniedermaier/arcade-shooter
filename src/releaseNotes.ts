@@ -21,13 +21,13 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Seven new mid-bosses, one for every campaign: Wrecking Ball, Ember Fox, Avalanche Ball, Trash Kraken, Blast Master, Ferris Wheel and Scarecrow. Each has two phases and a weak spot of its own.',
       'Every campaign now has two mid-bosses, and chance decides which one you meet: on Hard at the start of the campaign, in the World Tour and the Boss Rush for every world. The next lap or pass brings the other one.',
       'The Weather Guide explains all fourteen.',
-      'New achievement Between the Fronts: beat each of the 14 mid-bosses at least once. Earlier wins count as far as your save shows them.',
+      'New achievement Between the Fronts: beat each of the 14 mid-bosses at least once. Tap it to see which ones are missing. Earlier wins count as far as your save shows them.',
     ],
     de: [
       'Sieben neue Zwischenbosse, einer für jede Kampagne: Abrissbirne, Glutfuchs, Lawinenkugel, Müllkrake, Sprengmeister, Riesenrad und Vogelscheuche. Jeder hat zwei Phasen und seine eigene Schwachstelle.',
       'Jede Kampagne hat jetzt zwei Zwischenbosse, und der Zufall entscheidet, welcher kommt: auf Schwer beim Start der Kampagne, in Weltreise und Bosskampf für jede Welt. In der nächsten Runde oder im nächsten Durchgang kommt der andere.',
       'Die Wetterkunde erklärt alle vierzehn.',
-      'Neuer Erfolg Zwischen den Fronten: Besiege jeden der 14 Zwischenbosse mindestens einmal. Frühere Siege zählen, soweit dein Spielstand sie zeigt.',
+      'Neuer Erfolg Zwischen den Fronten: Besiege jeden der 14 Zwischenbosse mindestens einmal. Tippe ihn an und du siehst, welche noch fehlen. Frühere Siege zählen, soweit dein Spielstand sie zeigt.',
     ],
   },
   {

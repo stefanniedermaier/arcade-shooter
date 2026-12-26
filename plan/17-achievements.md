@@ -98,7 +98,8 @@ owner, 2026-12-24).
 - Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/39*.
 - Screen: badges grouped as above in the hatched style of the card pictograms (gold when earned, grey with a progress
   bar when open); the masteries as an album of 7 campaigns × 12 clouds (the new clouds' columns appear once they are
-  unlocked). Tapping a badge shows its text and date or progress.
+  unlocked). Tapping a badge shows its text and date or progress; *Zwischen den Fronten* also lists
+  the 14 mid-bosses by campaign with a tick for those beaten (owner, 2026-12-26: they are drawn, so it says which are missing).
 - End of a run: the strip and the unlock picture (above).
 - Weather Guide: a short section *Erfolge*; the loading screen's tips may name the nearest open achievement.
 - Prerendered guide page gets the section too.
