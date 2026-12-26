@@ -215,6 +215,19 @@ Implemented in the game (campaign `forest`, chosen on the start screen next to t
   | Schwer | 119 → 118 | 409 → 400 | 267 → 224 | 800 → 576 | 1246 → 1054 |
 
   A milder step (bud 2, bell 2, sunflower 6) changed next to nothing on normal. Shots next to the City: 0.84 to 1.02, within the band.
+- **Fewer shots on *Schwer*** (owner, 2026-12-26, 0.12.2: "reduce the shots, change the type of a few enemies if need be"): ember
+  sprites fired about three quarters of the forest's shots, and *Schwer* brought 30 to 40 % more of them. Now each extra sprite
+  comes as a bark beetle, and every 3rd of the script's own as a bark beetle or (from wave 3 on) in turn a glass shard
+  (`HARD_SWAP` in `difficulty.ts`). As many enemies as before, the sprites keep their rhythm. Bots with the rain cloud and a few
+  cards, on *Schwer* (mean of five runs):
+
+  | Wave | 1 | 2 | 3 | 4 | 5 |
+  | --- | --- | --- | --- | --- | --- |
+  | enemy shots | 114 → 47 | 406 → 217 | 230 → 156 | 602 → 439 | 1047 → 716 |
+  | on screen at once, at most | 30 → 16 | 73 → 41 | 47 → 32 | 90 → 70 | 148 → 98 |
+
+  Coins and enemies that get away stay about the same. With every 2nd sprite swapped, *Schwer* hardly fired more than
+  *Normal*, so every 3rd it is. The World Tour's later laps use the same waves.
 - **Sections:** the same lengths as the City (45 / 50 / 55 / 60 / 60 s). Flowers are 40 to 60 % of the spawns in section 1 and
   22 to 45 % later; ember cones: one in section 2, two in section 4, none elsewhere (picks: 1 + 2 + the section picks).
   Section 5 has beds of six buds across the field with two ember sprites right behind them.

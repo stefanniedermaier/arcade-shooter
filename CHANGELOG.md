@@ -24,6 +24,9 @@
   between their drops (owner, 2026-12-26); only without any pause left, as in the downburst with *Hochdruck* 2 and *Dichter
   Schleier* 2, do they move closer together. Loading screen, pictogram and texts follow. Damage values unchanged; with
   unsteady aim −3 to +15 % on a single target, waves level (plan 19).
+- **Forest on *Schwer*: a third fewer shots** (owner, 2026-12-26): ember sprites fired three quarters of all shots and *Schwer* added
+  a third more of them. The extra ones now come as bark beetles, every 3rd other one as a bark beetle or glass shard
+  (`HARD_SWAP`). Bots: wave 5 1047 → 716 shots, wave 2 406 → 217; also in later laps of the World Tour (plan 04).
 - **Forest a little easier: flowers open sooner** (owner, 2026-12-26): bud 2 → 1 hit, bellflower 3 → 2, sunflower 8 → 5. They soak up
   fewer drops, so the shooters behind them fall sooner; bots count 35 % fewer enemy shots in wave 1 and 13 % fewer in wave 5, on
   Schwer 28 % fewer in wave 4 (plan 04).
