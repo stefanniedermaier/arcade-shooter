@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12.2 – locked cards stay locked in the boss rush; the tour's next world loads behind its shop
+## 0.12.2 – fixes for the boss rush and the records; fewer shots in the forest; lightning jumps between boss parts
 
 - **Fix – locks were lost between two shops of the boss rush** (owner, 2026-12-21 and 2026-12-25): a fight starts without a
   shop, so its play field had an empty list of locked cards, and its win wrote that over the run's. The same after going on
