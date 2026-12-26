@@ -83,6 +83,11 @@ describe('achievements (plan 17)', () => {
     d.rush.rainCloud.fastest = CLOCK_PAR;
     expect(derived(d)).toContain('againstClock');
     expect(CLOCK_PAR).toBe(18 * 60 + 5);
+    // pass 2 counts as soon as it is finished, not only once pass 3 is reached (0.12.2)
+    d.rush.rainCloud = { pass: 2, fight: 14, best: 10, done: '2026-12-01', passes: 1 };
+    expect(derived(d)).not.toContain('secondPass');
+    d.rush.rainCloud.passes = 2;
+    expect(derived(d)).toContain('secondPass');
   });
 
   it('earns the skill achievements from a run end', () => {

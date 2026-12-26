@@ -41,7 +41,7 @@ export const ATTACKS: Record<AvatarId, Attack> = {
   auroraCloud: { kind: 'curtain' },
   tornadoCloud: { kind: 'funnel' },
   bloodSnowCloud: { kind: 'shots', sprite: 'bloodFlake', scale: 1.4, lanes: [{ x: -12, dx: -22 }, { x: 0, lag: 0.03 }, { x: 12, dx: 22 }], volleys: 3, time: 1, spin: true },
-  virgaCloud: { kind: 'shots', sprite: 'drop', light: 'dropF', scale: 2.3, lanes: [{ x: -28 }, { x: 0 }, { x: 28 }], volleys: 1, time: 1.1, reach: 0.62 },
+  virgaCloud: { kind: 'shots', sprite: 'drop', light: 'dropF', scale: 1.7, lanes: [{ x: 0 }], volleys: 3, time: 1.1, reach: 0.62 },
   acidCloud: { kind: 'shots', sprite: 'acidBead', scale: 1.5, tint: { light: 0x8ea468 }, lanes: [{ x: 0 }], volleys: 4, time: 0.9, thread: true },
   rustCloud: { kind: 'shots', sprite: 'rustDrop', scale: 1.8, tint: { dark: 0xf0a468, light: 0xa85a28 }, lanes: [{ x: 0 }], volleys: 2, time: 1.1 },
 };

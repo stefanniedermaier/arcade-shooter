@@ -1,7 +1,7 @@
 import type { CampaignId } from './campaigns';
 import { FIELD_W } from './field';
 import { ENEMY_DEFS, HARD_FOES, type EnemyKind } from './enemies';
-import { CITY_THIN, CITY_THINNED, HARD } from './difficulty';
+import { CITY_THIN, CITY_THINNED, HARD, HARD_SWAP } from './difficulty';
 
 export interface Spawn {
   /** Seconds since the section started. */
@@ -799,11 +799,24 @@ export function withHardFoes(spawns: Spawn[], n: number, campaign: CampaignId): 
   return out.sort((a, b) => a.t - b.t);
 }
 
+/** "Schwer": some of a campaign's shooters come as enemies that do not fire (`HARD_SWAP`), at the same moment and place. */
+export function swapShooters(spawns: Spawn[], n: number, campaign: CampaignId): Spawn[] {
+  const swap = HARD_SWAP[campaign];
+  if (!swap) return spawns;
+  const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
+  let own = 0, swapped = 0;
+  return spawns.map((s) => {
+    if (s.kind !== swap.from) return s;
+    if (s.extra) return { ...s, kind: swap.extraTo };
+    return ++own % swap.every === 0 ? { ...s, kind: swap.to[i][swapped++ % swap.to[i].length] } : s;
+  });
+}
+
 export function buildSection(n: number, campaign: CampaignId = 'city', hard = false): Spawn[] {
   const spawns = scriptOf(n, campaign);
   if (!hard) return spawns;
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
-  return withHardFoes(withExtras(spawns), n, campaign).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
+  return swapShooters(withHardFoes(withExtras(spawns), n, campaign), n, campaign).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }
 
 function scriptOf(n: number, campaign: CampaignId): Spawn[] {

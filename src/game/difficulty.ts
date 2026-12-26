@@ -113,6 +113,24 @@ export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 export const HARD = { fire: 0.8, hp: 1.19, bossHp: 1.5, bossPace: 1.2, extraEvery: 3, extraDelay: 0.5, normalExtra: 0.15 };
 
 /**
+ * "Schwer" swaps some shooters for enemies that do not fire (owner, 2026-12-26: fewer shots in the forest). The forest's ember
+ * sprites fired three quarters of its shots – fans of three every 1.6 s, and the extra enemies brought a third more of them –
+ * so wave 5 had twice the City's shots. Every extra `from` comes as `extraTo` instead, and of the script's own every
+ * `every`th turns into the wave's kinds of `to` in turn. The number of enemies stays the same. With every 2nd one the forest
+ * would hardly fire more than on "Normal".
+ */
+export interface HardSwap { from: EnemyKind; extraTo: EnemyKind; every: number; to: EnemyKind[][] }
+export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
+  forest: {
+    from: 'emberSprite',
+    extraTo: 'barkBeetle',
+    every: 3,
+    // glass shards only from wave 3 on, where the forest brings them in
+    to: [['barkBeetle'], ['barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle']],
+  },
+};
+
+/**
  * What "Einfach" changes (owner, 2026-12-14: a little easier than "Normal", a few more coins, and a hit may restart
  * the section with what the run had at its start – PlayField's checkpoint):
  * - `fire`: time between the volleys of every enemy (×), so they fire about an eighth less often;

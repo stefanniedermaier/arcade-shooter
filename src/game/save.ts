@@ -1,7 +1,7 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
 import type { Difficulty } from './difficulty';
 import { CATALOGUE, SYNERGY_IDS, type CardId, type SynergyId } from './cards';
-import { MODS, RUN_MODES, rushRank, tourRank, validateRun, type ModId, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
+import { MODS, RUN_MODES, passesFinished, rushRank, tourRank, validateRun, type ModId, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
 
 /** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
 export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud' | 'bloodSnowCloud' | 'virgaCloud' | 'acidCloud' | 'rustCloud';
@@ -154,7 +154,7 @@ export function validate(raw: unknown): SaveData {
     for (const a of ALL_AVATARS) {
       const r = raw.rush[a];
       if (!isObj(r)) continue;
-      out.rush[a] = { pass: Math.max(1, num(r.pass, 99)), fight: Math.min(14, Math.max(1, num(r.fight, 14))), best: num(r.best, 1e10), ...(num(r.fastest, 1e6) ? { fastest: num(r.fastest, 1e6) } : {}), ...(r.done ? { done: date(r.done) } : {}) };
+      out.rush[a] = { pass: Math.max(1, num(r.pass, 99)), fight: Math.min(14, Math.max(1, num(r.fight, 14))), best: num(r.best, 1e10), ...(num(r.fastest, 1e6) ? { fastest: num(r.fastest, 1e6) } : {}), ...(r.done ? { done: date(r.done) } : {}), ...(num(r.passes, 99) ? { passes: num(r.passes, 99) } : {}) };
     }
   }
   if (isObj(raw.resume)) {
@@ -344,13 +344,14 @@ export function recordTour(avatar: AvatarId, at: { lap: number; world: number; w
   });
 }
 
-/** The rush's record: furthest fight, best points; a full pass of pass 1 may set the fastest time. */
+/** The rush's record: furthest fight, best points; a full pass of pass 1 may set the fastest time; `done`: this pass is finished. */
 export function recordRush(avatar: AvatarId, at: { pass: number; fight: number }, points: number, fastest?: number, done = false, ended = true): void {
   update((d) => {
     const old = d.rush[avatar];
     const further = !old || rushRank(at) > rushRank(old);
     const best = fastest && (!old?.fastest || fastest < old.fastest) ? Math.round(fastest) : old?.fastest;
-    d.rush[avatar] = { ...(further ? at : { pass: old.pass, fight: old.fight }), best: Math.max(old?.best ?? 0, Math.floor(points)), ...(best ? { fastest: best } : {}), ...(old?.done || done ? { done: old?.done ?? today() } : {}) };
+    const passes = Math.max(old ? passesFinished(old) : 0, at.pass - 1, done ? at.pass : 0);
+    d.rush[avatar] = { ...(further ? at : { pass: old.pass, fight: old.fight }), best: Math.max(old?.best ?? 0, Math.floor(points)), ...(best ? { fastest: best } : {}), ...(old?.done || done ? { done: old?.done ?? today() } : {}), ...(passes ? { passes } : {}) };
     if (ended) {
       d.totals.runs++;
       d.totals.points += Math.max(0, Math.floor(points));

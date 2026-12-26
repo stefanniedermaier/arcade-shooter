@@ -105,7 +105,8 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
 - Points as in the campaigns; in lap 2 ×1.5, lap 3 ×2, …
 - Saved per cloud (no longer per campaign): **furthest point** (lap, world, wave), **best points**, and the date of the
   **first full pass**. New field `tour` in the save data, a new save version with a migration.
-- The start page shows the record on the *Weltreise* button (*Bestes: Welt 5/7* or a medal for a full pass); the
+- The start page shows the record on the *Weltreise* button (*Welt 5/7, Runde 1*, *Weltreise geschafft*, and since
+  0.12.2 also how far later laps got); the
   statistics page gets a *Weltreise* row per cloud.
 - The win screen after lap 1: the seven healed worlds as a strip, the points, the cards, *Beenden* / *Weiter*. Sharing
   gets a *Weltreise* card (the cloud, *Weltreise geschafft* or *bis Welt 5*).
@@ -164,7 +165,9 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
   factors per world and lap (`tourFactors`), the modifier draw (`pickMods`, only fitting ones: no Föhnsturm in the mine,
   no Gewitterfront in the Forest and the Ocean, no Hitzeglocke in the Mountains, no Kältewelle on the Prairie),
   `advance` and the checks of a loaded checkpoint (`validateRun`). One play field per world: `App.vue` keeps the run and
-  remounts the play field with a loading screen between worlds; the simulation gets the factors as `World.run`.
+  remounts the play field between worlds; the simulation gets the factors as `World.run`. Since 0.12.2 (owner, 2026-12-20)
+  the next world's shop opens in the old play field while its sprites are drawn, as in the rush; the loading screen only
+  shows if they are not ready 0.6 s after leaving the shop.
 - Lap 2+: +25 % enemy hit points and +30 % boss hit points per lap (+15 % since 0.12.0, plan 16), enemies fire 10 % more often per lap (at most
   1.67×), the extra enemies of the campaigns' *Schwer* waves come along; one modifier per world in lap 2, two from lap
   3. Points ×1, then ×1.5, ×2, … per lap.

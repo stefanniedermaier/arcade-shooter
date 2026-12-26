@@ -1,6 +1,6 @@
 import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS, type CardId, type Levels, type SynergyId } from './cards';
-import { FIGHTS, MODS, RUSH_PAR, TOUR_WAVES, WORLDS, rushRank, tourRank, type ModId, type RunMode } from './modes';
+import { FIGHTS, MODS, RUSH_PAR, TOUR_WAVES, WORLDS, passesFinished, rushRank, tourRank, type ModId, type RunMode } from './modes';
 import { ALL_AVATARS, load, today, write, type AvatarId, type SaveData } from './save';
 import type { Difficulty } from './difficulty';
 export { ROCK_TIME } from './sim';
@@ -92,7 +92,7 @@ export const RUST_PROOF = 3;
 
 /** Lap `lap` of the tour (or pass `pass` of the rush) was finished: its record reached past its last wave (fight). */
 const lapDone = (d: SaveData, lap: number) => Object.values(d.tour).some((r) => r && (tourRank(r) >= tourRank({ lap, world: WORLDS, wave: TOUR_WAVES + 1 }) || (lap === 1 && !!r.done)));
-const passDone = (d: SaveData, pass: number) => Object.values(d.rush).some((r) => r && (r.pass > pass || (pass === 1 && !!r.done)));
+const passDone = (d: SaveData, pass: number) => Object.values(d.rush).some((r) => r && passesFinished(r) >= pass);
 const won = (d: SaveData, a?: AvatarId) => CAMPAIGNS.filter((c) => Object.keys(d.cleared[c] ?? {}).some((x) => !a || x === a)).length;
 const wonHard = (d: SaveData) => CAMPAIGNS.filter((c) => Object.keys(d.clearedHard[c] ?? {}).length > 0).length;
 

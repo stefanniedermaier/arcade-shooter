@@ -265,6 +265,30 @@ describe('the Giant Combine (plan 11 §7)', () => {
     expect(w.enemies.some((e) => e.kind === 'cropDuster')).toBe(true);
   });
 
+  it('phase 2: the stream stops after every second and leaves gaps wide enough for the cloud, on Schwer too (owner, 2026-12-26)', () => {
+    for (const hard of [false, true]) {
+      const w = createBossWorld({}, 0, 0, 'rainCloud', 'prairie', 0, hard);
+      for (const id of ['reelL', 'reelR'] as const) damageBoss(w.boss!, { x: 0, y: 0, r: 1, part: combPart(w.boss!, id) }, 99999);
+      // the longest time without any gap in the upper field, over several sweeps
+      let since = 0;
+      let longest = 0;
+      for (let t = 0; t < 25; t += 1 / 60) {
+        w.invulnerable = 9;
+        w.fireCooldown = 9;
+        combPart(w.boss!, 'auger').hp = COMB_HP[2];
+        step(w, 1 / 60, idle);
+        const grains = w.enemyShots.filter((s) => s.grain);
+        const gap = grains.some((s, i) => {
+          const n = grains[i + 1];
+          return n && s.y < FIELD_H / 2 && Math.hypot(n.x - s.x, n.y - s.y) - s.r - n.r > 1.5 * 2 * w.player.r;
+        });
+        since = gap || grains.length === 0 ? 0 : since + 1 / 60;
+        longest = Math.max(longest, since);
+      }
+      expect(longest).toBeLessThan(4);
+    }
+  });
+
   it('phase 3: the drum blows dust fronts in front of itself and rings of chaff', () => {
     const w = combine();
     const b = w.boss!;

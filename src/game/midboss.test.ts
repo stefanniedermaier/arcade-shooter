@@ -4,7 +4,8 @@ import { ENEMY_DEFS } from './enemies';
 import { HARD } from './difficulty';
 import { MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
 import { FIELD_H } from './field';
-import { MID_CALM, activateSpecial, createMidWorld, createWorld, sectionDone, step } from './sim';
+import { rushFactors } from './modes';
+import { MID_CALM, activateSpecial, applyRun, createMidWorld, createWorld, sectionDone, step } from './sim';
 import { SECTION_COUNT } from './waves';
 
 const still = { dx: 0, dy: 0 };
@@ -32,6 +33,43 @@ describe('mid-bosses', () => {
         expect(o.midState).toBe('none');
         expect(o.midWave).toBe(false);
       }
+    }
+  });
+
+  it('turns the Laser Show\'s beams as fast in every pass of the rush, only the pauses between them get shorter', () => {
+    const sweeps = (pass: number) => {
+      const w = applyRun(createMidWorld({}, 0, 0, 'rainCloud', 'night'), rushFactors(5, pass));
+      let warned = 0, burned = 0, pause = 0, turned = 0, last: number | null = null, count = 0;
+      for (let t = 0; t < 40 && count < 2; t += 1 / 60) {
+        w.invulnerable = Infinity;
+        step(w, 1 / 60, still);
+        const m = w.mid;
+        if (!m) continue;
+        m.e.hp = m.maxHp;
+        const beam = w.midFx.find((f) => f.sweep);
+        if (!beam) {
+          if (last !== null) count++;
+          last = null;
+          if (count === 1) pause += 1 / 60;
+        } else if (count === 0 && beam.live <= 0) warned += 1 / 60;
+        else if (beam.live > 0) {
+          if (count === 0) {
+            burned += 1 / 60;
+            if (last !== null) turned += Math.abs(m.angle - last);
+          }
+          last = m.angle;
+        }
+      }
+      return { warned, burned, pause, speed: turned / burned };
+    };
+    const first = sweeps(1);
+    expect(first.speed).toBeCloseTo(0.9, 1);
+    for (const pass of [2, 3, 6]) {
+      const s = sweeps(pass);
+      expect(s.speed).toBeCloseTo(first.speed, 2);
+      expect(Math.abs(s.warned - first.warned)).toBeLessThan(0.05);
+      expect(Math.abs(s.burned - first.burned)).toBeLessThan(0.05);
+      expect(s.pause).toBeLessThan(first.pause - 0.1);
     }
   });
 
@@ -66,6 +104,34 @@ describe('mid-bosses', () => {
       }
       expect(storms, `${c} ${avatar}`).toBeGreaterThan(0);
       expect(up / (60 * 10), `${c} ${avatar}`).toBeGreaterThan(0.6);
+    }
+  });
+
+  // owner, 2026-12-20: with Eisschlot a mid-boss in the funnel froze again the moment it thawed and never acted
+  it('is not frozen for good by the ice funnel, and a stun does not stop it on its way in', () => {
+    for (const c of CAMPAIGNS) {
+      const w = createMidWorld({ chilled: 1 }, 0, 0, 'tornadoCloud', c, 0, true);
+      let frozen = 0;
+      for (let i = 0; i < 60 * 20; i++) {
+        w.invulnerable = Infinity;
+        const m = w.mid?.e;
+        if (m) {
+          m.hp = 1e7;
+          w.player.x = m.x;
+          w.player.y = Math.min(330, m.y - 110);
+        }
+        w.twister.stage = 3;
+        w.twister.still = 99;
+        step(w, 1 / 60, still);
+        if ((m?.stun ?? 0) > 0) frozen++;
+      }
+      expect(frozen, c).toBe(0);
+      const s = ready(c, true);
+      for (let i = 0; i < 60 * 15 && (!s.mid || arriving(s.mid)); i++) {
+        if (s.mid) s.mid.e.stun = 1;
+        step(s, 1 / 60, still);
+      }
+      expect(arriving(s.mid!), c).toBe(false);
     }
   });
 

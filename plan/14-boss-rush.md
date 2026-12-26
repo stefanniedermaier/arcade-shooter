@@ -63,6 +63,22 @@ owner on 2026-12-19: buying with more coins and rerolling for free gives the sam
   (Owner, 2026-12-20: hit points were ×1.5, ×2.25, +50 % per pass, with no weather and full rewards – see *Later
   passes* below; ×2 per pass from 2026-12-20 until plan 16 brought back ×1.5 with card places and bonus pools.)
 
+  From pass 2 on the **mid-bosses** have ×1.8 hit points on top (`RUSH_MID_HP`; owner, 2026-12-25: they fell too fast).
+  They meet a build of a few cards in pass 1 but nearly the finished one in pass 2, while the bosses already met it.
+  Bots (two runs each with eight clouds, real shops and coins, unsteady aim), seconds a fight takes once it can be hit:
+
+  | | Pass 1 | Pass 2 | Pass 3 |
+  | --- | --- | --- | --- |
+  | Mid-bosses before | 26 | 16 | 23 |
+  | ×1.5 (not taken) | 26 | 23 | 32 |
+  | **×1.8** | 26 | 26 | 38 |
+  | Bosses | 50 | 50 | 70 |
+
+  The ghost net stays the shortest (16 s in pass 2): the factor does not count for its buoys.
+
+  The pace does not count for the **Laser Show's** sweeping beams (owner, 2026-12-25: far too fast in pass 2): warning
+  1.4 s, burning 4 s and 0.9 rad/s in every pass; its pauses and other attacks follow the pace. Not taken: half the pace.
+
   Every pass beaten counts as a record; there is no last pass.
 
 ## Score and records
@@ -71,7 +87,9 @@ owner on 2026-12-19: buying with more coins and rerolling for free gives the sam
   plus a **time bonus** per fight: faster fights give more points (a fight's par time from the balance bots).
 - Saved per cloud: **furthest fight** (pass, fight), **best points**, **fastest full pass** (time of pass 1) and the
   date of the first full pass. New field `rush` in the save data, with the tour's migration (one save version for
-  both modes).
+  both modes). Since 0.12.2 also the number of finished passes (`passes`), as the furthest fight does not tell whether it
+  was won; the start page and the choice of clouds show the same words: *Kampf 6/14, Durchgang 2*, or *Durchgang 2
+  geschafft* only when nothing of the next pass is reached.
 - The start page shows the record on the button, the statistics page a *Bosskampf* row per cloud, sharing gets a
   *Bosskampf* card (*Durchgang 2 geschafft*, *bis Kampf 11*).
 

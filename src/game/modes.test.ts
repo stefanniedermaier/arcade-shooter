@@ -5,11 +5,11 @@ import { CARDS, OVER, computeStats, offerCards, type Levels } from './cards';
 import { MID_OF } from './midboss';
 import { ENEMY_DEFS } from './enemies';
 import {
-  FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_MODS, RUSH_STEPS, rushReward, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
-  roundPoints, runStep, rushFactors, timeBonus, TOUR_BOSS_HP, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState,
+  FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_MID_HP, RUSH_MODS, RUSH_STEPS, rushReward, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
+  roundPoints, runStep, rushFactors, passesFinished, timeBonus, TOUR_BOSS_HP, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState, gather,
 } from './modes';
 import { emptySave, load, loadResume, migrate, recordRush, recordTour, saveResume, clearResume, SAVE_KEY } from './save';
-import { OVER_PRICE, buy, openShop, priceOf, reroll, rerollCost, rerollPrice } from './shop';
+import { OVER_PRICE, buy, keptCards, openShop, priceOf, reroll, rerollCost, rerollPrice, toggleLock } from './shop';
 import { applyRun, createBossWorld, createMidWorld, createWorld, step, windNow, type Shot, type World } from './sim';
 import { buildSection } from './waves';
 
@@ -41,6 +41,28 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
     expect(r.coins).toBe(120);
     // an old checkpoint that still opens with the draft opens with the shop
     expect(validateRun({ ...JSON.parse(JSON.stringify(r)), opening: 'draft' })!.opening).toBe('shop');
+  });
+
+  // owner, 2026-12-25: a fight has no shop of its own, and its win wrote an empty list over the locked cards
+  it('keeps the locked cards through fights and worlds, also from a saved run', () => {
+    const ctx = { avatar: 'rainCloud' as const, campaign: 'city' as const, section: 4, random: seq(5), run: true };
+    for (const mode of ['rush', 'tour'] as const) {
+      let run = newRun(mode, 'rainCloud');
+      const shop = toggleLock(toggleLock(openShop({}, run.kept, ctx), 1), 3);
+      run.kept = keptCards(shop);
+      for (let fight = 0; fight < 3; fight++) {
+        saveResume(run);
+        run = loadResume(mode)!;
+        const w = createWorld([], run.levels, 0, 2);
+        w.coins = 50 + fight;
+        gather(run, w);
+        expect(run.coins).toBe(50 + fight);
+        run = advance(run).next;
+        const next = openShop(run.levels, run.kept, ctx);
+        expect(next.locked).toEqual([false, true, false, true]);
+        expect([next.offers[1]?.id, next.offers[3]?.id]).toEqual([shop.offers[1]!.id, shop.offers[3]!.id]);
+      }
+    }
   });
 
   it('moves on world by world; after the last a new lap (with weather) or pass starts, keeping the build', () => {
@@ -90,6 +112,10 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
     expect(rushFactors(6, 1).bossHp).toBeCloseTo(0.8 * 1.3);
     expect(rushFactors(7, 1).bossHp).toBe(0.8);
     expect(rushFactors(13, 2).bossHp).toBeCloseTo(0.8 * 1.95);
+    // from pass 2 on the mid-bosses meet a finished build: tougher on top; the bosses met it in pass 1 already
+    expect(rushFactors(0, 2).bossHp).toBeCloseTo(0.8 * 1.5 * RUSH_MID_HP);
+    expect(rushFactors(6, 3).bossHp).toBeCloseTo(0.8 * 1.3 * 2.25 * RUSH_MID_HP);
+    expect(rushFactors(7, 2).bossHp).toBeCloseTo(0.8 * 1.5);
   });
 
   it('gives a time bonus below the par time only, times the pass', () => {
@@ -165,6 +191,20 @@ describe('records and checkpoints in the save (save version 2)', () => {
     recordRush('thundercell', { pass: 1, fight: 14 }, 40000, 1500, true, false);
     recordRush('thundercell', { pass: 2, fight: 3 }, 20000, 1300);
     expect(load().rush.thundercell).toMatchObject({ pass: 2, fight: 3, best: 40000, fastest: 1300 });
+  });
+
+  it('counts the finished passes, also when the run stops after pass 2, and reads records without a count', () => {
+    recordRush('hailCloud', { pass: 1, fight: 14 }, 100);
+    expect(load().rush.hailCloud?.passes).toBeUndefined();
+    recordRush('hailCloud', { pass: 1, fight: 14 }, 100, 1500, true, false);
+    expect(load().rush.hailCloud?.passes).toBe(1);
+    recordRush('hailCloud', { pass: 2, fight: 14 }, 200);
+    expect(load().rush.hailCloud?.passes).toBe(1);
+    recordRush('hailCloud', { pass: 2, fight: 14 }, 200, undefined, true, false);
+    recordRush('hailCloud', { pass: 1, fight: 3 }, 50);
+    expect(load().rush.hailCloud).toMatchObject({ pass: 2, fight: 14, passes: 2, fastest: 1500 });
+    expect(passesFinished({ pass: 2, fight: 6, best: 1, done: '2026-12-20' })).toBe(1);
+    expect(passesFinished({ pass: 1, fight: 14, best: 1 })).toBe(0);
   });
 
   it('stores one checkpoint per mode and survives a reload', () => {

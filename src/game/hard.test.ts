@@ -5,7 +5,7 @@ import { sectionPressure } from './balance';
 import { ELITE_COINS, dropCoins } from './coins';
 import { makeEnemy } from './spawn';
 import { ENEMY_DEFS, HARD_FOES, type EnemyKind } from './enemies';
-import { EASY, HARD, sectionTuning } from './difficulty';
+import { EASY, HARD, HARD_SWAP, sectionTuning } from './difficulty';
 import { createBossWorld, createWorld, step } from './sim';
 import { HARD_FOE_AT, SECTION_COUNT, SECTION_LENGTHS, buildSection, isNormal, isSmall, withExtras } from './waves';
 
@@ -28,8 +28,6 @@ describe('difficulty "Schwer"', () => {
       const sturdy = (l: typeof normal) => l.filter((s) => isNormal(s.kind)).length;
       expect(small(hard), `${c} ${n}`).toBeGreaterThan(small(normal));
       expect(sturdy(hard), `${c} ${n}`).toBeGreaterThanOrEqual(sturdy(normal));
-      normals += sturdy(normal);
-      hardNormals += sturdy(hard) + hard.filter((s) => ENEMY_DEFS[s.kind].hard).length;
       // the hard-only enemies (plan 15) take the place of extra ones: A from wave 2 (twice in wave 5), B from wave 4
       const foes = hard.filter((s) => ENEMY_DEFS[s.kind].hard);
       expect(foes.map((s) => s.kind), `${c} ${n}`).toEqual(HARD_FOE_AT[n - 1].flatMap((shares, ab) => shares.map((t) => ({ t, k: HARD_FOES[c][ab] }))).sort((a, b) => a.t - b.t).map((f) => f.k));
@@ -37,11 +35,34 @@ describe('difficulty "Schwer"', () => {
       expect(hard.length - small(hard) - sturdy(hard) - foes.length).toBe(normal.length - small(normal) - sturdy(normal));
       expect(hard.every((s, i) => i === 0 || hard[i - 1].t <= s.t)).toBe(true);
       expect(Math.max(...hard.map((s) => s.t))).toBeLessThan(SECTION_LENGTHS[n - 1]);
+      // the forest swaps some small shooters for normal enemies on top (HARD_SWAP)
+      if (HARD_SWAP[c]) continue;
+      normals += sturdy(normal);
+      hardNormals += sturdy(hard) + hard.filter((s) => ENEMY_DEFS[s.kind].hard).length;
     }
     // over all campaigns: about 15 % more normal enemies, the hard-only ones counted with them (a few late extras fall past a section's last spawn time)
     expect(hardNormals / normals).toBeGreaterThan(1 + HARD.normalExtra - 0.03);
     expect(hardNormals / normals).toBeLessThan(1 + HARD.normalExtra + 0.03);
   });
+
+  it('swaps some of the forest\'s ember sprites for enemies that do not fire (owner, 2026-12-26)', () => {
+    const count = (l: ReturnType<typeof buildSection>, k: EnemyKind) => l.filter((s) => s.kind === k).length;
+    for (let n = 1; n <= SECTION_COUNT; n++) {
+      const normal = buildSection(n, 'forest');
+      const hard = buildSection(n, 'forest', true);
+      const own = count(normal, 'emberSprite');
+      expect(count(hard, 'emberSprite'), `wave ${n}`).toBe(own - Math.floor(own / HARD_SWAP.forest!.every));
+      expect(hard.length, `wave ${n}`).toBeGreaterThan(normal.length);
+      if (n < 3) expect(count(hard, 'glassShard')).toBe(0);
+    }
+    for (const kinds of HARD_SWAP.forest!.to) for (const k of kinds) expect(ENEMY_DEFS[k].pattern).toBeUndefined();
+    // played, the forest still fires clearly more than on "Normal", but no more than the City on "Schwer" (it was up to 1.5 times)
+    for (const n of [2, 5]) {
+      const forest = sectionPressure('forest', n, true).played;
+      expect(forest / sectionPressure('forest', n).played, `wave ${n}`).toBeGreaterThan(1.15);
+      expect(forest, `wave ${n}`).toBeLessThan(sectionPressure('city', n, true).played);
+    }
+  }, 30000);
 
   it('brings a second small enemy from the other side, never a flower, elite or ground unit', () => {
     const out = withExtras([
@@ -65,7 +86,8 @@ describe('difficulty "Schwer"', () => {
   });
 
   it('makes the enemies of a section fire clearly more', () => {
-    for (const c of ['city', 'forest', 'prairie'] as const) {
+    // not the forest: there some shooters come as other enemies (HARD_SWAP, tested above)
+    for (const c of ['city', 'mountains', 'prairie'] as const) {
       const normal = sectionPressure(c, 3);
       const hard = sectionPressure(c, 3, true);
       expect(hard.threat / normal.threat, c).toBeGreaterThan(1.3);

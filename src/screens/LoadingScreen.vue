@@ -146,5 +146,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 .tip-name { margin: 2px 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; }
 .tip-text { margin: 0; line-height: 1.4; }
 .start-btn { min-width: 12rem; }
+/* small phones: everything closer together, so the start button stays on the screen even under the longest tip */
+@media (max-width: 380px), (max-height: 700px) {
+  .loading { gap: 10px; padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom)); }
+  .tip { gap: 10px; padding: 10px 12px; font-size: .9rem; }
+  .tip-picture { width: 56px; height: 56px; }
+  .tip-text { line-height: 1.3; }
+  .start-btn { flex: none; padding: 8px 16px; font-size: 1rem; }
+}
 
 </style>

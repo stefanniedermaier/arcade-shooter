@@ -2,6 +2,7 @@ import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { CARDS, type CardId, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
 import { priceOf } from './shop';
+import type { World } from './sim';
 
 /**
  * The two modes beyond the campaigns (plans 13 and 14, owner 2026-12-19): the world tour through all seven worlds and
@@ -153,11 +154,18 @@ export function passFactors(pass: number): { hp: number; pace: number; shotSpeed
  * minutes each were too long; the bots took 30 to 65 s for a boss of pass 1).
  */
 export const RUSH_BOSS_HP = 0.8;
+/**
+ * From pass 2 on the mid-bosses have this many times more hit points (owner, 2026-12-25: they fell too fast). In pass 1
+ * they meet a build of a few cards, in pass 2 nearly the finished one; the bosses met it already. Bots: 16 → 26 s in pass 2,
+ * as long as in pass 1.
+ */
+export const RUSH_MID_HP = 1.8;
 /** Fight n (0-based) of pass `pass`: rising gently within its half, ×(1 + 0.05·(n − 1)), times the pass. */
 export function rushFactors(fight: number, pass: number, mods: ModId[] = []): RunFactors {
   const p = passFactors(pass);
   const grow = 1 + 0.05 * (fight % WORLDS);
-  return { hp: 1, bossHp: RUSH_BOSS_HP * grow * p.hp, pace: p.pace, fire: 1, shotSpeed: p.shotSpeed, minionHp: p.minionHp, extras: false, points: roundPoints(pass), rush: true, mods };
+  const mid = pass >= 2 && fight < WORLDS ? RUSH_MID_HP : 1;
+  return { hp: 1, bossHp: RUSH_BOSS_HP * grow * p.hp * mid, pace: p.pace, fire: 1, shotSpeed: p.shotSpeed, minionHp: p.minionHp, extras: false, points: roundPoints(pass), rush: true, mods };
 }
 
 /** Rush rewards (plan 14): coins after a mid-boss and after a boss, the coins to start with, par times for the time bonus. */
@@ -206,6 +214,18 @@ export interface RunState {
 /** A new run: the tour starts with wave A of the City, the rush in the shop with its start coins. */
 export function newRun(mode: RunMode, avatar: AvatarId): RunState {
   return { mode, avatar, round: 1, at: 0, step: 0, levels: {}, coins: mode === 'rush' ? RUSH_COINS.start : 0, score: 0, kills: 0, charge: 0, kept: [], mods: [], time: 0, opening: mode === 'rush' ? 'shop' : 'none' };
+}
+
+/**
+ * The run takes what a world gathered: cards, coins, points, kills, the special's charge. Never the locked cards: they
+ * change only when a shop closes – a fight without a shop wrote an empty list back and lost them (owner, 2026-12-25).
+ */
+export function gather(r: RunState, w: Pick<World, 'levels' | 'coins' | 'score' | 'kills' | 'special'>): void {
+  r.levels = { ...w.levels };
+  r.coins = w.coins;
+  r.score = w.score;
+  r.kills = w.kills;
+  r.charge = w.special.charge;
 }
 
 /** The step the run is at. */
@@ -306,9 +326,16 @@ export function validateRun(raw: unknown): RunState | null {
 
 /** The tour's record of a cloud: the furthest point (lap, world, wave), the best points, the first full pass. */
 export interface TourRecord { lap: number; world: number; wave: number; best: number; done?: string }
-/** The rush's record of a cloud: the furthest fight (pass, fight), the best points, the fastest full pass (seconds), the first full pass. */
-export interface RushRecord { pass: number; fight: number; best: number; fastest?: number; done?: string }
+/** The rush's record of a cloud: the furthest fight (pass, fight), the best points, the fastest full pass (seconds), the first full pass,
+ * and how many passes were finished (since 0.12.2: the furthest fight alone does not tell whether it was won). */
+export interface RushRecord { pass: number; fight: number; best: number; fastest?: number; done?: string; passes?: number }
 
 /** A position counts further when its lap, then world, then wave is higher. */
 export const tourRank = (r: { lap: number; world: number; wave: number }) => r.lap * 1000 + r.world * 10 + r.wave;
 export const rushRank = (r: { pass: number; fight: number }) => r.pass * 100 + r.fight;
+
+/** Passes of the rush finished; a record from before 0.12.2 has no count, but whoever reached pass n finished n − 1. */
+export const passesFinished = (r: RushRecord) => Math.max(r.passes ?? 0, r.pass - 1, r.done ? 1 : 0);
+/** The furthest point is a finished pass or lap, nothing of the next one yet. */
+export const passFinished = (r: RushRecord) => r.fight >= FIGHTS && passesFinished(r) >= r.pass;
+export const tourLapFinished = (r: TourRecord) => r.world >= WORLDS && r.wave > TOUR_WAVES;

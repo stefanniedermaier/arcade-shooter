@@ -3,7 +3,8 @@ import { useI18n } from 'vue-i18n';
 import { nextTick, ref } from 'vue';
 import { CAMPAIGNS } from '../game/campaigns';
 import { beatenOnNormal, loadResume, loadRushRecords, loadTourRecords, modesUnlocked } from '../game/save';
-import { FIGHTS, RUN_MODES, WORLDS, rushRank, tourRank, type RunMode } from '../game/modes';
+import { FIGHTS, RUN_MODES, WORLDS, type RunMode } from '../game/modes';
+import { bestRush, bestTour, rushRecordText, tourRecordText } from './runRecord';
 
 /**
  * The world tour and the boss rush on the start page (plans 13, 14): a button each, with the best record or the lock,
@@ -20,15 +21,11 @@ const resume = Object.fromEntries(RUN_MODES.map((m) => [m, loadResume(m)])) as R
 /** The best record of any cloud. */
 function record(m: RunMode): string {
   if (m === 'tour') {
-    const list = Object.values(loadTourRecords());
-    if (list.some((r) => r?.done)) return t('modes.tour.doneRecord');
-    const best = list.sort((a, b) => tourRank(b!) - tourRank(a!))[0];
-    return best ? t('modes.tour.record', { n: best.world, total: WORLDS, lap: best.lap }) : t('modes.noRecord');
+    const best = bestTour(loadTourRecords());
+    return best ? tourRecordText(t, best) : t('modes.noRecord');
   }
-  const list = Object.values(loadRushRecords());
-  const best = list.sort((a, b) => rushRank(b!) - rushRank(a!))[0];
-  if (list.some((r) => r?.done)) return t('modes.rush.doneRecord', { pass: best!.pass });
-  return best ? t('modes.rush.record', { n: best.fight, total: FIGHTS, pass: best.pass }) : t('modes.noRecord');
+  const best = bestRush(loadRushRecords());
+  return best ? rushRecordText(t, best) : t('modes.noRecord');
 }
 /** Where a checkpoint stands. */
 function where(m: RunMode): string {

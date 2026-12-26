@@ -339,6 +339,17 @@ Rebalanced (2026-12-04, rarity follows strength): measured as damage per second 
 
 - *Dauertief* / Endless Low: fire rate ×2 (was ×3). Three times the damage for 60 coins outdid three levels of
   *Hochdruck* (+60 % for 75 coins) by far.
+- Lightning on bosses (owner, 2026-12-26, 0.12.2): the chain lightning and *Wetterleuchten* jump on to other boss parts with hit
+  points of their own; until then the whole boss was one target and *Kettenblitz* did nothing there. Zones that share hit
+  points count once, so nothing changes at the Factory Stack. Sparks still jump to enemies only. Bots, thundercell, seconds a
+  boss of the campaigns lasts on average (rain cloud with the same cards: 81):
+
+  | Cards | Before | **Other parts** | Every zone (not taken) |
+  | --- | --- | --- | --- |
+  | Hochdruck 2, Wucht 2 | 144 | **125** | 114 |
+  | the same, Kettenblitz 3 | 137 | **118** | 101 |
+
+  Every zone would hit one part several times: the combine with its ten zones fell in 85 instead of 147 s.
 - Thundercell: the chain lightning jumps once from the start (was twice); *Kettenblitz* adds 1 jump per level as before
   (2 / 3 / 4 jumps).
 - Swirl cloud: a ring every 0.27 s (`RING_INTERVAL_FACTOR` 1.8, was 3.6): twice as many rings.

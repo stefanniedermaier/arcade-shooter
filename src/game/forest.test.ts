@@ -128,6 +128,13 @@ describe('flowers', () => {
     expect(w.status).toBe('playing');
   });
 
+  it('a bud opens with one hit from wave 1 on (owner, 2026-12-26)', () => {
+    // the buds of wave 1 needed three hits, as the wave's knob for hit points counts for flowers too
+    const w = createWorld([{ t: 0, kind: 'bud', x: 180 }], {}, 0, 1, 0, 'rainCloud', 'forest');
+    step(w, 0.001, { dx: 0, dy: 0 });
+    expect(w.enemies[0].hp).toBe(10);
+  });
+
   it('soak up drops: a drop that hits a flower is used up', () => {
     const w = quiet();
     const f = makeEnemy('sunflower', 180, 300);
@@ -261,10 +268,10 @@ describe('flowers', () => {
   });
 
   it('use no orange: they never look like enemy shots (hit points follow plan 04 §3)', () => {
-    expect(ENEMY_DEFS.bud.hp).toBe(20);
-    expect(ENEMY_DEFS.bellflower.hp).toBe(30);
+    expect(ENEMY_DEFS.bud.hp).toBe(10);
+    expect(ENEMY_DEFS.bellflower.hp).toBe(20);
     expect(ENEMY_DEFS.dandelion.hp).toBe(10);
-    expect(ENEMY_DEFS.sunflower.hp).toBe(80);
+    expect(ENEMY_DEFS.sunflower.hp).toBe(50);
   });
 });
 

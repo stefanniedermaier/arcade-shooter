@@ -75,10 +75,10 @@ enemies:
 
 | Flower (DE / EN) | From | HP | Movement | Bloom | Notes |
 | ---------------- | ---- | -- | -------- | ----- | ----- |
-| Durstige Knospe / Thirsty Bud | S1 | 2 | rises slowly, droops and sways | opens into a five-petal flower (pink, violet or white) | the basic flower; groups and rows |
-| Glockenblumen-Ranke / Bellflower Vine | S2 | 3 per bell | a vine with 3 bells rises in a slight curve | each bell opens on its own, violet | a horizontal "fence" of three targets |
+| Durstige Knospe / Thirsty Bud | S1 | 1 (was 2) | rises slowly, droops and sways | opens into a five-petal flower (pink, violet or white) | the basic flower; groups and rows |
+| Glockenblumen-Ranke / Bellflower Vine | S2 | 2 per bell (was 3) | a vine with 3 bells rises in a slight curve | each bell opens on its own, violet | a horizontal "fence" of three targets |
 | Pusteblume / Dandelion | S3 | 1 | drifts sideways like seed fluff | bursts into white seed fluff that drifts up and off the field (visual only) | fast, satisfying, fills gaps |
-| Sonnenblume / Sunflower | S4 | 8 | rises very slowly, large | the head turns up and opens into a big pale-yellow sun disc (lemon, not orange) | big wall that hides enemies behind it; blooming it gives more points (and 10 % special charge in the playtest) |
+| Sonnenblume / Sunflower | S4 | 5 (was 8) | rises very slowly, large | the head turns up and opens into a big pale-yellow sun disc (lemon, not orange) | big wall that hides enemies behind it; blooming it gives more points (and 10 % special charge in the playtest) |
 
 ## 4. Evil enemies
 
@@ -193,7 +193,7 @@ Implemented in the game (campaign `forest`, chosen on the start screen next to t
   "bloom meter" is `world.blooms / 80`, 35 % of the clearing), trees and forest floor at the bottom, the control zone in dark
   moss green, the rain cloud, drops and sparks with the darker outline (`cloudF`, `dropF`, `flameShot`). Sprites are generated like
   the City's (`scripts/sprites/`, seeds 29 to 60; the existing SVG files are unchanged).
-- **Flowers** (`bud` in 3 colours, `bellflower`, `dandelion`, `sunflower`; hit points 2 / 3 / 1 / 8 hits): harmless, soak up
+- **Flowers** (`bud` in 3 colours, `bellflower`, `dandelion`, `sunflower`; hit points 1 / 2 / 1 / 5 hits, see below): harmless, soak up
   drops, bloom instead of bursting. A bloom gives points (bud 50, bell 40, dandelion 30, sunflower 300) and special charge
   (4 % / 3 % / 2 % / 10 %, to be settled in playtests), is drawn for 1.2 s (the opened flower fades and sinks) and leaves a spot in the
   meadow along the ground – only every 5th flower, 30 fixed slots in two staggered rows that never overlap (changed 2026-12-06). A vine is three `bellflower` bells spawned side by side. Flowers are no
@@ -204,6 +204,30 @@ Implemented in the game (campaign `forest`, chosen on the start screen next to t
   300 px away, then its focus burns for 0.45 s with radius 12 – changed 2026-12-06 from a dashed line and a row of 5 sparks),
   ember cone (elite, 3 buds sprout). Enemy shots are sparks of radius 5 (City: 6), drawn as small flames whose tip trails behind
   them (`flameShot`, seed 138; changed 2026-12-06 from the star-shaped `spark`).
+- **Flowers open sooner** (owner, 2026-12-26, 0.12.2: the forest a little easier): bud 2 → 1 hit, bell 3 → 2, sunflower 8 → 5;
+  points and charge unchanged. The section's knob for hit points (`SECTION_TUNING`) counts for flowers too, so a bud of wave 1
+  took 3 hits and now takes 1; a sunflower of wave 4 took 9, now 6. More drops reach the shooters behind. Bots with the rain
+  cloud, enemy shots per wave (mean of three runs):
+
+  | Wave | 1 | 2 | 3 | 4 | 5 |
+  | --- | --- | --- | --- | --- | --- |
+  | normal | 46 → 30 | 147 → 121 | 98 → 97 | 176 → 180 | 253 → 221 |
+  | Schwer | 119 → 118 | 409 → 400 | 267 → 224 | 800 → 576 | 1246 → 1054 |
+
+  A milder step (bud 2, bell 2, sunflower 6) changed next to nothing on normal. Shots next to the City: 0.84 to 1.02, within the band.
+- **Fewer shots on *Schwer*** (owner, 2026-12-26, 0.12.2: "reduce the shots, change the type of a few enemies if need be"): ember
+  sprites fired about three quarters of the forest's shots, and *Schwer* brought 30 to 40 % more of them. Now each extra sprite
+  comes as a bark beetle, and every 3rd of the script's own as a bark beetle or (from wave 3 on) in turn a glass shard
+  (`HARD_SWAP` in `difficulty.ts`). As many enemies as before, the sprites keep their rhythm. Bots with the rain cloud and a few
+  cards, on *Schwer* (mean of five runs):
+
+  | Wave | 1 | 2 | 3 | 4 | 5 |
+  | --- | --- | --- | --- | --- | --- |
+  | enemy shots | 114 → 47 | 406 → 217 | 230 → 156 | 602 → 439 | 1047 → 716 |
+  | on screen at once, at most | 30 → 16 | 73 → 41 | 47 → 32 | 90 → 70 | 148 → 98 |
+
+  Coins and enemies that get away stay about the same. With every 2nd sprite swapped, *Schwer* hardly fired more than
+  *Normal*, so every 3rd it is. The World Tour's later laps use the same waves.
 - **Sections:** the same lengths as the City (45 / 50 / 55 / 60 / 60 s). Flowers are 40 to 60 % of the spawns in section 1 and
   22 to 45 % later; ember cones: one in section 2, two in section 4, none elsewhere (picks: 1 + 2 + the section picks).
   Section 5 has beds of six buds across the field with two ember sprites right behind them.

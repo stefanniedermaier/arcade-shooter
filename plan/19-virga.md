@@ -1,7 +1,7 @@
 # 19 – Virga
 
 Status: **Fassung 2 implemented** in 0.12.1 (owner, 2026-12-25, after a tester's idea: salvos of three piercing drops that
-shrink and burst). Fassung 1 (0.11.0: dense rain in four streaks down to half the field) is in the git history. Sketch of
+shrink and burst); since 0.12.2 the drops of a salvo fall one after another (owner, 2026-12-25). Fassung 1 (0.11.0: dense rain in four streaks down to half the field) is in the git history. Sketch of
 the cloud: [sketches-new-clouds.html](../design/sketches/sketches-new-clouds.html).
 
 ## 1. Idea
@@ -16,7 +16,7 @@ and in reality that makes dry downbursts. Both become the mechanic. The cloud as
 | Böenwolke | half field, knockback | staying close |
 | Polarlichtwolke | a fixed curtain below the cloud | staying close |
 | Tornadowolke | grows while standing still | standing still |
-| **Virga** | **70 % of the field (80 % at bosses), then a burst; leaves cold air there** | **lining up columns, timing salvos** |
+| **Virga** | **63 % of the field (72 % at bosses), then a burst; leaves cold air there** | **lining up columns, timing salvos** |
 
 ## 3. Look
 
@@ -29,10 +29,10 @@ Enemies in it get the known *Unterkühlt* mark.
 
 | | **Virga** |
 | - | --------- |
-| Base weapon | ***Fallstreifen* / Fall Streaks**: every **1.1 s** a salvo of **3 big drops**, 17 apart, that pierce everything. Each carries **4.4** drops of damage under the cloud and shrinks to 35 % of its size and 60 % of its damage. |
-| Burst | at **70 %** of the field height below the cloud (80 % in boss and mid-boss fights, never below the field) a drop **evaporates**: 1.5 drops of damage within 45. |
+| Base weapon | ***Fallstreifen* / Fall Streaks**: every **1.1 s** a salvo of **3 big drops** that pierce everything, **one after another**, 0.13 s apart, each from where the cloud is then (side by side, 17 apart, in 0.12.1). A higher fire rate shortens the pause between salvos, not the gap between drops (owner, 2026-12-26): with *Hochdruck* 3 and *Dichter Schleier* 2 the pause is 0.17 s instead of 0.84 s. Only when none is left (the downburst's 7 drops from *Hochdruck* 2 on) do the drops move closer together, so that none is lost. Each carries **4.4** drops of damage under the cloud and shrinks to 35 % of its size and 60 % of its damage. |
+| Burst | at **63 %** of the field height below the cloud (72 % in boss and mid-boss fights, never below the field) a drop **evaporates**: 1.5 drops of damage within 45. |
 | Cold air | stays there for **2 s**; enemies crossing it are chilled (*Unterkühlt*: slower). |
-| Special | ***Trockene Fallböe* / Dry Downburst**: **stops every enemy in the lower half for 1 s** and lays cold air **across the full width**; for 4 s a salvo has **2 drops more**, bursts are **60 % wider** and the reach is 80 %. |
+| Special | ***Trockene Fallböe* / Dry Downburst**: **stops every enemy in the lower half for 1 s** and lays cold air **across the full width**; for 4 s a salvo has **2 drops more**, bursts are **60 % wider** and the reach is 72 %. |
 | Role | pierces columns; a missed salvo costs more than a missed drop. |
 
 ## 5. Avatar cards
@@ -70,8 +70,33 @@ instead of its two. Measured as in play (unsteady aim, the real rain cloud), dam
 | **salvo every 1.1 s (chosen, as implemented)** | 205 | 222 | 157 | 173 |
 
 The owner found 1.5 s too harsh. In waves with two to three times the hit points Virga sits level with the swirl cloud,
-well above a rain cloud without cards, because its drops pierce; `balance.test.ts` expects 1.8 there. If waves turn out too
+well above a rain cloud without cards, because its drops pierce; `balance.test.ts` expects 1.95 there (1.8 until 0.12.2). If waves turn out too
 easy, lower `VIRGA_BURST_SHARE` or `VIRGA_END_DAMAGE` first: bosses hardly notice.
+
+One after another instead of side by side (0.12.2), damage per second before → after; swaying aim is closest to play:
+
+| Cards | Perfect aim | Swaying, near | Swaying, far | Swaying widely | Waves (forest / city / mountains) |
+| --- | --- | --- | --- | --- | --- |
+| none | 78 → 95 | 59 → 62 | 77 → 81 | 34 → 33 | 163/158/156 → 165/161/156 |
+| Hochdruck 3, Wucht 2 | 187 → 232 | 141 → 149 | 189 → 194 | 83 → 84 | 175/181/178 → 177/180/174 |
+| Dichter Schleier 2 | 102 → 159 | 92 → 104 | 119 → 136 | 56 → 57 | 171/176/173 → 178/178/172 |
+| Rückenwind 2 | 135 → 169 | 103 → 107 | 136 → 144 | 52 → 54 | 163/167/164 → 165/172/165 |
+
+So the damage values stay. A steady hand gains most with *Dichter Schleier*, whose outer drops used to miss.
+The other side of it: held still, a salvo leaves one patch of cold air 44 wide instead of about 78, and its bursts reach 45 to
+each side instead of 62. Moving sideways during the salvo spreads both.
+
+**Reach 10 % shorter** (owner, 2026-12-26: 70 → 63 %, bosses and downburst 80 → 72 %). Every boss and mid-boss can still be
+hit from the top edge; bots with *Hochdruck* 2, *Wucht* 2 and *Nässe*, swaying aim, seconds on average before → after:
+
+| Cloud's height | Bosses | Mid-bosses (Schwer) |
+| --- | --- | --- |
+| top edge (40) | 76 → 86 | 44 → 34 |
+| 110 | 85 → 78 | 46 → 43 |
+| 200 | 78 → 78 | 38 → 38 |
+
+Waves lose about 1 %. Each value is seven single fights, so it scatters; the longest is the mountain boss from the top
+edge (89 → 117 s).
 
 *Rückenwind* loses its momentum after 1 s, shorter than the pause between salvos: for Virga it lasts 2.5 s and a hit counts
 four times (`VIRGA_MOMENTUM`).

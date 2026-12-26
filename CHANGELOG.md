@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.12.2 – fixes for the boss rush and the records; fewer shots in the forest; lightning jumps between boss parts
+
+- **Fix – locks were lost between two shops of the boss rush** (owner, 2026-12-21 and 2026-12-25): a fight starts without a
+  shop, so its play field had an empty list of locked cards, and its win wrote that over the run's. The same after going on
+  with a saved run. The run now keeps the locks itself and only a closing shop changes them (`gather`, `lockedCards`).
+  A first fix of 2026-12-21 was pushed after its pull request had been merged and never reached `main`.
+- **World tour, no loading screen between worlds** (owner, 2026-12-20; left behind on a branch in the same way): after a
+  beaten boss or a finished lap the next world's shop opens at once, as in the boss rush. The next sprites are drawn
+  meanwhile; the loading screen shows only if they are not ready 0.6 s after leaving the shop.
+- **Fix – *Eisschlot* froze mid-bosses for good** (owner, 2026-12-20; left behind too): in the full funnel a mid-boss froze
+  again the moment it thawed and never acted. Mid-bosses and their parts no longer freeze in it, and a stun no longer
+  stops a mid-boss on its way in.
+- **Boss rush: tougher mid-bosses from pass 2 on** (owner, 2026-12-25: they fell too fast): ×1.8 hit points on top of the
+  pass (`RUSH_MID_HP`). In pass 1 they meet a build of a few cards, in pass 2 nearly the finished one. Bots, eight clouds
+  with real shops: 16 → 26 s in pass 2 (pass 1: 26 s), 23 → 38 s in pass 3. Pass 1, the bosses and the world tour stay.
+- **Boss rush: the Laser Show's beams turn as fast in every pass** (owner, 2026-12-25: far too fast in pass 2). The pass's
+  pace (×1.2 in pass 2, up to ×1.6) also sped up their turning, 52°/s → 62°/s and up to 83°/s, and shortened their
+  warning; no weather did. Warning, burning and turning now stay as in pass 1, only the pauses and the other attacks get
+  faster. On Schwer in the campaigns nothing changes.
+- **Virgawolke: the drops of a salvo fall one after another** instead of side by side (owner, 2026-12-25): 0.13 s apart
+  (`VIRGA_GAP`), each from where the cloud is then. A higher fire rate shortens the pause between two salvos, not the gap
+  between their drops (owner, 2026-12-26); only without any pause left, as in the downburst with *Hochdruck* 2 and *Dichter
+  Schleier* 2, do they move closer together. Loading screen, pictogram and texts follow. Damage values unchanged; with
+  unsteady aim −3 to +15 % on a single target, waves level (plan 19).
+- **Forest on *Schwer*: a third fewer shots** (owner, 2026-12-26): ember sprites fired three quarters of all shots and *Schwer* added
+  a third more of them. The extra ones now come as bark beetles, every 3rd other one as a bark beetle or glass shard
+  (`HARD_SWAP`). Bots: wave 5 1047 → 716 shots, wave 2 406 → 217; also in later laps of the World Tour (plan 04).
+- **Forest a little easier: flowers open sooner** (owner, 2026-12-26): bud 2 → 1 hit, bellflower 3 → 2, sunflower 8 → 5. They soak up
+  fewer drops, so the shooters behind them fall sooner; bots count 35 % fewer enemy shots in wave 1 and 13 % fewer in wave 5, on
+  Schwer 28 % fewer in wave 4 (plan 04).
+- **Giant Combine, phase 2: gaps in the grain stream** (owner, 2026-12-26): the auger pours for 1 s, then stops for 0.4 s. The
+  grains came 9 to 15 units apart, the cloud is 26 wide, and the pauses at the ends of a sweep fall outside the field: the
+  upper half was closed after 5 to 6 s on every difficulty. The gaps are now about 68 units wide (plan 11).
+- **Lightning jumps between boss parts** (owner, 2026-12-26): the chain lightning and *Wetterleuchten* took the whole boss as one
+  target, so jumps and *Kettenblitz* did nothing against a boss alone. Now each part with hit points of its own is a target;
+  zones that share hit points (Factory Stack) still count once. Bots, thundercell: bosses 144 → 125 s, with *Kettenblitz* 3
+  137 → 118 s (rain cloud 81 s; plan 02).
+- **Virgawolke: 10 % less reach** (owner, 2026-12-26): drops evaporate after 63 % of the field instead of 70 %, at bosses and in
+  the downburst after 72 % instead of 80 %. Every boss can still be hit from the top edge; waves −1 % damage (plan 19).
+- **Fix – the start page called a pass of the boss rush finished that was only reached** (owner, 2026-12-26; since 0.8.0):
+  "Durchgang 2 geschafft" for a cloud that had got to fight 6 of pass 2. The start page and the choice of clouds now show
+  the same record in the same words (`runRecord.ts`); a pass or lap is called finished only if it was the furthest point.
+  - The save counts finished passes (`RushRecord.passes`); older records count as pass n − 1, or 1 with a first full pass.
+  - **Fix – *Zweiter Durchgang*** was not earned by whoever finished pass 2 and stopped there; it came only in pass 3.
+  - World tour: after lap 1 both places show how far lap 2 and later got, not only "Weltreise geschafft".
+  - In the choice of clouds the record, points and fastest pass each have a line of their own.
+- **Small phones** (owner, 2026-12-26): the start button of the loading screen stays on the screen below 380 px width or 700 px
+  height, under each of the 113 tips (measured from 320 × 568 on, de and en); it was cut off at 320 × 640. Long cloud names
+  such as *Regenbogenwolke* no longer stick out of their tile: less padding at the sides, a slightly smaller name.
+- **Shop at 320 px** (owner, 2026-12-25): *Nächster Abschnitt* no longer sticks out of the screen, both buttons share the
+  width; a rarity's name sits between the round lock and info buttons, a little smaller on narrow tiles, instead of under
+  them; the short text of *Zerfressen* fits its tile.
+
 ## 0.12.1 – the shop says what is still missing for the collections; every cloud's own attack while loading
 
 - **Fix – the boss rush was stuck after its first boss** (fight 8, owner, 2026-12-25): "Weiter" opened the shop, but the
@@ -12,7 +65,8 @@
 - **Schwer: fewer enemy shots** (a tester and the owner, 2026-12-25: the screen was flooded). Enemies fire a quarter more
   often than on Normal instead of half again (`HARD.fire` 0.65 → 0.8), and every 3rd instead of every 2nd small enemy brings a
   second one (`HARD.extraEvery`). Shots on screen with a rain cloud, all campaigns: a quarter fewer on average, still
-  about 1.8 times Normal. A wave's coins stay the same (they are a fixed budget). Also in the world tour from lap 2.
+  about 1.8 times Normal. A wave's coins stay the same (they are a fixed budget). In the world tour from
+  lap 2 only the fewer extra enemies apply; its fire rate has a curve of its own and did not change (corrected in 0.12.2).
 - **Rostwolke weaker in defence** (owner, 2026-12-25: with a high fire rate it wiped nearly all enemy shots). A shot now
   counts a hit at most every 0.4 s towards dissolving (`RUST_GAP`), and after 2.5 s the rust flakes off and the shot flies
   on at full speed, instead of vanishing after 3 s. Damage and stages unchanged. Bots with *Hochdruck* 3 and *Wucht* 2:
