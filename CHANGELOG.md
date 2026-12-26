@@ -31,6 +31,9 @@
   - **Fix – *Zweiter Durchgang*** was not earned by whoever finished pass 2 and stopped there; it came only in pass 3.
   - World tour: after lap 1 both places show how far lap 2 and later got, not only "Weltreise geschafft".
   - In the choice of clouds the record, points and fastest pass each have a line of their own.
+- **Small phones** (owner, 2026-12-26): the start button of the loading screen stays on the screen below 380 px width or 700 px
+  height, under each of the 113 tips (measured from 320 × 568 on, de and en); it was cut off at 320 × 640. Long cloud names
+  such as *Regenbogenwolke* no longer stick out of their tile: less padding at the sides, a slightly smaller name.
 - **Shop at 320 px** (owner, 2026-12-25): *Nächster Abschnitt* no longer sticks out of the screen, both buttons share the
   width; a rarity's name sits between the round lock and info buttons, a little smaller on narrow tiles, instead of under
   them; the short text of *Zerfressen* fits its tile.

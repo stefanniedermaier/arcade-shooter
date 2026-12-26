@@ -186,7 +186,7 @@ function closeInfo() {
 <style scoped>
 /* every cloud with its picture; a locked one is shown as a dark silhouette */
 .cards > li { position: relative; }
-.card { align-items: center; text-align: center; }
+.card { align-items: center; text-align: center; padding-inline: 6px; }
 /* the info button in the card's top right corner, as on the shop tiles */
 .info { position: absolute; top: 6px; right: 6px; z-index: 1; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 700; font-style: italic; font-family: Georgia, serif;
@@ -201,6 +201,8 @@ function closeInfo() {
 .sheet h3 { margin: var(--sp-2) 0 0; font-size: 1rem; }
 .sheet p { margin: 0; }
 .sheet .primary { margin-top: var(--sp-2); }
+/* one-word names (Regenbogenwolke) stay inside the tile on narrow phones */
+.name { font-size: clamp(.8rem, 4vw, 1rem); max-width: 100%; overflow-wrap: anywhere; }
 .pic { width: 128px; max-width: 100%; height: 76px; object-fit: cover; }
 .card:disabled .pic { filter: brightness(0) opacity(.45); }
 .done { color: var(--success); }
