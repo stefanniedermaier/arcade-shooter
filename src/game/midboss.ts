@@ -3,7 +3,7 @@ import { scatter } from './coins';
 import { HARD } from './difficulty';
 import { ENEMY_DEFS, shotRadius, type EnemyKind, type MidBossKind } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
-import { addEnemy, makeEnemy } from './spawn';
+import { addEnemy, bloom, makeEnemy } from './spawn';
 import type { Enemy, World } from './sim';
 
 /**
@@ -275,17 +275,20 @@ function turn(w: World, m: MidState): void {
   m.cd = [1.2, 2, 3];
 }
 
-/** It is down: its parts go with it, its lines fade, an extra pile of coins drops, wave 3 can end. */
+/** It is down: its parts go with it, its lines fade, an extra pile of coins drops, and its wave ends. Whatever else is on
+ * the field goes too, shots included, as with a boss (owner, 2026-12-26: the wave went on until the last enemy was gone). */
 function finishMid(w: World): void {
   const m = w.mid!;
-  for (const p of m.parts) {
-    p.hp = 0;
-    p.end = 'kill';
+  for (const o of [...m.parts, ...w.enemies]) {
+    if (o.hp <= 0) continue;
+    o.hp = 0;
+    if (ENEMY_DEFS[o.kind].flower) bloom(w, o);
+    else o.end = 'kill';
   }
+  w.enemyShots = [];
+  w.dust = [];
   w.midFx = [];
   w.midWalls = [];
-  // egg clutches crack open empty once their queen is gone
-  for (const o of w.enemies) if (o.hatch !== undefined) o.hp = 0;
   // the boss rush pays its reward directly (plan 14)
   if (!w.run?.rush) scatter(w, m.e.x, m.e.y, 6, Math.round(MID_COINS * (w.easy ? 1.2 : 1)));
   w.mid = null;

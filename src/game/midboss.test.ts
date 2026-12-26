@@ -4,6 +4,7 @@ import { ENEMY_DEFS } from './enemies';
 import { HARD } from './difficulty';
 import { DRILL_UP, DRILL_VOLLEYS, MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
 import { FIELD_H } from './field';
+import { makeEnemy } from './spawn';
 import { rushFactors } from './modes';
 import { MID_CALM, activateSpecial, applyRun, createMidWorld, createWorld, sectionDone, step } from './sim';
 import { SECTION_COUNT } from './waves';
@@ -197,6 +198,28 @@ describe('mid-bosses', () => {
         }
         expect(sectionDone(w), c).toBe(true);
       }
+    }
+  });
+
+  it('ends its wave as soon as it is beaten, whatever else is on the field (owner, 2026-12-26)', () => {
+    for (const c of CAMPAIGNS) {
+      const w = ready(c);
+      step(w, 1 / 60, still);
+      const m = w.mid!;
+      for (let i = 0; i < 60 * 12 && (arriving(m) || m.under); i++) step(w, 1 / 60, still);
+      // others that would stay for long, two of them and a shot right on the cloud; no grace any more
+      w.enemies.push(makeEnemy('smogPuff', 100, 500), makeEnemy('blastCharge', 60, 400), makeEnemy('grill', w.player.x, w.player.y), makeEnemy('barkBeetle', w.player.x, w.player.y));
+      w.enemyShots.push({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 4 });
+      w.invulnerable = 0;
+      m.e.hp = 0;
+      let t = 0;
+      for (; t < 10 && w.status === 'playing'; t += 1 / 60) {
+        step(w, 1 / 60, still);
+        if (t > 0.1) expect(w.enemies.length + w.enemyShots.length, c).toBe(0);
+      }
+      expect(w.status, c).toBe('cleared');
+      // only the coins still fly to the cloud
+      expect(t, c).toBeLessThan(3);
     }
   });
 

@@ -17,8 +17,8 @@ export const releaseNotes: readonly ReleaseNote[] = [
   {
     version: '0.12.3',
     date: '2026-12-26',
-    en: ['Giant Drill: the mid-boss of the open-pit mine now stays up longer and fires a third volley before it digs in again.'],
-    de: ['Riesenbohrer: Der Zwischenboss im Tagebau bleibt jetzt länger oben und feuert eine dritte Salve, bevor er wieder abtaucht.'],
+    en: ['A mid-boss fight now ends as soon as the mid-boss is beaten, even if other enemies are left.', 'Giant Drill: the mid-boss of the open-pit mine now stays up longer and fires a third volley before it digs in again.'],
+    de: ['Ein Zwischenboss-Kampf endet jetzt, sobald der Zwischenboss besiegt ist, auch wenn noch andere Gegner da sind.', 'Riesenbohrer: Der Zwischenboss im Tagebau bleibt jetzt länger oben und feuert eine dritte Salve, bevor er wieder abtaucht.'],
   },
   {
     version: '0.12.2',

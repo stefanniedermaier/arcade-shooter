@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.12.3 – the giant drill stays up longer
+## 0.12.3 – a mid-boss's wave ends with it; the giant drill stays up longer
 
+- **A mid-boss's wave ends as soon as it is beaten** (owner, 2026-12-26): beetles, coal lumps, blast charges, bales and shots left
+  on the field go with it (`finishMid`); before, the wave went on until the last of them was gone, and they could still hit.
+  They pay no points, flowers bloom. Bosses always ended that way; a test covers all seven now.
 - **Giant drill: three volleys before it sinks** (owner, 2026-12-26: it vanished too soon): up for 5 s instead of 3.6 s
   (`DRILL_UP`), with a third volley of three drill bits 1.4 s after the second. Under ground it is as short as before, so it can
   be hit for more of the fight. Bots: fight 37 → 34 s on *Normal*, 57 → 50 s on *Schwer*, about as many shots in all (plan 12).

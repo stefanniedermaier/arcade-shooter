@@ -9,7 +9,8 @@ it **a wave of its own, only on *Schwer***.
 - **When:** only on *Schwer*, as a wave of its own after wave 3 and its shop (`createMidWorld`: no script, its
   `section` stays 3 for the tuning). After a second of calm the mid-boss rises from below the field, its name shows for
   2.5 s (banner, screen-reader announcement), the HUD says *Zwischenboss* instead of the wave, and the wave bar becomes
-  its health bar with its name under it. The wave ends once it is beaten; its shop (*Zwischenboss besiegt*) follows,
+  its health bar with its name under it. The wave ends once it is beaten, whatever else is on the field (since 0.12.3 the other
+  enemies and all shots go with it, as with a boss; owner, 2026-12-26); its shop (*Zwischenboss besiegt*) follows,
   then wave 4. (The first version brought it at the end of wave 3 on *Normal* and *Schwer*.)
 - **Phases:** a mid-boss with two phases turns at half its health (the bar's mark), with a short golden flash. The
   ghost net turns when its three buoys are gone instead.

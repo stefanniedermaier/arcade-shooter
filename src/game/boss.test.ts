@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BODY_ZONES, BOSS_HP, COLLAPSE_TIME, OPENING_Y, PHASE_AT, PIPE_DX, PIPE_Y, bossHealth, bossLid, bossZones } from './boss';
+import { BODY_ZONES, BOSS_HP, COLLAPSE_TIME, OPENING_Y, PHASE_AT, PIPE_DX, PIPE_Y, bossHealth, bossLid, bossZones, setBossHealth } from './boss';
+import { CAMPAIGNS } from './campaigns';
+import { makeEnemy } from './spawn';
 import { CARDS, offerCards, type Levels } from './cards';
 import { ENEMY_DEFS, fireGap } from './enemies';
 import { loadUnlocked, unlock } from './save';
@@ -198,6 +200,19 @@ describe('Factory Stack', () => {
     w.player.y = 300;
     step(w, 0.5, idle);
     expect(w.status).toBe('playing');
+  });
+});
+
+describe('the end of a boss fight', () => {
+  it('comes with the boss, whatever else is on the field', () => {
+    for (const c of CAMPAIGNS) {
+      const w = createBossWorld({}, 0, 0, 'rainCloud', c);
+      step(w, 1 / 60, { dx: 0, dy: 0 });
+      w.enemies.push(makeEnemy('smogPuff', 100, 500), makeEnemy('barkBeetle', w.player.x, w.player.y));
+      setBossHealth(w.boss!, 0);
+      for (let t = 0; t < COLLAPSE_TIME + 0.2 && w.status === 'playing'; t += 1 / 60) step(w, 1 / 60, { dx: 0, dy: 0 });
+      expect(w.status, c).toBe('won');
+    }
   });
 });
 
