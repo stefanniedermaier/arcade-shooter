@@ -85,6 +85,40 @@ The rules above hold for them too: phase 2 at half health with a golden flash, e
 All twelve clouds beat every one of them, in 20–154 s (first seven: 29–141 s), the rain cloud in 36–75 s. The Glutfuchs is the densest;
 its shots come from the ground and spread, but it is the first one to look at if players find one too hard.
 
+## The third seven (0.13.0)
+
+Owner, 2026-12-26: seven more, one per campaign, and an achievement for all 21 (plan 17); built from the approved design sheet
+into the same release. Three per campaign need a kinder draw: **those the player has never beaten come first** (`seen.mids`);
+in the tour and the rush the next two laps or passes bring the other two, then all of them are drawn anew.
+
+| Campaign | Mid-boss | Phase 1 | Phase 2 |
+| -------- | -------- | ------- | ------- |
+| City | **Schraubstock** – two steel jaws push in from the edges, never past 45 % of free width | while the nut of a jaw is bright (from half way in), hits turn it back; a jaw opened all the way costs 10 % | the jaws jerk in by turns after a second of warning; the resting one fires bolts in marked rows, one height stays free |
+| Forest | **Pechspinne** – runs on threads across the field | five hits tear a thread; the one she sits on, and she falls: 6 %, then 2.5 s on her back with double damage | a wheel web with a marked slit rises, two hits on a knot make a hole; sticky threads slow the cloud for 1.5 s |
+| Mountains | **Grollhorn** – blows a pattern of shots | the rock face throws it back mirrored 1.6 s later, shown 0.9 s ahead; six hits into the bell and the next blast has no echo | both walls answer; every fourth blast an avalanche in four of six marked lanes |
+| Ocean | **Dosenkrebs** – its can lets 30 % of the damage through | five hits break it (5 %); on its run to the next house it takes double damage; bucket and boot can be shot away first | an oil barrel (eight hits); marked oil films across the field |
+| Mine | **Förderturm** – two cages on one rope, each fires at its own height | a cage that is hit sinks, the other rises; at the stop the tower loses 12 % and stands still for 2 s | coal pulls the heavy cage up again |
+| Night | **Neonschlange** – crawls on a grid, its next cells are marked | lamps it eats make it longer, three hits put one out; close to the cloud it does not mind its body: a bite costs 10 % and 2 s | faster, and its links fire |
+| Prairie | **Sämaschine** – sows as it drives | three hits water a seed: a sunflower that catches shots; dry after 4 s it is a thistle that fires | weedkiller down a marked strip; flowers in it wilt |
+
+Found while building: a hit that ends the hit part itself (a bead of a torn thread, a lamp) brought it back, as `hurt` wrote the old hit
+points over it – invisible, but it went on catching lightning. And the snake bit itself 3–9 times a minute without being lured: after
+a bite it now takes care for 9 s (`SNAKE.wary`).
+
+**Measured** (bots as above, *Schwer*; the rain cloud's time without cards beyond the usual build):
+
+| Mid-boss | Hit points (×10 scale) | Pressure | Rain cloud |
+| --- | --- | --- | --- |
+| Schraubstock | 3800 | 24 % | 37 s |
+| Pechspinne | 3800 | 22 % | 37 s |
+| Grollhorn | 3900 | 21 % | 37 s |
+| Dosenkrebs | 3200 | 24 % | 41 s |
+| Förderturm | 4600 | 29 % | 43 s |
+| Neonschlange | 4800 | 28 % | 52 s |
+| Sämaschine | 2600 | 27 % | 39 s |
+
+All twelve clouds beat every one of them, in 17–128 s.
+
 ## Code
 
 `src/game/midboss.ts` (state, arrival, armour, the seven step functions), hooks in `sim.ts` (`stepMid` after the
@@ -93,4 +127,5 @@ sprites in `scripts/sprites/lib.js` (`MID`), the lines and the HUD in `PlayField
 starts with the mid-boss wave on any difficulty, `&mid=ferrisWheel` with that one, `&midHp=0.4` in its second phase.
 
 Since 0.13.0: shared types and helpers in `src/game/midkit.ts`, the second seven in `src/game/midbosses2.ts`, their drawing in
-`src/game/midDraw.ts`, sprites in `lib.js` (`MID2`); the draw is `drawMid` / `otherMid` in `midboss.ts` and `RunState.mids` in `modes.ts`.
+`src/game/midDraw.ts`, sprites in `lib.js` (`MID2`); the draw is `drawMid` in `midboss.ts` and
+`RunState.mids` / `pastMids` in `modes.ts`. The third seven: `src/game/midbosses3.ts` and `MID3`.

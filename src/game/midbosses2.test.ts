@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS, type CampaignId } from './campaigns';
-import { MID_KINDS, MID_OF, MID_SECOND, drawMid, otherMid, type MidKind } from './midboss';
+import { MID_KINDS, MID_OF, MID_SECOND, MID_THIRD, drawMid, midsOf, type MidKind } from './midboss';
 import { CRANE, CROW, FOX, FUSE, KRAKEN, SNOW, WHEEL, midHurt, snowPath, wheelColour } from './midbosses2';
 import { TOUR_ORDER, advance, newRun, runMid, validateRun, type RunState } from './modes';
 import { createMidWorld, step, type World } from './sim';
@@ -48,33 +48,42 @@ const turnTo2 = (w: World) => {
 };
 
 describe('the second mid-bosses (owner, 2026-12-26; plan 12)', () => {
-  it('gives every campaign two different ones, drawn half and half', () => {
-    expect(new Set(MID_KINDS).size).toBe(14);
+  it('gives every campaign three different ones: those never beaten come first, then all by chance', () => {
+    expect(new Set(MID_KINDS).size).toBe(21);
     for (const c of CAMPAIGNS) {
-      expect(drawMid(c, () => 0.2)).toBe(MID_OF[c]);
-      expect(drawMid(c, () => 0.7)).toBe(MID_SECOND[c]);
-      expect(otherMid(c, MID_OF[c])).toBe(MID_SECOND[c]);
-      expect(otherMid(c, MID_SECOND[c])).toBe(MID_OF[c]);
+      const all = [MID_OF[c], MID_SECOND[c], MID_THIRD[c]];
+      expect(midsOf(c)).toEqual(all);
+      expect([0.1, 0.5, 0.99].map((r) => drawMid(c, [], () => r))).toEqual(all);
+      expect([0.1, 0.99].map((r) => drawMid(c, [all[1]], () => r))).toEqual([all[0], all[2]]);
+      expect([0.1, 0.99].map((r) => drawMid(c, [all[0], all[2]], () => r))).toEqual([all[1], all[1]]);
+      expect([0.1, 0.5, 0.99].map((r) => drawMid(c, all, () => r))).toEqual(all);
+      // a run does not show one twice, even if the one left was beaten before
+      expect(drawMid(c, [all[2]], () => 0.5, [all[0], all[1]])).toBe(all[2]);
     }
   });
 
-  it('shows all fourteen in two rounds of a run, and keeps the draw for the whole round', () => {
+  it('shows all twenty-one in three rounds of a run, never one twice in a row, and keeps the draw for the whole round', () => {
     for (const mode of ['tour', 'rush'] as const) {
       let r: RunState = newRun(mode, 'rainCloud');
       const seen = new Set<MidKind>();
-      const first = [...r.mids];
-      for (let k = 0; k < 40 && r.round < 3; k++) {
+      for (let k = 0; k < 120 && r.round < 7; k++) {
         for (const c of TOUR_ORDER) seen.add(runMid(r, c));
-        if (r.round === 1) expect(r.mids).toEqual(first);
-        else expect(r.mids.some((m, i) => m === first[i])).toBe(false);
-        r = advance(r).next;
+        const { next, finished } = advance(r, ['vice', 'jamBus']);
+        if (finished && r.round % 3 === 0) {
+          expect(seen.size).toBe(21);
+          seen.clear();
+        }
+        if (finished) expect(next.mids.some((m, i) => m === r.mids[i])).toBe(false);
+        else expect(next.mids).toEqual(r.mids);
+        // a run that is saved and continued goes on the same way
+        r = validateRun(JSON.parse(JSON.stringify(next)))!;
       }
-      expect(seen.size).toBe(14);
+      expect(r.round).toBe(7);
     }
   });
 
   it('keeps the draw in the checkpoint; a run saved before 0.13.0 keeps the first mid-bosses', () => {
-    const r = newRun('tour', 'rainCloud', () => 0.9);
+    const r = newRun('tour', 'rainCloud', [], () => 0.5);
     expect(r.mids).toEqual(TOUR_ORDER.map((c) => MID_SECOND[c]));
     expect(validateRun(JSON.parse(JSON.stringify(r)))!.mids).toEqual(r.mids);
     const old: Partial<RunState> = { ...r };

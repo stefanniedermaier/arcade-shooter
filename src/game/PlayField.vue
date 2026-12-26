@@ -14,7 +14,7 @@ import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
-import { DRILL_UP, drawMid as drawMidKind, midPair, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
+import { DRILL_UP, drawMid as drawMidKind, midsOf, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { drawSecondMid, midProps, type MidProp } from './midDraw';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
@@ -411,10 +411,10 @@ const START_MID_HP = Number(new URLSearchParams(location.search).get('midHp'));
 let midHpSet = false;
 // `?foe=sponge`: test aid for the hard-only enemies (plan 15)
 const FOE_TEST = new URLSearchParams(location.search).get('foe') as EnemyKind | null;
-/** `?mid=ferrisWheel`: that one of the campaign's two mid-bosses (test aid). */
-const MID_FORCED = midPair(props.campaign).find((k) => k === new URLSearchParams(location.search).get('mid'));
-/** Which of the campaign's two mid-bosses this run on "Schwer" has: drawn as the run starts (owner, 2026-12-26). */
-let drawnMid = drawMidKind(props.campaign);
+/** `?mid=ferrisWheel`: that one of the campaign's mid-bosses (test aid). */
+const MID_FORCED = midsOf(props.campaign).find((k) => k === new URLSearchParams(location.search).get('mid'));
+/** Which of the campaign's three mid-bosses this run on "Schwer" has: drawn as the run starts, those never beaten first (owner, 2026-12-26). */
+let drawnMid = drawMidKind(props.campaign, load().seen.mids);
 /** A section's world (after section 5 the boss's, with `mid` the mid-boss wave after section 3) on this run's difficulty. */
 function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number, mid = false): World {
   if (n > SECTION_COUNT) return createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
@@ -717,7 +717,7 @@ function restart() {
     charge.value = 0;
     return;
   }
-  drawnMid = drawMidKind(props.campaign);
+  drawnMid = drawMidKind(props.campaign, load().seen.mids);
   world = withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
   // a new run tracks its achievements from nothing (cards bought, coins lost, …)
   Object.assign(track, { special: false, bought: 0, coins: 0, synergies: 0, rock: false, lostCoins: 0, missed: 0 });
@@ -850,7 +850,7 @@ function runWon() {
   } else world.coins += TOUR_BOSS_COINS;
   gather(run, world);
   const passTime = run.time;
-  const { next, finished } = advance(run);
+  const { next, finished } = advance(run, load().seen.mids);
   if (!testRun) {
     if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score, finished && run.round === 1 ? passTime : undefined, finished, false);
     else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: TOUR_WAVES + 1 }, world.score, finished && run.round === 1, false);
@@ -988,7 +988,7 @@ function stopRun() {
 }
 /** A new run of the same mode with the same cloud. */
 function newRunOfMode() {
-  if (run) emit('advance', newRun(run.mode, run.avatar));
+  if (run) emit('advance', newRun(run.mode, run.avatar, load().seen.mids));
 }
 function next(levels: Levels) {
   // on "Schwer" the mid-boss wave comes after wave 3 (plan 12); after it, wave 4
@@ -1562,7 +1562,7 @@ async function startField(): Promise<void> {
    * will race up, walls where black snow will rise, a dust ring where the drill breaks through. The ghost net's lines to
    * its buoys and the jam's tow bars hold the parts together.
    */
-  const MID_FX_COLOR = { laser: 0xff3ad0, line: 0xd8ece0, lane: 0xffb070, wall: 0x2a2630, ring: 0x9a7a52, fire: forest || prairie || mountains ? 0xc8461a : 0xffa04a, blast: 0xffb35c } as const;
+  const MID_FX_COLOR = { laser: 0xff3ad0, line: 0xd8ece0, lane: 0xffb070, wall: 0x2a2630, ring: 0x9a7a52, fire: forest || prairie || mountains ? 0xc8461a : 0xffa04a, blast: 0xffb35c, oil: 0xffb35c } as const;
   function dashed(g: Graphics, x0: number, y0: number, x1: number, y1: number, width: number, color: number, alpha: number): void {
     const len = Math.hypot(x1 - x0, y1 - y0);
     const n = Math.min(120, Math.floor(len / 12));
@@ -1606,6 +1606,13 @@ async function startField(): Promise<void> {
           teleLayer.rect(f.x0 - f.w, f.y1, f.w * 2, f.y0 - f.y1).fill({ color, alpha: 0.12 + 0.08 * pulse });
           dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, 2, color, pulse);
         } else dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, f.look === 'wall' ? 4 : 2, color, pulse);
+      } else if (f.look === 'oil') {
+        // an oil film: black with a pale rim, so it stands out from the dark water
+        const k = Math.min(1, f.live / 0.3);
+        const pts = Array.from({ length: 13 }, (_, i) => ({ x: i * 30, y: f.y0 + (calm ? 0 : Math.sin(i * 0.9 + w.time * 2) * 3) }));
+        teleLayer.poly([...pts.map((p) => ({ x: p.x, y: p.y - f.w })), ...pts.reverse().map((p) => ({ x: p.x, y: p.y + f.w }))]).fill({ color: 0x0a0814, alpha: 0.9 * k }).stroke({ width: 2, color: 0xb8a8d8, alpha: k });
+      } else if (f.stick && f.live > 0) {
+        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: 5, color: 0x3a2a3a, alpha: Math.min(1, f.live / 0.1), cap: 'round' });
       } else if (f.look === 'blast') {
         // a charge went off: a burst that swells and fades
         const k = Math.max(0, f.live / 0.35);
@@ -2229,14 +2236,14 @@ async function startField(): Promise<void> {
   const foeCarts = new Pool<{ x: number; y: number; a: number }>(foeLayer, () => textures.cart ?? []);
   const foeBugs = new Pool<{ x: number; y: number; a: number }>(foeLayer, () => textures.locust ?? []);
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
-  const look = (k: EnemyKind, e: Enemy) => (k === 'wheelCar' ? textures[`wheelCar${e.look ?? 0}`] : k === 'sootTwin' ? textures.sootBall : k === 'foxStump' && world.mid?.under && world.mid.parts[world.mid.slot] === e ? textures.foxStumpEyes : THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : k === 'beetleQueen' && midPhase === 2 ? textures.beetleQueenWings : textures[k]);
-  const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
+  const look = (k: EnemyKind, e: Enemy) => (k === 'wheelCar' ? textures[`wheelCar${e.look ?? 0}`] : k === 'snakeBody' ? textures[`snakeBody${Math.min(3, Math.floor((e.look ?? 0) / 4))}`] : k === 'crabHouse' ? textures[`crabHouse${e.look ?? 0}`] : k === 'webKnot' ? textures.spiderThread :  k === 'pitchSpider' && world.mid?.mode === 'back' ? textures.pitchSpiderBack : k === 'sootTwin' ? textures.sootBall : k === 'foxStump' && world.mid?.under && world.mid.parts[world.mid.slot] === e ? textures.foxStumpEyes : THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : k === 'beetleQueen' && midPhase === 2 ? textures.beetleQueenWings : textures[k]);
+  const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e) ?? [])]));
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
   const shatters = new Pool<World['shatters'][number]>(shellLayer, () => textures.iceShards ?? []);
   // prairie: the sprayers' shots and the crop duster's mist are poison green, the stubble fire spits flames
   const POISON_FROM = new Set<EnemyKind | undefined>(['sprayCan', 'fieldSprayer', 'cropDuster', 'pivotArm']);
-  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : sh.grain ? textures.grainShot : sh.mist || POISON_FROM.has(sh.from!) ? textures.poisonShot : forest || sh.from === 'stubbleFire' ? textures.flameShot : textures.soot));
+  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : sh.grain ? textures.grainShot : sh.mist || sh.poison || POISON_FROM.has(sh.from!) ? textures.poisonShot : forest || sh.from === 'stubbleFire' ? textures.flameShot : textures.soot));
   const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead ? textures.acidBead : sh.rust !== undefined && sh.rust >= 0 ? textures.rustDrop : sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
@@ -2940,11 +2947,21 @@ async function startField(): Promise<void> {
       // sways and spins in its second phase, the drill shakes as it breaks through
       if (e.kind === 'groomer' || e.kind === 'balePress') sp.scale.x = -(e.dir ?? 1) * Math.abs(sp.scale.x);
       // the second mid-bosses: fox and truck look where they go, the ball hangs on its rope, the snowballs shrink and roll
-      if (e.kind === 'emberFox' || e.kind === 'blastMaster') sp.scale.x = (e.dir ?? 1) * Math.abs(sp.scale.x);
+      if (e.kind === 'emberFox' || e.kind === 'blastMaster' || e.kind === 'seedDrill') sp.scale.x = (e.dir ?? 1) * Math.abs(sp.scale.x);
       if (e.kind === 'ironBall' && world.mid) sp.rotation = Math.atan2(e.y - world.mid.e.y, e.x - world.mid.e.x) - Math.PI / 2;
       if (e.kind === 'sootBall' || e.kind === 'sootTwin') {
         sp.scale.set(e.r / 58);
         sp.rotation = (world.mid?.angle ?? 0) * (e.kind === 'sootTwin' ? -1 : 1);
+      }
+      // the third ones: the snake looks where it goes (never upside down), a web's knots are small, the house sinks in
+      if (e.kind === 'neonSnake' && world.mid) {
+        sp.rotation = world.mid.angle;
+        if (Math.abs(world.mid.angle) > 2) sp.scale.y = -Math.abs(sp.scale.y);
+      }
+      if (e.kind === 'viceNut' && world.mid) {
+        const j = world.mid.x.jaws[world.mid.parts.indexOf(e)];
+        sp.rotation = (j?.k ?? 0) * 0.12;
+        sp.alpha = j?.loaded ? 1 : 0.45;
       }
       if (e.kind === 'krakenArm') sp.scale.set(e.r / 12);
       if (e.kind === 'scarecrow') sp.rotation = calm ? 0 : Math.sin(e.age * 2.4) * 0.05;

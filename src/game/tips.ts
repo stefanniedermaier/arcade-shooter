@@ -1,6 +1,6 @@
 import type { CampaignId } from './campaigns';
 import { HARD_FOES, type EnemyKind } from './enemies';
-import { MID_OF, midPair, type MidKind } from './midboss';
+import { MID_OF, midsOf, type MidKind } from './midboss';
 import type { ModId } from './modes';
 import { buildSection, SECTION_COUNT } from './waves';
 
@@ -104,11 +104,12 @@ export function tipPicture(tip: Tip): string[] {
 }
 
 /** What a mid-boss brings along that can be hit on its own. */
-export const MID_PARTS: Partial<Record<MidKind, EnemyKind[]>> = { jamBus: ['jamCar'], beetleQueen: ['beetleEgg'], ghostNet: ['netBuoy'], wreckingBall: ['ironBall'], emberFox: ['foxStump'], sootBall: ['snowDrift'], trashKraken: ['krakenArm'], blastMaster: ['fuseSpark'], ferrisWheel: ['wheelCar'], scarecrow: ['strawCrow'] };
+export const MID_PARTS: Partial<Record<MidKind, EnemyKind[]>> = { jamBus: ['jamCar'], beetleQueen: ['beetleEgg'], ghostNet: ['netBuoy'], wreckingBall: ['ironBall'], emberFox: ['foxStump'], sootBall: ['snowDrift'], trashKraken: ['krakenArm'], blastMaster: ['fuseSpark'], ferrisWheel: ['wheelCar'], scarecrow: ['strawCrow'],
+  vice: ['viceNut'], pitchSpider: ['spiderThread', 'webKnot'], grumbleHorn: ['hornBell'], canCrab: ['crabHouse'], windingTower: ['mineCage'], neonSnake: ['snakeBody', 'snakeLamp'], seedDrill: ['seedling', 'thistle'] };
 
 /**
  * Everything a campaign holds, for its guide page (owner, 2026-12-20): the enemies of all its sections and those its boss
- * sends, its two hard-only enemies (plan 15), its two mid-bosses with their parts, and its own features (the general hints left out).
+ * sends, its two hard-only enemies (plan 15), its three mid-bosses with their parts, and its own features (the general hints left out).
  */
 export function campaignRoster(campaign: CampaignId): { foes: EnemyKind[]; hard: EnemyKind[]; mids: { id: MidKind; parts: EnemyKind[] }[]; features: FeatureId[] } {
   const foes = new Set<EnemyKind>();
@@ -119,5 +120,5 @@ export function campaignRoster(campaign: CampaignId): { foes: EnemyKind[]; hard:
     sectionFeatures(campaign, n, kinds).forEach((f) => features.add(f));
   }
   (BOSS_MINIONS[campaign] ?? []).forEach((k) => foes.add(k));
-  return { foes: [...foes], hard: [...HARD_FOES[campaign]], mids: midPair(campaign).map((id) => ({ id, parts: MID_PARTS[id] ?? [] })), features: FEATURE_IDS.filter((f) => features.has(f) && 'campaign' in FEATURES[f]) };
+  return { foes: [...foes], hard: [...HARD_FOES[campaign]], mids: midsOf(campaign).map((id) => ({ id, parts: MID_PARTS[id] ?? [] })), features: FEATURE_IDS.filter((f) => features.has(f) && 'campaign' in FEATURES[f]) };
 }

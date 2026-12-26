@@ -37,9 +37,9 @@ describe('collections in the shop detail', () => {
 });
 
 describe('achievements (plan 17)', () => {
-  it('lists 39 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(39);
-    expect(new Set(ACH_IDS).size).toBe(39);
+  it('lists 40 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(40);
+    expect(new Set(ACH_IDS).size).toBe(40);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -153,7 +153,7 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 39 });
+    expect(achievementCount()).toEqual({ done: 2, total: 40 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {
@@ -168,16 +168,21 @@ describe('achievements (plan 17)', () => {
     expect(load().seen).toEqual({ cards: ['heavyRain', 'fatDrops'], synergies: [], mods: ['fog'], mids: [], guide: [] });
   });
 
-  it('Zwischen den Fronten: every one of the 14 mid-bosses, each counted once', () => {
+  it('Zwischen den Fronten: any 14 mid-bosses, each counted once; Ruhe nach dem Sturm: all 21', () => {
     noteSeen({ mids: ['jamBus'] });
     noteSeen({ mids: ['jamBus', 'emberFox'] });
     expect(load().seen.mids).toEqual(['jamBus', 'emberFox']);
     expect(progress('allMids', load())).toEqual([2, 14]);
     noteSeen({ mids: MID_KINDS.slice(0, 13) });
     expect(derived(load())).not.toContain('allMids');
-    noteSeen({ mids: MID_KINDS });
+    // any 14: whoever earned it when there were 14 keeps it, and later ones count too
+    noteSeen({ mids: MID_KINDS.slice(16, 18) });
     expect(progress('allMids', load())).toEqual([14, 14]);
+    expect(progress('afterStorm', load())).toEqual([15, 21]);
     expect(evaluate(load()).earned).toEqual(['allMids']);
+    noteSeen({ mids: MID_KINDS });
+    expect(progress('afterStorm', load())).toEqual([21, 21]);
+    expect(derived(load())).toEqual(['allMids', 'afterStorm']);
   });
 
   it('Zwischen den Fronten: a save from before 0.13.0 counts the first mid-bosses it proves beaten', () => {

@@ -7,7 +7,7 @@ import { defaultPlaytest, type PlaytestOptions } from '../game/playtest';
 import { ALL_AVATARS, type AvatarId } from '../game/save';
 import { SECTION_COUNT } from '../game/waves';
 import { FIGHTS, MODS, RUSH_STEPS, TOUR_ORDER, TOUR_STAGE, newRun, pickMods, type ModId, type RunMode, type RunState } from '../game/modes';
-import { midPair, type MidKind } from '../game/midboss';
+import { midsOf, type MidKind } from '../game/midboss';
 import ScreenHeader from './ScreenHeader.vue';
 
 const props = defineProps<{ campaign: CampaignId; avatar: AvatarId }>();
@@ -21,8 +21,8 @@ const { t } = useI18n();
 const campaign = ref<CampaignId>(props.campaign);
 const avatar = ref<AvatarId>(props.avatar);
 const opts = reactive(defaultPlaytest());
-/** The mid-bosses to choose from: the campaign's two (a run goes through all worlds: every one). */
-const mids = computed<MidKind[]>(() => (mode.value === 'campaign' ? midPair(campaign.value) : TOUR_ORDER.flatMap(midPair)));
+/** The mid-bosses to choose from: the campaign's three (a run goes through all worlds: every one). */
+const mids = computed<MidKind[]>(() => (mode.value === 'campaign' ? midsOf(campaign.value) : TOUR_ORDER.flatMap(midsOf)));
 watch(mids, (list) => { if (opts.mid && !list.includes(opts.mid)) opts.mid = undefined; });
 const bossTest = ref(false);
 const sections = Array.from({ length: SECTION_COUNT + 1 }, (_, i) => i + 1);
@@ -41,7 +41,7 @@ function go() {
   if (mode.value !== 'campaign') {
     const r = newRun(mode.value, avatar.value);
     const run: RunState = { ...r, at: startAt.value, round: startRound.value, levels: { ...opts.levels }, opening: 'none' };
-    if (opts.mid) run.mids = run.mids.map((k, i) => (midPair(TOUR_ORDER[i]).includes(opts.mid!) ? opts.mid! : k));
+    if (opts.mid) run.mids = run.mids.map((k, i) => (midsOf(TOUR_ORDER[i]).includes(opts.mid!) ? opts.mid! : k));
     // `?mods=fog,thunder` sets the world's or fight's weather (test aid)
     const forced = (new URLSearchParams(location.search).get('mods') ?? '').split(',').filter((m): m is ModId => MODS.includes(m as ModId));
     run.mods = forced.length ? forced : mode.value === 'tour' ? pickMods(TOUR_ORDER[run.at], run.round) : pickMods(RUSH_STEPS[run.at].campaign, run.round, Math.random, true);
@@ -139,7 +139,7 @@ function go() {
               v-for="i in fights"
               :key="i"
               :value="i"
-            >{{ i + 1 }} – {{ RUSH_STEPS[i].kind === 'mid' ? midPair(RUSH_STEPS[i].campaign).map((k) => t(`mid.names.${k}`)).join(' / ') : t(`campaignBosses.${RUSH_STEPS[i].campaign}`) }}</option>
+            >{{ i + 1 }} – {{ RUSH_STEPS[i].kind === 'mid' ? midsOf(RUSH_STEPS[i].campaign).map((k) => t(`mid.names.${k}`)).join(' / ') : t(`campaignBosses.${RUSH_STEPS[i].campaign}`) }}</option>
           </template>
         </select>
       </label>

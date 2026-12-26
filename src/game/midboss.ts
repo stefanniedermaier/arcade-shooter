@@ -5,13 +5,14 @@ import { ENEMY_DEFS } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy } from './spawn';
 import { NEW_STEP, NEW_START, newArmoured, newTurn } from './midbosses2';
-import { aimAt, minion, part, ring, rise, rnd, shot, toEdge, type MidKind, type MidState, type Step } from './midkit';
+import { SPIDER, THIRD_START, THIRD_STEP, isThird, newExtra, thirdHits } from './midbosses3';
+import { aimAt, clamp, minion, part, ring, rise, rnd, shot, toEdge, type MidFx, type MidKind, type MidState, type Step } from './midkit';
 import type { Enemy, World } from './sim';
 
 export type { MidFx, MidKind, MidState } from './midkit';
 
 /**
- * Mid-bosses (owner, 2026-12-19; plan 12): every campaign has two, one of them in a wave of its own between waves 3 and 4 (after
+ * Mid-bosses (owner, 2026-12-19; plan 12): every campaign has three, one of them in a wave of its own between waves 3 and 4 (after
  * wave 3's shop, with a shop after it), only on "Schwer". The wave ends when it is beaten. Each has its own look,
  * attacks and mechanic and one or two phases:
  *
@@ -31,7 +32,7 @@ export type { MidFx, MidKind, MidState } from './midkit';
  * - Prairie, **Ballenpresse** (baler): drives along the ground and ejects hay bales that rise as cover and burst into
  *   chaff when shot. From half health the bales come out burning and burst on their own; a grain stream joins in.
  *
- * Since 0.13.0 every campaign has a second one (midbosses2.ts); which of the two comes is drawn (`drawMid`, `RunState.mids`).
+ * Since 0.13.0 every campaign has a second and a third one (midbosses2.ts, midbosses3.ts); which comes is drawn (`drawMid`, `RunState.mids`).
  *
  * Every attack that is not a plain shot is announced first (`MidFx` with `tele`). Hit points (×10 scale) are a
  * starting value for playtests; on "Schwer" a mid-boss has `HARD.bossHp` times as many and runs `HARD.bossPace` faster,
@@ -58,11 +59,31 @@ export const MID_SECOND: Record<CampaignId, MidKind> = {
   night: 'ferrisWheel',
   prairie: 'scarecrow',
 };
-/** Both of a campaign: one is drawn for every fight. */
-export const midPair = (c: CampaignId): [MidKind, MidKind] => [MID_OF[c], MID_SECOND[c]];
-export const otherMid = (c: CampaignId, kind: MidKind): MidKind => (kind === MID_OF[c] ? MID_SECOND[c] : MID_OF[c]);
-export const drawMid = (c: CampaignId, random: () => number = Math.random): MidKind => midPair(c)[random() < 0.5 ? 0 : 1];
-export const MID_KINDS: MidKind[] = [...Object.values(MID_OF), ...Object.values(MID_SECOND)];
+/** The third one (owner, 2026-12-26; midbosses3.ts). */
+export const MID_THIRD: Record<CampaignId, MidKind> = {
+  city: 'vice',
+  forest: 'pitchSpider',
+  mountains: 'grumbleHorn',
+  ocean: 'canCrab',
+  mine: 'windingTower',
+  night: 'neonSnake',
+  prairie: 'seedDrill',
+};
+/** All of a campaign: one is drawn for every fight. */
+export const midsOf = (c: CampaignId): MidKind[] => [MID_OF[c], MID_SECOND[c], MID_THIRD[c]];
+/**
+ * Which one comes (owner, 2026-12-26): one of those never beaten yet, by chance; once all have fallen, any of them. `not`:
+ * those a run has already shown – it brings all of a campaign's before one comes again.
+ */
+export function drawMid(c: CampaignId, beaten: readonly MidKind[] = [], random: () => number = Math.random, not: readonly MidKind[] = []): MidKind {
+  const all = midsOf(c);
+  const left = all.filter((k) => !not.includes(k));
+  const pool = left.length ? left : all;
+  const open = pool.filter((k) => !beaten.includes(k));
+  const from = open.length ? open : pool;
+  return from[Math.min(from.length - 1, Math.floor(random() * from.length))];
+}
+export const MID_KINDS: MidKind[] = [...Object.values(MID_OF), ...Object.values(MID_SECOND), ...Object.values(MID_THIRD)];
 /** The mid-boss wave comes after this wave (and counts as this wave for its tuning). */
 export const MID_SECTION = 3;
 /** Share of its hit points at which a mid-boss with two phases turns to the second. */
@@ -94,12 +115,13 @@ export function stepMidArrival(w: World): boolean {
   w.mid = {
     kind, e, maxHp: e.hp, phase: 1, t: 0, intro: MID_INTRO, flash: 0, cd: [1.5, 2.5, 3.5], trail: [], honk: -1, honkCd: 0, parts: [],
     mode: 'enter', modeT: 0, tx: FIELD_W / 2, ty: 0, burst: 0, burstCd: 0, angle: 0, spin: 1, under: false,
-    count: 0, vx: 0, vy: 0, slot: 1, from: 1, ghosts: [], arms: [], blots: [], fuses: [], stars: 0, flip: 5,
+    count: 0, vx: 0, vy: 0, slot: 1, from: 1, ghosts: [], arms: [], blots: [], fuses: [], stars: 0, flip: 5, x: newExtra(), stuck: 0,
   };
   w.midState = 'active';
   if (kind === 'jamBus') for (let i = 0; i < 4; i++) w.mid.parts.push(part(w, 'jamCar', e.x, e.y + 40 * (i + 1)));
   if (kind === 'ghostNet') for (let i = 0; i < 3; i++) w.mid.parts.push(part(w, 'netBuoy', e.x, e.y));
   NEW_START[kind]?.(w, w.mid);
+  if (isThird(kind)) THIRD_START[kind](w, w.mid);
   w.enemies.push(...w.mid.parts);
   return true;
 }
@@ -159,6 +181,13 @@ function stepMinions(w: World, dt: number): void {
   w.enemies.push(...born);
 }
 
+/** How far the cloud is from a line. */
+function nearLine(w: World, f: MidFx): number {
+  const dx = f.x1 - f.x0, dy = f.y1 - f.y0;
+  const k = clamp(((w.player.x - f.x0) * dx + (w.player.y - f.y0) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return Math.hypot(w.player.x - f.x0 - dx * k, w.player.y - f.y0 - dy * k);
+}
+
 /** Lines and rings: count down their warning and their time, and hurt the cloud while they are live. */
 export function midFxHits(w: World, hits: (x: number, y: number, r: number) => boolean): boolean {
   for (const f of w.midFx) {
@@ -169,7 +198,7 @@ export function midFxHits(w: World, hits: (x: number, y: number, r: number) => b
     const k = Math.max(0, Math.min(1, ((w.player.x - f.x0) * dx + (w.player.y - f.y0) * dy) / len2));
     if (hits(f.x0 + dx * k, f.y0 + dy * k, f.w)) return true;
   }
-  return false;
+  return thirdHits(w, hits);
 }
 
 /** Runs the mid-boss: its moves, attacks and phase; call every step after the enemies moved. */
@@ -193,6 +222,8 @@ export function stepMid(w: World, dt: number): void {
   m.t += d;
   m.intro = Math.max(0, m.intro - dt);
   m.flash = Math.max(0, m.flash - dt);
+  m.stuck = Math.max(0, m.stuck - dt);
+  for (const f of w.midFx) if (f.stick && f.tele <= 0 && f.live > 0 && nearLine(w, f) < f.w + w.player.r) m.stuck = SPIDER.stuck;
   for (let i = 0; i < m.cd.length; i++) m.cd[i] -= d;
   // a mid-boss with two phases turns at half health (the ghost net turns when its buoys are gone)
   if (m.phase === 1 && m.kind !== 'ghostNet' && !arriving(m) && e.hp <= m.maxHp * MID_PHASE_AT) turn(w, m);
@@ -264,6 +295,7 @@ const GRID_EVERY = 3.6;
 
 const STEP: Record<MidKind, Step> = {
   ...NEW_STEP,
+  ...THIRD_STEP,
   /* City: the bus snakes along a figure of eight, the cars follow its way at fixed delays */
   jamBus(w, m, d) {
     const e = m.e;

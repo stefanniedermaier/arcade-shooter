@@ -1,5 +1,6 @@
 import { shotRadius, type EnemyKind, type MidBossKind } from './enemies';
 import { makeEnemy } from './spawn';
+import type { MidExtra } from './midbosses3';
 import type { Enemy, World } from './sim';
 
 /** What the mid-bosses (midboss.ts, midbosses2.ts; plan 12) share: their state, their announced lines, shots and parts. */
@@ -17,9 +18,13 @@ export interface MidFx {
   live: number;
   /** How it is drawn: a laser, a fishing line, a lane something will race up, a wall's warning, a dust ring (x0/y0, radius w),
    * a column of fire, a blast (x0/y0, radius w). */
-  look: 'laser' | 'line' | 'lane' | 'wall' | 'ring' | 'fire' | 'blast';
+  look: 'laser' | 'line' | 'lane' | 'wall' | 'ring' | 'fire' | 'blast' | 'oil';
   /** Lanes and rings only announce: they never hurt themselves. */
   harmless?: boolean;
+  /** Live, it slows the cloud for a while instead of hurting it (the pitch spider's sticky thread). */
+  stick?: boolean;
+  /** Snow comes down this lane once its warning is over (the grumble horn's avalanche). */
+  snow?: boolean;
   /** One of the laser rig's turning beams: replaced every step. */
   sweep?: boolean;
 }
@@ -71,6 +76,9 @@ export interface MidState {
   /** Night: stars lit by dark gondolas, and the seconds until the wheel turns the other way. */
   stars: number;
   flip: number;
+  /** What only the third mid-bosses keep (midbosses3.ts), and seconds the cloud is slowed by a sticky thread. */
+  x: MidExtra;
+  stuck: number;
 }
 
 /** An arm of the kraken: from which side, its height, how far it is in (0 to 1), hits left and its links. */
@@ -131,3 +139,22 @@ export function wound(m: MidState, share: number): void {
 }
 
 export type Step = (w: World, m: MidState, d: number) => void;
+
+export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+export const place = (e: Enemy, x: number, y: number) => {
+  e.x = e.baseX = x;
+  e.y = y;
+};
+/** A shot at the cloud, `n` of them over `arc`. */
+export function fan(w: World, e: Enemy, x: number, y: number, n: number, arc: number, speed: number, a = aimAt(w, x, y)): void {
+  for (let i = 0; i < n; i++) shot(w, e, x, y, a + (n > 1 ? i / (n - 1) - 0.5 : 0) * arc, speed);
+}
+/** A part that is never destroyed: it counts hits or passes damage on (`midHurt`). */
+export function prop(w: World, kind: Parameters<typeof part>[1], x: number, y: number): Enemy {
+  const p = part(w, kind, x, y);
+  p.hp = 1e6;
+  return p;
+}
+export const leave = (w: World, e: Enemy) => {
+  w.enemies = w.enemies.filter((o) => o !== e);
+};

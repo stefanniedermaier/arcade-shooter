@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ACHIEVEMENTS, ACH_GROUPS, OLD_CLOUDS, UNLOCK_BY, achName, achText, achievementCount, progress, type AchDef, type AchId } from '../game/achievements';
 import { CAMPAIGNS } from '../game/campaigns';
-import { midPair } from '../game/midboss';
+import { midsOf } from '../game/midboss';
 import { ALL_AVATARS, load } from '../game/save';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 import ScreenHeader from './ScreenHeader.vue';
@@ -19,8 +19,8 @@ const count = achievementCount(save);
 const groups = ACH_GROUPS.map((g) => ({ id: g, items: ACHIEVEMENTS.filter((a) => a.group === g && (g !== 'master' || !a.cloud || OLD_CLOUDS.includes(a.cloud) || a.cloud in save.unlocked)) }));
 const albumClouds = ALL_AVATARS.filter((a) => OLD_CLOUDS.includes(a) || a in save.unlocked);
 const won = (c: string, a: string) => !!save.cleared[c as keyof typeof save.cleared]?.[a as keyof typeof save.unlocked];
-/** *Zwischen den Fronten*: which mid-bosses have fallen, by campaign (owner, 2026-12-26: they are drawn, so say which are missing). */
-const mids = CAMPAIGNS.map((c) => ({ campaign: c, pair: midPair(c).map((id) => ({ id, beaten: save.seen.mids.includes(id) })) }));
+/** *Zwischen den Fronten*, *Ruhe nach dem Sturm*: which mid-bosses have fallen, by campaign, with their picture (owner, 2026-12-26). */
+const mids = CAMPAIGNS.map((c) => ({ campaign: c, all: midsOf(c).map((id) => ({ id, beaten: save.seen.mids.includes(id) })) }));
 const earned = (id: AchId) => save.achievements[id];
 const prog = (id: AchId) => progress(id, save);
 const share = (id: AchId) => {
@@ -189,7 +189,7 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
           {{ t('ach.keyText', { cloud: t(`avatars.${unlockOf.cloud}`), n: unlockOf.count }) }}
         </p>
         <dl
-          v-if="info.id === 'allMids'"
+          v-if="info.id === 'allMids' || info.id === 'afterStorm'"
           class="mids"
         >
           <div
@@ -198,11 +198,15 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
           >
             <dt>{{ t(`campaigns.${m.campaign}`) }}</dt>
             <dd
-              v-for="b in m.pair"
+              v-for="b in m.all"
               :key="b.id"
               :class="{ beaten: b.beaten }"
             >
               <span aria-hidden="true">{{ b.beaten ? '✓' : '○' }}</span>
+              <img
+                :src="spriteUrl(b.id)"
+                alt=""
+              >
               {{ t(`mid.names.${b.id}`) }}
               <span class="sr-only">{{ b.beaten ? t('ach.cellWon') : t('ach.cellOpen') }}</span>
             </dd>
@@ -255,10 +259,12 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
 .sheet h2 { margin: 0; text-align: center; }
 .sheet p { margin: 0; }
 .mids { margin: 0; font-size: .9rem; line-height: 1.25; }
-.mids > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.mids > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px; padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
 .mids dt { grid-column: 1 / -1; font-size: .78rem; opacity: .8; }
-.mids dd { position: relative; margin: 0; padding-left: 18px; }
-.mids dd > span:first-child { position: absolute; left: 0; }
+.mids dd { position: relative; margin: 0; font-size: .82rem; line-height: 1.15; text-align: center; overflow-wrap: break-word; hyphens: auto; }
+.mids img { display: block; width: 100%; height: 66px; object-fit: contain; margin: -10px 0 -8px; filter: grayscale(1); opacity: .65; } /* the sprites have a wide empty rim */
+.mids dd.beaten img { filter: none; opacity: 1; }
+.mids dd > span:first-child { position: absolute; left: 0; top: 0; }
 .mids dd.beaten { font-weight: 600; }
 .mids dd.beaten > span:first-child { color: var(--success); }
 .done-note { color: var(--success); }

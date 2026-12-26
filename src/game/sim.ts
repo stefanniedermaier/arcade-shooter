@@ -57,6 +57,8 @@ export interface Shot {
   wave?: { t: number; amp: number; freq: number };
   /** Enemy shots: a drop of a crop duster's poison mist (it rises slowly and fades), a grain of the combine's stream. */
   mist?: boolean;
+  /** Weedkiller from above (the seed drill): looks like poison mist, but falls and does not fade. */
+  poison?: boolean;
   grain?: boolean;
   /** Hail cloud (Eisregen): a small ice pellet that chills; drawn smaller than a hailstone. */
   pellet?: boolean;
@@ -2509,7 +2511,9 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   else markBlock(w, e.x, e.y - e.r * 0.5);
   if (w.log) logHit(w, e, dealt, e.hp);
   // some mid-bosses' parts count hits or pass the damage on (midbosses2.ts)
-  e.hp -= w.mid ? midHurt(w, e, dealt) : dealt;
+  // (read first: such a hit may end the part itself, and `e.hp -=` would bring its old hit points back)
+  const took = w.mid ? midHurt(w, e, dealt) : dealt;
+  e.hp -= took;
   midFell(w);
   if (st.wet) e.nass = NASS_TIME;
   if (st.chill) e.chill = CHILL_TIME;
@@ -2701,8 +2705,10 @@ export function step(w: World, dt: number, input: Input): void {
 
   const px = w.player.x;
   const py = w.player.y;
+  // the pitch spider's sticky thread slows the cloud for a moment (plan 12)
+  const held = (w.mid?.stuck ?? 0) > 0 ? 0.5 : 1;
   // the hard-only enemies (plan 15): the cloud glides on frost and is pushed in a leaf blower's cone
-  const [mx, my] = foeMove(w, input.dx * w.stats.move, input.dy * w.stats.move, dt);
+  const [mx, my] = foeMove(w, input.dx * w.stats.move * held, input.dy * w.stats.move * held, dt);
   w.player.x = clamp(w.player.x + mx, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
   w.player.y = clamp(w.player.y + my, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
   const moved = dt > 0 ? Math.hypot(w.player.x - px, w.player.y - py) / dt : 0;

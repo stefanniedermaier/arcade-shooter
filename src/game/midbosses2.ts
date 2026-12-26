@@ -1,5 +1,6 @@
 import { FIELD_H, FIELD_W } from './field';
-import { aimAt, part, ring, rise, rnd, shot, tap, wound, type Fuse, type InkBlot, type KrakenArm, type MidKind, type MidState, type Step } from './midkit';
+import { aimAt, clamp, fan, leave, part, place, prop, ring, rise, rnd, shot, tap, wound, type Fuse, type InkBlot, type KrakenArm, type MidKind, type MidState, type Step } from './midkit';
+import { THIRD_STEP, isThird, thirdHurt, thirdTurn } from './midbosses3';
 import type { Enemy, World } from './sim';
 
 /**
@@ -25,25 +26,6 @@ import type { Enemy, World } from './sim';
  * build and every lap of a run about as long.
  */
 type NewKind = 'wreckingBall' | 'emberFox' | 'sootBall' | 'trashKraken' | 'blastMaster' | 'ferrisWheel' | 'scarecrow';
-
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const place = (e: Enemy, x: number, y: number) => {
-  e.x = e.baseX = x;
-  e.y = y;
-};
-/** A shot at the cloud, `n` of them over `arc`. */
-function fan(w: World, e: Enemy, x: number, y: number, n: number, arc: number, speed: number, a = aimAt(w, x, y)): void {
-  for (let i = 0; i < n; i++) shot(w, e, x, y, a + (n > 1 ? i / (n - 1) - 0.5 : 0) * arc, speed);
-}
-/** A part that is never destroyed: it counts hits or passes damage on (`midHurt`). */
-function prop(w: World, kind: Parameters<typeof part>[1], x: number, y: number): Enemy {
-  const p = part(w, kind, x, y);
-  p.hp = 1e6;
-  return p;
-}
-const leave = (w: World, e: Enemy) => {
-  w.enemies = w.enemies.filter((o) => o !== e);
-};
 
 // ---- City: the wrecking ball
 export const CRANE = { y: 372, reach: 150, brake: 12, spin: 1.55, down: 2, crash: 0.1, wind: 1.15, throw: 560, pull: 430, swing: 2.4 };
@@ -88,12 +70,13 @@ export const NEW_START: Partial<Record<MidKind, (w: World, m: MidState) => void>
 
 /** While it is on its way in, its parts cannot be hurt either. */
 export function newArmoured(m: MidState, e: Enemy): boolean {
-  return !!e.part && m.kind in NEW_STEP && m.mode === 'enter';
+  return !!e.part && (m.kind in NEW_STEP || m.kind in THIRD_STEP) && m.mode === 'enter';
 }
 
 /** What a hit on the mid-boss or one of its parts really takes from that enemy's own hit points. */
 export function midHurt(w: World, e: Enemy, dealt: number): number {
   const m = w.mid!;
+  if (isThird(m.kind) && (e === m.e || e.part)) return thirdHurt(w, m, e, dealt);
   if (e === m.e) return m.kind === 'emberFox' && m.mode === 'jump' ? dealt * 2 : dealt;
   if (dealt <= 0 || !e.part) return dealt;
   switch (e.kind) {
@@ -134,6 +117,7 @@ export function midHurt(w: World, e: Enemy, dealt: number): number {
 
 /** The second phase begins: a move in progress ends in good order. */
 export function newTurn(w: World, m: MidState): void {
+  if (isThird(m.kind)) thirdTurn(m);
   if (m.kind === 'emberFox') hide(w, m);
   if (m.kind === 'wreckingBall') {
     m.modeT = CRANE.swing;

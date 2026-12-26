@@ -14,7 +14,7 @@ offline-capable PWA – no ads, no account, no tracking. Live at <https://cumulo
 The cloud drifts along the top of the field and fires on its own; pollution rises from below. A run is one
 campaign: five sections, each followed by the shop (coins buy upgrade cards; a cloud's base weapon and a
 matching card complete a synergy), then the boss. On *Schwer* a mid-boss wave of its own comes between sections 3
-and 4 – one of the campaign's two mid-bosses, drawn at the start of the run, each with its own attacks and phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
+and 4 – one of the campaign's three mid-bosses, drawn at the start of the run (those never beaten first), each with its own attacks and phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
 special and cards; every cloud may play every campaign.
 
 | Campaign | Boss (mid-bosses) | Unlocks | Plan |
@@ -27,7 +27,7 @@ special and cards; every cloud may play every campaign.
 | Starry night | Light Eater (Lasershow, Riesenrad) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
 | Prairie | Giant Combine (Ballenpresse, Vogelscheuche) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
 
-The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (39, plan [17](plan/17-achievements.md)) unlock
+The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (40, plan [17](plan/17-achievements.md)) unlock
 four more: the blood snow cloud (*Rote Lawine*, [18](plan/18-blood-snow.md)), the virga cloud (*Trockene Fallböe*,
 [19](plan/19-virga.md)), the acid cloud (*Säurenebel*, [20](plan/20-acid-cloud.md)) and the
 rust cloud (*Rostnebel*, [21](plan/21-rust-cloud.md)), each by its key achievement or by 12, 18, 24 or 30 achievements in
@@ -41,7 +41,7 @@ small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosse
 on which difficulty.
 
 **More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
-all seven worlds in a row, three waves, one of the two mid-bosses and the boss each (the next lap brings the other mid-boss), the build carried over; after the full pass
+all seven worlds in a row, three waves, one of the three mid-bosses and the boss each (the next two laps bring the others), the build carried over; after the full pass
 laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless-mode.md)). The **Bosskampf** / boss
 rush – a start in the shop with 120 coins and two free rerolls, then seven mid-bosses (one per world, the other in the next pass) and all bosses against the clock, and a harder pass with the same
 build for whoever beats them all (1.5 times the boss health per pass, less pay, weather) ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.

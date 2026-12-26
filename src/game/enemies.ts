@@ -18,8 +18,10 @@ export type NightEnemyKind = 'showDrone' | 'skyLantern' | 'adDrone' | 'flashCame
 export type PrairieEnemyKind = 'chaffSwirl' | 'fertiliserSack' | 'pellet' | 'sprayCan' | 'fieldSprayer' | 'cropDuster' | 'stubbleFire' | 'pivotArm' | 'bale';
 /** The mid-bosses between waves 3 and 4 (plan 12), and the parts and minions only they bring. */
 export type MidBossKind = 'jamBus' | 'beetleQueen' | 'groomer' | 'ghostNet' | 'megaDrill' | 'laserRig' | 'balePress'
-  | 'wreckingBall' | 'emberFox' | 'sootBall' | 'trashKraken' | 'blastMaster' | 'ferrisWheel' | 'scarecrow';
-export type MidPartKind = 'jamCar' | 'netBuoy' | 'beetleEgg' | 'ironBall' | 'foxStump' | 'sootTwin' | 'snowDrift' | 'krakenArm' | 'fuseSpark' | 'wheelCar' | 'strawCrow';
+  | 'wreckingBall' | 'emberFox' | 'sootBall' | 'trashKraken' | 'blastMaster' | 'ferrisWheel' | 'scarecrow'
+  | 'vice' | 'pitchSpider' | 'grumbleHorn' | 'canCrab' | 'windingTower' | 'neonSnake' | 'seedDrill';
+export type MidPartKind = 'jamCar' | 'netBuoy' | 'beetleEgg' | 'ironBall' | 'foxStump' | 'sootTwin' | 'snowDrift' | 'krakenArm' | 'fuseSpark' | 'wheelCar' | 'strawCrow'
+  | 'viceNut' | 'spiderThread' | 'webKnot' | 'hornBell' | 'crabHouse' | 'mineCage' | 'snakeBody' | 'snakeLamp' | 'seedling' | 'thistle';
 /** Hard-only enemies (plan 15): two per campaign on "Schwer" and in the world tour's later laps; `rocket` is what the fireworks battery fires. */
 export type HardFoeKind = 'smogAmpel' | 'leafBlower' | 'bramble' | 'tinder' | 'iceMirror' | 'rime' | 'sponge' | 'seaMine' | 'thumper' | 'minecart' | 'fireworks' | 'motionLamp' | 'locusts' | 'dustDevil' | 'rocket';
 export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind | PrairieEnemyKind | MidBossKind | MidPartKind | HardFoeKind;
@@ -268,6 +270,24 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   wheelCar: { hp: 9999, r: 16, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
   scarecrow: { hp: 2600, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   strawCrow: { hp: 80, r: 14, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 50 },
+  // the third mid-bosses (midbosses3.ts)
+  vice: { hp: 3800, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  viceNut: { hp: 9999, r: 17, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  pitchSpider: { hp: 3800, r: 26, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  spiderThread: { hp: 9999, r: 9, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  webKnot: { hp: 9999, r: 8, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  grumbleHorn: { hp: 3900, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  hornBell: { hp: 9999, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  canCrab: { hp: 3200, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  crabHouse: { hp: 160, r: 20, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 20 },
+  windingTower: { hp: 4600, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  mineCage: { hp: 9999, r: 27, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  neonSnake: { hp: 4800, r: 16, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  snakeBody: { hp: 9999, r: 12, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  snakeLamp: { hp: 9999, r: 11, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  seedDrill: { hp: 2600, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  seedling: { hp: 9999, r: 13, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  thistle: { hp: 60, r: 14, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 20 },
   // ---- Hard-only enemies (plan 15): moved by hardfoes.ts, hit points ×10 like the rest
   smogAmpel: { hp: 140, r: 18, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, points: 200, hard: true },
   leafBlower: { hp: 60, r: 16, speed: 45, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 180, hard: true },

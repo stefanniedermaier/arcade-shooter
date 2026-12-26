@@ -1,17 +1,23 @@
 # Changelog
 
-## 0.13.0 – seven new mid-bosses, and which one comes is drawn
+## 0.13.0 – fourteen new mid-bosses, and which one comes is drawn
 
 - **A second mid-boss for every campaign** (owner, 2026-12-26; plan 12): *Abrissbirne* (city), *Glutfuchs* (forest), *Lawinenkugel*
   (mountains), *Müllkrake* (ocean), *Sprengmeister* (mine), *Riesenrad* (night), *Vogelscheuche* (prairie). Two phases each, a way of
   their own to be beaten, own sprites (MIT), and everything but plain shots is announced first. Bots on *Schwer*: standing still
   gets hit 20–35 % of the time (the first seven 14–31 %); all twelve clouds beat every one of them, the rain cloud in 36–75 s.
-- **Drawn at random** (owner, 2026-12-26): on *Schwer* when a campaign starts; in the World Tour and the Boss Rush once per world, and the
-  next lap or pass brings the other one. The draw is saved with the run (`RunState.mids`); older saved runs keep their mid-bosses.
-- Loading tip, Weather Guide, the static campaign pages, the playtest panel and `?mid=<id>` know both mid-bosses of a campaign.
-- **New achievement *Zwischen den Fronten* / *Between the Fronts*** (owner, 2026-12-26; plan 17): beat each of the 14 mid-bosses at least
-  once. It shows its progress, and its details list all of them by campaign with a tick for those beaten; what an older save proves about the first seven counts (`seen.mids`, `oldMids`). 39 achievements now;
-  the counts that unlock clouds stay.
+- **A third mid-boss for every campaign** (owner, 2026-12-26; plan 12): *Schraubstock* (city), *Pechspinne* (forest), *Grollhorn*
+  (mountains), *Dosenkrebs* (ocean), *Förderturm* (mine), *Neonschlange* (night), *Sämaschine* (prairie), on the same terms. Bots on *Schwer*:
+  pressure 21–29 %; all twelve clouds beat every one of them, the rain cloud in 37–52 s. In `midbosses3.ts`.
+- **Drawn at random** (owner, 2026-12-26), those never beaten first: on *Schwer* when a campaign starts; in the World Tour and the Boss Rush once per world, and the
+  next two laps or passes bring the others. The draw is saved with the run (`RunState.mids`, `pastMids`); older saved runs keep their mid-bosses.
+- Loading tip, Weather Guide, the static campaign pages, the playtest panel and `?mid=<id>` know all three mid-bosses of a campaign.
+- **New achievement *Zwischen den Fronten* / *Between the Fronts*** (owner, 2026-12-26; plan 17): beat 14 different mid-bosses,
+  no matter which. It shows its progress, and its details list all of them by campaign with a tick for those beaten; what an older save proves about the first seven counts (`seen.mids`, `oldMids`).
+- **New achievement *Ruhe nach dem Sturm* / *Calm After the Storm*** (owner, 2026-12-26; plan 17): beat all 21. The details of both show
+  the mid-bosses with their picture, grey while open. 40 achievements now; the counts that unlock clouds stay.
+- **Fix – a part ended by the hit itself came back**: `hurt` wrote the hit points from before the hit over it. It showed on the
+  *Pechspinne*'s torn threads, which went on catching lightning unseen; the parts of older mid-bosses go through the same line.
 - Shared mid-boss helpers moved to `midkit.ts`; the new ones are in `midbosses2.ts` and `midDraw.ts`.
 
 ## 0.12.3 – the Garbage Maelstrom aims at the cloud; an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer

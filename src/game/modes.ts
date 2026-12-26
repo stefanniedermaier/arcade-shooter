@@ -2,7 +2,7 @@ import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { CARDS, type CardId, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
 import { priceOf } from './shop';
-import { MID_OF, drawMid, midPair, otherMid, type MidKind } from './midboss';
+import { MID_OF, drawMid, midsOf, type MidKind } from './midboss';
 import type { World } from './sim';
 
 /**
@@ -212,18 +212,20 @@ export interface RunState {
    * lap brings the other seven, the one after it draws anew – so two rounds show all fourteen.
    */
   mids: MidKind[];
+  /** Those of earlier laps (passes) that shall not come again yet: three laps bring all of a world's. */
+  pastMids: MidKind[];
   /** Rush: seconds of fighting in this pass so far. */
   time: number;
   opening: RunOpening;
 }
 
-const drawMids = (random: () => number) => TOUR_ORDER.map((c) => drawMid(c, random));
+const drawMids = (random: () => number, beaten: readonly MidKind[], past: readonly MidKind[] = []) => TOUR_ORDER.map((c) => drawMid(c, beaten, random, past));
 /** The mid-boss a run has in a world. */
 export const runMid = (r: Pick<RunState, 'mids'>, campaign: CampaignId): MidKind => r.mids[TOUR_ORDER.indexOf(campaign)] ?? MID_OF[campaign];
 
 /** A new run: the tour starts with wave A of the City, the rush in the shop with its start coins. */
-export function newRun(mode: RunMode, avatar: AvatarId, random: () => number = Math.random): RunState {
-  return { mode, avatar, round: 1, at: 0, step: 0, levels: {}, coins: mode === 'rush' ? RUSH_COINS.start : 0, score: 0, kills: 0, charge: 0, kept: [], mods: [], mids: drawMids(random), time: 0, opening: mode === 'rush' ? 'shop' : 'none' };
+export function newRun(mode: RunMode, avatar: AvatarId, beaten: readonly MidKind[] = [], random: () => number = Math.random): RunState {
+  return { mode, avatar, round: 1, at: 0, step: 0, levels: {}, coins: mode === 'rush' ? RUSH_COINS.start : 0, score: 0, kills: 0, charge: 0, kept: [], mods: [], mids: drawMids(random, beaten), pastMids: [], time: 0, opening: mode === 'rush' ? 'shop' : 'none' };
 }
 
 /**
@@ -272,14 +274,17 @@ export const worldsPlayed = (r: RunState) => (r.round - 1) * WORLDS + r.at;
  * The run moves on to the next world (tour) or fight (rush), after the boss or the fight fell. Returns the new state and
  * whether a lap or pass was finished by it (then the player chooses to go on or stop).
  */
-export function advance(r: RunState, random: () => number = Math.random): { next: RunState; finished: boolean } {
+export function advance(r: RunState, beaten: readonly MidKind[] = [], random: () => number = Math.random): { next: RunState; finished: boolean } {
   const last = r.mode === 'rush' ? FIGHTS : WORLDS;
   const finished = r.at + 1 >= last;
   const round = finished ? r.round + 1 : r.round;
   const at = finished ? 0 : r.at + 1;
-  // every even round brings the mid-bosses the one before it did not, every odd one draws anew
-  const mids = !finished ? r.mids : round % 2 === 0 ? TOUR_ORDER.map((c) => otherMid(c, runMid(r, c))) : drawMids(random);
-  const next: RunState = { ...r, mids, round, at, step: 0, opening: 'shop', mods: r.mode === 'tour' ? pickMods(TOUR_ORDER[at], round, random) : pickMods(RUSH_STEPS[at].campaign, round, random, true), time: finished ? 0 : r.time };
+  // three rounds bring all three mid-bosses of a world; then it starts over, but never with the one that just was
+  const shown = [...r.pastMids, ...r.mids];
+  const all = TOUR_ORDER.every((c) => midsOf(c).every((k) => shown.includes(k)));
+  const pastMids = !finished ? r.pastMids : all ? [] : shown;
+  const mids = finished ? drawMids(random, beaten, all ? r.mids : shown) : r.mids;
+  const next: RunState = { ...r, mids, pastMids, round, at, step: 0, opening: 'shop', mods: r.mode === 'tour' ? pickMods(TOUR_ORDER[at], round, random) : pickMods(RUSH_STEPS[at].campaign, round, random, true), time: finished ? 0 : r.time };
   return { next, finished };
 }
 
@@ -330,7 +335,8 @@ export function validateRun(raw: unknown): RunState | null {
     kept,
     mods,
     // a run saved before 0.13.0 keeps the first mid-bosses
-    mids: TOUR_ORDER.map((c, i) => (Array.isArray(raw.mids) && midPair(c).includes(raw.mids[i] as MidKind) ? (raw.mids[i] as MidKind) : MID_OF[c])),
+    pastMids: Array.isArray(raw.pastMids) ? TOUR_ORDER.flatMap((c) => midsOf(c).filter((k) => (raw.pastMids as unknown[]).includes(k))) : [],
+    mids: TOUR_ORDER.map((c, i) => (Array.isArray(raw.mids) && midsOf(c).includes(raw.mids[i] as MidKind) ? (raw.mids[i] as MidKind) : MID_OF[c])),
     time: typeof raw.time === 'number' && raw.time >= 0 ? Math.min(1e6, raw.time) : 0,
     opening,
   };

@@ -25,7 +25,7 @@ export type AchId =
   | 'halfWorld' | 'onTheRoad' | 'secondLap' | 'travelLight'
   | 'halftime' | 'inTheBlood' | 'againstClock' | 'secondPass'
   | 'blitz' | 'noSpecial' | 'thrifty' | 'rock' | 'trio' | 'coinMountain' | 'everyCoin' | 'cleanSweep'
-  | 'cardExpert' | 'synergist' | 'weatherproof' | 'allMids';
+  | 'cardExpert' | 'synergist' | 'weatherproof' | 'allMids' | 'afterStorm';
 
 export interface AchDef {
   id: AchId;
@@ -66,6 +66,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'synergist', group: 'collect' },
   { id: 'weatherproof', group: 'collect' },
   { id: 'allMids', group: 'collect' },
+  { id: 'afterStorm', group: 'collect' },
 ];
 export const ACH_IDS = ACHIEVEMENTS.map((a) => a.id);
 export const isAchId = (v: unknown): v is AchId => typeof v === 'string' && (ACH_IDS as string[]).includes(v);
@@ -98,6 +99,9 @@ const passDone = (d: SaveData, pass: number) => Object.values(d.rush).some((r) =
 const won = (d: SaveData, a?: AvatarId) => CAMPAIGNS.filter((c) => Object.keys(d.cleared[c] ?? {}).some((x) => !a || x === a)).length;
 const wonHard = (d: SaveData) => CAMPAIGNS.filter((c) => Object.keys(d.clearedHard[c] ?? {}).length > 0).length;
 
+/** *Zwischen den Fronten*: this many different mid-bosses, no matter which (all there were when it was made). */
+export const MANY_MIDS = 14;
+
 /** Progress towards an achievement: [done, needed]; null where it cannot be counted (a single feat). */
 export function progress(id: AchId, d: SaveData): [number, number] | null {
   if (id.startsWith('master.')) return [won(d, id.slice(7) as AvatarId), CAMPAIGNS.length];
@@ -113,7 +117,8 @@ export function progress(id: AchId, d: SaveData): [number, number] | null {
     case 'cardExpert': return [d.seen.cards.length, CATALOGUE.length];
     case 'synergist': return [d.seen.synergies.length, SYNERGY_IDS.length];
     case 'weatherproof': return [d.seen.mods.length, MODS.length];
-    case 'allMids': return [d.seen.mids.length, MID_KINDS.length];
+    case 'allMids': return [Math.min(MANY_MIDS, d.seen.mids.length), MANY_MIDS];
+    case 'afterStorm': return [d.seen.mids.length, MID_KINDS.length];
     default: return null;
   }
 }
@@ -152,7 +157,8 @@ export function derived(d: SaveData): AchId[] {
   add('cardExpert', CATALOGUE.every((c) => d.seen.cards.includes(c.id)));
   add('synergist', SYNERGY_IDS.every((s) => d.seen.synergies.includes(s)));
   add('weatherproof', MODS.every((m) => d.seen.mods.includes(m)));
-  add('allMids', MID_KINDS.every((m) => d.seen.mids.includes(m)));
+  add('allMids', d.seen.mids.length >= MANY_MIDS);
+  add('afterStorm', MID_KINDS.every((m) => d.seen.mids.includes(m)));
   return out;
 }
 

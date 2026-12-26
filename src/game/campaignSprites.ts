@@ -7,14 +7,14 @@ import type { CampaignId } from './campaigns';
  */
 export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
   city: [
-    'wreckingBall', 'craneMast', 'ironBall',
+    'wreckingBall', 'craneMast', 'ironBall', 'vice', 'viceJaw', 'viceNut', 'viceBolt',
     'jamBus', 'jamCar', 'smogAmpel', 'leafBlower',
     'bgCity', 'bgClean', 'bgSmog',
     'smogPuff', 'sootFlake', 'exhaustDrone', 'plasticBag', 'plasticBottle', 'smokestack', 'oilDrop', 'pipeDrone',
     'stackLid', 'stackPipeL', 'stackPipeR', 'stackTower',
   ],
   forest: [
-    'emberFox', 'emberFoxBlind', 'foxStump', 'foxStumpEyes',
+    'emberFox', 'emberFoxBlind', 'foxStump', 'foxStumpEyes', 'pitchSpider', 'pitchSpiderBack', 'spiderThread',
     'beetleQueen', 'beetleQueenWings', 'beetleEgg', 'bramble', 'tinder',
     'bgMeadow', 'bgHaze', 'bgTrees',
     'bud', 'budOpen', 'bellflower', 'bellflowerOpen', 'dandelion', 'dandelionOpen', 'sunflower', 'sunflowerOpen',
@@ -22,35 +22,35 @@ export const CAMPAIGN_SPRITES: Record<CampaignId, string[]> = {
     'cutterArmL', 'cutterArmR', 'cutterBlade', 'cutterBody', 'cutterRoof', 'cutterBurner', 'cutterFlame', 'cutterSawL', 'cutterSawR',
   ],
   mountains: [
-    'sootBall', 'snowDrift',
+    'sootBall', 'snowDrift', 'grumbleHorn',
     'groomer', 'iceMirror', 'rime',
     'bgFrost', 'bgFoehn', 'bgRidge', 'bgRidgeClean',
     'blackSnow', 'snowball', 'snowballBig', 'cup', 'gondola', 'cabin', 'cannon', 'yeti',
     'dragonBody', 'dragonHead', 'dragonTail', 'dragonWingF', 'dragonWingN',
   ],
   ocean: [
-    'trashKraken', 'krakenArm',
+    'trashKraken', 'krakenArm', 'canCrab', 'crabHouse0', 'crabHouse1', 'crabHouse2', 'crabHouse3',
     'ghostNet', 'netBuoy', 'sponge', 'seaMine',
     'bgSea', 'bgOil', 'bgWaves', 'seaSwell', 'seaRipple',
     'fish', 'fishFree', 'gull', 'gullFree', 'turtle', 'turtleFree', 'dolphin', 'dolphinFree',
     'microplastic', 'oilSlick', 'jellyBag', 'toxicDrum', 'oilRig', 'plasticIslet', 'maelstromSpiral', 'trashKnot',
   ],
   mine: [
-    'blastMaster', 'fuseSpark',
+    'blastMaster', 'fuseSpark', 'windingTower', 'towerFrame', 'mineCage',
     'megaDrill', 'thumper', 'minecart', 'cart',
     'bgMine', 'bgDust', 'bgTerraces', 'bgTerracesGreen',
     'coalLump', 'beltLump', 'dustPlume', 'briquette', 'dumpTruck', 'blastCharge', 'smoulderingSeam',
     'excBoom', 'excCab', 'excHull', 'excWheel', 'vaneMast', 'vaneSock', 'beltBox', 'beltBoxOpen',
   ],
   night: [
-    'ferrisWheel', 'wheelRim', 'wheelStand', 'wheelCar', 'wheelCarDark',
+    'ferrisWheel', 'wheelRim', 'wheelStand', 'wheelCar', 'wheelCarDark', 'neonSnake', 'snakeBody', 'snakeLamp',
     'laserRig', 'fireworks', 'rocket', 'motionLamp',
     'bgNight', 'bgDome', 'bgHill', 'conUrsaMinor', 'conCassiopeia', 'conCygnus', 'conOrion', 'conLyra',
     'showDrone', 'skyLantern', 'adDrone', 'flashCamera', 'skyBeamer', 'mirrorBall', 'moth', 'mothFree',
     'lightScreen', 'lightArm', 'lightArmBroken', 'lightStump', 'lightWreck', 'sparkShot',
   ],
   prairie: [
-    'scarecrow', 'strawCrow',
+    'scarecrow', 'strawCrow', 'seedDrill', 'seedling', 'thistle', 'coverFlower',
     'balePress', 'locust', 'locusts', 'dustDevil',
     'bgPrairie', 'bgHazePrairie', 'bgFields', 'bgFieldsHealed', 'dustBand',
     'chaffSwirl', 'fertiliserSack', 'pellet', 'sprayCan', 'fieldSprayer', 'cropDuster', 'stubbleFire', 'pivotArm', 'bale',

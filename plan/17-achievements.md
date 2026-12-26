@@ -8,14 +8,14 @@ it together with the three new clouds of plans 18–20 in one release). Numbers 
 The seven campaign bosses unlock seven clouds; there is no boss left for a further cloud. The world tour and the boss
 rush open only once every boss has fallen, so long-term goals were missing for players who have seen everything. The
 backlog item *Rewards for beaten bosses* (plan/README) asked for a sticker album of campaigns × clouds. Achievements
-answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in; 39 since 0.13.0: *Zwischen den Fronten*), four of which unlock clouds.
+answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in; 40 since 0.13.0: *Zwischen den Fronten*, *Ruhe nach dem Sturm*), four of which unlock clouds.
 
 ## Rules
 
 - **Visible, no secrets, no pressure:** every achievement shows with its text and, where it can be counted, its
   progress (*5/7 Bosse*).
 - **Retroactive** (owner: yes): what the save already proves counts at once – wins per campaign and cloud on every
-  difficulty, totals, the tour's and the rush's records. 23 of the 39 (22 of 38 in 0.12, 21 of 35 before 0.11.1) can be derived from the save. The first start
+  difficulty, totals, the tour's and the rush's records. 24 of the 40 (22 of 38 in 0.12, 21 of 35 before 0.11.1) can be derived from the save. The first start
   with this version evaluates them once, without a flood of messages: one notice *21 Erfolge aus deinem bisherigen
   Spiel*.
 - **Reported at the end of a run only**, never during a fight: a strip *Neuer Erfolg: …* above the end screen (a live
@@ -23,7 +23,7 @@ answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *K
 - **"Normal" means Normal or Schwer**; *Einfach* never counts for *Normal* (as for *Schwer*'s unlock).
 - No rewards besides the three clouds for now (owner).
 
-## The list (39 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
+## The list (40 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
 
 Gold: key achievements (they unlock a cloud; marked in the overview only until that cloud is unlocked). *R*: retroactive.
 
@@ -56,7 +56,8 @@ Gold: key achievements (they unlock a cloud; marked in the overview only until t
 | Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every catalogue card at least once (all clouds' own cards included) | |
 | | `synergist` | Synergetiker / Synergist | have every synergy active once | |
 | | `weatherproof` | Wetterfest / Weatherproof | meet every weather modifier of the world tour once | |
-| | `allMids` | Zwischen den Fronten / Between the Fronts | beat each of the 14 mid-bosses (plan 12) at least once, on Schwer, in the tour or the rush; added 0.13.0, owner 2026-12-26 | R (first 7) |
+| | `allMids` | Zwischen den Fronten / Between the Fronts | beat 14 different mid-bosses (plan 12), no matter which, on Schwer, in the tour or the rush; added 0.13.0, owner 2026-12-26 | R (first 7) |
+| | `afterStorm` | Ruhe nach dem Sturm / Calm After the Storm | beat each of the 21 mid-bosses at least once; added 0.13.0, owner 2026-12-26 (*Großwetterlage* was the first idea, but a shop card has that name) | R (first 7) |
 | | ~~`weatherScholar`~~ | ~~Wetterkundler / Weather Scholar~~ | removed in 0.11.1 (owner, 2026-12-23); the counts below went down in return | |
 
 ## Unlocking the new clouds (route C, owner)
@@ -95,11 +96,12 @@ owner, 2026-12-24).
 
 ## Interface
 
-- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/39*.
+- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/40*.
 - Screen: badges grouped as above in the hatched style of the card pictograms (gold when earned, grey with a progress
   bar when open); the masteries as an album of 7 campaigns × 12 clouds (the new clouds' columns appear once they are
   unlocked). Tapping a badge shows its text and date or progress; *Zwischen den Fronten* also lists
-  the 14 mid-bosses by campaign with a tick for those beaten (owner, 2026-12-26: they are drawn, so it says which are missing).
+  the 21 mid-bosses by campaign with their picture (grey while open) and a tick for those beaten, for both mid-boss achievements
+  (owner, 2026-12-26: they are drawn, so it says which are missing).
 - End of a run: the strip and the unlock picture (above).
 - Weather Guide: a short section *Erfolge*; the loading screen's tips may name the nearest open achievement.
 - Prerendered guide page gets the section too.
