@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.3 – the giant drill stays up longer
+
+- **Giant drill: three volleys before it sinks** (owner, 2026-12-26: it vanished too soon): up for 5 s instead of 3.6 s
+  (`DRILL_UP`), with a third volley of three drill bits 1.4 s after the second. Under ground it is as short as before, so it can
+  be hit for more of the fight. Bots: fight 37 → 34 s on *Normal*, 57 → 50 s on *Schwer*, about as many shots in all (plan 12).
+
 ## 0.12.2 – fixes for the boss rush and the records; fewer shots in the forest; lightning jumps between boss parts
 
 - **Fix – locks were lost between two shops of the boss rush** (owner, 2026-12-21 and 2026-12-25): a fight starts without a

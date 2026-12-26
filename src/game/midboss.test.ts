@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
 import { ENEMY_DEFS } from './enemies';
 import { HARD } from './difficulty';
-import { MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
+import { DRILL_UP, DRILL_VOLLEYS, MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
 import { FIELD_H } from './field';
 import { rushFactors } from './modes';
 import { MID_CALM, activateSpecial, applyRun, createMidWorld, createWorld, sectionDone, step } from './sim';
@@ -242,6 +242,26 @@ describe('mid-bosses', () => {
       for (const s of w.enemyShots) if (s.grav) top = Math.min(top, s.y);
     }
     expect(top).toBeLessThan(80);
+  });
+
+  it('lets the drill fire three volleys before it sinks (owner, 2026-12-26: it vanished too soon)', () => {
+    for (const hard of [false, true]) {
+      const w = ready('mine', hard);
+      const m = () => w.mid!;
+      step(w, 1 / 60, still);
+      while (m().mode !== 'up') step(w, 1 / 60, still);
+      w.fireCooldown = 1e9;
+      const bits = new Set<object>();
+      let up = 0;
+      for (; m().mode === 'up'; up += 1 / 60) {
+        step(w, 1 / 60, still);
+        for (const s of w.enemyShots) if (s.shape === 'spike') bits.add(s);
+      }
+      expect(DRILL_VOLLEYS).toBe(3);
+      expect(bits.size).toBe(3 * DRILL_VOLLEYS);
+      // on "Schwer" its whole clock runs faster
+      expect(up).toBeCloseTo(DRILL_UP / (hard ? HARD.bossPace : 1), 1);
+    }
   });
 
   it('keeps the drill digging and surfacing in phase 2 (it used to stand still)', () => {

@@ -14,7 +14,7 @@ import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
-import { MID_OF, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
+import { DRILL_UP, MID_OF, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
@@ -2910,7 +2910,7 @@ async function startField(): Promise<void> {
       // sways and spins in its second phase, the drill shakes as it breaks through
       if (e.kind === 'groomer' || e.kind === 'balePress') sp.scale.x = -(e.dir ?? 1) * Math.abs(sp.scale.x);
       if (e.kind === 'ghostNet') sp.rotation = midPhase === 2 ? e.age * 2.1 : Math.sin(e.age) * 0.15;
-      if (e.kind === 'megaDrill' && world.mid?.mode === 'up' && world.mid.modeT > 3.2 && !calm) sp.rotation = Math.sin(world.time * 60) * 0.05;
+      if (e.kind === 'megaDrill' && world.mid?.mode === 'up' && world.mid.modeT > DRILL_UP - 0.4 && !calm) sp.rotation = Math.sin(world.time * 60) * 0.05;
       if (e.mid && world.mid && world.mid.flash > 0 && !a11y.reduceFlashing) sp.tint = 0xffd070;
       // hard-only enemies (plan 15): the blower's tube points along its cone, the mirror turns, the sponge swells,
       // announced attacks glow, a burning bud turns orange

@@ -307,6 +307,11 @@ const RESIN_SPEED = 330;
 const RESIN_GRAV = 130;
 /** Giant drill: seconds the dust ring marks the spot before it breaks through. */
 const DRILL_WARN = 1;
+/** Giant drill: volleys each time it is up, the time between them, and how long it stays up – three volleys and 5 s since
+ * 2026-12-26 (owner; before two and 3.6 s): it vanished too soon. */
+export const DRILL_VOLLEYS = 3;
+const DRILL_VOLLEY_GAP = 1.4;
+export const DRILL_UP = 5;
 /**
  * Laser Show: how long the two beams burn and how fast they turn (rad/s). Owner, 2026-12-20: the first beams (3.2 s at
  * 0.55, about 100°) were far too harmless – now they turn about 210°, so the cloud has to circle with them, best close
@@ -589,7 +594,7 @@ const STEP: Record<MidKind, Step> = {
       w.midFx.push({ x0: m.tx, y0: m.ty, x1: m.tx, y1: m.ty, w: e.r + 8, tele: DRILL_WARN, live: 0, look: 'ring', harmless: true });
     } else if (m.mode === 'warn' && m.modeT <= 0) {
       m.mode = 'up';
-      m.modeT = 3.6;
+      m.modeT = DRILL_UP;
       e.x = e.baseX = m.tx;
       e.y = m.ty;
       m.under = false;
@@ -615,12 +620,12 @@ const STEP: Record<MidKind, Step> = {
     } else if (m.mode === 'up') {
       // drill bits at the cloud
       m.burstCd -= d;
-      if (m.burstCd <= 0 && m.burst < 2) {
+      if (m.burstCd <= 0 && m.burst < DRILL_VOLLEYS) {
         const a = aimAt(w, e.x, e.y);
         // two bits beside the cloud and a third straight at it (owner, 2026-12-20)
         for (const da of [-0.12, 0, 0.12]) shot(w, e, e.x, e.y - e.r, a + da, 150, { shape: 'spike' });
         m.burst++;
-        m.burstCd = 1.4;
+        m.burstCd = DRILL_VOLLEY_GAP;
       }
       if (m.modeT <= 0) {
         m.mode = 'sink';

@@ -15,6 +15,12 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.12.3',
+    date: '2026-12-26',
+    en: ['Giant Drill: the mid-boss of the open-pit mine now stays up longer and fires a third volley before it digs in again.'],
+    de: ['Riesenbohrer: Der Zwischenboss im Tagebau bleibt jetzt länger oben und feuert eine dritte Salve, bevor er wieder abtaucht.'],
+  },
+  {
     version: '0.12.2',
     date: '2026-12-26',
     en: ['Fixed: in the Boss Rush, locked cards stay locked into the next shop.', 'World Tour: after a boss the shop opens at once, and the next world loads meanwhile.', 'Fixed: the Tornado Cloud can no longer freeze mid-bosses for good with Ice Funnel.', 'Boss Rush: from the second pass on, mid-bosses have more hit points and no longer fall so fast.', 'Boss Rush: the beams of the Laser Show no longer turn faster in later passes.', 'Virga Cloud: the drops of a salvo now fall one after another instead of side by side, and they reach 10 % less far.', 'Lightning now jumps from part to part on bosses, for the Thundercell and Heat Lightning.', 'Giant Combine: the grain stream now stops briefly again and again and leaves gaps to slip through.', 'Forest: flowers bloom after fewer hits, which makes the campaign a little easier.', 'Forest on Hard: far fewer shots, as some ember sprites now come as bark beetles or glass shards.', 'Fixed: the start page showed a pass of the Boss Rush as finished that you had only reached. World Tour records now also show later laps.', 'Fixed: the achievement Second Pass now comes as soon as pass 2 is finished.', 'Small phones: the start button on the loading screen is fully visible, and long cloud names stay inside their tiles.', 'Shop on narrow phones: buttons and labels no longer cover each other or stick out of the screen.'],
