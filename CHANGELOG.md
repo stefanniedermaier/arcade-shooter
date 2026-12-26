@@ -1,7 +1,13 @@
 # Changelog
 
-## 0.12.3 – an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer
+## 0.12.3 – the Garbage Maelstrom aims at the cloud; an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer
 
+- **Garbage Maelstrom harder** (owner, 2026-12-26: far too easy on *Schwer*): nothing in the fight was aimed at the cloud and every
+  ring had its gap right at it, so it could almost stand still. Now the knots also throw at the cloud (one shot, two on *Schwer*),
+  the eye fires fans of three at it (every 3 s, 2 s on *Schwer*), the rings' gaps lie beside it, the pauses are a fifth shorter, and
+  on *Schwer* the rings are denser (`PRESSURE`). Share of the time in which standing still gets hit: 4 → 15 % on *Normal*, 4 → 24 %
+  on *Schwer* (the other bosses 9–49 % and 11–57 %). Hit points stay (plan 06).
+- **Ocean: waves 2 and 3 fire a little more often** (`SECTION_TUNING`), so every part but the first wave has at least 10 % pressure.
 - **Prairie: fewer shots** (owner, 2026-12-26): it fired a third more than the other worlds. From wave 3 on its enemies fire less
   often (`SECTION_TUNING`), and on *Schwer* the extra spray cans and every 3rd other one come as chaff swirls (`HARD_SWAP`). Bots,
   wave 5: 372 → 312 shots on *Normal*, 744 → 467 on *Schwer*; also in the World Tour (plan 11).

@@ -874,7 +874,7 @@ export default {
     city: 'The Factory Stack: first hit the opening and the side pipes. Later the pipes fly as drones, and in the end the glow spreads over the whole stack.',
     forest: 'The Clear-Cutter: saws first, then the burner – the armoured cab takes every hit. Watch the dashed line: the saw blade comes back like a boomerang.',
     mountains: 'The Smoke Dragon: wings first – hit them on the wing beat, when the smoke tears open. Then the tail: washed snowballs roll back into it. Last the throat: wash away the soot flakes before it breathes them in.',
-    ocean: 'The Garbage Maelstrom: first all three trash knots – freed animals ram their knot. Then new knots surface where bubbles rise. Last the ember eye: free the animals before it sucks them in.',
+    ocean: 'The Garbage Maelstrom aims at you – keep moving. First all three trash knots – freed animals ram their knot. Then new knots surface where bubbles rise. Last the ember eye: free the animals before it sucks them in.',
     mine: 'The Bucket-Wheel Excavator: wheel and boom first, in any order – a warning lamp shows the next attack. Then the cab behind the dust.',
     prairie: 'The Giant Combine: the reel first – it throws rows of straw bales, read the gap. Then the unloading auger, whose grain stream sweeps across the field and stops briefly again and again: slip through the gaps. Last the threshing drum behind its dust front: wash a gap first.',
     night: 'The Light Eater: the two floodlight arms first. Once broken they spray sparks until they fall off. The billboard shows each of its attacks as a picture just before it comes.',

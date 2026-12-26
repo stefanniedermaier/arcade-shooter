@@ -14,6 +14,7 @@ import type { Boss, BossPart, BossZone, Enemy, World } from './sim';
  * - Phase 3, the eye: the ember eye opens and fires a turning double spiral; every 8 s it pulls the cloud towards it
  *   (and bends the cloud's drops into it), then breathes out a ring. Animals come in from the left and right and are
  *   sucked in: each one that reaches the eye heals it and sets off an extra volley. Freed in time, they swim off.
+ * Until 2026-12-26 nothing here was aimed at the cloud, and every ring had its gap right at it: see `PRESSURE`.
  * As with the other bosses the plan's hit points are placeholders, to be settled in playtests.
  */
 // a quarter fewer since 0.12.0 (owner, 2026-12-24: the bots took about 1.5 times as long as for the other bosses;
@@ -45,7 +46,6 @@ export const RAM_STUN = 2;
 export const SURFACE_WARN = 1;
 export const DIVE_TIME = 2.5;
 export const DIVE_GAP = 4;
-export const SURFACE_RING = 6;
 /** Phase 2: a knot comes up at least this far round the orbit (radians) from the other one, up or with its bubbles
  * showing, so it never surfaces on a place that is taken (owner, 2026-12-14; about 70°, well over two knot widths). */
 export const SURFACE_APART = 1.2;
@@ -57,6 +57,25 @@ export const OIL_W = 14;
 export const OIL_PIECES = 16;
 export const OIL_PIECE_HP = 2;
 /** Phase 3: the double spiral, the pull and the breath. */
+/**
+ * What presses the cloud (owner, 2026-12-26: "Schwer" was far too easy – it could stand still for almost the whole fight).
+ * - `aimed`: shots each knot throws at the cloud with every volley: the first straight at it, the second beside it;
+ * - `eyeEvery`: seconds between the eye's fans of three at the cloud (phase 3);
+ * - `pause`: factor on the pauses between the knots' volleys and between the spiral's embers;
+ * - `surface`, `breath`: embers in the ring of a knot that comes up, and of the eye's breath.
+ */
+export const PRESSURE = {
+  normal: { aimed: 1, eyeEvery: 3, pause: 0.8, surface: 6, breath: 10 },
+  hard: { aimed: 2, eyeEvery: 2, pause: 0.8, surface: 9, breath: 14 },
+};
+export const pressureOf = (w: World) => (w.hard ? PRESSURE.hard : PRESSURE.normal);
+export const AIMED_SPEED = 90;
+/** Angle between a knot's two aimed shots, and between the shots of the eye's fan (radians). */
+export const AIMED_APART = 0.3;
+export const EYE_FAN = 0.25;
+/** The gap of every ring, and how far beside the cloud it lies, left or right (radians; about 40° each). */
+export const RING_GAP = 0.7;
+export const RING_SIDE = 0.7;
 export const SPIRAL_GAP = 0.35;
 export const SPIRAL_TURN = 1.1;
 export const SPIRAL_FLIP = 4;
@@ -68,7 +87,6 @@ export const PULL_Y = 15;
 /** The pull never draws the cloud below this height (out of the bottom third). */
 export const PULL_FLOOR = (FIELD_H * 2) / 3 - 40;
 export const DROP_BEND = 120;
-export const BREATH = 10;
 /** Phase 3: an animal comes in every SUCK_GAP s and spirals in; reaching the eye it heals HEAL of the eye's hit points. */
 export const SUCK_GAP = 5;
 export const SUCK_START = 175;
@@ -110,6 +128,8 @@ export interface MaelstromState {
   spiral: number;
   spiralDir: number;
   spiralCd: number;
+  /** Phase 3: seconds until the eye's next fan at the cloud. */
+  fanCd: number;
   flipCd: number;
   pullT: number;
   suckCd: number;
@@ -127,7 +147,7 @@ export function createMaelstrom(): Boss {
     kind: 'maelstrom', x: CENTRE.x, t: 0, phase: 0, core, pipesOut: false, drones: [], fanCd: 0, pipeCd: 0, pipeTurn: 0, wallCd: 0, wallGap: 0, spiralCd: 0, spiralAngle: 0, round: 0, roundT: 0,
     mael: {
       parts, angle: 0, knotCd: 1.8, riderCd: 2, riders: [], diveCd: DIVE_GAP, oil: [], oilCd: 2, animalCd: 3,
-      spiral: -Math.PI / 2, spiralDir: 1, spiralCd: 1, flipCd: SPIRAL_FLIP, pullT: 0, suckCd: 2, suckSide: 1, suckers: [],
+      spiral: -Math.PI / 2, spiralDir: 1, spiralCd: 1, fanCd: 2, flipCd: SPIRAL_FLIP, pullT: 0, suckCd: 2, suckSide: 1, suckers: [],
     },
   };
 }
@@ -195,13 +215,13 @@ export function pullState(b: Boss): { warn: number; pull: boolean } {
   return { warn: 0, pull: t >= start + PULL_WARN };
 }
 
-/** A ring of `n` embers from (x, y) with a gap of `gap` radians towards the cloud; only what rises is thrown. */
-function ringWithGap(w: World, x: number, y: number, n: number, speed: number, gap: number, turn = 0): void {
-  const toCloud = Math.atan2(w.player.y - y, w.player.x - x);
+/** A ring of `n` embers from (x, y) with its gap a little beside the cloud, left or right; only what rises is thrown. */
+function ringWithGap(w: World, x: number, y: number, n: number, speed: number, turn = 0): void {
+  const gapAt = Math.atan2(w.player.y - y, w.player.x - x) + (w.rand() < 0.5 ? -1 : 1) * RING_SIDE;
   for (let i = 0; i < n; i++) {
     const a = turn + (i * Math.PI * 2) / n;
-    const off = Math.abs(Math.atan2(Math.sin(a - toCloud), Math.cos(a - toCloud)));
-    if (off > gap / 2 && Math.sin(a) < 0.2) shoot(w, x, y, a, speed);
+    const off = Math.abs(Math.atan2(Math.sin(a - gapAt), Math.cos(a - gapAt)));
+    if (off > RING_GAP / 2 && Math.sin(a) < 0.2) shoot(w, x, y, a, speed);
   }
 }
 
@@ -212,6 +232,7 @@ function hurtKnot(b: Boss, k: KnotPart, dmg: number): void {
 
 export function stepMaelstrom(w: World, b: Boss, dt: number): void {
   const m = b.mael!;
+  const press = pressureOf(w);
   syncMaelstrom(b);
   const ph = maelstromPhase(b);
   b.phase = ph;
@@ -222,15 +243,17 @@ export function stepMaelstrom(w: World, b: Boss, dt: number): void {
     if (p.id === 'knot' || (p.id === 'deep' && p.up)) Object.assign(p, onOrbit(m, p.off));
   }
 
-  // ---- knots of phases 1 and 2 throw two embers outward, skewed along the spiral arm
+  // ---- knots of phases 1 and 2 throw two embers outward, skewed along the spiral arm, and aimed ones at the cloud
   const throwers = m.parts.filter((p) => p.hp > 0 && !p.stun && ((p.id === 'knot' && ph === 0) || (p.id === 'deep' && ph === 1 && p.up)));
   m.knotCd -= dt;
   if (m.knotCd <= 0 && ph < 2) {
-    m.knotCd = KNOT_GAP[ph];
+    m.knotCd = KNOT_GAP[ph] * press.pause;
     for (const k of throwers) {
       const a = Math.atan2(k.y - CENTRE.y, k.x - CENTRE.x) + 0.5 * turn;
       // only what rises towards the cloud is worth throwing: the rest would vanish at once
       for (const d of [-0.18, 0.18]) if (Math.sin(a + d) < 0.35) shoot(w, k.x, k.y, a + d, 70);
+      const at = Math.atan2(w.player.y - k.y, w.player.x - k.x);
+      for (let i = 0; i < press.aimed; i++) shoot(w, k.x, k.y, at + i * AIMED_APART * turn, AIMED_SPEED);
     }
   }
 
@@ -281,7 +304,7 @@ export function stepMaelstrom(w: World, b: Boss, dt: number): void {
       if (k.under <= 0) {
         k.up = true;
         k.under = undefined;
-        ringWithGap(w, k.x, k.y, SURFACE_RING, 50, 0.9, w.rand());
+        ringWithGap(w, k.x, k.y, press.surface, 50, w.rand());
       }
     }
     const up = deepKnots(b).filter((k) => k.hp > 0 && k.up);
@@ -334,8 +357,15 @@ export function stepMaelstrom(w: World, b: Boss, dt: number): void {
     m.spiral += SPIRAL_TURN * m.spiralDir * dt;
     m.spiralCd -= dt;
     if (m.spiralCd <= 0) {
-      m.spiralCd = SPIRAL_GAP;
+      m.spiralCd = SPIRAL_GAP * press.pause;
       for (const a of [m.spiral, m.spiral + Math.PI]) if (Math.sin(a) < 0.2) shoot(w, eye.x, eye.y, a, 60);
+    }
+    // fans at the cloud between the spiral's arms
+    m.fanCd -= dt;
+    if (m.fanCd <= 0) {
+      m.fanCd = press.eyeEvery;
+      const at = Math.atan2(w.player.y - eye.y, w.player.x - eye.x);
+      for (const d of [-EYE_FAN, 0, EYE_FAN]) shoot(w, eye.x, eye.y, at + d, AIMED_SPEED);
     }
     // the pull: a warning, then the cloud is drawn towards the eye and the drops bend into it, then a breath
     const before = pullState(b);
@@ -351,7 +381,7 @@ export function stepMaelstrom(w: World, b: Boss, dt: number): void {
         s.vy += ((eye.y - s.y) / d) * DROP_BEND * dt;
       }
     }
-    if (before.pull && !now.pull) ringWithGap(w, eye.x, eye.y, BREATH, 55, 0.8);
+    if (before.pull && !now.pull) ringWithGap(w, eye.x, eye.y, press.breath, 55);
     // animals come in from the left and right and spiral into the eye
     m.suckCd -= dt;
     if (m.suckCd <= 0) {
@@ -379,7 +409,7 @@ export function stepMaelstrom(w: World, b: Boss, dt: number): void {
       s.e.hp = 0;
       eye.hp = Math.min(eye.maxHp, eye.hp + eye.maxHp * HEAL);
       syncMaelstrom(b);
-      ringWithGap(w, eye.x, eye.y, 12, 70, 0.7, w.rand());
+      ringWithGap(w, eye.x, eye.y, 12, 70, w.rand());
     }
   }
   m.suckers = m.suckers.filter((s) => s.e.held && s.e.hp > 0 && s.e.end !== 'saved');

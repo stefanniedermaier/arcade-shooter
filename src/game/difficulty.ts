@@ -58,8 +58,9 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
   ],
   ocean: [
     { hp: 1, fire: 1.8 },
-    { hp: 0.8, fire: 2.3 },
-    { hp: 1, fire: 2.3 },
+    // fire 2.3 and 2.3 until 2026-12-26 (owner: more pressure in the ocean, plan 06)
+    { hp: 0.8, fire: 2 },
+    { hp: 1, fire: 1.8 },
     { hp: 1.05, fire: 1.45 },
     { hp: 1.15, fire: 1.35 },
   ],
