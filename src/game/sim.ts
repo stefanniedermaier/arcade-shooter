@@ -1930,7 +1930,7 @@ export const LIGHTNING_ROD_RANGE = 90;
 /** Lightning Rod: at most one enemy shot every this many seconds (since 2026-12-13: at a high fire rate it cleared the field). */
 export const LIGHTNING_ROD_COOLDOWN = 0.8;
 
-/** Chain lightning (thundercell): hits the nearest visible target, then jumps on to the nearest unhit one. */
+/** Chain lightning (thundercell): hits the nearest visible target, then jumps on to the nearest unhit one, enemy or boss part. */
 function fireBolt(w: World, jumps: number, baseDmg: number): void {
   w.src = 'bolt';
   const st = w.stats;
@@ -1939,10 +1939,17 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
   // Shock: the bolt jumps to wet enemies first and keeps its whole damage on them
   const shock = synergy(w, 'shock');
   const pool: Target[] = w.enemies.filter((e) => e.hp > 0 && e.y - e.r < FIELD_H).map((e) => ({ x: e.x, y: e.y, r: e.r, hp: e.hp, e }));
-  // the boss counts once, at the hit zone nearest to the cloud
+  // each boss part with hit points of its own is a target, at its hit zone nearest to the cloud (owner, 2026-12-26; the whole
+  // boss counted once before); zones that share hit points count once, else the many zones of one part would be hit again and again
   if (w.boss) {
-    const zone = bossZones(w.boss).sort((a, b) => (a.x - w.player.x) ** 2 + (a.y - w.player.y) ** 2 - ((b.x - w.player.x) ** 2 + (b.y - w.player.y) ** 2))[0];
-    if (zone) pool.push({ ...zone, hp: w.boss.core.hp, zone });
+    const from2 = (z: BossZone) => (z.x - w.player.x) ** 2 + (z.y - w.player.y) ** 2;
+    const parts = new Set<unknown>();
+    for (const zone of bossZones(w.boss).sort((a, b) => from2(a) - from2(b))) {
+      const key = zone.part ?? w.boss.core;
+      if (parts.has(key)) continue;
+      parts.add(key);
+      pool.push({ ...zone, hp: zone.part?.hp ?? w.boss.core.hp, zone });
+    }
   }
   const pts: [number, number][] = [[w.player.x, w.player.y + 10]];
   let from = { x: w.player.x, y: w.player.y };

@@ -24,6 +24,10 @@
   between their drops (owner, 2026-12-26); only without any pause left, as in the downburst with *Hochdruck* 2 and *Dichter
   Schleier* 2, do they move closer together. Loading screen, pictogram and texts follow. Damage values unchanged; with
   unsteady aim −3 to +15 % on a single target, waves level (plan 19).
+- **Lightning jumps between boss parts** (owner, 2026-12-26): the chain lightning and *Wetterleuchten* took the whole boss as one
+  target, so jumps and *Kettenblitz* did nothing against a boss alone. Now each part with hit points of its own is a target;
+  zones that share hit points (Factory Stack) still count once. Bots, thundercell: bosses 144 → 125 s, with *Kettenblitz* 3
+  137 → 118 s (rain cloud 81 s; plan 02).
 - **Virgawolke: 10 % less reach** (owner, 2026-12-26): drops evaporate after 63 % of the field instead of 70 %, at bosses and in
   the downburst after 72 % instead of 80 %. Every boss can still be hit from the top edge; waves −1 % damage (plan 19).
 - **Fix – the start page called a pass of the boss rush finished that was only reached** (owner, 2026-12-26; since 0.8.0):
