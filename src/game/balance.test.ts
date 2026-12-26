@@ -20,11 +20,12 @@ describe('cloud balance', () => {
   // The clouds of 0.11.0 (plans 18 to 20, 2026-12-22): the bots keep Blutschnee's rage up far better than players do and
   // its pierce runs through whole columns, so its rage was trimmed until it sits a fifth above the reference; Virga
   // (Fassung 2, 2026-12-25) is as strong as the rain cloud in play, two drops included, but its salvos pierce whole
-  // columns, so in these triple-hp waves it sits level with the swirl cloud (1.8); the Säurewolke (Fassung 2, 2026-12-23) is
+  // columns, so in these triple-hp waves it sits level with the swirl cloud (1.8; 1.95 since its drops fall one after another,
+  // 2026-12-25: the bots' perfect aim lands every drop on a single target, with unsteady aim it hardly changes); the Säurewolke (Fassung 2, 2026-12-23) is
   // strong on single targets (its Zersetzt piles up on bosses and elites) and weaker on waves; part of its worth, the
   // pearls dissolving shots, the bots (never hit) do not measure, so it sits even with the rain cloud overall.
   // The hail cloud fires 10 % faster since 2026-12-23 (owner: a little stronger): about 8 % above the reference.
-  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'hailCloud' ? 1.08 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.8 : 1);
+  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'hailCloud' ? 1.08 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.95 : 1);
   it.each(avatars)('%s stays within 8 % of the rain cloud', (a) => {
     expect(Math.abs(balanceIndex(cloudDps(a), rain) / target(a) - 1)).toBeLessThan(0.08);
   }, 30000);

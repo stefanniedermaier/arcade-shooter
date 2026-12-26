@@ -437,6 +437,8 @@ export interface World {
   rageMid: number;
   /** Virga (plan 19): the pieces of the cold layer. */
   colds: ColdLayer[];
+  /** Virga: drops of the running salvo still to fall, seconds until the next one and between two. */
+  salvo: { left: number; cd: number; gap: number };
   /** Säurewolke's Säurespritzer bursts, for the play field. */
   splashes: { x: number; y: number; life: number }[];
   /** Virga: bursts of evaporating drops (visual; the damage is done). */
@@ -649,6 +651,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     rageBoss: 1,
     rageMid: 1,
     colds: [],
+    salvo: { left: 0, cd: 0, gap: VIRGA_GAP },
     splashes: [],
     bursts: [],
     bossRot: 0,
@@ -1405,13 +1408,18 @@ function avalancheEnd(w: World): void {
   w.rageIdle = 0;
 }
 
-// ---- Virga (plan 19, Fassung 2, owner and a tester 2026-12-25): every 1.1 s a salvo of big drops that pierce everything,
+// ---- Virga (plan 19, Fassung 2, owner and a tester 2026-12-25): every 1.1 s a salvo of big drops, one after another, that pierce everything,
 // shrink on their way and evaporate at their limit in a small round burst that leaves a cold cloud.
 export const isVirga = (w: World) => w.avatar === 'virgaCloud';
-/** Drops per salvo (Dichter Schleier: +1 per level), more during the downburst, their gap; damage of each in drops. */
+/**
+ * Drops per salvo (Dichter Schleier: +1 per level), more during the downburst; seconds between two drops of a salvo, which
+ * fall one after another from where the cloud is then (owner, 2026-12-25; side by side until 0.12.1), and the most of the
+ * time between two salvos that a salvo may take, so that a fast one still leaves a pause; damage of each in drops.
+ */
 export const VIRGA_DROPS = 3;
 export const VIRGA_STORM_DROPS = 2;
-export const VIRGA_SPACING = 17;
+export const VIRGA_GAP = 0.13;
+export const VIRGA_BUSY = 0.7;
 export const VIRGA_SHARE = 4.4;
 /** Seconds between salvos without cards, as a factor on the drop rhythm. */
 export const VIRGA_INTERVAL_FACTOR = 1.1 / BASE_FIRE_INTERVAL;
@@ -1458,14 +1466,26 @@ export function virgaReach(w: World): number {
 }
 /** Where the drops evaporate now: at their reach, but always inside the field. */
 export const virgaLimit = (w: World) => Math.min(FIELD_H - VIRGA_FLOOR, w.player.y + virgaReach(w));
-function fireSalvo(w: World, storm: boolean): void {
-  const st = w.stats;
+/** A salvo begins: its first drop falls at once, the others wait their turn (`pause`: seconds until the next salvo). */
+function startSalvo(w: World, storm: boolean, pause: number): void {
   const n = VIRGA_DROPS + lv(w, 'denseVeil') + (storm ? VIRGA_STORM_DROPS : 0);
+  w.salvo = { left: n, cd: 0, gap: Math.min(VIRGA_GAP, (VIRGA_BUSY * pause) / n) };
+}
+function stepSalvo(w: World, dt: number): void {
+  const s = w.salvo;
+  if (s.left <= 0) return;
+  s.cd -= dt;
+  while (s.left > 0 && s.cd <= 0) {
+    dropBig(w, w.special.active > 0);
+    s.left--;
+    s.cd += s.gap;
+  }
+}
+function dropBig(w: World, storm: boolean): void {
+  const st = w.stats;
   const y = w.player.y + SHELF_OFFSET * cloudScale(w.player.r);
   const dmg = VIRGA_SHARE * st.damage;
-  for (let i = 0; i < n; i++) {
-    w.shots.push({ x: w.player.x + (i - (n - 1) / 2) * VIRGA_SPACING, y, vx: 0, vy: st.dropSpeed, r: VIRGA_R, dmg, pierce: Infinity, hit: new Set(), wet: (storm && st.puddles) || false, virga: virgaLimit(w), salvo: { from: y, dmg } });
-  }
+  w.shots.push({ x: w.player.x, y, vx: 0, vy: st.dropSpeed, r: VIRGA_R, dmg, pierce: Infinity, hit: new Set(), wet: (storm && st.puddles) || false, virga: virgaLimit(w), salvo: { from: y, dmg } });
 }
 /** A salvo's drop loses size and force on its way down. */
 function shrink(sh: Shot): void {
@@ -2685,7 +2705,7 @@ export function step(w: World, dt: number, input: Input): void {
     else if (swirl) fireRing(w);
     else if (gustAv) fireFan(w, storm);
     else if (isBlood(w)) fireFlakes(w);
-    else if (isVirga(w)) fireSalvo(w, storm);
+    else if (isVirga(w)) startSalvo(w, storm, w.fireCooldown);
     else if (isAcid(w)) fireBeads(w);
     else if (isRust(w)) fireRust(w, storm);
     else if (isAurora(w) || isTornado(w)) {
@@ -2706,6 +2726,7 @@ export function step(w: World, dt: number, input: Input): void {
     }
     }
   }
+  if (isVirga(w)) stepSalvo(w, dt);
   w.rbeams = [];
   if (w.avatar === 'rainbowCloud' && w.status === 'playing') for (const b of aimBeams(w, sp.active > 0)) w.rbeams.push(b.pts);
   stepExtras(w, dt);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Levels } from './cards';
 import { FIELD_H } from './field';
 import { bossZones } from './boss';
-import { ACID_STORE, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, EVAP_CHARGE, VIRGA_DROPS, virgaLimit, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
+import { ACID_STORE, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, EVAP_CHARGE, VIRGA_DROPS, VIRGA_GAP, virgaLimit, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
 
 const idle = { dx: 0, dy: 0 };
@@ -61,19 +61,23 @@ describe('Blutschnee (plan 18)', () => {
 describe('Virga (plan 19)', () => {
   const salvo = (w: World) => w.shots.filter((s) => s.salvo);
 
-  it('fires a salvo of three big drops every 1.1 s that shrink and evaporate at their limit with a burst and cold air', () => {
+  it('fires a salvo of three big drops one after another every 1.1 s that shrink and evaporate at their limit with a burst and cold air', () => {
     const w = quiet('virgaCloud');
     step(w, 1 / 60, idle);
-    expect(salvo(w)).toHaveLength(VIRGA_DROPS);
+    expect(salvo(w)).toHaveLength(1);
     expect(virgaReach(w)).toBeCloseTo(FIELD_H * 0.7);
     const [d] = salvo(w);
     const { r, dmg } = d;
     run(w, 0.5);
     expect(salvo(w)).toHaveLength(VIRGA_DROPS);
+    // one below the other in the cloud's lane, VIRGA_GAP apart
+    const ys = salvo(w).map((s) => s.y);
+    expect(salvo(w).every((s) => s.x === w.player.x)).toBe(true);
+    for (let i = 1; i < ys.length; i++) expect(Math.abs((ys[i - 1] - ys[i]) / d.vy - VIRGA_GAP)).toBeLessThan(0.02);
     expect(d.r).toBeLessThan(r);
     expect(d.dmg).toBeLessThan(dmg!);
     // beside the drops' way, within the burst
-    const e = enemy(w.player.x + 50, w.player.y + virgaReach(w), 1000);
+    const e = enemy(w.player.x + 32, w.player.y + virgaReach(w), 1000);
     w.enemies.push(e);
     for (let t = 0; t < 2 && w.colds.length === 0; t += 1 / 60) step(w, 1 / 60, idle);
     expect(w.bursts.length).toBeGreaterThan(0);
@@ -82,6 +86,19 @@ describe('Virga (plan 19)', () => {
     step(w, 1 / 60, idle);
     expect(e.chill).toBeGreaterThan(0);
     expect(w.shots.every((s) => s.y <= w.player.y + virgaReach(w) + 20)).toBe(true);
+  });
+
+  it('each drop of a salvo falls from where the cloud is then, and a fast salvo still leaves a pause', () => {
+    const w = quiet('virgaCloud');
+    for (let t = 0; t < 0.4; t += 1 / 60) step(w, 1 / 60, { dx: 2, dy: 0 });
+    const xs = salvo(w).map((s) => s.x);
+    expect(xs).toHaveLength(VIRGA_DROPS);
+    expect(xs[1]).toBeGreaterThan(xs[0]);
+    expect(xs[2]).toBeGreaterThan(xs[1]);
+    const fast = quiet('virgaCloud', { heavyRain: 3, denseVeil: 2 });
+    let rest = 0;
+    for (let t = 0; t < 6; t += 1 / 60) { step(fast, 1 / 60, idle); if (fast.salvo.left === 0) rest += 1 / 60; }
+    expect(rest).toBeGreaterThan(6 * 0.25);
   });
 
   it('a drop pierces a whole column, and the limit never lies below the field', () => {
@@ -103,12 +120,12 @@ describe('Virga (plan 19)', () => {
     step(w, 1 / 60, idle);
     w.fireCooldown = 99;
     let bursts = 0;
-    for (let t = 0; t < 1.5; t += 1 / 60) { const n = w.bursts.length; step(w, 1 / 60, idle); bursts += Math.max(0, w.bursts.length - n); }
+    for (let t = 0; t < 1.8; t += 1 / 60) { const n = w.bursts.length; step(w, 1 / 60, idle); bursts += Math.max(0, w.bursts.length - n); }
     expect(bursts).toBe(VIRGA_DROPS);
     expect(deep.hp).toBeLessThan(1000);
     const plain = quiet('virgaCloud', { wetness: 1 });
     plain.special.charge = 0;
-    for (let t = 0; t < 1.5 + 1 / 60; t += 1 / 60) step(plain, 1 / 60, idle);
+    for (let t = 0; t < 1.8 + 1 / 60; t += 1 / 60) step(plain, 1 / 60, idle);
     expect(w.special.charge - plain.special.charge).toBeCloseTo(VIRGA_DROPS * EVAP_CHARGE, 2);
   });
 
@@ -128,7 +145,7 @@ describe('Virga (plan 19)', () => {
     activateSpecial(w);
     expect(e.stun).toBeGreaterThan(0);
     expect(w.colds.some((c) => c.w >= 360)).toBe(true);
-    step(w, 1 / 60, idle);
+    run(w, 0.75);
     expect(w.shots.filter((q) => q.salvo)).toHaveLength(VIRGA_DROPS + 2);
   });
 });
