@@ -876,7 +876,7 @@ export default {
     mountains: 'The Smoke Dragon: wings first – hit them on the wing beat, when the smoke tears open. Then the tail: washed snowballs roll back into it. Last the throat: wash away the soot flakes before it breathes them in.',
     ocean: 'The Garbage Maelstrom: first all three trash knots – freed animals ram their knot. Then new knots surface where bubbles rise. Last the ember eye: free the animals before it sucks them in.',
     mine: 'The Bucket-Wheel Excavator: wheel and boom first, in any order – a warning lamp shows the next attack. Then the cab behind the dust.',
-    prairie: 'The Giant Combine: the reel first – it throws rows of straw bales, read the gap. Then the unloading auger, whose grain stream sweeps across the field. Last the threshing drum behind its dust front: wash a gap first.',
+    prairie: 'The Giant Combine: the reel first – it throws rows of straw bales, read the gap. Then the unloading auger, whose grain stream sweeps across the field and stops briefly again and again: slip through the gaps. Last the threshing drum behind its dust front: wash a gap first.',
     night: 'The Light Eater: the two floodlight arms first. Once broken they spray sparks until they fall off. The billboard shows each of its attacks as a picture just before it comes.',
   },
 };

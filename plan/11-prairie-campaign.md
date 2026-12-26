@@ -96,13 +96,18 @@ and 1/3 of the health bar.
 | Phase | Target | Mechanic |
 | ----- | ------ | -------- |
 | 1: **Haspel / Reel** | the reel (2 halves, 2000 each) | The reel turns and throws **straw bales** up: every 2.5 s a **row of 5 bales** rises as a wall with **one gap**. A bale has 4 HP; shooting one opens a second gap. Between the rows the cutter bar flings chaff (3 shots aimed at the cloud). |
-| 2: **Abtankrohr / Unloading Auger** | the auger (4000) | The auger swings out and pours a **stream of grain** – a continuous line of pellets that **sweeps slowly across the field** like a garden hose (one full sweep in 5 s, back and forth). The player has to cross the stream through its thin moments, when the auger pauses for 0.6 s at each end. Every 8 s a crop duster crosses above the combine. |
+| 2: **Abtankrohr / Unloading Auger** | the auger (4000) | The auger swings out and pours a **stream of grain** – a continuous line of pellets that **sweeps slowly across the field** like a garden hose (one full sweep in 5 s, back and forth). It pours for 1 s, then stops for 0.4 s: the player slips through the gaps (see below). It pauses for 0.6 s at each end. Every 8 s a crop duster crosses above the combine. |
 | 3: **Dreschwerk / Threshing Drum** | the drum, behind an open flap (4000) | The flap opens, the drum roars and blows the campaign's **dust front** out of its chute every 6 s – right in front of it, so the drum sits behind the dust: the cloud has to **wash a gap** first. From the chute: rings of 8 chaff shots. At 1/6 health the drum runs hot and fires every 4 s. |
 | End | – | The drum stops, the dust settles. The crop falls into tall grass, the combine stands still in a meadow. Warm air rises from the land into the cloud and starts it turning: the **Tornadowolke** is unlocked. |
 
 - **Fixed order** (like the Smoke Dragon): the auger is folded until the reel is down, the flap closed until the auger
   is down; the closed flap shows a dull grey ring when hit (plan 01 §4). The folded auger does not stop shots (owner,
   2026-12-15): they fly past it in phase 1.
+- **Gaps in the grain stream** (owner, 2026-12-26, 0.12.2): as first built, the player should cross at the pauses, but there the
+  auger points out of the field already. Free space between two grains was 9 (near the spout) to 15 units (top), on Schwer 5 to
+  11; the cloud is 26 wide and 18 high. A search over all paths found none that stays in the upper half longer than 5 to 6 s,
+  only diving to the spout. With a stop after every second a path always exists, on Schwer, in the boss rush up to pass 3 and
+  with crop dusters. Typical free space (normal / Schwer): stop 0.3 s 53 / 53, **0.4 s 68 / 67**, 0.5 s 90 / 84.
 - **Telegraph:** the next bale row shows its gap 0.5 s before it is thrown (straw flies up there first); the auger
   flashes its tip before it starts a sweep; the chute puffs once before a dust front.
 - **Why these three:** a wall with gaps to read (phase 1), a hazard that moves and must be timed (phase 2), and the

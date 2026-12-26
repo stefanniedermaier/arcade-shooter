@@ -24,6 +24,9 @@
   between their drops (owner, 2026-12-26); only without any pause left, as in the downburst with *Hochdruck* 2 and *Dichter
   Schleier* 2, do they move closer together. Loading screen, pictogram and texts follow. Damage values unchanged; with
   unsteady aim −3 to +15 % on a single target, waves level (plan 19).
+- **Giant Combine, phase 2: gaps in the grain stream** (owner, 2026-12-26): the auger pours for 1 s, then stops for 0.4 s. The
+  grains came 9 to 15 units apart, the cloud is 26 wide, and the pauses at the ends of a sweep fall outside the field: the
+  upper half was closed after 5 to 6 s on every difficulty. The gaps are now about 68 units wide (plan 11).
 - **Lightning jumps between boss parts** (owner, 2026-12-26): the chain lightning and *Wetterleuchten* took the whole boss as one
   target, so jumps and *Kettenblitz* did nothing against a boss alone. Now each part with hit points of its own is a target;
   zones that share hit points (Factory Stack) still count once. Bots, thundercell: bosses 144 → 125 s, with *Kettenblitz* 3

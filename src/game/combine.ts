@@ -9,7 +9,7 @@ import type { Boss, BossPart, BossZone, World } from './sim';
 /**
  * The Giant Combine (plan 11 §7): a combine harvester as wide as the field, seen from the front, in the crop at the
  * bottom. Three parts with their own hit points, in a fixed order: the reel (two halves of 2000) throws rows of straw
- * bales; the unloading auger (4000), folded until the reel is down, sweeps a stream of grain across the field; the
+ * bales; the unloading auger (4000), folded until the reel is down, sweeps a stream of grain with gaps across the field; the
  * threshing drum (4000), behind a flap until the auger is down, blows dust fronts in front of itself and rings of chaff.
  */
 export const COMB_HP = [2000, 2000, 4000, 4000];
@@ -31,11 +31,12 @@ export interface CombineState {
   baleCd: number;
   gap: number | null;
   chaffCd: number;
-  /** Phase 2: the auger's angle (radians, pointing up), its sweep direction, the pause left at an end, the next grain and the next crop duster. */
+  /** Phase 2: the auger's angle (radians, pointing up), its sweep direction, the pause left at an end, the next grain, the time in its pour-and-gap cycle and the next crop duster. */
   angle: number;
   dir: number;
   pause: number;
   grainCd: number;
+  pour: number;
   dusterCd: number;
   /** Phase 3: seconds to the next dust front (the chute puffs for CHUTE_TELE s before it) and to the next ring of chaff. */
   dustCd: number;
@@ -63,6 +64,10 @@ export const AUGER_SWEEP = 5;
 export const AUGER_PAUSE = 0.6;
 export const GRAIN_EVERY = 0.1;
 export const GRAIN_SPEED = 120;
+/** The stream pours for GRAIN_POUR s, then stops for GRAIN_GAP s (owner, 2026-12-26): the gap, about two clouds wide, drifts
+ * across the field. Without it the grains came closer together than a cloud and the sweep closed the whole upper field. */
+export const GRAIN_POUR = 1;
+export const GRAIN_GAP = 0.4;
 export const DUSTER_EVERY = 8;
 /** Phase 1: a row of 5 bales every 2.5 s, its gap shown 0.5 s ahead; chaff of 3 aimed shots in between. */
 export const BALE_EVERY = 2.5;
@@ -83,7 +88,7 @@ export function createCombine(): Boss {
   const core: BossPart = { x, y: COMB_Y - 60, r: 28, hp: COMBINE_HP, maxHp: COMBINE_HP };
   return {
     kind: 'combine', x, t: 0, phase: 0, core, pipesOut: false, drones: [], fanCd: 0, pipeCd: 0, pipeTurn: 0, wallCd: 0, wallGap: 0, spiralCd: 0, spiralAngle: 0, round: 0, roundT: 0,
-    comb: { parts, baleCd: 1.5, gap: null, chaffCd: 2.6, angle: AUGER_FOLDED, dir: 1, pause: 1, grainCd: 0, dusterCd: 3, dustCd: 1.5, puff: 0, ringCd: 2, spin: 0 },
+    comb: { parts, baleCd: 1.5, gap: null, chaffCd: 2.6, angle: AUGER_FOLDED, dir: 1, pause: 1, grainCd: 0, pour: 0, dusterCd: 3, dustCd: 1.5, puff: 0, ringCd: 2, spin: 0 },
   };
 }
 
@@ -168,7 +173,7 @@ function baleRow(w: World, gap: number): void {
 /**
  * Phase 1: the reel turns and throws a row of straw bales with one gap every 2.5 s (the gap is shown first), the cutter
  * bar flings chaff in between. Phase 2: the auger swings out and sweeps a stream of grain across the field, pausing at
- * each end; a crop duster crosses every 8 s. Phase 3: the flap opens; the drum blows a dust front in front of itself
+ * each end and stopping briefly after every second; a crop duster crosses every 8 s. Phase 3: the flap opens; the drum blows a dust front in front of itself
  * every 6 s and rings of chaff from its chute, faster once it runs hot.
  */
 export function stepCombine(w: World, b: Boss, dt: number): void {
@@ -220,8 +225,9 @@ export function stepCombine(w: World, b: Boss, dt: number): void {
         c.dir = -c.dir;
         c.pause = AUGER_PAUSE;
       }
+      c.pour = (c.pour + dt) % (GRAIN_POUR + GRAIN_GAP);
       c.grainCd -= dt;
-      if (c.grainCd <= 0) {
+      if (c.grainCd <= 0 && c.pour < GRAIN_POUR) {
         c.grainCd = GRAIN_EVERY;
         const tip = augerTip(b);
         w.enemyShots.push({ x: tip.x, y: tip.y, vx: Math.cos(c.angle) * GRAIN_SPEED * v, vy: Math.sin(c.angle) * GRAIN_SPEED * v, r: 5 * ENEMY_SHOT_SCALE, grain: true });
