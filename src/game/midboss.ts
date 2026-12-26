@@ -319,10 +319,16 @@ export const DRILL_UP = 5;
  * Laser Show: how long the two beams burn and how fast they turn (rad/s). Owner, 2026-12-20: the first beams (3.2 s at
  * 0.55, about 100°) were far too harmless – now they turn about 210°, so the cloud has to circle with them, best close
  * to the rig where that is a short way. The rush's pace does not count for them (owner, 2026-12-25: in pass 2 they turned
- * far too fast): warning, burning and turning stay as in pass 1, only the pauses get shorter.
+ * far too fast): warning, burning and turning stay as in pass 1, only the pauses get shorter. Owner, 2026-12-26: easier, to
+ * fit the other mid-bosses – 1.8 s of warning instead of 1.4, 0.75 rad/s instead of 0.9 (about 170°), and "Schwer" does not
+ * speed the beams up either (it did, by a fifth).
  */
+const SWEEP_WARN = 1.8;
 const SWEEP_LIVE = 4;
-const SWEEP_TURN = 0.9;
+const SWEEP_TURN = 0.75;
+/** Laser Show, phase 2: seconds the grid's lines are marked before they flash, and between two attacks (1.1 and 3.2 until 2026-12-26). */
+const GRID_WARN = 1.4;
+const GRID_EVERY = 3.6;
 
 const STEP: Record<MidKind, Step> = {
   /* City: the bus snakes along a figure of eight, the cars follow its way at fixed delays */
@@ -661,7 +667,7 @@ const STEP: Record<MidKind, Step> = {
       if (sweepDue) {
         // Lichtfächer: two opposite beams, first faint, then they burn and turn
         m.mode = 'sweep';
-        m.modeT = 1.4 + SWEEP_LIVE;
+        m.modeT = SWEEP_WARN + SWEEP_LIVE;
         m.angle = aimAt(w, e.x, e.y) + Math.PI / 2;
         m.spin = -m.spin;
       } else {
@@ -672,13 +678,13 @@ const STEP: Record<MidKind, Step> = {
           { x0: -10, y0: w.player.y, x1: FIELD_W + 10, y1: w.player.y },
           { x0: w.player.x - Math.cos(a) * 800, y0: w.player.y + 60 - Math.sin(a) * 800, x1: w.player.x + Math.cos(a) * 800, y1: w.player.y + 60 + Math.sin(a) * 800 },
         ];
-        for (const l of lines) w.midFx.push({ ...l, w: 5, tele: 1.1, live: 0.5, look: 'laser' });
-        m.cd[0] = 3.2;
+        for (const l of lines) w.midFx.push({ ...l, w: 5, tele: GRID_WARN, live: 0.5, look: 'laser' });
+        m.cd[0] = GRID_EVERY;
       }
       m.burst++;
     }
     if (m.mode === 'sweep') {
-      const beat = d / (w.run?.pace ?? 1);
+      const beat = d / ((w.hard ? HARD.bossPace : 1) * (w.run?.pace ?? 1));
       m.modeT -= beat;
       const warm = Math.max(0, m.modeT - SWEEP_LIVE);
       if (warm <= 0) m.angle += m.spin * SWEEP_TURN * beat;

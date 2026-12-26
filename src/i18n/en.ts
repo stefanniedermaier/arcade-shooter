@@ -851,7 +851,7 @@ export default {
     groomer: 'Drives along the bottom of the slope and fires soot snowballs. Every 4 s a wall of black snow with one gap rises – announced along the ground. Later two walls one after the other with different gaps.',
     ghostNet: 'Armoured while one of its three buoys holds – buoys first. They cast marked lines at you, with rings of microplastic. Later the net spins and sheds a double spiral.',
     megaDrill: 'Digs in; a dust ring shows where it breaks through – coal lumps fly there. Up top it fires three volleys of three drill bits, one of them straight at you, then it sinks. Later it drops two blast charges every time it surfaces.',
-    laserRig: 'Two beams warm up, then sweep about 210° round the rig – read the direction and find a spot they will not reach in good time. Later marked lines flash along and across the cloud: read the grid, then dodge.',
+    laserRig: 'Two beams warm up, then sweep about 170° round the rig – read the direction and find a spot they will not reach in good time. Later marked lines flash along and across the cloud: read the grid, then dodge.',
     balePress: 'Drives across the field and ejects hay bales that rise as cover – hit, they burst into chaff. Later the bales burn and burst into fire rings on their own after 2.4 s, and a stream of grain aims at you.',
   },
   /** Loading screen tips for what is special about a level (tips.ts, `FEATURES`). */

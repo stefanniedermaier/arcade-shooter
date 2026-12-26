@@ -205,3 +205,7 @@ Decided (owner, 2026-12-04):
   widths and extends it to the bottom; cards #47 Korona, #48 Sternenstaub, #49 Magnetsturm.
 - **Deviations:** HP and damage use the ×10 scale; the flash camera's glow and the sky/aurora are visual only; floodlight masts in
   section 3 are part of the hill sprite rather than separate scenery.
+- **Fewer shots in the waves** (owner, 2026-12-26, 0.12.3): `SECTION_TUNING` fire from wave 3 on 1.8 / 1.25 / 1.15 → 2.1 / 1.45 / 1.3.
+  Bots with the rain cloud and a few cards, enemy shots per wave (mean of the other worlds): *Normal* wave 3 132 → 123 (100),
+  wave 4 197 → 176 (166), wave 5 278 → 255 (249); *Schwer* 218 → 207 (175), 371 → 331 (352), 652 → 601 (563). Searchlights
+  and enemies stay. Swapping ad drones on *Schwer*, as in the forest, would have gone well below the others.

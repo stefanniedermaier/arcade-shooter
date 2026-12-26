@@ -853,7 +853,7 @@ const de: typeof en = {
     groomer: 'Fährt unten über die Piste und schießt Rußschneebälle. Alle 4 s steigt eine Wand aus Schwarzschnee mit einer Lücke auf – am Boden angekündigt. Später zwei Wände hintereinander mit verschiedenen Lücken.',
     ghostNet: 'Gepanzert, solange eine seiner drei Bojen hält – erst die Bojen. Sie werfen markierte Leinen nach dir, dazu Ringe aus Mikroplastik. Später dreht sich das Netz und wirft eine Doppelspirale.',
     megaDrill: 'Gräbt sich ein; ein Staubring zeigt, wo er durchbricht – dort fliegen Kohlebrocken. Oben feuert er drei Salven aus je drei Bohrköpfen, einen davon direkt auf dich, dann taucht er ab. Später legt er bei jedem Auftauchen zwei Sprengladungen.',
-    laserRig: 'Zwei Strahlen wärmen sich auf und schwenken dann etwa 210° um die Anlage – lies die Drehrichtung und such dir früh einen Platz, den sie nicht erreichen. Später blitzen markierte Linien längs und quer durch die Wolke auf: Raster lesen, dann ausweichen.',
+    laserRig: 'Zwei Strahlen wärmen sich auf und schwenken dann etwa 170° um die Anlage – lies die Drehrichtung und such dir früh einen Platz, den sie nicht erreichen. Später blitzen markierte Linien längs und quer durch die Wolke auf: Raster lesen, dann ausweichen.',
     balePress: 'Fährt über das Feld und wirft Heuballen aus, die aufsteigen und dich decken – getroffen platzen sie in Spreu. Später brennen die Ballen und platzen nach 2,4 s von selbst zu Feuerringen, und ein Körnerstrahl zielt auf dich.',
   },
   /** Loading screen tips for what is special about a level (tips.ts, `FEATURES`). */

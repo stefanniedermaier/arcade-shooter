@@ -38,8 +38,9 @@ describe('mid-bosses', () => {
   });
 
   it('turns the Laser Show\'s beams as fast in every pass of the rush, only the pauses between them get shorter', () => {
-    const sweeps = (pass: number) => {
-      const w = applyRun(createMidWorld({}, 0, 0, 'rainCloud', 'night'), rushFactors(5, pass));
+    const sweeps = (pass: number, hard = false) => {
+      const w = createMidWorld({}, 0, 0, 'rainCloud', 'night', 0, hard);
+      if (!hard) applyRun(w, rushFactors(5, pass));
       let warned = 0, burned = 0, pause = 0, turned = 0, last: number | null = null, count = 0;
       for (let t = 0; t < 40 && count < 2; t += 1 / 60) {
         w.invulnerable = Infinity;
@@ -64,9 +65,10 @@ describe('mid-bosses', () => {
       return { warned, burned, pause, speed: turned / burned };
     };
     const first = sweeps(1);
-    expect(first.speed).toBeCloseTo(0.9, 1);
-    for (const pass of [2, 3, 6]) {
-      const s = sweeps(pass);
+    // easier since 2026-12-26 (owner): 1.8 s of warning, 0.75 rad/s, and "Schwer" does not speed them up either
+    expect(first.speed).toBeCloseTo(0.75, 1);
+    expect(first.warned).toBeCloseTo(1.8, 1);
+    for (const s of [sweeps(2), sweeps(3), sweeps(6), sweeps(1, true)]) {
       expect(s.speed).toBeCloseTo(first.speed, 2);
       expect(Math.abs(s.warned - first.warned)).toBeLessThan(0.05);
       expect(Math.abs(s.burned - first.burned)).toBeLessThan(0.05);

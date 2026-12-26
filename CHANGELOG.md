@@ -1,10 +1,15 @@
 # Changelog
 
-## 0.12.3 – fewer shots in the prairie; a mid-boss's wave ends with it; the giant drill stays up longer
+## 0.12.3 – an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer
 
 - **Prairie: fewer shots** (owner, 2026-12-26): it fired a third more than the other worlds. From wave 3 on its enemies fire less
   often (`SECTION_TUNING`), and on *Schwer* the extra spray cans and every 3rd other one come as chaff swirls (`HARD_SWAP`). Bots,
   wave 5: 372 → 312 shots on *Normal*, 744 → 467 on *Schwer*; also in the World Tour (plan 11).
+- **Laser Show easier** (owner, 2026-12-26): 1.8 s of warning instead of 1.4, beams at 0.75 rad/s instead of 0.9 (about 170° instead
+  of 210°), and *Schwer* no longer speeds them up by a fifth. The grid's lines are marked for 1.4 s instead of 1.1 and come every
+  3.6 s instead of 3.2. The cloud gets away at a third less speed on *Schwer* (plan 12).
+- **Starry night: a few fewer shots** (owner, 2026-12-26): from wave 3 on its enemies fire less often (`SECTION_TUNING`). Bots, wave 5:
+  278 → 255 on *Normal*, 652 → 601 on *Schwer* (plan 08).
 - **A mid-boss's wave ends as soon as it is beaten** (owner, 2026-12-26): beetles, coal lumps, blast charges, bales and shots left
   on the field go with it (`finishMid`); before, the wave went on until the last of them was gone, and they could still hit.
   They pay no points, flowers bloom. Bosses always ended that way; a test covers all seven now.

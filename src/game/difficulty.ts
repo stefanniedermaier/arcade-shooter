@@ -73,9 +73,10 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
   night: [
     { hp: 1.05, fire: 1.7 },
     { hp: 0.85, fire: 1.95 },
-    { hp: 1.3, fire: 1.8 },
-    { hp: 1.25, fire: 1.25 },
-    { hp: 1.45, fire: 1.15 },
+    // fire 1.8 / 1.25 / 1.15 until 2026-12-26 (owner: closer to the other worlds)
+    { hp: 1.3, fire: 2.1 },
+    { hp: 1.25, fire: 1.45 },
+    { hp: 1.45, fire: 1.3 },
   ],
   // prairie (2026-12-12): calibrated like the others; its shooters fire seldom (spray cans 1.8 s, sprayers 4 s), so the
   // fire knob is below 1 – and the dust fronts shield the enemies on top of these numbers. Made a little easier on
