@@ -84,9 +84,10 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
   prairie: [
     { hp: 1, fire: 0.66 },
     { hp: 1.1, fire: 1.1 },
-    { hp: 1.5, fire: 1.06 },
-    { hp: 1.46, fire: 0.72 },
-    { hp: 1.51, fire: 0.6 },
+    // fire 1.06 / 0.72 / 0.6 until 2026-12-26 (owner: a third more shots than in the other worlds, they live long too)
+    { hp: 1.5, fire: 1.2 },
+    { hp: 1.46, fire: 0.9 },
+    { hp: 1.51, fire: 0.8 },
   ],
 };
 
@@ -117,7 +118,8 @@ export const HARD = { fire: 0.8, hp: 1.19, bossHp: 1.5, bossPace: 1.2, extraEver
  * sprites fired three quarters of its shots – fans of three every 1.6 s, and the extra enemies brought a third more of them –
  * so wave 5 had twice the City's shots. Every extra `from` comes as `extraTo` instead, and of the script's own every
  * `every`th turns into the wave's kinds of `to` in turn. The number of enemies stays the same. With every 2nd one the forest
- * would hardly fire more than on "Normal".
+ * would hardly fire more than on "Normal". The prairie's spray cans, 45 % of the shots in its wave 5, give way to chaff swirls
+ * the same way.
  */
 export interface HardSwap { from: EnemyKind; extraTo: EnemyKind; every: number; to: EnemyKind[][] }
 export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
@@ -127,6 +129,12 @@ export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
     every: 3,
     // glass shards only from wave 3 on, where the forest brings them in
     to: [['barkBeetle'], ['barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle']],
+  },
+  prairie: {
+    from: 'sprayCan',
+    extraTo: 'chaffSwirl',
+    every: 3,
+    to: [['chaffSwirl'], ['chaffSwirl'], ['chaffSwirl'], ['chaffSwirl'], ['chaffSwirl']],
   },
 };
 

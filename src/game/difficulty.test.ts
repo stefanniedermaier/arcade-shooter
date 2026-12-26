@@ -25,7 +25,7 @@ describe('difficulty (difficulty.ts)', () => {
     expect(cup.fireCd).toBeCloseTo(Math.min(ENEMY_DEFS.cup.fireInterval, 0.5) * 2, 2);
   });
 
-  it('every campaign stays close to the City, section by section (hit points ±15 %, enemy shots ±25 %)', () => {
+  it('every campaign stays close to the City, section by section (hit points ±15 %, enemy shots ±25 %, the prairie fewer)', () => {
     for (let n = 1; n <= SECTION_COUNT; n++) {
       const city = sectionPressure('city', n);
       for (const c of CAMPAIGNS) {
@@ -33,7 +33,8 @@ describe('difficulty (difficulty.ts)', () => {
         const r = pressureRatio(sectionPressure(c, n), city);
         expect(r.hp, `${c} section ${n}: hit points`).toBeGreaterThan(0.85);
         expect(r.hp, `${c} section ${n}: hit points`).toBeLessThan(1.15);
-        expect(r.shots, `${c} section ${n}: enemy shots`).toBeGreaterThan(0.75);
+        // this counts the shots while little is shot down; in play the prairie, whose enemies live long, fired the most by far (owner, 2026-12-26)
+        expect(r.shots, `${c} section ${n}: enemy shots`).toBeGreaterThan(c === 'prairie' ? 0.67 : 0.75);
         expect(r.shots, `${c} section ${n}: enemy shots`).toBeLessThan(1.25);
       }
     }

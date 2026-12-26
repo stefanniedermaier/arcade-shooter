@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.12.3 – a mid-boss's wave ends with it; the giant drill stays up longer
+## 0.12.3 – fewer shots in the prairie; a mid-boss's wave ends with it; the giant drill stays up longer
 
+- **Prairie: fewer shots** (owner, 2026-12-26): it fired a third more than the other worlds. From wave 3 on its enemies fire less
+  often (`SECTION_TUNING`), and on *Schwer* the extra spray cans and every 3rd other one come as chaff swirls (`HARD_SWAP`). Bots,
+  wave 5: 372 → 312 shots on *Normal*, 744 → 467 on *Schwer*; also in the World Tour (plan 11).
 - **A mid-boss's wave ends as soon as it is beaten** (owner, 2026-12-26): beetles, coal lumps, blast charges, bales and shots left
   on the field go with it (`finishMid`); before, the wave went on until the last of them was gone, and they could still hit.
   They pay no points, flowers bloom. Bosses always ended that way; a test covers all seven now.
