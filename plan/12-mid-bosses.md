@@ -26,7 +26,11 @@ it **a wave of its own, only on *Schwer***.
   gust cloud had blown the beetle queen out of the field for good). *Eisschlot* does not freeze them either, and a stun
   does not stop one on its way in (0.12.2).
 
-## The seven
+- **Two per campaign** (owner, 2026-12-26, 0.13.0): on *Schwer* one of the two is drawn when a campaign starts, half and half. The
+  World Tour and the Boss Rush draw one per world; the next lap or pass brings the other one, the one after draws anew. The
+  draw is saved with the run; runs saved before 0.13.0 keep the first seven. On *Normal* and *Einfach* none comes, as before.
+
+## The first seven
 
 | Campaign | Mid-boss | Phase 1 | Phase 2 |
 | -------- | -------- | ------- | ------- |
@@ -51,9 +55,42 @@ search over all paths (0.5 s to react, mean over the start places at that height
 
 The grid of phase 2 is marked for 1.4 s instead of 1.1, and comes every 3.6 s instead of 3.2. Hit points stay.
 
+## The second seven (0.13.0)
+
+Owner, 2026-12-26: one more mid-boss with features of its own for each campaign; built from the approved design sheet.
+The rules above hold for them too: phase 2 at half health with a golden flash, everything but plain shots announced first.
+
+| Campaign | Mid-boss | Phase 1 | Phase 2 |
+| -------- | -------- | ------- | ------- |
+| City | **Abrissbirne** – a tower crane swinging an iron ball on a dashed circle | hits on the ball slow it; at a standstill it falls on the crane: 10 % of its health and 2 s without defence | the hammer throw: a marked line at the cloud, the ball flies out and back |
+| Forest | **Glutfuchs** – a fox made of embers in three tree stumps, its eyes give it away | an empty stump spits sparks when hit; it jumps along a marked arc and takes double damage in the air | two phantoms without eyes jump along; after every third jump three marked columns burn |
+| Mountains | **Lawinenkugel** – a sooty snowball rolling from edge to edge, the next stretch is marked | the smaller, the faster; it loses snowballs when it bounces | two in step; they grow again in snowdrifts, which the rain washes away |
+| Ocean | **Müllkrake** – arms reach in from the edges, bubbles and a line mark the height | five hits push an arm back and cost the kraken 5 % | ink blots hide shots but for their outline; rain washes them away |
+| Mine | **Sprengmeister** – a truck that lays a fuse to three blast charges, circles show their reach | three hits on the spark send it back: the blast goes off at the truck, 12 % | two fuses at once, the second one 120–180 beside the cloud on the roomier side; dynamite in arcs |
+| Night | **Riesenrad** – eight lit gondolas fire outwards, the hub can always be hit | three hits darken a gondola for 8 s: a gap that turns along | only the gondolas in the colour round the hub fire, but faster; an arrow announces a change of direction |
+| Prairie | **Vogelscheuche** – mirrors the cloud's way | below the cloud only near the middle, where it fires densest | straw crows race up marked lanes; every 10 s it stands still |
+
+**Measured** (bots, *Schwer*). *Pressure* is the share of the time in which standing still gets hit; the first seven have 14–31 %.
+
+| Mid-boss | Hit points (×10 scale) | Pressure |
+| --- | --- | --- |
+| Abrissbirne | 3800 | 23 % |
+| Glutfuchs | 3600 | 35 % |
+| Lawinenkugel | 2100 | 27 % |
+| Müllkrake | 5600 | 21 % |
+| Sprengmeister | 5000 | 20 % |
+| Riesenrad | 3800 | 22 % |
+| Vogelscheuche | 2600 | 25 % |
+
+All twelve clouds beat every one of them, in 20–154 s (first seven: 29–141 s), the rain cloud in 36–75 s. The Glutfuchs is the densest;
+its shots come from the ground and spread, but it is the first one to look at if players find one too hard.
+
 ## Code
 
 `src/game/midboss.ts` (state, arrival, armour, the seven step functions), hooks in `sim.ts` (`stepMid` after the
 enemies moved, `midArmoured` in `hurt`, `midPop` in `addKill`, `midFxHits` with the player hits, `sectionDone` waits),
 sprites in `scripts/sprites/lib.js` (`MID`), the lines and the HUD in `PlayField.vue`. Test aids: `?section=3&mid`
-starts with the mid-boss wave on any difficulty, `&midHp=0.4` in its second phase.
+starts with the mid-boss wave on any difficulty, `&mid=ferrisWheel` with that one, `&midHp=0.4` in its second phase.
+
+Since 0.13.0: shared types and helpers in `src/game/midkit.ts`, the second seven in `src/game/midbosses2.ts`, their drawing in
+`src/game/midDraw.ts`, sprites in `lib.js` (`MID2`); the draw is `drawMid` / `otherMid` in `midboss.ts` and `RunState.mids` in `modes.ts`.

@@ -14,7 +14,8 @@ import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
-import { DRILL_UP, MID_OF, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
+import { DRILL_UP, drawMid as drawMidKind, midPair, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
+import { drawSecondMid, midProps, type MidProp } from './midDraw';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
@@ -26,7 +27,7 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
@@ -410,10 +411,14 @@ const START_MID_HP = Number(new URLSearchParams(location.search).get('midHp'));
 let midHpSet = false;
 // `?foe=sponge`: test aid for the hard-only enemies (plan 15)
 const FOE_TEST = new URLSearchParams(location.search).get('foe') as EnemyKind | null;
+/** `?mid=ferrisWheel`: that one of the campaign's two mid-bosses (test aid). */
+const MID_FORCED = midPair(props.campaign).find((k) => k === new URLSearchParams(location.search).get('mid'));
+/** Which of the campaign's two mid-bosses this run on "Schwer" has: drawn as the run starts (owner, 2026-12-26). */
+let drawnMid = drawMidKind(props.campaign);
 /** A section's world (after section 5 the boss's, with `mid` the mid-boss wave after section 3) on this run's difficulty. */
 function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number, mid = false): World {
   if (n > SECTION_COUNT) return createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
-  if (mid) return createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
+  if (mid) return createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy, MID_FORCED ?? props.playtest?.mid ?? drawnMid);
   const script = buildSection(n, campaign, hard);
   // `?foe=sponge` (test aid, plan 15): that hard-only enemy comes early and twice more in every wave
   if (FOE_TEST && ENEMY_DEFS[FOE_TEST]?.hard) {
@@ -430,7 +435,7 @@ function runWorld(r: RunState): World {
   const st = runStep(r);
   const f = runFactors(r);
   const w = st.kind === 'boss' ? createBossWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score)
-    : st.kind === 'mid' ? createMidWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score)
+    : st.kind === 'mid' ? createMidWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score, false, false, runMid(r, campaign))
       : createWorld(buildSection(st.section, campaign, f.extras), r.levels, r.kills, st.section, r.charge, avatar, campaign, r.score);
   applyRun(w, f);
   w.coins = r.coins;
@@ -712,6 +717,7 @@ function restart() {
     charge.value = 0;
     return;
   }
+  drawnMid = drawMidKind(props.campaign);
   world = withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
   // a new run tracks its achievements from nothing (cards bought, coins lost, …)
   Object.assign(track, { special: false, bought: 0, coins: 0, synergies: 0, rock: false, lostCoins: 0, missed: 0 });
@@ -888,7 +894,7 @@ const runLabel = computed(() => {
 function stepName(r: RunState): string {
   const st = runStep(r);
   if (r.mode === 'tour') return t(`campaigns.${st.campaign}`);
-  return st.kind === 'mid' ? t(`mid.names.${MID_OF[st.campaign]}`) : t(`campaignBosses.${st.campaign}`);
+  return st.kind === 'mid' ? t(`mid.names.${runMid(r, st.campaign)}`) : t(`campaignBosses.${st.campaign}`);
 }
 const shopTitle = computed(() => {
   void runRev.value;
@@ -1363,6 +1369,11 @@ async function startField(): Promise<void> {
   }
   /** Enemy announcements (the magnifying glass's cone, the Clear-Cutter's warnings, the flash camera's glow): drawn with the enemies. */
   const teleLayer = new Graphics();
+  // the second mid-bosses (midDraw.ts): what lies under the enemies, scenery that cannot be hit, ink over the shots
+  const midBack = new Graphics();
+  const midPropLayer = new Container();
+  const midPropPool = new Pool<MidProp>(midPropLayer, (q) => textures[q.tex] ?? []);
+  const midInk = new Graphics();
   /** The Clear-Cutter's flame stream in phase 3: a coloured-pencil sprite like the other flames, pointing up from the nozzle. */
   const cutFlame = new Sprite(textures.cutterFlame?.[0]);
   cutFlame.anchor.set(150 / 300, 590 / 600);
@@ -1551,7 +1562,7 @@ async function startField(): Promise<void> {
    * will race up, walls where black snow will rise, a dust ring where the drill breaks through. The ghost net's lines to
    * its buoys and the jam's tow bars hold the parts together.
    */
-  const MID_FX_COLOR = { laser: 0xff3ad0, line: 0xd8ece0, lane: 0xffb070, wall: 0x2a2630, ring: 0x9a7a52 } as const;
+  const MID_FX_COLOR = { laser: 0xff3ad0, line: 0xd8ece0, lane: 0xffb070, wall: 0x2a2630, ring: 0x9a7a52, fire: forest || prairie || mountains ? 0xc8461a : 0xffa04a, blast: 0xffb35c } as const;
   function dashed(g: Graphics, x0: number, y0: number, x1: number, y1: number, width: number, color: number, alpha: number): void {
     const len = Math.hypot(x1 - x0, y1 - y0);
     const n = Math.min(120, Math.floor(len / 12));
@@ -1562,6 +1573,15 @@ async function startField(): Promise<void> {
     g.stroke({ width, color, alpha, cap: 'round' });
   }
   function drawMid(w: World): void {
+    midBack.clear();
+    midInk.clear();
+    midPropPool.sync(midProps(w), (sp, q) => {
+      sp.position.set(q.x, q.y);
+      sp.rotation = q.rot ?? 0;
+      sp.alpha = q.alpha ?? 1;
+      sp.scale.set((q.flip ? -1 : 1) * (q.scale ?? 1), q.scale ?? 1);
+    });
+    drawSecondMid(w, midBack, midInk, forest || prairie || mountains ? 0xa8421a : 0xffb35c, calm);
     const m = w.mid;
     if (m?.kind === 'ghostNet') for (const b of m.parts) teleLayer.moveTo(m.e.x, m.e.y).lineTo(b.x, b.y).stroke({ width: 1.2, color: 0xc0d0c4, alpha: 0.6 });
     if (m?.kind === 'jamBus') {
@@ -1579,10 +1599,18 @@ async function startField(): Promise<void> {
         if (f.look === 'ring') {
           teleLayer.circle(f.x0, f.y0, f.w * (1.4 - 0.4 * Math.min(1, f.tele))).stroke({ width: 3, color, alpha: pulse });
           teleLayer.circle(f.x0, f.y0, f.w * 0.5).fill({ color, alpha: 0.25 });
+        } else if (f.look === 'fire') {
+          teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: f.w * 2, color, alpha: 0.1 + 0.08 * pulse });
+          dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, 2.6, color, pulse);
         } else if (f.look === 'lane') {
           teleLayer.rect(f.x0 - f.w, f.y1, f.w * 2, f.y0 - f.y1).fill({ color, alpha: 0.12 + 0.08 * pulse });
           dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, 2, color, pulse);
         } else dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, f.look === 'wall' ? 4 : 2, color, pulse);
+      } else if (f.look === 'blast') {
+        // a charge went off: a burst that swells and fades
+        const k = Math.max(0, f.live / 0.35);
+        teleLayer.circle(f.x0, f.y0, f.w * (1.05 - 0.35 * k)).fill({ color: 0xff8a2a, alpha: (calm || a11y.reduceFlashing ? 0.35 : 0.65) * k });
+        teleLayer.circle(f.x0, f.y0, f.w).stroke({ width: 3, color: 0xffe0a0, alpha: k });
       } else if (f.live > 0 && !f.harmless) {
         const k = Math.min(1, f.live / 0.15);
         teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: f.w * 2 + 8, color, alpha: 0.25 * k, cap: 'round' });
@@ -2087,7 +2115,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -2201,7 +2229,7 @@ async function startField(): Promise<void> {
   const foeCarts = new Pool<{ x: number; y: number; a: number }>(foeLayer, () => textures.cart ?? []);
   const foeBugs = new Pool<{ x: number; y: number; a: number }>(foeLayer, () => textures.locust ?? []);
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
-  const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : k === 'beetleQueen' && midPhase === 2 ? textures.beetleQueenWings : textures[k]);
+  const look = (k: EnemyKind, e: Enemy) => (k === 'wheelCar' ? textures[`wheelCar${e.look ?? 0}`] : k === 'sootTwin' ? textures.sootBall : k === 'foxStump' && world.mid?.under && world.mid.parts[world.mid.slot] === e ? textures.foxStumpEyes : THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : k === 'beetleQueen' && midPhase === 2 ? textures.beetleQueenWings : textures[k]);
   const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
@@ -2909,6 +2937,15 @@ async function startField(): Promise<void> {
       // mid-bosses (plan 12): the groomer and the baler drive blade and reel first (drawn facing left), the ghost net
       // sways and spins in its second phase, the drill shakes as it breaks through
       if (e.kind === 'groomer' || e.kind === 'balePress') sp.scale.x = -(e.dir ?? 1) * Math.abs(sp.scale.x);
+      // the second mid-bosses: fox and truck look where they go, the ball hangs on its rope, the snowballs shrink and roll
+      if (e.kind === 'emberFox' || e.kind === 'blastMaster') sp.scale.x = (e.dir ?? 1) * Math.abs(sp.scale.x);
+      if (e.kind === 'ironBall' && world.mid) sp.rotation = Math.atan2(e.y - world.mid.e.y, e.x - world.mid.e.x) - Math.PI / 2;
+      if (e.kind === 'sootBall' || e.kind === 'sootTwin') {
+        sp.scale.set(e.r / 58);
+        sp.rotation = (world.mid?.angle ?? 0) * (e.kind === 'sootTwin' ? -1 : 1);
+      }
+      if (e.kind === 'krakenArm') sp.scale.set(e.r / 12);
+      if (e.kind === 'scarecrow') sp.rotation = calm ? 0 : Math.sin(e.age * 2.4) * 0.05;
       if (e.kind === 'ghostNet') sp.rotation = midPhase === 2 ? e.age * 2.1 : Math.sin(e.age) * 0.15;
       if (e.kind === 'megaDrill' && world.mid?.mode === 'up' && world.mid.modeT > DRILL_UP - 0.4 && !calm) sp.rotation = Math.sin(world.time * 60) * 0.05;
       if (e.mid && world.mid && world.mid.flash > 0 && !a11y.reduceFlashing) sp.tint = 0xffd070;

@@ -784,6 +784,51 @@ const baler=()=>pencil(rect(-32,-18,56,32,4),{c:'#5a8a3a',d:'#2a4a16',ol:'#a8d07
  [-20,-14,-8].map((x)=>line(`M${x} -12l1 -4`,'#c8a83a',.9)).join('')+wheel(-14,17,8)+wheel(12,17,8)+ember(8,-4,.7);
 return {bus,car,queen,egg,groomer,net,buoy,drill,rig,baler};
 })();
+/* The second mid-boss of every campaign (plan 12, 0.13.0), after the owner's approved sketches */
+const MID2=(function(){
+const rect=(x,y,w,h,rx=0)=>`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${rx?` rx="${f(rx)}"`:''}/>`;
+const pa=(d)=>`<path d="${d}"/>`;
+const ln=(d,c,w,x='')=>`<path d="${d}" stroke="${c}" stroke-width="${f(w)}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+const at=(s,g)=>`<g transform="scale(${s})">${g}</g>`;
+const STEEL={c:'#8a9098',d:'#3a4048',ol:'#d0d6dc',gap:1.2,sh:[3,3],bg:'#2a3038'}, IRON={c:'#4a4854',d:'#17161c',ol:'#a09db0',gap:1.4,sh:[7,7],bg:'#131218'},
+ YELLOW={c:'#d8a830',d:'#7a5a10',ol:'#ffe090',gap:1.4,sh:[4,4],bg:'#3a2c08'}, WOOD={c:'#7a4a28',d:'#351a0a',ol:'#c08a5a',gap:1.5,sh:[5,5],bg:'#24120a'},
+ GLASS={c:'#5a6470',d:'#2a3038',ol:'#a8b4c0',gap:1.2,sh:[2,2],bg:'#1a1e24'};
+/* City: the tower crane's cab (the mid-boss), its mast on tracks, and the iron ball */
+const cab=()=>pencil(rect(-30,-16,60,42,6),YELLOW)+pencil(rect(-23,-10,46,17,3),GLASS)+ember(0,-1,1.1)+pencil(circ([[0,28,8]]),STEEL);
+const mast=()=>{let l='';for(let y=-88;y<66;y+=22)l+=ln(`M-14 ${y}L14 ${y+22}M14 ${y}L-14 ${y+22}`,'#ffd870',2);
+ return pencil(rect(-17,-96,6,170)+rect(11,-96,6,170),YELLOW)+l+pencil(rect(-60,68,120,26,8),IRON)+[-42,-14,14,42].map(x=>`<circle cx="${x}" cy="81" r="7" fill="#5a544e" stroke="#15131a" stroke-width="2"/>`).join('')};
+const ball=()=>pencil(circ([[0,0,25]]),IRON)+pencil(rect(-7,-34,14,11,2),STEEL)+ember(0,2,.7);
+/* Forest: the ember fox (as a phantom without eyes), and the hollow stump, dark or with the fox's eyes in it */
+const fox=(eyes)=>pencil(pa('M-14 6C-40 2 -58 -14 -66 -34C-54 -26 -50 -28 -52 -44C-38 -30 -34 -34 -30 -48C-22 -26 -8 -18 0 -6z'),{c:'#ff8a2a',d:'#c83a10',ol:'#ffe0a0',gap:1.5,sh:[6,6],bg:'#8a2408'})+
+ pencil('<ellipse cx="6" cy="6" rx="27" ry="13"/>',{c:'#e8641e',d:'#8a240a',ol:'#ffc080',gap:1.4,sh:[5,5],bg:'#5a1606'})+ln('M22 14L38 24M14 16L24 30M-8 16L-22 28M-14 12L-32 20','#5a1606',5)+
+ pencil(pa('M22 -4L20 -26L32 -15L46 -24L46 -4L58 6L38 12z'),{c:'#f07a26',d:'#9a2e0c',ol:'#ffd090',gap:1.3,sh:[3,3],bg:'#5a1606'})+(eyes?ember(38,-3,.75,'#ffe070'):'')+`<circle cx="57" cy="5" r="2.6" fill="#1a0804"/>`;
+const stump=(eyes)=>pencil(pa('M-30 -30L-36 40H36L30 -30z'),WOOD)+pencil('<ellipse cx="0" cy="-30" rx="30" ry="10"/>',{c:'#c89a62',d:'#7a4a22',ol:'#f0d0a0',gap:1.2,sh:[2,2],bg:'#5a3414'})+`<ellipse cx="0" cy="4" rx="17" ry="15" fill="#120804"/>`+(eyes?ember(0,3,.9):'');
+/* Mountains: the soot snowball, drawn at its full size (radius 58), and the snowdrift it regrows from */
+const snow=()=>pencil(circ([[0,0,58]]),{c:'#7a7f8a',d:'#2c2e36',ol:'#1e2026',gap:2,sh:[14,14],bg:'#d4dae0'})+pencil(pa('M-40 -42C-18 -62 24 -60 42 -38C22 -44 -14 -48 -40 -42z'),{c:'#f4f8fc',d:'#b8c4d0',ol:'#8a98a8',gap:1.4,sh:[3,3],bg:'#ffffff'})+
+ ln('M-34 18C-26 34 -8 42 10 40M30 -8C38 6 38 20 28 32M-46 -6C-42 -18 -34 -26 -24 -30','#1e2026',2.6)+ln('M-20 22q10 8 20 0t20 0','#120e10',4)+ember(0,0,2.1);
+const drift=()=>pencil(pa('M-34 12C-26 -2 -14 -4 -8 -10C0 -18 12 -12 16 -4C24 -4 32 4 36 12z'),{c:'#f4f8fc',d:'#8ea0b4',ol:'#4a5a6c',gap:1.4,sh:[4,4],bg:'#ffffff'})+ln('M-22 8q8 -8 16 -6M6 4q8 -4 14 2','#7c93a8',1.6);
+/* Ocean: the rubbish kraken's head and one link of its arms, a bottle cap in the middle */
+const cap1=(x,y,c,r=4.4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#141018" stroke-width="1.4"/>`;
+const kraken=()=>pencil(pa('M-58 40C-66 -20 -40 -66 0 -68C40 -66 66 -20 58 40C50 30 42 52 32 40C24 54 12 52 6 40C-4 54 -16 54 -22 40C-32 54 -48 50 -58 40z'),{c:'#6a5890',d:'#281c40',ol:'#c8b8e8',gap:1.9,sh:[9,9],bg:'#1e142e'})+pencil(pa('M-34 -48L-20 -62L-6 -48L-18 -36z'),{c:'#d8e0e8',d:'#8a98a8',ol:'#f4f8fc',gap:1.2,sh:[2,2],bg:'#c0ccd8'})+pencil(rect(14,-54,13,24,4),{c:'#4aa06a',d:'#1c4a2c',ol:'#a8e0ba',gap:1.2,sh:[2,2],bg:'#10301c'})+
+ cap1(-44,8,'#e0533a')+cap1(44,2,'#e8b03a')+cap1(-40,26,'#4aa0d8')+cap1(42,24,'#e8e4da')+ember(0,-10,2.1);
+const armLink=()=>pencil(circ([[0,0,16]]),{c:'#5a4a78',d:'#241a38',ol:'#b8a8d8',gap:1.7,sh:[4,4],bg:'#1a1228'})+cap1(0,2,'#e8b03a',5);
+/* Mine: the blasting truck, and the spark on its fuse */
+const truck=()=>pencil(rect(-62,-14,92,34,5),{c:'#b0402e',d:'#5a1a10',ol:'#e8907a',gap:1.5,sh:[6,6],bg:'#2e0c06'})+pencil(pa('M30 20V-30h18l16 22v28z'),YELLOW)+pencil(pa('M36 -24h10l11 16h-21z'),GLASS)+ember(48,2,.9)+[-44,-18,42].map(x=>pencil(circ([[x,24,12]]),{c:'#2e2a28',d:'#0c0a0a',ol:'#6a625a',gap:1.2,sh:[2,2],bg:'#141010'})+`<circle cx="${x}" cy="24" r="4" fill="#8a8278"/>`).join('')+
+ pencil(rect(-14,-40,28,26,3),WOOD)+ln('M0 -40V-58M-13 -58H13','#d0d6dc',4)+[-52,-42,-32].map(x=>pencil(rect(x,-34,8,20,2),{c:'#d84a34',d:'#7a1a10',ol:'#ffb0a0',gap:1.1,sh:[1,1],bg:'#4a100a'})+ln(`M${x+4} -34q3 -7 8 -6`,'#e8dcc0',1.6)).join('');
+const spark=()=>glow(0,0,20,'#ffd040',.8)+ln('M0 0l-14 -11M0 0l15 -10M0 0l-16 8M0 0l3 -18M0 0l12 12M0 0l-3 15','#fff0b0',2.6)+`<circle r="6" fill="#ffffff"/>`;
+/* Night: the Ferris wheel's hub, its stand with the rims, and a gondola in four colours or gone dark */
+const hub=()=>pencil(circ([[0,0,24]]),{c:'#5a3a78',d:'#241438',ol:'#d8b8ff',gap:1.4,sh:[4,4],bg:'#1c1030'})+ember(0,0,1.3);
+const wheelRim=()=>`<circle r="107" fill="none" stroke="#a8a4d0" stroke-width="4"/><circle r="95" fill="none" stroke="#6a6890" stroke-width="2.4"/>`+Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return ln(`M0 0L${f(Math.cos(a)*112)} ${f(Math.sin(a)*112)}`,'#8a87b0',2.6)}).join('');
+const wheelStand=()=>ln('M0 -78L-62 78M0 -78L62 78','#5a5878',9)+ln('M0 -78L-62 78M0 -78L62 78','#a8a4c8',3);
+const CARS=['#ff5ac8','#4ae0ff','#ffd84a','#8aff7a'];
+const car2=(i)=>{const c=CARS[i],o=c?{c,d:'#3a2050',ol:'#ffffff',gap:1.2,sh:[2,2],bg:'#3a2a50'}:{c:'#3a3a50',d:'#16162a',ol:'#6a6a88',gap:1.2,sh:[2,2],bg:'#10101c'};
+ return (c?glow(0,0,24,c,.55):'')+ln('M-11 -4V6M11 -4V6','#c8c4e8',2)+pencil(pa('M-17 -6L0 -19L17 -6z'),o)+pencil(rect(-15,5,30,13,4),o)};
+/* Prairie: the scarecrow, and one of its straw crows */
+const scarecrow=()=>pencil(rect(-4,20,9,92,2),WOOD)+pencil(rect(-76,-10,152,9,3),WOOD)+pencil(pa('M-62 -16L-24 -22H24L62 -16L64 6L26 8L30 62L10 54L0 66L-12 54L-30 62L-26 8L-64 6z'),{c:'#8a4a3a',d:'#3a160e',ol:'#2a0e06',gap:1.6,sh:[6,6],bg:'#c07a5a'})+pencil(rect(-16,14,16,16,1),{c:'#4a7a9a',d:'#1e3c50',ol:'#16242e',gap:1.2,sh:[2,2],bg:'#8ab4cc'})+
+ ln('M-62 -14l-16 -7M-63 -6l-18 2M-62 2l-14 9M62 -14l16 -7M63 -6l18 2M62 2l14 9M-20 60l-5 14M-6 58l-2 14M12 56l5 14M24 60l8 10','#a07c28',3)+pencil(circ([[0,-44,23]]),{c:'#e2c25a',d:'#a07c28',ol:'#5a4410',gap:1.3,sh:[4,4],bg:'#f0dc8a'})+pencil(pa('M-38 -56C-20 -66 20 -66 38 -56L20 -60L10 -94L-14 -88L-20 -60z'),{c:'#4a4030',d:'#1c160c',ol:'#120e06',gap:1.4,sh:[4,4],bg:'#7a6a4a'})+ln('M-13 -32l5 5l5 -5l5 5l5 -5l5 5','#3a1a08',2.4)+ember(0,-45,1.2,'#e8501a');
+const crow=()=>pencil(pa('M-24 -8C-14 -16 -6 -10 0 -4C6 -10 14 -16 24 -8C14 -6 8 4 0 8C-8 4 -14 -6 -24 -8z'),{c:'#4a3a28',d:'#1c120a',ol:'#120a04',gap:1.3,sh:[2,2],bg:'#d8b850'})+ln('M-3 7l-3 7M3 7l3 7M-20 -8l-8 1M20 -8l8 1','#8a6a20',1.8)+ember(0,0,.45);
+return {at,cab,mast,ball,fox,stump,snow,drift,kraken,armLink,truck,spark,hub,wheelRim,wheelStand,car2,scarecrow,crow};
+})();
 /* Hard-only enemies (plan 15): two per campaign on "Schwer"; drawn like the rest, evil things with ember eyes */
 const HARD=(function(){
 const rect=(x,y,w,h,rx=0)=>`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${rx?` rx="${f(rx)}"`:''}/>`;
@@ -901,6 +946,6 @@ const rustDrop=(x,y,s=1)=>glow(x,y+2*s,9*s,'#ffffff',.35)+pencil(clot(x,y,s),{c:
 const fogPuff=()=>{const P=[[-46,8,30],[-18,-12,36],[20,-8,38],[48,10,28],[2,14,40]];const m='fm'+Math.floor(rnd()*1e6);return `<defs><filter id="${m}b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="11"/></filter><mask id="${m}" maskUnits="userSpaceOnUse" x="-120" y="-90" width="240" height="180"><g fill="#fff" filter="url(#${m}b)">${circ(P.map(([a,b,r])=>[a,b,r-10]))}</g></mask></defs><g mask="url(#${m})"><rect x="-110" y="-80" width="220" height="160" fill="#fff" opacity=".45"/>${pencil('<rect x="-110" y="-80" width="220" height="160"/>',{c:'#ffffff',gap:3.4,w:1.7,ang:-14,base:[.35,.85],over:0})}</g>`};
 return {blood,flake5,virga,acid,acidBead,rust,rustDrop,fogPuff};
 })();
-return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, HARD, NEW, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
+return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, MID2, HARD, NEW, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };
 })();

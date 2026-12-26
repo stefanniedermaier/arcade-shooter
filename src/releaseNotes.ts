@@ -15,6 +15,20 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-26',
+    en: [
+      'Seven new mid-bosses, one for every campaign: Wrecking Ball, Ember Fox, Avalanche Ball, Trash Kraken, Blast Master, Ferris Wheel and Scarecrow. Each has two phases and a weak spot of its own.',
+      'Every campaign now has two mid-bosses, and chance decides which one you meet: on Hard at the start of the campaign, in the World Tour and the Boss Rush for every world. The next lap or pass brings the other one.',
+      'The Weather Guide explains all fourteen.',
+    ],
+    de: [
+      'Sieben neue Zwischenbosse, einer für jede Kampagne: Abrissbirne, Glutfuchs, Lawinenkugel, Müllkrake, Sprengmeister, Riesenrad und Vogelscheuche. Jeder hat zwei Phasen und seine eigene Schwachstelle.',
+      'Jede Kampagne hat jetzt zwei Zwischenbosse, und der Zufall entscheidet, welcher kommt: auf Schwer beim Start der Kampagne, in Weltreise und Bosskampf für jede Welt. In der nächsten Runde oder im nächsten Durchgang kommt der andere.',
+      'Die Wetterkunde erklärt alle vierzehn.',
+    ],
+  },
+  {
     version: '0.12.3',
     date: '2026-12-26',
     en: ['Garbage Maelstrom: the ocean boss now aims at you, most of all on Hard. Waves 2 and 3 of the ocean fire a little more too.', 'Prairie: fewer shots from wave 3 on, and on Hard some spray cans now come as chaff swirls.', 'Laser Show: the beams warn longer and turn more slowly, and the grid leaves more time to dodge.', 'Starry Night: a few fewer shots from wave 3 on.', 'A mid-boss fight now ends as soon as the mid-boss is beaten, even if other enemies are left.', 'Giant Drill: the mid-boss of the open-pit mine now stays up longer and fires a third volley before it digs in again.'],

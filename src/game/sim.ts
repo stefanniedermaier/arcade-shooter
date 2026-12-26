@@ -18,7 +18,8 @@ import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spa
 import { SECTION_COINS, coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
-import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidState } from './midboss';
+import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidKind, type MidState } from './midboss';
+import { midHurt } from './midbosses2';
 import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, RUN_COINS, type ModId, type RunFactors } from './modes';
 import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, logMisses, type DamageSource, type RunLog } from './runStats';
 
@@ -164,6 +165,12 @@ export interface Enemy {
   part?: boolean;
   /** A jam car that broke loose (it can be hit then); a hay bale that bursts into chaff or fire, and when on its own; an egg clutch's hatching. */
   loose?: boolean;
+  /** The second mid-bosses' parts (midbosses2.ts): hits left, time of the last one that counted, seconds a gondola stays dark. */
+  taps?: number;
+  tapAt?: number;
+  off?: number;
+  /** Its fall was counted already. */
+  felled?: boolean;
   pop?: 'chaff' | 'fire';
   popT?: number;
   hatch?: number;
@@ -335,6 +342,8 @@ export interface World {
   midState: 'none' | 'pending' | 'active' | 'done';
   /** This world is the mid-boss wave between waves 3 and 4 (its `section` is 3). */
   midWave: boolean;
+  /** Which of the campaign's two mid-bosses comes (0.13.0); none given: the first. */
+  midKind?: MidKind;
   mid: MidState | null;
   midFx: MidFx[];
   midWalls?: { t: number; y: number; gap: number }[];
@@ -1782,11 +1791,12 @@ export function createBossWorld(levels: Levels, kills: number, charge = 0, avata
 
 /** The mid-boss wave between waves 3 and 4 (plan 12): no script, the mid-boss comes after a moment of calm. */
 export const MID_CALM = 1;
-export function createMidWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false): World {
+export function createMidWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false, kind?: MidKind): World {
   const w = createWorld([], levels, kills, MID_SECTION, charge, avatar, campaign, score, hard, easy);
   w.length = MID_CALM;
   w.midWave = true;
   w.midState = 'pending';
+  w.midKind = kind;
   // the mid-boss wave shows no constellation of its own (owner, 2026-12-20: the Laser Show draws none)
   w.stars = [];
   return w;
@@ -2496,7 +2506,9 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   if (dealt > 0) markHit(w, e, 'hit', e.x, e.y - e.r * 0.5);
   else markBlock(w, e.x, e.y - e.r * 0.5);
   if (w.log) logHit(w, e, dealt, e.hp);
-  e.hp -= dealt;
+  // some mid-bosses' parts count hits or pass the damage on (midbosses2.ts)
+  e.hp -= w.mid ? midHurt(w, e, dealt) : dealt;
+  midFell(w);
   if (st.wet) e.nass = NASS_TIME;
   if (st.chill) e.chill = CHILL_TIME;
   // Freezing Rain: a wet enemy that gets chilled freezes for 1 s
@@ -2512,11 +2524,20 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
   // Staubgewitter: sparks lay Schliff
   if (w.src === 'spark' && synergy(w, 'dustThunder')) addScour(w, e, 1);
   if (e.hp <= 0) {
-    addKill(w, e);
+    if (!e.felled) addKill(w, e);
     return;
   }
   // Charged: the spark carries the hit's whole damage (before 2026-12-08: half, and it did 1–2 % of a run's damage)
   if (spark && st.sparkChance > 0 && Math.random() < st.sparkChance) sparkFrom(w, e, dmg);
+}
+
+/** A mid-boss that fell by a hit on one of its parts, or by its own trap, counts like any other. */
+function midFell(w: World): void {
+  const e = w.mid?.e;
+  if (e && e.hp <= 0 && !e.end && !e.felled) {
+    e.felled = true;
+    addKill(w, e);
+  }
 }
 
 function sparkFrom(w: World, e: Enemy, dmg: number): void {
@@ -3075,7 +3096,10 @@ export function step(w: World, dt: number, input: Input): void {
   // what enemies spit, fling or leave behind never appears in or right next to the cloud
   w.enemies.push(...born.filter((b) => !nearCloud(w, b)));
   // the mid-boss between waves 3 and 4 (plan 12): it arrives, moves and attacks
-  if (w.midState === 'pending' || w.midState === 'active' || w.midFx.length > 0) stepMid(w, dt);
+  if (w.midState === 'pending' || w.midState === 'active' || w.midFx.length > 0) {
+    stepMid(w, dt);
+    midFell(w);
+  }
   if (w.run) stepRun(w, dt);
   stepFoes(w, dt, (x, y) => markBlock(w, x, y));
   const st = w.stats;

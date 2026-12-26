@@ -6,6 +6,7 @@ import { loadA11y, type AvatarId } from '../game/save';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 import type { ModId } from '../game/modes';
 import CloudAttack from './CloudAttack.vue';
+import type { MidKind } from '../game/midboss';
 import { pickTip, tipPicture, type Tip } from '../game/tips';
 
 /**
@@ -14,7 +15,7 @@ import { pickTip, tipPicture, type Tip } from '../game/tips';
  * weather. Once everything is
  * ready, a tap (or Enter / Space) starts the run, so the tip can be read in peace.
  */
-const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; section: number; progress: number; ready: boolean; mid?: boolean; mods?: ModId[]; hard?: boolean }>();
+const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; section: number; progress: number; ready: boolean; mid?: MidKind; mods?: ModId[]; hard?: boolean }>();
 const emit = defineEmits<{ (e: 'start'): void }>();
 const { t } = useI18n();
 

@@ -14,18 +14,18 @@ offline-capable PWA – no ads, no account, no tracking. Live at <https://cumulo
 The cloud drifts along the top of the field and fires on its own; pollution rises from below. A run is one
 campaign: five sections, each followed by the shop (coins buy upgrade cards; a cloud's base weapon and a
 matching card complete a synergy), then the boss. On *Schwer* a mid-boss wave of its own comes between sections 3
-and 4 – one mid-boss per campaign with its own attacks and one or two phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
+and 4 – one of the campaign's two mid-bosses, drawn at the start of the run, each with its own attacks and phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
 special and cards; every cloud may play every campaign.
 
-| Campaign | Boss (mid-boss) | Unlocks | Plan |
+| Campaign | Boss (mid-bosses) | Unlocks | Plan |
 | --- | --- | --- | --- |
-| City | Factory Stack (mid-boss: Stauwurm) | Thundercell (*Unwetter*) | [03](plan/03-city-campaign.md) |
-| Forest | Clear-Cutter (Borkenkäfer-Königin) | Rainbow cloud (*Prisma*) | [04](plan/04-forest-campaign.md) |
-| Mountains | Smoke Dragon (Pistenwalze) | Hail cloud (*Blizzard*) | [05](plan/05-mountain-campaign.md) |
-| Ocean | Garbage Maelstrom (Geisternetz) | Swirl cloud (*Wasserhose*) | [06](plan/06-ocean-campaign.md) |
-| Open-pit mine | Bucket-Wheel Excavator (Riesenbohrer) | Gust cloud (*Orkan*) | [07](plan/07-open-pit-campaign.md) |
-| Starry night | Light Eater (Lasershow) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
-| Prairie | Giant Combine (Ballenpresse) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
+| City | Factory Stack (mid-bosses: Stauwurm, Abrissbirne) | Thundercell (*Unwetter*) | [03](plan/03-city-campaign.md) |
+| Forest | Clear-Cutter (Borkenkäfer-Königin, Glutfuchs) | Rainbow cloud (*Prisma*) | [04](plan/04-forest-campaign.md) |
+| Mountains | Smoke Dragon (Pistenwalze, Lawinenkugel) | Hail cloud (*Blizzard*) | [05](plan/05-mountain-campaign.md) |
+| Ocean | Garbage Maelstrom (Geisternetz, Müllkrake) | Swirl cloud (*Wasserhose*) | [06](plan/06-ocean-campaign.md) |
+| Open-pit mine | Bucket-Wheel Excavator (Riesenbohrer, Sprengmeister) | Gust cloud (*Orkan*) | [07](plan/07-open-pit-campaign.md) |
+| Starry night | Light Eater (Lasershow, Riesenrad) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
+| Prairie | Giant Combine (Ballenpresse, Vogelscheuche) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
 
 The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (38, plan [17](plan/17-achievements.md)) unlock
 four more: the blood snow cloud (*Rote Lawine*, [18](plan/18-blood-snow.md)), the virga cloud (*Trockene Fallböe*,
@@ -41,9 +41,9 @@ small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosse
 on which difficulty.
 
 **More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
-all seven worlds in a row, three waves, the mid-boss and the boss each, the build carried over; after the full pass
+all seven worlds in a row, three waves, one of the two mid-bosses and the boss each (the next lap brings the other mid-boss), the build carried over; after the full pass
 laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless-mode.md)). The **Bosskampf** / boss
-rush – a start in the shop with 120 coins and two free rerolls, then all mid-bosses and all bosses against the clock, and a harder pass with the same
+rush – a start in the shop with 120 coins and two free rerolls, then seven mid-bosses (one per world, the other in the next pass) and all bosses against the clock, and a harder pass with the same
 build for whoever beats them all (1.5 times the boss health per pass, less pay, weather) ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.
 
 Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad.
@@ -78,7 +78,7 @@ generated files are committed, and the output is deterministic: every sprite has
 | `?debug=1` (or seven taps on the version in the footer) | shows the playtest panel: campaign, cloud, section, boss test level, invulnerable, cards |
 | `?section=N` | starts at section N (1–5, 6 = the boss) |
 | `?bossHp=0.3` | starts the boss with that share of its health (to reach later phases) |
-| `?section=3&mid` | starts with the mid-boss wave (on any difficulty); `&midHp=0.4` starts it in its second phase |
+| `?section=3&mid` | starts with the mid-boss wave (on any difficulty), `&mid=ferrisWheel` with that one (ids: `MID_KINDS`); `&midHp=0.4` starts it in its second phase |
 | `?cards=sunBehind,whirlwind:3` | starts the run with these cards |
 | `?mods=fog,thunder` | forces these weather modifiers in a world tour started from the playtest panel (mode, start world / fight and lap / pass are chosen there) |
 | `?hitboxes=1` | outlines every collision circle |

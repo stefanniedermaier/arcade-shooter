@@ -17,8 +17,9 @@ export type NightEnemyKind = 'showDrone' | 'skyLantern' | 'adDrone' | 'flashCame
 /** Prairie (plan 11 §5): monoculture, chemicals and machines; `pellet`s are what a fertiliser sack bursts into, `bale`s what the combine throws. */
 export type PrairieEnemyKind = 'chaffSwirl' | 'fertiliserSack' | 'pellet' | 'sprayCan' | 'fieldSprayer' | 'cropDuster' | 'stubbleFire' | 'pivotArm' | 'bale';
 /** The mid-bosses between waves 3 and 4 (plan 12), and the parts and minions only they bring. */
-export type MidBossKind = 'jamBus' | 'beetleQueen' | 'groomer' | 'ghostNet' | 'megaDrill' | 'laserRig' | 'balePress';
-export type MidPartKind = 'jamCar' | 'netBuoy' | 'beetleEgg';
+export type MidBossKind = 'jamBus' | 'beetleQueen' | 'groomer' | 'ghostNet' | 'megaDrill' | 'laserRig' | 'balePress'
+  | 'wreckingBall' | 'emberFox' | 'sootBall' | 'trashKraken' | 'blastMaster' | 'ferrisWheel' | 'scarecrow';
+export type MidPartKind = 'jamCar' | 'netBuoy' | 'beetleEgg' | 'ironBall' | 'foxStump' | 'sootTwin' | 'snowDrift' | 'krakenArm' | 'fuseSpark' | 'wheelCar' | 'strawCrow';
 /** Hard-only enemies (plan 15): two per campaign on "Schwer" and in the world tour's later laps; `rocket` is what the fireworks battery fires. */
 export type HardFoeKind = 'smogAmpel' | 'leafBlower' | 'bramble' | 'tinder' | 'iceMirror' | 'rime' | 'sponge' | 'seaMine' | 'thumper' | 'minecart' | 'fireworks' | 'motionLamp' | 'locusts' | 'dustDevil' | 'rocket';
 export type EnemyKind = CityEnemyKind | FlowerKind | ForestEnemyKind | MountainEnemyKind | AnimalKind | OceanEnemyKind | MineEnemyKind | NightEnemyKind | PrairieEnemyKind | MidBossKind | MidPartKind | HardFoeKind;
@@ -251,6 +252,22 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   megaDrill: { hp: 3600, r: 28, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   laserRig: { hp: 4800, r: 26, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   balePress: { hp: 2200, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  // the second ones (0.13.0, midbosses2.ts); parts with 9999 take no damage of their own: they count hits or pass it on
+  wreckingBall: { hp: 3800, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  ironBall: { hp: 9999, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  emberFox: { hp: 3600, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  foxStump: { hp: 9999, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  sootBall: { hp: 2100, r: 56, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  sootTwin: { hp: 9999, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  snowDrift: { hp: 50, r: 20, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 20 },
+  trashKraken: { hp: 5600, r: 46, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  krakenArm: { hp: 9999, r: 14, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  blastMaster: { hp: 5000, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  fuseSpark: { hp: 9999, r: 13, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  ferrisWheel: { hp: 3800, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  wheelCar: { hp: 9999, r: 16, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
+  scarecrow: { hp: 2600, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  strawCrow: { hp: 80, r: 14, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 50 },
   // ---- Hard-only enemies (plan 15): moved by hardfoes.ts, hit points ×10 like the rest
   smogAmpel: { hp: 140, r: 18, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, ground: true, lifetime: 16, points: 200, hard: true },
   leafBlower: { hp: 60, r: 16, speed: 45, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 180, hard: true },

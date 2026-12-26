@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0 – seven new mid-bosses, and which one comes is drawn
+
+- **A second mid-boss for every campaign** (owner, 2026-12-26; plan 12): *Abrissbirne* (city), *Glutfuchs* (forest), *Lawinenkugel*
+  (mountains), *Müllkrake* (ocean), *Sprengmeister* (mine), *Riesenrad* (night), *Vogelscheuche* (prairie). Two phases each, a way of
+  their own to be beaten, own sprites (MIT), and everything but plain shots is announced first. Bots on *Schwer*: standing still
+  gets hit 20–35 % of the time (the first seven 14–31 %); all twelve clouds beat every one of them, the rain cloud in 36–75 s.
+- **Drawn at random** (owner, 2026-12-26): on *Schwer* when a campaign starts; in the World Tour and the Boss Rush once per world, and the
+  next lap or pass brings the other one. The draw is saved with the run (`RunState.mids`); older saved runs keep their mid-bosses.
+- Loading tip, Weather Guide, the static campaign pages, the playtest panel and `?mid=<id>` know both mid-bosses of a campaign.
+- Shared mid-boss helpers moved to `midkit.ts`; the new ones are in `midbosses2.ts` and `midDraw.ts`.
+
 ## 0.12.3 – the Garbage Maelstrom aims at the cloud; an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer
 
 - **Garbage Maelstrom harder** (owner, 2026-12-26: far too easy on *Schwer*): nothing in the fight was aimed at the cloud and every
