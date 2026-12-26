@@ -170,12 +170,13 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   // points (half of phase 2's share of the stack's health each); they hover and sway for good
   pipeDrone: { hp: 2000, r: 16, speed: 50, swayAmp: 34, swaySpeed: 0.9, fireInterval: 2.4, pattern: { count: 3, arc: 0.4, aimed: true, speed: 95 }, hover: { y: 380, time: Infinity }, alternate: true },
   oilDrop: { hp: 300, r: 22, speed: 30, swayAmp: 18, swaySpeed: 0.9, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 55 }, elite: true },
-  // ---- Forest (plan 04 §3, §4). Flower hit points are in hits of the base drop, ×10.
-  bud: { hp: 20, r: 12, speed: 38, swayAmp: 8, swaySpeed: 0.9, fireInterval: 0, flower: { points: 50, charge: 0.04 } },
+  // ---- Forest (plan 04 §3, §4). Flower hit points are in hits of the base drop, ×10
+  // (lowered by the owner's wish on 2026-12-26: bud 20, bell 30, sunflower 80 before).
+  bud: { hp: 10, r: 12, speed: 38, swayAmp: 8, swaySpeed: 0.9, fireInterval: 0, flower: { points: 50, charge: 0.04 } },
   // one bell of a bellflower vine: the waves send three side by side, a horizontal fence of three targets
-  bellflower: { hp: 30, r: 11, speed: 42, swayAmp: 6, swaySpeed: 0.8, fireInterval: 0, flower: { points: 40, charge: 0.03 } },
+  bellflower: { hp: 20, r: 11, speed: 42, swayAmp: 6, swaySpeed: 0.8, fireInterval: 0, flower: { points: 40, charge: 0.03 } },
   dandelion: { hp: 10, r: 10, speed: 58, swayAmp: 46, swaySpeed: 1.5, fireInterval: 0, flower: { points: 30, charge: 0.02 } },
-  sunflower: { hp: 80, r: 26, speed: 20, swayAmp: 0, swaySpeed: 0, fireInterval: 0, flower: { points: 300, charge: 0.1 } },
+  sunflower: { hp: 50, r: 26, speed: 20, swayAmp: 0, swaySpeed: 0, fireInterval: 0, flower: { points: 300, charge: 0.1 } },
   barkBeetle: { hp: 10, r: 9, speed: 135, swayAmp: 22, swaySpeed: 2.6, fireInterval: 0 },
   emberSprite: { hp: 20, r: 13, speed: 44, swayAmp: 10, swaySpeed: 0.8, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
   matchstick: { hp: 30, r: 9, speed: 50, swayAmp: 12, swaySpeed: 1.0, fireInterval: 2.4, pattern: { count: 3, arc: 0, aimed: true, speed: 95, burst: 0.3 }, lookGaps: MATCH_GAPS },
