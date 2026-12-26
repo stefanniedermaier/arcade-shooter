@@ -115,13 +115,41 @@ interaction (owner's revision of the draft, 2026-12-12, `design/sketches/sketche
 
 | Phase | Trigger | Targets | Behaviour |
 | ----- | ------- | ------- | --------- |
-| 1 – the spiral | start | three trash knots (2000 each) | the spiral turns slowly clockwise; the knots ride on it and throw embers outward along their arm every 2.6 s. Every 6 s a trapped animal rides on an arm **in front of** a knot (at most two); freed, it rams its knot: −10 % of the knot's hit points (dolphin double) and 2 s without throwing. All three knots must fall. |
+| 1 – the spiral | start | three trash knots (2000 each) | the spiral turns slowly clockwise; the knots ride on it and throw embers outward along their arm every 2.6 s, since 2026-12-26 also at the cloud and more often (§6.1). Every 6 s a trapped animal rides on an arm **in front of** a knot (at most two); freed, it rams its knot: −10 % of the knot's hit points (dolphin double) and 2 s without throwing. All three knots must fall. |
 | 2 – counter-current | third knot down | two deep knots (2500 each) | the spiral **reverses** and speeds up. The deep knots **surface where bubbles rise** (1 s warning; since 2026-12-14 at least 70° round the orbit from the other knot, up or bubbling) with a ring of 6 embers, and dive in turn (2.5 s under, never both). **Oil rings** rise from the centre every 6 s: half rings of 16 pieces with two gaps of two; two drops wash a piece away. Animals drift in around the rim. |
 | 3 – the eye | both deep knots down | the ember eye (4000) | the eye opens: a turning **double spiral** of embers (direction flips every 4 s). Every 8 s a **pull** (1.2 s warning arrows, 2.5 s): the cloud is drawn towards the eye (never into the bottom third), drops bend into it, then it breathes out a ring of 10 with a gap. Every 5 s an animal comes in from the **left or right** and is **sucked in**: reaching the eye it heals 10 % and sets off an extra ring of 12 embers; freed in time it swims off. |
 | End | eye down | – | the maelstrom collapses, the trash sinks, the water clears to turquoise; the clean water spins one last time and rises as a **waterspout** – the **Wirbelwolke** is unlocked |
 
 As everywhere, every pattern leaves safe lanes and can be passed without special cards; the
 spiral gaps are at least 2 cloud widths wide.
+
+### 6.1 More pressure (owner, 2026-12-26, 0.12.3)
+
+The owner beat the campaign on *Schwer* with three clouds at the first try. A bot that dodges (it looks 0.8 s ahead and
+acts 0.2 s late; rain cloud, 3 to 8 runs) showed why: the waves are as hard as elsewhere, but nothing in the boss fight was
+aimed at the cloud, and every ring had its gap right at it. Pressure = share of the time in which standing still gets hit:
+
+| Boss | *Normal* | *Schwer* |
+| --- | --- | --- |
+| Factory Stack | 49 % | 57 % |
+| Clear-Cutter | 24 % | 29 % |
+| Smoke Dragon | 19 % | 24 % |
+| Excavator | 9 % | 11 % |
+| Light Eater | 15 % | 18 % |
+| Giant Combine | 14 % | 14 % |
+| **Maelstrom before → after** | **4 → 15 %** | **4 → 24 %** |
+
+`PRESSURE` in `maelstrom.ts` (*Einfach*, the tour and the rush use *Normal*):
+- every knot also throws at the cloud with each volley: one shot, on *Schwer* two (one straight, one beside it), 90 fast;
+- the eye fires a fan of three at the cloud every 3 s, on *Schwer* every 2 s;
+- the gap of every ring lies about 40° beside the cloud, left or right, and is a little narrower (0.7 rad);
+- a fifth shorter pauses between the knots' volleys and the spiral's embers; on *Schwer* rings of 9 (a knot comes up) and 14
+  (the eye's breath) instead of 6 and 10.
+
+Hit points stay. **Waves:** at least 10 % on *Normal* too (owner), so waves 2 and 3 fire more often (`SECTION_TUNING` 2.3 / 2.3 → 2 / 1.8):
+11 % and 12 %. Mid-boss 14 %, wave 4 15 %, wave 5 19 %. Wave 1 stays the gentle start at 6–7 %, as in every world (4–7 %): even with
+almost twice the fire it reaches only 9 %.
+Not taken: only more and faster shots (7 % on *Schwer*, as nothing aims), three aimed shots per knot and a third arm (28 %).
 
 ## 7. Avatars and cards in this campaign
 

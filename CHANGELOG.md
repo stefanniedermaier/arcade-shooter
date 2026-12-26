@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.12.3 – the Garbage Maelstrom aims at the cloud; an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer
+
+- **Garbage Maelstrom harder** (owner, 2026-12-26: far too easy on *Schwer*): nothing in the fight was aimed at the cloud and every
+  ring had its gap right at it, so it could almost stand still. Now the knots also throw at the cloud (one shot, two on *Schwer*),
+  the eye fires fans of three at it (every 3 s, 2 s on *Schwer*), the rings' gaps lie beside it, the pauses are a fifth shorter, and
+  on *Schwer* the rings are denser (`PRESSURE`). Share of the time in which standing still gets hit: 4 → 15 % on *Normal*, 4 → 24 %
+  on *Schwer* (the other bosses 9–49 % and 11–57 %). Hit points stay (plan 06).
+- **Ocean: waves 2 and 3 fire a little more often** (`SECTION_TUNING`), so every part but the first wave has at least 10 % pressure.
+- **Prairie: fewer shots** (owner, 2026-12-26): it fired a third more than the other worlds. From wave 3 on its enemies fire less
+  often (`SECTION_TUNING`), and on *Schwer* the extra spray cans and every 3rd other one come as chaff swirls (`HARD_SWAP`). Bots,
+  wave 5: 372 → 312 shots on *Normal*, 744 → 467 on *Schwer*; also in the World Tour (plan 11).
+- **Laser Show easier** (owner, 2026-12-26): 1.8 s of warning instead of 1.4, beams at 0.75 rad/s instead of 0.9 (about 170° instead
+  of 210°), and *Schwer* no longer speeds them up by a fifth. The grid's lines are marked for 1.4 s instead of 1.1 and come every
+  3.6 s instead of 3.2. The cloud gets away at a third less speed on *Schwer* (plan 12).
+- **Starry night: a few fewer shots** (owner, 2026-12-26): from wave 3 on its enemies fire less often (`SECTION_TUNING`). Bots, wave 5:
+  278 → 255 on *Normal*, 652 → 601 on *Schwer* (plan 08).
+- **A mid-boss's wave ends as soon as it is beaten** (owner, 2026-12-26): beetles, coal lumps, blast charges, bales and shots left
+  on the field go with it (`finishMid`); before, the wave went on until the last of them was gone, and they could still hit.
+  They pay no points, flowers bloom. Bosses always ended that way; a test covers all seven now.
+- **Giant drill: three volleys before it sinks** (owner, 2026-12-26: it vanished too soon): up for 5 s instead of 3.6 s
+  (`DRILL_UP`), with a third volley of three drill bits 1.4 s after the second. Under ground it is as short as before, so it can
+  be hit for more of the fight. Bots: fight 37 → 34 s on *Normal*, 57 → 50 s on *Schwer*, about as many shots in all (plan 12).
+
 ## 0.12.2 – fixes for the boss rush and the records; fewer shots in the forest; lightning jumps between boss parts
 
 - **Fix – locks were lost between two shops of the boss rush** (owner, 2026-12-21 and 2026-12-25): a fight starts without a

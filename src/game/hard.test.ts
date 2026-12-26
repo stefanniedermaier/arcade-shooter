@@ -36,7 +36,7 @@ describe('difficulty "Schwer"', () => {
       expect(hard.every((s, i) => i === 0 || hard[i - 1].t <= s.t)).toBe(true);
       expect(Math.max(...hard.map((s) => s.t))).toBeLessThan(SECTION_LENGTHS[n - 1]);
       // the forest swaps some small shooters for normal enemies on top (HARD_SWAP)
-      if (HARD_SWAP[c]) continue;
+      if (HARD_SWAP[c]?.to.flat().some(isNormal)) continue;
       normals += sturdy(normal);
       hardNormals += sturdy(hard) + hard.filter((s) => ENEMY_DEFS[s.kind].hard).length;
     }
@@ -64,6 +64,20 @@ describe('difficulty "Schwer"', () => {
     }
   }, 30000);
 
+  it('swaps some of the prairie\'s spray cans for chaff swirls (owner, 2026-12-26)', () => {
+    const count = (l: ReturnType<typeof buildSection>, k: EnemyKind) => l.filter((s) => s.kind === k).length;
+    for (let n = 1; n <= SECTION_COUNT; n++) {
+      const normal = buildSection(n, 'prairie');
+      const hard = buildSection(n, 'prairie', true);
+      const own = count(normal, 'sprayCan');
+      expect(count(hard, 'sprayCan'), `wave ${n}`).toBe(own - Math.floor(own / HARD_SWAP.prairie!.every));
+      expect(count(hard, 'chaffSwirl'), `wave ${n}`).toBeGreaterThan(count(normal, 'chaffSwirl'));
+    }
+    expect(ENEMY_DEFS.chaffSwirl.pattern).toBeUndefined();
+    // still clearly more fire than on "Normal"
+    for (const n of [2, 4]) expect(sectionPressure('prairie', n, true).played / sectionPressure('prairie', n).played, `wave ${n}`).toBeGreaterThan(1.15);
+  }, 30000);
+
   it('brings a second small enemy from the other side, never a flower, elite or ground unit', () => {
     const out = withExtras([
       { t: 1, kind: 'smogPuff', x: 60 },
@@ -86,8 +100,8 @@ describe('difficulty "Schwer"', () => {
   });
 
   it('makes the enemies of a section fire clearly more', () => {
-    // not the forest: there some shooters come as other enemies (HARD_SWAP, tested above)
-    for (const c of ['city', 'mountains', 'prairie'] as const) {
+    // not the forest and the prairie: there some shooters come as other enemies (HARD_SWAP, tested above)
+    for (const c of ['city', 'mountains', 'night'] as const) {
       const normal = sectionPressure(c, 3);
       const hard = sectionPressure(c, 3, true);
       expect(hard.threat / normal.threat, c).toBeGreaterThan(1.3);

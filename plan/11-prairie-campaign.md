@@ -103,6 +103,18 @@ and 1/3 of the health bar.
 - **Fixed order** (like the Smoke Dragon): the auger is folded until the reel is down, the flap closed until the auger
   is down; the closed flap shows a dull grey ring when hit (plan 01 §4). The folded auger does not stop shots (owner,
   2026-12-15): they fly past it in phase 1.
+- **Fewer shots in the waves** (owner, 2026-12-26, 0.12.3): the prairie fired a third more than the other worlds on *Normal* and a
+  quarter more on *Schwer*, as its enemies fire fast in waves 4 and 5 and live long. (A) `SECTION_TUNING` fire from wave 3 on
+  1.06 / 0.72 / 0.6 → 1.2 / 0.9 / 0.8. (B) On *Schwer* every extra spray can and every 3rd other one comes as a chaff swirl
+  (`HARD_SWAP`, as in the forest). Bots with the rain cloud and a few cards, enemy shots per wave:
+
+  | Wave | 3 | 4 | 5 | mean of the other worlds, wave 5 |
+  | --- | --- | --- | --- | --- |
+  | *Normal* | 125 → 122 | 223 → 192 | 372 → 312 | 243 |
+  | *Schwer* | 251 → 164 | 480 → 356 | 744 → 467 | 594 |
+
+  Waves 1 and 2 stay on *Normal*; on *Schwer* 52 → 37 and 234 → 190. Next to the City with little shot down it fires 0.70 to 0.77
+  times as much from wave 3 on, so the band of `difficulty.test.ts` starts at 0.67 for the prairie (0.75 for the others).
 - **Gaps in the grain stream** (owner, 2026-12-26, 0.12.2): as first built, the player should cross at the pauses, but there the
   auger points out of the field already. Free space between two grains was 9 (near the spout) to 15 units (top), on Schwer 5 to
   11; the cloud is 26 wide and 18 high. A search over all paths found none that stays in the upper half longer than 5 to 6 s,

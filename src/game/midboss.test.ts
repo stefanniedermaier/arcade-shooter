@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
 import { ENEMY_DEFS } from './enemies';
 import { HARD } from './difficulty';
-import { MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
+import { DRILL_UP, DRILL_VOLLEYS, MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
 import { FIELD_H } from './field';
+import { makeEnemy } from './spawn';
 import { rushFactors } from './modes';
 import { MID_CALM, activateSpecial, applyRun, createMidWorld, createWorld, sectionDone, step } from './sim';
 import { SECTION_COUNT } from './waves';
@@ -37,8 +38,9 @@ describe('mid-bosses', () => {
   });
 
   it('turns the Laser Show\'s beams as fast in every pass of the rush, only the pauses between them get shorter', () => {
-    const sweeps = (pass: number) => {
-      const w = applyRun(createMidWorld({}, 0, 0, 'rainCloud', 'night'), rushFactors(5, pass));
+    const sweeps = (pass: number, hard = false) => {
+      const w = createMidWorld({}, 0, 0, 'rainCloud', 'night', 0, hard);
+      if (!hard) applyRun(w, rushFactors(5, pass));
       let warned = 0, burned = 0, pause = 0, turned = 0, last: number | null = null, count = 0;
       for (let t = 0; t < 40 && count < 2; t += 1 / 60) {
         w.invulnerable = Infinity;
@@ -63,9 +65,10 @@ describe('mid-bosses', () => {
       return { warned, burned, pause, speed: turned / burned };
     };
     const first = sweeps(1);
-    expect(first.speed).toBeCloseTo(0.9, 1);
-    for (const pass of [2, 3, 6]) {
-      const s = sweeps(pass);
+    // easier since 2026-12-26 (owner): 1.8 s of warning, 0.75 rad/s, and "Schwer" does not speed them up either
+    expect(first.speed).toBeCloseTo(0.75, 1);
+    expect(first.warned).toBeCloseTo(1.8, 1);
+    for (const s of [sweeps(2), sweeps(3), sweeps(6), sweeps(1, true)]) {
       expect(s.speed).toBeCloseTo(first.speed, 2);
       expect(Math.abs(s.warned - first.warned)).toBeLessThan(0.05);
       expect(Math.abs(s.burned - first.burned)).toBeLessThan(0.05);
@@ -200,6 +203,28 @@ describe('mid-bosses', () => {
     }
   });
 
+  it('ends its wave as soon as it is beaten, whatever else is on the field (owner, 2026-12-26)', () => {
+    for (const c of CAMPAIGNS) {
+      const w = ready(c);
+      step(w, 1 / 60, still);
+      const m = w.mid!;
+      for (let i = 0; i < 60 * 12 && (arriving(m) || m.under); i++) step(w, 1 / 60, still);
+      // others that would stay for long, two of them and a shot right on the cloud; no grace any more
+      w.enemies.push(makeEnemy('smogPuff', 100, 500), makeEnemy('blastCharge', 60, 400), makeEnemy('grill', w.player.x, w.player.y), makeEnemy('barkBeetle', w.player.x, w.player.y));
+      w.enemyShots.push({ x: w.player.x, y: w.player.y, vx: 0, vy: 0, r: 4 });
+      w.invulnerable = 0;
+      m.e.hp = 0;
+      let t = 0;
+      for (; t < 10 && w.status === 'playing'; t += 1 / 60) {
+        step(w, 1 / 60, still);
+        if (t > 0.1) expect(w.enemies.length + w.enemyShots.length, c).toBe(0);
+      }
+      expect(w.status, c).toBe('cleared');
+      // only the coins still fly to the cloud
+      expect(t, c).toBeLessThan(3);
+    }
+  });
+
   it('bounces hits off its armour: the jam cars, the net while a buoy holds it', () => {
     const w = ready('ocean');
     step(w, 1 / 60, still);
@@ -242,6 +267,26 @@ describe('mid-bosses', () => {
       for (const s of w.enemyShots) if (s.grav) top = Math.min(top, s.y);
     }
     expect(top).toBeLessThan(80);
+  });
+
+  it('lets the drill fire three volleys before it sinks (owner, 2026-12-26: it vanished too soon)', () => {
+    for (const hard of [false, true]) {
+      const w = ready('mine', hard);
+      const m = () => w.mid!;
+      step(w, 1 / 60, still);
+      while (m().mode !== 'up') step(w, 1 / 60, still);
+      w.fireCooldown = 1e9;
+      const bits = new Set<object>();
+      let up = 0;
+      for (; m().mode === 'up'; up += 1 / 60) {
+        step(w, 1 / 60, still);
+        for (const s of w.enemyShots) if (s.shape === 'spike') bits.add(s);
+      }
+      expect(DRILL_VOLLEYS).toBe(3);
+      expect(bits.size).toBe(3 * DRILL_VOLLEYS);
+      // on "Schwer" its whole clock runs faster
+      expect(up).toBeCloseTo(DRILL_UP / (hard ? HARD.bossPace : 1), 1);
+    }
   });
 
   it('keeps the drill digging and surfacing in phase 2 (it used to stand still)', () => {

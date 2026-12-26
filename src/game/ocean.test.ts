@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { FIELD_W } from './field';
 import { ELITE_COINS } from './coins';
 import { CARDS, SYNERGIES, offerCards, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { FUNNEL_HALF, RING_INTERVAL_FACTOR, RING_LIFE, OCEAN_DRIFT, activateSpecial, applyCard, createBossWorld, createWorld, hitsPlayer, ringRadius, step, type World } from './sim';
 import { bossLid, bossZones, damageBoss, setBossHealth, stepBoss } from './boss';
-import { DEEP_HP, EYE_HP, HEAL, KNOT_HP, MAELSTROM_HP, CENTRE, OIL_PIECES, OIL_PIECE_HP, PULL_EVERY, PULL_FLOOR, PULL_TIME, RAM, RIDE_DY, SUCK_GAP, SURFACE_APART, SURFACE_WARN, deepKnots, eyeOpen, eyePart, inOil, knots, knotsDown, maelstromPhase, maelstromVeil, pullState } from './maelstrom';
+import { AIMED_SPEED, DEEP_HP, EYE_HP, HEAL, KNOT_HP, MAELSTROM_HP, CENTRE, OIL_PIECES, OIL_PIECE_HP, PULL_EVERY, PULL_FLOOR, PULL_TIME, RAM, RIDE_DY, SUCK_GAP, SURFACE_APART, SURFACE_WARN, deepKnots, eyeOpen, eyePart, inOil, knots, knotsDown, maelstromPhase, maelstromVeil, pullState, setMaelstromHealth } from './maelstrom';
 import { ANIMALS, ENEMY_DEFS, shotRadius } from './enemies';
 import { loadUnlocked, unlock } from './save';
 import { makeEnemy } from './spawn';
@@ -374,14 +375,68 @@ describe('Garbage Maelstrom (plan 06 §6)', () => {
     expect(stepBoss).toBeDefined();
   });
 
-  it('every pattern leaves lanes: the cloud can sit still at the edge for the whole fight start', () => {
-    const w = createBossWorld({}, 0, 0, 'rainCloud', 'ocean');
-    w.fireCooldown = 99;
-    w.rand = () => 0.99;
-    w.player.x = 20;
-    w.player.y = 60;
-    run(w, 12);
-    expect(w.status).toBe('playing');
+  it('aims at the cloud: standing still gets hit in every phase, at the edge too (owner, 2026-12-26)', () => {
+    for (const hard of [false, true]) for (const share of [1, 0.55, 0.2]) for (const x of [20, FIELD_W / 2]) {
+      const w = createBossWorld({}, 0, 0, 'rainCloud', 'ocean', 0, hard);
+      setMaelstromHealth(w.boss!, share);
+      w.player.x = x;
+      w.player.y = 60;
+      for (let t = 0; t < 15; t += 0.05) {
+        w.fireCooldown = 99;
+        step(w, 0.05, idle);
+      }
+      expect(w.status, `hard ${hard}, from ${share}, x ${x}`).toBe('dead');
+    }
+  });
+
+  it('on "Schwer" each knot aims two shots instead of one, and the eye fans more often', () => {
+    const aimed = (hard: boolean, share: number) => {
+      const w = createBossWorld({}, 0, 0, 'rainCloud', 'ocean', 0, hard);
+      setMaelstromHealth(w.boss!, share);
+      const seen = new Set<object>();
+      let n = 0;
+      for (let t = 0; t < 12; t += 1 / 60) {
+        w.fireCooldown = 99;
+        w.invulnerable = 999;
+        step(w, 1 / 60, idle);
+        for (const s of w.enemyShots) if (!seen.has(s)) {
+          seen.add(s);
+          if (Math.abs(Math.hypot(s.vx, s.vy) - AIMED_SPEED) < 1) n++;
+        }
+      }
+      return n;
+    };
+    for (const share of [1, 0.55, 0.2]) expect(aimed(true, share)).toBeGreaterThan(aimed(false, share) * 1.4);
+  });
+
+  it('still leaves lanes on "Schwer": a cloud that looks 0.8 s ahead gets through every phase', () => {
+    const dirs = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+    for (const share of [1, 0.55, 0.2]) {
+      const w = createBossWorld({}, 0, 0, 'rainCloud', 'ocean', 0, true);
+      setMaelstromHealth(w.boss!, share);
+      let q = 991;
+      const rand = () => (q = (q * 16807) % 2147483647) / 2147483647;
+      let dir = dirs[0];
+      for (let i = 0; i < 15 * 60; i++) {
+        if (i % 8 === 0) {
+          let best = -Infinity;
+          for (const d of dirs) {
+            const ahead = structuredClone({ ...w, rand: undefined }) as unknown as World;
+            ahead.rand = () => 0.5;
+            let k = 0;
+            for (; k < 24 && ahead.status === 'playing'; k++) step(ahead, 1 / 30, k < 8 ? { dx: (d[0] * 230) / 30, dy: (d[1] * 230) / 30 } : idle);
+            const score = k * 100 - Math.hypot(ahead.player.x - FIELD_W / 2, ahead.player.y - 110) * 0.02;
+            if (score > best) {
+              best = score;
+              dir = d;
+            }
+          }
+        }
+        w.rand = rand;
+        step(w, 1 / 60, { dx: (dir[0] * 230) / 60, dy: (dir[1] * 230) / 60 });
+      }
+      expect(w.status, `from ${share}`).toBe('playing');
+    }
   });
 });
 

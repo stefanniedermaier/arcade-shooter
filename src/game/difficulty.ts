@@ -58,8 +58,9 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
   ],
   ocean: [
     { hp: 1, fire: 1.8 },
-    { hp: 0.8, fire: 2.3 },
-    { hp: 1, fire: 2.3 },
+    // fire 2.3 and 2.3 until 2026-12-26 (owner: more pressure in the ocean, plan 06)
+    { hp: 0.8, fire: 2 },
+    { hp: 1, fire: 1.8 },
     { hp: 1.05, fire: 1.45 },
     { hp: 1.15, fire: 1.35 },
   ],
@@ -73,9 +74,10 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
   night: [
     { hp: 1.05, fire: 1.7 },
     { hp: 0.85, fire: 1.95 },
-    { hp: 1.3, fire: 1.8 },
-    { hp: 1.25, fire: 1.25 },
-    { hp: 1.45, fire: 1.15 },
+    // fire 1.8 / 1.25 / 1.15 until 2026-12-26 (owner: closer to the other worlds)
+    { hp: 1.3, fire: 2.1 },
+    { hp: 1.25, fire: 1.45 },
+    { hp: 1.45, fire: 1.3 },
   ],
   // prairie (2026-12-12): calibrated like the others; its shooters fire seldom (spray cans 1.8 s, sprayers 4 s), so the
   // fire knob is below 1 – and the dust fronts shield the enemies on top of these numbers. Made a little easier on
@@ -84,9 +86,10 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
   prairie: [
     { hp: 1, fire: 0.66 },
     { hp: 1.1, fire: 1.1 },
-    { hp: 1.5, fire: 1.06 },
-    { hp: 1.46, fire: 0.72 },
-    { hp: 1.51, fire: 0.6 },
+    // fire 1.06 / 0.72 / 0.6 until 2026-12-26 (owner: a third more shots than in the other worlds, they live long too)
+    { hp: 1.5, fire: 1.2 },
+    { hp: 1.46, fire: 0.9 },
+    { hp: 1.51, fire: 0.8 },
   ],
 };
 
@@ -117,7 +120,8 @@ export const HARD = { fire: 0.8, hp: 1.19, bossHp: 1.5, bossPace: 1.2, extraEver
  * sprites fired three quarters of its shots – fans of three every 1.6 s, and the extra enemies brought a third more of them –
  * so wave 5 had twice the City's shots. Every extra `from` comes as `extraTo` instead, and of the script's own every
  * `every`th turns into the wave's kinds of `to` in turn. The number of enemies stays the same. With every 2nd one the forest
- * would hardly fire more than on "Normal".
+ * would hardly fire more than on "Normal". The prairie's spray cans, 45 % of the shots in its wave 5, give way to chaff swirls
+ * the same way.
  */
 export interface HardSwap { from: EnemyKind; extraTo: EnemyKind; every: number; to: EnemyKind[][] }
 export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
@@ -127,6 +131,12 @@ export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
     every: 3,
     // glass shards only from wave 3 on, where the forest brings them in
     to: [['barkBeetle'], ['barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle']],
+  },
+  prairie: {
+    from: 'sprayCan',
+    extraTo: 'chaffSwirl',
+    every: 3,
+    to: [['chaffSwirl'], ['chaffSwirl'], ['chaffSwirl'], ['chaffSwirl'], ['chaffSwirl']],
   },
 };
 
