@@ -65,7 +65,8 @@ describe('Virga (plan 19)', () => {
     const w = quiet('virgaCloud');
     step(w, 1 / 60, idle);
     expect(salvo(w)).toHaveLength(1);
-    expect(virgaReach(w)).toBeCloseTo(FIELD_H * 0.7);
+    expect(virgaReach(w)).toBeCloseTo(FIELD_H * 0.63);
+    expect(virgaReach(createBossWorld({}, 0, 0, 'virgaCloud', 'city'))).toBeCloseTo(FIELD_H * 0.72);
     const [d] = salvo(w);
     const { r, dmg } = d;
     run(w, 0.5);

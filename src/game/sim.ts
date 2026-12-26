@@ -1432,10 +1432,10 @@ export const VIRGA_STORM_BURST = 1.6;
 export const VIRGA_BURST_SHARE = 1.5;
 export const VIRGA_BURST_LIFE = 0.4;
 /** Reach below the cloud as a share of the field: normally, in boss and mid-boss fights, during the downburst; Feuchte
- * Luft unten per level (the burst grows with it). The limit never lies below the field. */
-export const VIRGA_RANGE = 0.7;
-export const VIRGA_BOSS_RANGE = 0.8;
-export const VIRGA_STORM_RANGE = 0.8;
+ * Luft unten per level (the burst grows with it). All 10 % shorter since 2026-12-26 (owner; 0.7 and 0.8 before). The limit never lies below the field. */
+export const VIRGA_RANGE = 0.63;
+export const VIRGA_BOSS_RANGE = 0.72;
+export const VIRGA_STORM_RANGE = 0.72;
 export const VIRGA_MOIST = 0.15;
 export const VIRGA_FLOOR = 20;
 /** Rückenwind: a salvo hits seldom but hard, so each step counts for this many and the momentum lasts longer (s). */

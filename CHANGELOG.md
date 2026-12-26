@@ -24,6 +24,8 @@
   between their drops (owner, 2026-12-26); only without any pause left, as in the downburst with *Hochdruck* 2 and *Dichter
   Schleier* 2, do they move closer together. Loading screen, pictogram and texts follow. Damage values unchanged; with
   unsteady aim −3 to +15 % on a single target, waves level (plan 19).
+- **Virgawolke: 10 % less reach** (owner, 2026-12-26): drops evaporate after 63 % of the field instead of 70 %, at bosses and in
+  the downburst after 72 % instead of 80 %. Every boss can still be hit from the top edge; waves −1 % damage (plan 19).
 - **Fix – the start page called a pass of the boss rush finished that was only reached** (owner, 2026-12-26; since 0.8.0):
   "Durchgang 2 geschafft" for a cloud that had got to fight 6 of pass 2. The start page and the choice of clouds now show
   the same record in the same words (`runRecord.ts`); a pass or lap is called finished only if it was the furthest point.
