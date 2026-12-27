@@ -36,7 +36,7 @@ targets.
 
 | | **Säurewolke** |
 | - | -------------- |
-| Base weapon | ***Ätzperlen* / Etching Beads**: one pearl per volley in a narrow, fast stream (a volley every **half** drop rhythm, 15 % faster than a drop), **0.4** of a drop's damage each. *Breite Front* and similar add pearls side by side, 8 apart. |
+| Base weapon | ***Ätzperlen* / Etching Beads**: one pearl per volley in a narrow, fast stream (a volley every **half** drop rhythm, 15 % faster than a drop), **0.42** of a drop's damage each (0.4 until 2026-12-27). *Breite Front* and similar add pearls side by side, 8 apart. |
 | Status | ***Zersetzt* / Corroded**: +1 stack per hit, at most **5**. Each stack: **+8 % damage from every source** and **6 % slower fire** (at least half). **4 s** without a hit and all stacks are gone. A dying enemy passes **half** its stacks (rounded up) to its **two** nearest neighbours within 90. The boss keeps one stack count for all its parts. |
 | Splash | since 2026-12-27 every kill splashes the enemies within **60**: **1** drop of damage and **1** stack, on top of the stacks a corroded enemy passes on (`SPLASH_BASE`) |
 | Defence | a pearl that meets an enemy shot **dissolves** it and is used up. Since 0.12.1 this takes acid from a **store**: 2 shots, refilled by 1 a second; when it is empty, pearls fly through shots. Two dots over the cloud show the store. |
@@ -97,6 +97,10 @@ waves of seven campaigns at double hit points, damage a second (share of the hit
 | **card now: 75, 1.75 drops, 2 stacks** | **100 (86 %)** | **124 (98 %)** |
 
 The card had to grow: at its old values it would add 13 % instead of 30 %; now 29 %. Bosses alone in the field are not affected.
+
+Pearls 5 % stronger (`BEAD_SHARE` 0.42, was 0.4; owner, 2026-12-27), with the splash above: waves 78 → 81 without cards and 103 → 107 with
+*Hochdruck* 1 and *Wucht* 1 (rain cloud 84 and 106); bosses 124 → 121 s with few cards and the special (rain cloud 96 s).
+The index of plan 02 §8 goes to 1.12 (`balance.test.ts`).
 
 ## 7. Unlock
 

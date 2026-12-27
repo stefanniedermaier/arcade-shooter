@@ -25,7 +25,8 @@
   paler; boss parts and lids stop it. *Prisma* and *Sprühbogen* go through too. Bots: waves 65 → 93, bosses 152 → 136 s with few cards.
 - **Säurewolke:** every kill now splashes the enemies within 60 from the start: a drop's damage and one stack of *Zersetzt* (`SPLASH_BASE`; owner, 2026-12-27;
   plan 20). The card *Säurespritzer* makes it stronger: reach 75, 175 % and two stacks (`SPLASH_CARD`; was 70, 150 %, two), so it is worth as much as before.
-  The burst's rim takes the colour of the *Zersetzt* ring; on light paper it was hard to see. Bots: waves without cards 68 → 78 (rain cloud 84).
+  The burst's rim takes the colour of the *Zersetzt* ring; on light paper it was hard to see. The pearls deal 5 % more (`BEAD_SHARE` 0.42,
+  was 0.4). Bots: waves without cards 68 → 81 (rain cloud 84).
 - **Plan 22:** a playbook with what the mid-bosses have taught so far.
 
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos

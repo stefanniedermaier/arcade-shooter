@@ -20,7 +20,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
     en: [
       'Coins and enemies no longer slip out of the field at the sides.',
       'The rainbow cloud is stronger: its beams deal more damage and go on through the first enemy at half strength.',
-      'The acid cloud is stronger: every enemy that falls splashes acid on its neighbours. The Acid Splash card makes that splash wider and stronger.',
+      'The acid cloud is stronger: its beads deal 5 % more damage, and every enemy that falls splashes acid on its neighbours. The Acid Splash card makes that splash wider and stronger.',
       'Mid-boss: the Can Crab\'s can holds longer against fast clouds.',
       'Mid-boss: the Pitch Spider is all new. She plucks her thread and rows of pitch fly up; hit the glowing knot to bring her down. Later she climbs up to you.',
       'Mid-boss: the Grumble Horn is all new. Every blast comes back as an echo that aims at you. Lure the sound wave into the horn and it chokes.',
@@ -31,7 +31,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
     de: [
       'Münzen und Gegner rutschen nicht mehr seitlich aus dem Spielfeld.',
       'Die Regenbogenwolke ist stärker: Ihre Strahlen machen mehr Schaden und gehen mit halber Kraft durch den ersten Gegner hindurch.',
-      'Die Säurewolke ist stärker: Jeder Gegner, der fällt, bespritzt seine Nachbarn mit Säure. Die Karte Säurespritzer macht den Spritzer größer und stärker.',
+      'Die Säurewolke ist stärker: Ihre Perlen machen 5 % mehr Schaden, und jeder Gegner, der fällt, bespritzt seine Nachbarn mit Säure. Die Karte Säurespritzer macht den Spritzer größer und stärker.',
       'Zwischenboss: Die Dose des Dosenkrebses hält schnellen Wolken länger stand.',
       'Zwischenboss: Die Pechspinne ist ganz neu. Sie zupft an ihrem Faden, und Pechreihen fliegen hoch; triff den glühenden Knoten, dann stürzt sie ab. Später klettert sie zu dir hoch.',
       'Zwischenboss: Das Grollhorn ist ganz neu. Jeder Stoß kommt als Echo zurück, das auf dich zielt. Lock die Schallwelle ins Horn, dann verschluckt es sich.',

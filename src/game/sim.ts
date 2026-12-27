@@ -1576,7 +1576,7 @@ export const isAcid = (w: World) => w.avatar === 'acidCloud';
 /** Ätzperlen: seconds between volleys relative to the drop rhythm, damage of each in drops, radius, speed relative to a
  * drop, gap between pearls of a volley; Große Perlen: radius factor. */
 export const BEAD_INTERVAL_FACTOR = 0.5;
-export const BEAD_SHARE = 0.4;
+export const BEAD_SHARE = 0.42;
 export const BEAD_R = 3;
 export const BEAD_SPEED = 1.15;
 export const BEAD_SPACING = 8;
