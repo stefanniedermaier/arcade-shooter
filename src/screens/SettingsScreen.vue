@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { applyUpdate, checkForUpdate, updateReady, type UpdateCheck } from '../pwa';
+import { showAllNotes } from '../whatsNew';
 import { useI18n } from 'vue-i18n';
 import { THEME_MODES, loadA11y, loadControls, loadInput, loadTheme, saveA11y, saveControls, saveInput, saveLocale, saveTheme, type A11y, type Controls, type InputMode, type ThemeMode } from '../game/save';
 import { applyTheme } from '../theme';
@@ -151,6 +152,12 @@ watch(locale, (l) => saveLocale(l as Locale));
         class="muted"
         role="status"
       >{{ updateReady ? t('settingsPage.updateReady') : result ? t(`settingsPage.update_${result}`) : '' }}</small>
+      <button
+        type="button"
+        @click="showAllNotes"
+      >
+        {{ t('aboutPage.whatsNew') }} →
+      </button>
     </fieldset>
     <fieldset class="group">
       <legend>{{ t('settingsPage.yourData') }}</legend>

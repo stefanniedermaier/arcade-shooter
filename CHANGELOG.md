@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.2 – the changes of every version in the settings
+
+- **Settings → App:** *Was ist neu?* / *What's new?* below the update button opens the release notes of every version (owner, 2026-12-27). It is
+  the same dialog as on the About page: in the app's language and offline, unlike a link to this file.
+
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos
 
 - **World tour, lap 1 harder from world to world** (owner, 2026-12-27: it got too easy soon; plan 16). Only hit points used to rise,

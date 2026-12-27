@@ -57,7 +57,7 @@ export function dismissWhatsNew(current: string = __APP_VERSION__): void {
   saveSeenVersion(current);
 }
 
-/** Opens the dialog with the notes of every version (About → What's new). */
+/** Opens the dialog with the notes of every version (About and Settings → What's new). */
 export async function showAllNotes(): Promise<void> {
   const { releaseNotes } = await import('./releaseNotes');
   pendingNotes.value = notesBetween(releaseNotes, '0.0.0', __APP_VERSION__);
