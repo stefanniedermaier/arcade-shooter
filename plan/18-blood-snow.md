@@ -34,7 +34,7 @@ like the other unlocked clouds.
 
 | | **Blutschnee** |
 | - | -------------- |
-| Base weapon | ***Blutflocken***: volleys of **3 small, fast flakes** in a narrow fan, each 0.3 of a drop; no piercing at rest. Every hit lays one stack of *Schliff*. |
+| Base weapon | ***Blutflocken***: volleys of **3 small, fast flakes** in a narrow fan, each 0.3 of a drop, 5 % fewer volleys than the rain cloud since 0.13.1 (owner, 2026-12-27; same damage per flake, bots 1.20 → 1.16 of the rain cloud); no piercing at rest. Every hit lays one stack of *Schliff*. |
 | Rage | **0 to 100.** Kill +6, elite +15, a destroyed boss part or a mid-boss phase +25, a boss phase change +40. After **2 s** without gain it decays at **−8/s**. |
 | Stages | *Ruhig* 0–24: base values · *Gereizt* 25+: fire rate +15 %, damage −15 % · *Wütend* 50+: +30 %, pierce +1, −30 % · *Raserei* 75+: +45 %, +1, −40 %. In the world tour and the boss rush the rate bonuses are two thirds (Raserei +30 %), like Rückenwind's lower cap (plan 16). Bot runs (2026-12-22): with the first numbers (+25/55/90 %, pierce +1/+2/+3) the cloud measured twice the rain cloud, because the bots keep the rage up and the pierce runs through whole columns; trimmed to 1.2. |
 | Schliff | each hit +1 stack, **at most 6**; **0.1 damage per second per stack** (first 0.6, trimmed in the bot runs) (scaled with the damage cards); every stack is lost after **3 s** without a hit. |

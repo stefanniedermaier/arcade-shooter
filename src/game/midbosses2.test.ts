@@ -208,6 +208,27 @@ describe('the second mid-bosses (owner, 2026-12-26; plan 12)', () => {
     expect(fires).toBeGreaterThan(0);
   });
 
+  it('Forest: an empty stump puffs at most every 1.8 s, and the fox sits long enough to aim (owner, 2026-12-27)', () => {
+    const w = fight('forest');
+    const m = w.mid!;
+    const empty = m.parts[(m.slot + 1) % 3];
+    let puffs = 0;
+    for (let t = 0; t < 5; t += DT) {
+      w.time += DT;
+      w.enemyShots = [];
+      midHurt(w, empty, 10);
+      if (w.enemyShots.length) puffs++;
+    }
+    expect(puffs).toBe(3);
+    let sat = 0;
+    let longest = 0;
+    run(w, 12, () => {
+      sat = m.mode === 'sit' ? sat + DT : 0;
+      longest = Math.max(longest, sat);
+    });
+    expect(longest).toBeGreaterThan(FOX.sit[0] - 0.1);
+  });
+
   it('Mountains: the ball shrinks and speeds up with its hit points and follows its marked way', () => {
     const w = fight('mountains');
     const m = w.mid!;

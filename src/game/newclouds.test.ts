@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Levels } from './cards';
 import { FIELD_H } from './field';
 import { bossZones } from './boss';
-import { ACID_STORE, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, EVAP_CHARGE, VIRGA_DROPS, VIRGA_GAP, VIRGA_INTERVAL_FACTOR, virgaLimit, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
+import { ACID_STORE, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, EVAP_CHARGE, VIRGA_DROPS, VIRGA_GAP, VIRGA_PAUSE, VIRGA_STORM_DROPS, FLAKE_INTERVAL_FACTOR, VIRGA_INTERVAL_FACTOR, virgaLimit, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
 
 const idle = { dx: 0, dy: 0 };
@@ -58,6 +58,19 @@ describe('Blutschnee (plan 18)', () => {
   });
 });
 
+it('Blutschnee fires 5 % fewer volleys, each flake as strong as before (owner, 2026-12-27)', () => {
+  const w = quiet('bloodSnowCloud');
+  let volleys = 0;
+  for (let t = 0; t < 20; t += 1 / 60) {
+    w.shots = [];
+    w.special.charge = 0;
+    step(w, 1 / 60, idle);
+    if (w.shots.length) volleys++;
+  }
+  expect(FLAKE_INTERVAL_FACTOR).toBeCloseTo(1 / 0.95);
+  expect(Math.abs(volleys - (20 / w.stats.fireInterval) * 0.95)).toBeLessThan(1.5);
+});
+
 describe('Virga (plan 19)', () => {
   const salvo = (w: World) => w.shots.filter((s) => s.salvo);
 
@@ -98,7 +111,7 @@ describe('Virga (plan 19)', () => {
     expect(xs[2]).toBeGreaterThan(xs[1]);
   });
 
-  it('a higher fire rate shortens the pause between salvos, not the gap between drops; no drop is lost without a pause', () => {
+  it('a higher fire rate shortens the pause between salvos first; a clear pause always stays, and no drop is lost (owner, 2026-12-27)', () => {
     const fired = (levels: Levels, storm = false) => {
       const w = quiet('virgaCloud', levels);
       const seen = new Set<Shot>();
@@ -111,21 +124,21 @@ describe('Virga (plan 19)', () => {
       }
       return at.slice(1).map((t, i) => t - at[i]);
     };
-    for (const levels of [{}, { heavyRain: 3 }, { heavyRain: 3, denseVeil: 2 }] as Levels[]) {
-      const n = VIRGA_DROPS + (levels.denseVeil ?? 0);
-      const waits = fired(levels);
-      const between = waits.filter((_, i) => i % n !== n - 1);
-      const pauses = waits.filter((_, i) => i % n === n - 1);
-      for (const g of between) expect(Math.abs(g - VIRGA_GAP)).toBeLessThan(0.02);
-      for (const p of pauses) expect(p).toBeGreaterThan(VIRGA_GAP + 0.02);
-      if (levels.heavyRain) expect(Math.max(...pauses)).toBeLessThan(fired({})[VIRGA_DROPS - 1] - 0.2);
+    const cases: [Levels, boolean][] = [[{}, false], [{ heavyRain: 3 }, false], [{ heavyRain: 3, denseVeil: 2 }, false], [{ heavyRain: 3, endlessRain: 1, denseVeil: 2 }, false], [{ heavyRain: 3, denseVeil: 2 }, true]];
+    for (const [levels, storm] of cases) {
+      const n = VIRGA_DROPS + (levels.denseVeil ?? 0) + (storm ? VIRGA_STORM_DROPS : 0);
+      const every = quiet('virgaCloud', levels).stats.fireInterval * VIRGA_INTERVAL_FACTOR;
+      const waits = fired(levels, storm);
+      const mean = (a: number[]) => a.reduce((p, q) => p + q, 0) / a.length;
+      const gap = mean(waits.filter((_, i) => i % n !== n - 1));
+      const pause = mean(waits.filter((_, i) => i % n === n - 1));
+      expect(gap).toBeLessThan(VIRGA_GAP + 0.01);
+      // the video of the owner: with 5 drops and Hochdruck 3 the pause was hardly longer than the gap
+      expect(pause / gap).toBeGreaterThan(VIRGA_PAUSE - 0.3);
+      expect(Math.abs((waits.length + 1) / (6 / every) - n)).toBeLessThan(0.7);
+      // with room for the pause the gap stays as it is
+      if (every > VIRGA_GAP * (n - 1 + VIRGA_PAUSE)) expect(Math.abs(gap - VIRGA_GAP)).toBeLessThan(0.01);
     }
-    // the downburst with every card: seven drops no longer fit, so they fall evenly and all of them fall
-    const w = quiet('virgaCloud', { heavyRain: 3, denseVeil: 2 });
-    const every = w.stats.fireInterval * VIRGA_INTERVAL_FACTOR;
-    const full = fired({ heavyRain: 3, denseVeil: 2 }, true);
-    expect(Math.abs((full.length + 1) / (6 / every) - 7)).toBeLessThan(0.5);
-    expect(Math.max(...full)).toBeLessThan(VIRGA_GAP);
   });
 
   it('a drop pierces a whole column, and the limit never lies below the field', () => {

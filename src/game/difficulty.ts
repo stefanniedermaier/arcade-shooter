@@ -116,6 +116,14 @@ export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 export const HARD = { fire: 0.8, hp: 1.19, bossHp: 1.5, bossPace: 1.2, extraEvery: 3, extraDelay: 0.5, normalExtra: 0.15 };
 
 /**
+ * A campaign's own factor on top of `HARD` (owner, 2026-12-27: the prairie on "Schwer" 5–10 % easier): hit points of its
+ * enemies, time between their volleys, and what its boss and mid-bosses take. "Normal" and the run modes keep theirs.
+ */
+export const HARD_EASE: Partial<Record<CampaignId, { hp: number; fire: number; bossHp: number }>> = { prairie: { hp: 0.93, fire: 1.08, bossHp: 0.92 } };
+/** How many times the damage a boss or mid-boss of a campaign takes on "Schwer". */
+export const hardBossHp = (campaign: CampaignId) => HARD.bossHp * (HARD_EASE[campaign]?.bossHp ?? 1);
+
+/**
  * "Schwer" swaps some shooters for enemies that do not fire (owner, 2026-12-26: fewer shots in the forest). The forest's ember
  * sprites fired three quarters of its shots – fans of three every 1.6 s, and the extra enemies brought a third more of them –
  * so wave 5 had twice the City's shots. Every extra `from` comes as `extraTo` instead, and of the script's own every
@@ -152,7 +160,8 @@ export const EASY = { fire: 1.15, bossHp: 0.9, coins: 1.2 };
 /** The knobs of section `n` of a campaign, global ones included; the boss fight and anything past section 5 get the global ones. */
 export function sectionTuning(campaign: CampaignId, n: number, hard = false, easy = false): SectionTuning {
   const s = SECTION_TUNING[campaign]?.[n - 1] ?? same;
-  return { hp: s.hp * DIFFICULTY.hp * (hard ? HARD.hp : 1), fire: s.fire * DIFFICULTY.fire * (hard ? HARD.fire : easy ? EASY.fire : 1) };
+  const ease = HARD_EASE[campaign];
+  return { hp: s.hp * DIFFICULTY.hp * (hard ? HARD.hp * (ease?.hp ?? 1) : 1), fire: s.fire * DIFFICULTY.fire * (hard ? HARD.fire * (ease?.fire ?? 1) : easy ? EASY.fire : 1) };
 }
 
 /**

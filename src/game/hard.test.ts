@@ -5,7 +5,7 @@ import { sectionPressure } from './balance';
 import { ELITE_COINS, dropCoins } from './coins';
 import { makeEnemy } from './spawn';
 import { ENEMY_DEFS, HARD_FOES, type EnemyKind } from './enemies';
-import { EASY, HARD, HARD_SWAP, sectionTuning } from './difficulty';
+import { EASY, HARD, HARD_EASE, HARD_SWAP, hardBossHp, sectionTuning } from './difficulty';
 import { createBossWorld, createWorld, step } from './sim';
 import { HARD_FOE_AT, SECTION_COUNT, SECTION_LENGTHS, buildSection, isNormal, isSmall, withExtras } from './waves';
 
@@ -13,9 +13,13 @@ import { HARD_FOE_AT, SECTION_COUNT, SECTION_LENGTHS, buildSection, isNormal, is
 describe('difficulty "Schwer"', () => {
   it('shortens the time between volleys in every section', () => {
     for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT + 1; n++) {
-      expect(sectionTuning(c, n, true).fire).toBeCloseTo(sectionTuning(c, n).fire * HARD.fire);
-      expect(sectionTuning(c, n, true).hp).toBeCloseTo(sectionTuning(c, n).hp * HARD.hp);
+      expect(sectionTuning(c, n, true).fire).toBeCloseTo(sectionTuning(c, n).fire * HARD.fire * (HARD_EASE[c]?.fire ?? 1));
+      expect(sectionTuning(c, n, true).hp).toBeCloseTo(sectionTuning(c, n).hp * HARD.hp * (HARD_EASE[c]?.hp ?? 1));
     }
+    // the prairie is 5 to 10 % easier (owner, 2026-12-27), its boss too
+    expect(Object.keys(HARD_EASE)).toEqual(['prairie']);
+    expect(hardBossHp('city')).toBe(HARD.bossHp);
+    expect(hardBossHp('prairie') / HARD.bossHp).toBeCloseTo(0.92);
     expect(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, true).tune.fire).toBeLessThan(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest').tune.fire);
   });
 
@@ -74,8 +78,8 @@ describe('difficulty "Schwer"', () => {
       expect(count(hard, 'chaffSwirl'), `wave ${n}`).toBeGreaterThan(count(normal, 'chaffSwirl'));
     }
     expect(ENEMY_DEFS.chaffSwirl.pattern).toBeUndefined();
-    // still clearly more fire than on "Normal"
-    for (const n of [2, 4]) expect(sectionPressure('prairie', n, true).played / sectionPressure('prairie', n).played, `wave ${n}`).toBeGreaterThan(1.15);
+    // still more fire than on "Normal"; 1.15 until the prairie was eased (owner, 2026-12-27)
+    for (const n of [2, 4]) expect(sectionPressure('prairie', n, true).played / sectionPressure('prairie', n).played, `wave ${n}`).toBeGreaterThan(1.07);
   }, 30000);
 
   it('brings a second small enemy from the other side, never a flower, elite or ground unit', () => {

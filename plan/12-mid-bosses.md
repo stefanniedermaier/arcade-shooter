@@ -85,6 +85,10 @@ The rules above hold for them too: phase 2 at half health with a golden flash, e
 All twelve clouds beat every one of them, in 20–154 s (first seven: 29–141 s), the rain cloud in 36–75 s. The Glutfuchs is the densest;
 its shots come from the ground and spread, but it is the first one to look at if players find one too hard.
 
+**Glutfuchs eased** (owner, 2026-12-27, 0.13.1: all dodging, no time to aim). More than half of its shots came from empty stumps, hit by
+accident while dodging. Now a stump puffs at most every 1.8 s (was 0.9), the fox sits 2.4 / 2 s (1.7 / 1.25) and its tail loses an ember every
+0.5 / 0.8 s (0.32 / 0.5). A dodging bot in phase 2: shots per second 4.0 → 2.7, time on target 63 → 70 %, hits per minute 3.5 → 1.7.
+
 ## The third seven (0.13.0)
 
 Owner, 2026-12-26: seven more, one per campaign, and an achievement for all 21 (plan 17); built from the approved design sheet
@@ -100,6 +104,9 @@ in the tour and the rush the next two laps or passes bring the other two, then a
 | Mine | **Förderturm** – two cages on one rope, each fires at its own height | a cage that is hit sinks, the other rises; at the stop the tower loses 12 % and stands still for 2 s | coal pulls the heavy cage up again |
 | Night | **Neonschlange** – crawls on a grid, its next cells are marked | lamps it eats make it longer, three hits put one out; close to the cloud it does not mind its body: a bite costs 10 % and 2 s | faster, and its links fire |
 | Prairie | **Sämaschine** – sows as it drives | three hits water a seed: a sunflower that catches shots; dry after 4 s it is a thistle that fires | weedkiller down a marked strip; flowers in it wilt |
+
+**Schraubstock, phase 1** (owner, 2026-12-27, 0.13.1: standing still wins). Its pairs of shots passed left and right of the middle, 0 hits per
+minute there; now the second volley of a burst also aims at the cloud: 44 hits for who stands still, 0 for a dodging bot on *Normal* and *Schwer*.
 
 Found while building: a hit that ends the hit part itself (a bead of a torn thread, a lamp) brought it back, as `hurt` wrote the old hit
 points over it – invisible, but it went on catching lightning. And the snake bit itself 3–9 times a minute without being lured: after

@@ -30,7 +30,9 @@ type NewKind = 'wreckingBall' | 'emberFox' | 'sootBall' | 'trashKraken' | 'blast
 // ---- City: the wrecking ball
 export const CRANE = { y: 372, reach: 150, brake: 12, spin: 1.55, down: 2, crash: 0.1, wind: 1.15, throw: 560, pull: 430, swing: 2.4 };
 // ---- Forest: the ember fox
-export const FOX = { stumps: [64, 180, 296], y: 500, jump: 0.95, arc: 190, sit: [1.7, 1.25], warn: 1.4, burn: 0.55 };
+// (owner, 2026-12-27: it left no time to aim – it sits longer, was 1.7 and 1.25 s; a stump puffs half as often, was 0.9 s, as
+// dodging players hit the empty ones by accident; and the tail loses a third fewer embers, was 0.32 and 0.5 s)
+export const FOX = { stumps: [64, 180, 296], y: 500, jump: 0.95, arc: 190, sit: [2.4, 2], puff: 1.8, tail: [0.5, 0.8], warn: 1.4, burn: 0.55 };
 // ---- Mountains: the avalanche ball
 export const SNOW = { top: 215, floor: 560, regrow: 0.05, drifts: [70, 180, 290], driftY: 548 };
 /** The ball's radius and speed by its share of hit points: big and slow, small and fast. */
@@ -86,7 +88,7 @@ export function midHurt(w: World, e: Enemy, dealt: number): number {
     case 'foxStump':
       if (m.under && m.parts[m.slot] === e) m.e.hp -= dealt;
       // an empty stump puffs out three sparks
-      else if (tap(w, e, 0.9)) fan(w, m.e, e.x, e.y - 34, 3, 0.7, 95);
+      else if (tap(w, e, FOX.puff)) fan(w, m.e, e.x, e.y - 34, 3, 0.7, 95);
       return 0;
     case 'sootTwin':
       m.e.hp -= dealt;
@@ -362,7 +364,7 @@ export const NEW_STEP: Record<NewKind, Step> = {
       // the tail scatters embers
       m.burstCd -= d;
       if (m.burstCd <= 0) {
-        m.burstCd = m.phase === 1 ? 0.32 : 0.5;
+        m.burstCd = FOX.tail[m.phase - 1];
         shot(w, e, p.x, p.y, -Math.PI / 2 + (rnd(w) - 0.5) * 1.7, 78 + rnd(w) * 40);
         for (const g of m.ghosts) if (rnd(w) < 0.2) {
           const q = foxAt(g.from, g.to, k);
@@ -373,7 +375,7 @@ export const NEW_STEP: Record<NewKind, Step> = {
         hide(w, m);
         if (m.phase === 2 && m.count % 3 === 0) {
           for (const x of FOX.stumps) w.midFx.push({ x0: x, y0: FOX.y - 30, x1: x, y1: -20, w: 24, tele: FOX.warn, live: FOX.burn, look: 'fire' });
-          m.modeT = FOX.warn + 0.4;
+          m.modeT = Math.max(m.modeT, FOX.warn + 0.4);
         }
       }
     }

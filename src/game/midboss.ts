@@ -1,6 +1,6 @@
 import type { CampaignId } from './campaigns';
 import { scatter } from './coins';
-import { HARD } from './difficulty';
+import { HARD, hardBossHp } from './difficulty';
 import { ENEMY_DEFS } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy } from './spawn';
@@ -109,7 +109,7 @@ export function stepMidArrival(w: World): boolean {
   const kind = w.midKind ?? MID_OF[w.campaign];
   const def = ENEMY_DEFS[kind];
   const e = makeEnemy(kind, FIELD_W / 2, FIELD_H + def.r + 10);
-  e.hp = Math.round(def.hp * (w.hard ? HARD.bossHp : 1) * (w.run?.bossHp ?? 1));
+  e.hp = Math.round(def.hp * (w.hard ? hardBossHp(w.campaign) : 1) * (w.run?.bossHp ?? 1));
   e.mid = true;
   w.enemies.push(e);
   w.mid = {
