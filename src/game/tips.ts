@@ -1,6 +1,6 @@
 import type { CampaignId } from './campaigns';
 import { HARD_FOES, type EnemyKind } from './enemies';
-import { MID_OF, type MidKind } from './midboss';
+import { MID_OF, midsOf, type MidKind } from './midboss';
 import type { ModId } from './modes';
 import { buildSection, SECTION_COUNT } from './waves';
 
@@ -61,9 +61,9 @@ export function sectionFeatures(campaign: CampaignId, section: number, kinds: En
 }
 
 /** Everything the loading screen may tell about where the run starts. */
-export function tipPool(campaign: CampaignId, section: number, opts: { mid?: boolean; mods?: ModId[]; hard?: boolean } = {}): Tip[] {
+export function tipPool(campaign: CampaignId, section: number, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean } = {}): Tip[] {
   const mods: Tip[] = (opts.mods ?? []).map((id) => ({ kind: 'mod', id }));
-  if (opts.mid) return [{ kind: 'mid', id: MID_OF[campaign] }, ...mods];
+  if (opts.mid) return [{ kind: 'mid', id: opts.mid === true ? MID_OF[campaign] : opts.mid }, ...mods];
   if (section > SECTION_COUNT) return [{ kind: 'boss', campaign }, ...(BOSS_MINIONS[campaign] ?? []).map((id): Tip => ({ kind: 'enemy', id })), ...mods];
   const kinds = sectionKinds(campaign, section, opts.hard);
   return [...kinds.map((id): Tip => ({ kind: 'enemy', id })), ...sectionFeatures(campaign, section, kinds).map((id): Tip => ({ kind: 'feature', id })), ...mods];
@@ -73,7 +73,7 @@ export function tipPool(campaign: CampaignId, section: number, opts: { mid?: boo
  * A random tip for where the run starts. A boss fight or a mid-boss names its boss half of the time, else what comes
  * with it (its minions, the run's weather); a section picks among its enemies and features alike.
  */
-export function pickTip(campaign: CampaignId, section: number, rand: () => number = Math.random, opts: { mid?: boolean; mods?: ModId[]; hard?: boolean } = {}): Tip {
+export function pickTip(campaign: CampaignId, section: number, rand: () => number = Math.random, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean } = {}): Tip {
   const pool = tipPool(campaign, section, opts);
   if (pool.length === 0) return { kind: 'boss', campaign };
   if ((opts.mid || section > SECTION_COUNT) && pool.length > 1) {
@@ -104,13 +104,14 @@ export function tipPicture(tip: Tip): string[] {
 }
 
 /** What a mid-boss brings along that can be hit on its own. */
-export const MID_PARTS: Partial<Record<MidKind, EnemyKind[]>> = { jamBus: ['jamCar'], beetleQueen: ['beetleEgg'], ghostNet: ['netBuoy'] };
+export const MID_PARTS: Partial<Record<MidKind, EnemyKind[]>> = { jamBus: ['jamCar'], beetleQueen: ['beetleEgg'], ghostNet: ['netBuoy'], wreckingBall: ['ironBall'], emberFox: ['foxStump'], sootBall: ['snowDrift'], trashKraken: ['krakenArm'], blastMaster: ['fuseSpark'], ferrisWheel: ['wheelCar'], scarecrow: ['strawCrow'],
+  vice: ['viceNut'], pitchSpider: ['spiderThread', 'webKnot'], grumbleHorn: ['hornBell'], canCrab: ['crabHouse'], windingTower: ['mineCage'], neonSnake: ['snakeBody', 'snakeLamp'], seedDrill: ['seedling', 'thistle'] };
 
 /**
  * Everything a campaign holds, for its guide page (owner, 2026-12-20): the enemies of all its sections and those its boss
- * sends, its two hard-only enemies (plan 15), its mid-boss with its parts, and its own features (the general hints left out).
+ * sends, its two hard-only enemies (plan 15), its three mid-bosses with their parts, and its own features (the general hints left out).
  */
-export function campaignRoster(campaign: CampaignId): { foes: EnemyKind[]; hard: EnemyKind[]; mid: MidKind; midParts: EnemyKind[]; features: FeatureId[] } {
+export function campaignRoster(campaign: CampaignId): { foes: EnemyKind[]; hard: EnemyKind[]; mids: { id: MidKind; parts: EnemyKind[] }[]; features: FeatureId[] } {
   const foes = new Set<EnemyKind>();
   const features = new Set<FeatureId>();
   for (let n = 1; n <= SECTION_COUNT; n++) {
@@ -119,6 +120,5 @@ export function campaignRoster(campaign: CampaignId): { foes: EnemyKind[]; hard:
     sectionFeatures(campaign, n, kinds).forEach((f) => features.add(f));
   }
   (BOSS_MINIONS[campaign] ?? []).forEach((k) => foes.add(k));
-  const mid = MID_OF[campaign];
-  return { foes: [...foes], hard: [...HARD_FOES[campaign]], mid, midParts: MID_PARTS[mid] ?? [], features: FEATURE_IDS.filter((f) => features.has(f) && 'campaign' in FEATURES[f]) };
+  return { foes: [...foes], hard: [...HARD_FOES[campaign]], mids: midsOf(campaign).map((id) => ({ id, parts: MID_PARTS[id] ?? [] })), features: FEATURE_IDS.filter((f) => features.has(f) && 'campaign' in FEATURES[f]) };
 }

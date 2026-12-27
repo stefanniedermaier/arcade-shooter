@@ -75,7 +75,7 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
       expect(a.next.mods).toEqual([]);
       t = a.next;
     }
-    const end = advance(t, seq(3));
+    const end = advance(t, [], seq(3));
     expect(end.finished).toBe(true);
     expect(end.next).toMatchObject({ round: 2, at: 0, step: 0, levels: { heavyRain: 2 }, coins: 33 });
     expect(end.next.mods).toHaveLength(1);
@@ -263,11 +263,11 @@ describe('cards in the modes', () => {
     expect(RUSH_MODS).not.toContain('acid');
     expect(RUSH_MODS).not.toContain('gold');
     const r = newRun('rush', 'tornadoCloud');
-    expect(advance(r, seq(1)).next.mods).toEqual([]);
-    const pass2 = advance({ ...r, at: FIGHTS - 1 }, seq(1)).next;
+    expect(advance(r, [], seq(1)).next.mods).toEqual([]);
+    const pass2 = advance({ ...r, at: FIGHTS - 1 }, [], seq(1)).next;
     expect(pass2.round).toBe(2);
     expect(pass2.mods).toHaveLength(1);
-    const pass3 = advance({ ...r, round: 3, at: 2 }, seq(5)).next;
+    const pass3 = advance({ ...r, round: 3, at: 2 }, [], seq(5)).next;
     expect(pass3.mods).toHaveLength(2);
     expect(pass3.mods.every((m) => RUSH_MODS.includes(m) && modFits(m, RUSH_STEPS[3].campaign))).toBe(true);
     expect(rushFactors(3, 3, pass3.mods).mods).toEqual(pass3.mods);

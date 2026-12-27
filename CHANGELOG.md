@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.13.0 – fourteen new mid-bosses, and which one comes is drawn; two new extra projectiles and a sun that aims
+
+- **A second mid-boss for every campaign** (owner, 2026-12-26; plan 12): *Abrissbirne* (city), *Glutfuchs* (forest), *Lawinenkugel*
+  (mountains), *Müllkrake* (ocean), *Sprengmeister* (mine), *Riesenrad* (night), *Vogelscheuche* (prairie). Two phases each, a way of
+  their own to be beaten, own sprites (MIT), and everything but plain shots is announced first. Bots on *Schwer*: standing still
+  gets hit 20–35 % of the time (the first seven 14–31 %); all twelve clouds beat every one of them, the rain cloud in 36–75 s.
+- **A third mid-boss for every campaign** (owner, 2026-12-26; plan 12): *Schraubstock* (city), *Pechspinne* (forest), *Grollhorn*
+  (mountains), *Dosenkrebs* (ocean), *Förderturm* (mine), *Neonschlange* (night), *Sämaschine* (prairie), on the same terms. Bots on *Schwer*:
+  pressure 21–29 %; all twelve clouds beat every one of them, the rain cloud in 37–52 s. In `midbosses3.ts`.
+- **Drawn at random** (owner, 2026-12-26), those never beaten first: on *Schwer* when a campaign starts; in the World Tour and the Boss Rush once per world, and the
+  next two laps or passes bring the others. The draw is saved with the run (`RunState.mids`, `pastMids`); older saved runs keep their mid-bosses.
+- Loading tip, Weather Guide, the static campaign pages, the playtest panel and `?mid=<id>` know all three mid-bosses of a campaign.
+- **New achievement *Zwischen den Fronten* / *Between the Fronts*** (owner, 2026-12-26; plan 17): beat 14 different mid-bosses,
+  no matter which. It shows its progress, and its details list all of them by campaign with a tick for those beaten; what an older save proves about the first seven counts (`seen.mids`, `oldMids`).
+- **New achievement *Ruhe nach dem Sturm* / *Calm After the Storm*** (owner, 2026-12-26; plan 17): beat all 21. The details of both show
+  the mid-bosses with their picture, grey while open. 42 achievements now, with the two below; the counts that unlock clouds stay.
+- **Card and synergy collections split** (owner, 2026-12-27; plan 17): *Kartenkenner* / *Card Expert* and *Synergetiker* / *Synergist* now ask only
+  for what the rain cloud and the seven campaign clouds can get (60 cards, 30 synergies), as the other four clouds are unlocked by
+  achievements themselves. New *Volles Blatt* / *Full Deck* (all 76 cards) and *Perfekter Sturm* / *Perfect Storm* (all 46 synergies). Earned ones
+  stay; the shop's detail card names the smaller achievement first, then the larger.
+- **Fix – a part ended by the hit itself came back**: `hurt` wrote the hit points from before the hit over it. It showed on the
+  *Pechspinne*'s torn threads, which went on catching lightning unseen; the parts of older mid-bosses go through the same line.
+- **Sun Behind aims** (owner, 2026-12-27; plan 02 §5a): the beam turns to the nearest enemy or boss part and sweeps only while there is
+  none; reach 240 / 330 / 440 instead of 110 / 170 / 170, level 3 also turns faster (it was weaker than level 2), 40 % damage a tick
+  instead of 80 %. *Double Rainbow* now grows with the sun's level. The beam is drawn strong for most of its reach.
+  Rain cloud, bots: +47 / 47 → +62 / 75 % (level 1 / 3).
+- **Fix – High Pressure and Weather Front did nothing for the sun and the whirlwind**, though the cards say so: their ticks were fixed.
+- **Two new extra projectiles** (owner, 2026-12-27): *Säureschauer* / *Acid Shower* (`acidShower`, bursts and corrodes, on bosses too) and
+  *Trockenschauer* / *Dry Shower* (`dryShower`, pierces, chills, bursts on its way); not for the acid cloud and Virga, whose attacks they
+  are. *Corroded* now wears off on every cloud (`fadeRot`). 76 cards.
+- **Four synergies replaced** (owner, 2026-12-27): *Batteriesäure* for *Stromschlag* (thundercell), *Haboob* for *Gewitterböe* (gust cloud),
+  *Ätzhagel* for *Saurer Niesel* (acid cloud), *Abendrot* for *Rostniesel* (rust cloud). Older saves drop the retired ones.
+- Shared mid-boss helpers moved to `midkit.ts`; the new ones are in `midbosses2.ts` and `midDraw.ts`.
+
 ## 0.12.3 – the Garbage Maelstrom aims at the cloud; an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer
 
 - **Garbage Maelstrom harder** (owner, 2026-12-26: far too easy on *Schwer*): nothing in the fight was aimed at the cloud and every

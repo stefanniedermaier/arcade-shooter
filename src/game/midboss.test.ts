@@ -220,6 +220,7 @@ describe('mid-bosses', () => {
         if (t > 0.1) expect(w.enemies.length + w.enemyShots.length, c).toBe(0);
       }
       expect(w.status, c).toBe('cleared');
+      expect(w.midBeaten, c).toBe(MID_OF[c]);
       // only the coins still fly to the cloud
       expect(t, c).toBeLessThan(3);
     }

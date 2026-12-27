@@ -4,8 +4,8 @@ import type { PlaytestOptions } from './game/playtest';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { playableAvatar, type CampaignId } from './game/campaigns';
-import { loadCampaign, loadDifficulty, loadResume, loadSelected, loadUnlocked, saveCampaign, saveSelected, type AvatarId } from './game/save';
-import { newRun, runCampaign, runStep, type RunMode, type RunState } from './game/modes';
+import { load, loadCampaign, loadDifficulty, loadResume, loadSelected, loadUnlocked, saveCampaign, saveSelected, type AvatarId } from './game/save';
+import { newRun, runCampaign, runMid, runStep, type RunMode, type RunState } from './game/modes';
 import { loadInputMode, type InputMode } from './game/settings';
 /** The renderer (PixiJS) is loaded only when a run starts, so the start screen paints first (plan 09 §1.2). */
 const PlayField = defineAsyncComponent({
@@ -138,7 +138,7 @@ function pickCampaign(id: CampaignId) {
 function pickCloud(id: AvatarId) {
   avatar.value = id;
   saveSelected(id);
-  if (mode.value) startMode(newRun(mode.value, id));
+  if (mode.value) startMode(newRun(mode.value, id, load().seen.mids));
   else startRun(false);
 }
 function pickMode(m: RunMode) {
@@ -277,7 +277,7 @@ function exit() {
       :campaign="fieldCampaign"
       :avatar="playing_avatar"
       :section="startSection"
-      :mid="!!run && runStep(run).kind === 'mid'"
+      :mid="run && runStep(run).kind === 'mid' ? runMid(run, runCampaign(run)) : undefined"
       :mods="run?.mods"
       :hard="run ? run.mode === 'tour' && run.round >= 2 : loadDifficulty() === 'hard'"
       :progress="loader.progress"

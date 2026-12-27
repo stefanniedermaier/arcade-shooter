@@ -42,7 +42,7 @@ waves, the mid-boss always):
 | Shop | |
 | Wave B | the world's wave 4 |
 | Shop | |
-| Mid-boss wave | the world's mid-boss (plan 12), in every stage and every lap |
+| Mid-boss wave | one of the world's three mid-bosses (plan 12), in every stage and every lap; drawn per world, those never beaten first, the next two laps bring the others (0.13.0) |
 | Shop | |
 | Wave C | the world's wave 5 |
 | Shop | |

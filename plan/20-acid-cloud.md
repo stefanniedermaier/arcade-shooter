@@ -57,7 +57,7 @@ The card ids of Fassung 1 stay, so saves, runs and statistics keep them.
 
 | Card | Synergy (DE / EN) | Bonus |
 | --- | --- | --- |
-| Nieselschleier | Saurer Niesel / Acid Drizzle | the drizzle corrodes too |
+| Hagelschauer | Ätzhagel / Caustic Hail | a hailstone bursts on a corroded enemy: 50 % damage and a stack for all within 45 (since 2026-12-27; before: Nieselschleier → Saurer Niesel) |
 | Unterkühlt | Saure Kälte / Acid Chill | a hit on a chilled enemy lays 2 stacks |
 | Elektrisiert | Elektrolyse / Electrolysis | every enemy a spark hits gets a stack |
 | Nässe | Säurebad / Acid Bath | wet enemies take 12 % instead of 8 % per stack |

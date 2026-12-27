@@ -78,10 +78,11 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | -- | ------------------------------- | - | --------------------------------------------------------------- | ---------------- | --- |
 | 1  | Wetterleuchten / Heat Lightning | R | every 1.2 s a small bolt at the nearest enemy, jumps once. L2: every 0.9 s · L3: jumps twice | Gewitterzelle | 3 |
 | 2  | Schneegestöber / Snow Flurry    | R | snowflakes drift down in a wide, slow cone and make enemies *Nass*. L2: more flakes · L3: flakes last longer; they fall far enough to reach enemies halfway down the field (playtest 8) | – | 3 |
-| 3  | Sonne im Rücken / Sun Behind    | R | a small sun appears behind the cloud and adds a short rainbow beam that sweeps left and right. L2: longer beam · L3: wider sweep | Regenbogenwolke | 3 |
+| 3  | Sonne im Rücken / Sun Behind    | R | a small sun appears behind the cloud and adds a rainbow beam that turns to the nearest enemy (since 2026-12-27, §5a; before, it swept to and fro). L2: longer beam · L3: longest, turns faster | Regenbogenwolke | 3 |
 | 4  | Hagelschauer / Hail Shower      | R | every 2 s a burst of 3 hailstones that pierce. L2: 4 stones · L3: every 1.5 s | Hagelwolke | 3 |
 | 5  | Windhose / Whirlwind            | R | a small whirlwind circles the cloud, damages enemies it touches and makes them *Verweht*; it does not stop shots. L2: faster · L3: second whirlwind | – | 3 |
 | 6  | Nieselregen / Drizzle Veil      | C | a fine, short-range drizzle straight down, very high rate, low damage. L2: longer range · L3: makes enemies *Nass* | Regenwolke | 3 |
+| –  | Säureschauer / Acid Shower and Trockenschauer / Dry Shower (2026-12-27) | R | see §5a | Säurewolke, Virga | 3 |
 
 ### Weapon – improves all projectile types
 
@@ -167,12 +168,12 @@ shows them as a recipe (base-weapon icon + card icon), never with a sign of thei
 | Regenwolke | Wetterleuchten | Gewitterregen / Thundershower | drops make wet; bolts +50 % on wet enemies, jump only between them (up to 3) |
 | Regenwolke | Sonne im Rücken | Sonnenregen / Sunshower | drops crossing the sun beam split into 3 coloured droplets |
 | Gewitterzelle | Elektrisiert | Hochspannung / High Voltage | sparks jump as often as the chain lightning |
-| Gewitterzelle | Nässe | Stromschlag / Shock | the bolt jumps to wet enemies first and keeps its whole damage on them |
+| Gewitterzelle | Säureschauer | Batteriesäure / Battery Acid | the bolt jumps to corroded enemies first and keeps its whole damage on them (since 2026-12-27; before: Nässe → Stromschlag, the same with wet enemies) |
 | Gewitterzelle | Nieselschleier | Gewitterregen / Thundershower | drizzle makes wet; as above |
 | Gewitterzelle | Hagelschauer | Hagelgewitter / Hailstorm | hailstones discharge a spark on hit |
 | Regenbogenwolke | Unterkühlt | Halo | the beam hits chilled enemies 25 % harder |
 | Regenbogenwolke | Elektrisiert | Lichtbogen / Arc | sparks from the beam jump once more |
-| Regenbogenwolke | Sonne im Rücken | Doppelregenbogen / Double Rainbow | the sun beam reaches the whole field, +25 % |
+| Regenbogenwolke | Sonne im Rücken | Doppelregenbogen / Double Rainbow | the sun beam reaches the whole field, +25 / 40 / 55 % by the sun's level |
 | Regenbogenwolke | Nieselschleier | Sprühbogen / Spray Bow | every second the beam fans into 3 for 0.25 s (70 % each) |
 | Hagelwolke | Unterkühlt | Glatteis / Black Ice | hail +25 % on chilled enemies |
 | Hagelwolke | Böen | Hagelsturm / Hail Gale | a pushed enemy that hits another: both take 2 drops |
@@ -183,7 +184,7 @@ shows them as a recipe (base-weapon icon + card icon), never with a sign of thei
 | Wirbelwolke | Schneegestöber | Schneewirbel / Snow Swirl | rings catch flakes and sling them round (+1 s) |
 | Wirbelwolke | Nieselschleier | Wirbelregen / Rain Swirl | droplets through a ring are flung sideways and pierce |
 | Böenwolke | Nässe | Schlagregen / Driving Rain | wet enemies fly twice as far |
-| Böenwolke | Elektrisiert | Gewitterböe / Thunder Gust | a pushed enemy sparks when it crashes into another |
+| Böenwolke | Trockenschauer | Haboob | the burst reaches 70 instead of 45, blows enemy shots away and pushes small enemies back (since 2026-12-27; before: Elektrisiert → Gewitterböe) |
 | Böenwolke | Schneegestöber | Schneesturm / Snowstorm | gusts make wet and carry flakes along |
 | Böenwolke | Windhose | Böenwalze / Gust Roller | gusts pierce one enemy more and blow enemy shots away |
 | Polarlichtwolke | Elektrisiert | Nordlichtfunken / Aurora Sparks | sparks from the curtain jump once more |
@@ -209,6 +210,44 @@ keep their names with new partners.
 | Hagelgewitter (Gewitter) | +69 % | Hagelwirbel | +15 % | Böenwalze | +27 % |
 | Nordlichtfunken | +6 % | Polarfrost | +3 % | Sonnenwind | +21 % |
 | Diamantstaub | +9 % | | | | |
+
+### 5a. Extra projectiles of the newer clouds, and a sun that aims (owner, 2026-12-27)
+
+**Sonne im Rücken.** The beam swept blindly to and fro, reached 110 to 170 units and nothing at a distance of 250, level 3
+was weaker than level 2, and *Hochdruck* and *Großwetterlage* did nothing for it. Now it turns to the enemy or boss part next to
+it (1.4 rad/s, level 3: 2) and sweeps only while none is in reach (240 / 330 / 440). Because it hits far more often, a tick does
+40 % of a drop instead of 80 %. *Hochdruck* and *Großwetterlage* speed up the sun and the *Windhose*.
+
+**Two new cards** (both rare, 3 levels, extra slot; not offered to the cloud that has the attack itself):
+
+| Card | Effect | Levels |
+| --- | --- | --- |
+| Säureschauer / Acid Shower `acidShower` | a thick drop bursts on the first enemy: 120 % damage and 2 stacks of *Zersetzt* on all within 45; boss too; the stacks last 4 s on every cloud | every 1.6 s · 1.3 s · reach 60 |
+| Trockenschauer / Dry Shower `dryShower` | a big drop passes everything (220 %), chills for 2 s and bursts at 60 % of the field (150 %, reach 45); 72 % in boss fights | every 1.8 s · falls to 72 % · 1.4 s |
+
+Rejected: *Blutflocken* (+14 / 24 %, looks like Schneegestöber) and a burning-glass sun (up to +79 %, no aiming visible).
+
+**Gain** (bots, `cloudDps`, half single target and half waves, level 1 / 3, in %, synergies included; – = not offered):
+
+| Cloud | Sun before | Sun | Säureschauer | Trockenschauer | Hagelschauer |
+| --- | --- | --- | --- | --- | --- |
+| Regenwolke | 47 / 47 | 62 / 75 | 35 / 45 | 36 / 49 | 53 / 79 |
+| Gewitterzelle | 24 / 29 | 47 / 68 | 49 / 61 | 48 / 64 | 80 / 121 |
+| Regenbogenwolke | 64 / 50 | 68 / 77 | 34 / 43 | 38 / 52 | 53 / 81 |
+| Hagelwolke | 10 / 11 | 27 / 40 | 30 / 36 | 26 / 33 | – |
+| Wirbelwolke | | 19 / 30 | 31 / 35 | 17 / 23 | 26 / 41 |
+| Böenwolke | 9 / 13 | 32 / 47 | 36 / 44 | 34 / 44 | 47 / 71 |
+| Polarlichtwolke | 22 / 25 | 49 / 65 | 36 / 43 | 31 / 41 | 45 / 71 |
+| Tornadowolke | | 14 / 20 | 25 / 28 | 11 / 14 | 17 / 26 |
+| Blutschnee | | 26 / 39 | 33 / 39 | 24 / 34 | 36 / 55 |
+| Virga | 1 / 3 | 10 / 16 | 24 / 27 | – | 15 / 22 |
+| Säurewolke | | 43 / 59 | – | 45 / 59 | 71 / 104 |
+| Rostwolke | 17 / 19 | 34 / 48 | 37 / 43 | 35 / 48 | 53 / 79 |
+
+*Hagelschauer* stays the strongest extra; next step if it is still taken every time: a fifth less damage.
+
+**Synergies**: still four per cloud; four pairs changed – Batteriesäure and Haboob above, *Ätzhagel* (plan 20) and *Abendrot*
+(plan 21). The ids of the retired ones (`shock`, `thunderGust`, `acidDrizzle`, `rustDrizzle`) are not used again.
 
 ## 6. Card look
 

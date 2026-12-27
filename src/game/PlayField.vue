@@ -14,7 +14,8 @@ import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
-import { DRILL_UP, MID_OF, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
+import { DRILL_UP, drawMid as drawMidKind, midsOf, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
+import { drawSecondMid, midProps, type MidProp } from './midDraw';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
 import { CAB, SWEEP_ARC, SWEEP_REACH, SWEEP_TIME, armAt, flameAt } from './cutter';
@@ -26,7 +27,7 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, runCampaign, runFactors, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
@@ -410,10 +411,14 @@ const START_MID_HP = Number(new URLSearchParams(location.search).get('midHp'));
 let midHpSet = false;
 // `?foe=sponge`: test aid for the hard-only enemies (plan 15)
 const FOE_TEST = new URLSearchParams(location.search).get('foe') as EnemyKind | null;
+/** `?mid=ferrisWheel`: that one of the campaign's mid-bosses (test aid). */
+const MID_FORCED = midsOf(props.campaign).find((k) => k === new URLSearchParams(location.search).get('mid'));
+/** Which of the campaign's three mid-bosses this run on "Schwer" has: drawn as the run starts, those never beaten first (owner, 2026-12-26). */
+let drawnMid = drawMidKind(props.campaign, load().seen.mids);
 /** A section's world (after section 5 the boss's, with `mid` the mid-boss wave after section 3) on this run's difficulty. */
 function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number, mid = false): World {
   if (n > SECTION_COUNT) return createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
-  if (mid) return createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
+  if (mid) return createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy, MID_FORCED ?? props.playtest?.mid ?? drawnMid);
   const script = buildSection(n, campaign, hard);
   // `?foe=sponge` (test aid, plan 15): that hard-only enemy comes early and twice more in every wave
   if (FOE_TEST && ENEMY_DEFS[FOE_TEST]?.hard) {
@@ -430,7 +435,7 @@ function runWorld(r: RunState): World {
   const st = runStep(r);
   const f = runFactors(r);
   const w = st.kind === 'boss' ? createBossWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score)
-    : st.kind === 'mid' ? createMidWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score)
+    : st.kind === 'mid' ? createMidWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score, false, false, runMid(r, campaign))
       : createWorld(buildSection(st.section, campaign, f.extras), r.levels, r.kills, st.section, r.charge, avatar, campaign, r.score);
   applyRun(w, f);
   w.coins = r.coins;
@@ -712,6 +717,7 @@ function restart() {
     charge.value = 0;
     return;
   }
+  drawnMid = drawMidKind(props.campaign, load().seen.mids);
   world = withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
   // a new run tracks its achievements from nothing (cards bought, coins lost, …)
   Object.assign(track, { special: false, bought: 0, coins: 0, synergies: 0, rock: false, lostCoins: 0, missed: 0 });
@@ -844,7 +850,7 @@ function runWon() {
   } else world.coins += TOUR_BOSS_COINS;
   gather(run, world);
   const passTime = run.time;
-  const { next, finished } = advance(run);
+  const { next, finished } = advance(run, load().seen.mids);
   if (!testRun) {
     if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score, finished && run.round === 1 ? passTime : undefined, finished, false);
     else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: TOUR_WAVES + 1 }, world.score, finished && run.round === 1, false);
@@ -888,7 +894,7 @@ const runLabel = computed(() => {
 function stepName(r: RunState): string {
   const st = runStep(r);
   if (r.mode === 'tour') return t(`campaigns.${st.campaign}`);
-  return st.kind === 'mid' ? t(`mid.names.${MID_OF[st.campaign]}`) : t(`campaignBosses.${st.campaign}`);
+  return st.kind === 'mid' ? t(`mid.names.${runMid(r, st.campaign)}`) : t(`campaignBosses.${st.campaign}`);
 }
 const shopTitle = computed(() => {
   void runRev.value;
@@ -982,7 +988,7 @@ function stopRun() {
 }
 /** A new run of the same mode with the same cloud. */
 function newRunOfMode() {
-  if (run) emit('advance', newRun(run.mode, run.avatar));
+  if (run) emit('advance', newRun(run.mode, run.avatar, load().seen.mids));
 }
 function next(levels: Levels) {
   // on "Schwer" the mid-boss wave comes after wave 3 (plan 12); after it, wave 4
@@ -1283,7 +1289,7 @@ async function startField(): Promise<void> {
   const edgeLayer = new Container();
   const beadEdge = [created.renderer.generateTexture({ target: new Graphics().circle(0, 0, 10).fill(0xffffff), resolution: 2 })];
   const clotEdge = [created.renderer.generateTexture({ target: new Graphics().poly(CLOT.map((v) => v * 0.9)).fill(0xffffff).stroke({ width: 3.6, color: 0xffffff, join: 'round' }), resolution: 3 })];
-  const shotEdges = new Pool<Shot>(edgeLayer, (sh) => (sh.bead ? beadEdge : clotEdge));
+  const shotEdges = new Pool<Shot>(edgeLayer, (sh) => (sh.bead || sh.kind === 'acid' ? beadEdge : clotEdge));
   // enemy shots get a layer of their own, the topmost of the play (over the cloud too): what can hit the player is never hidden
   const emberLayer = new Container();
   const sunSprite = new Sprite(textures.sun[0]);
@@ -1363,6 +1369,11 @@ async function startField(): Promise<void> {
   }
   /** Enemy announcements (the magnifying glass's cone, the Clear-Cutter's warnings, the flash camera's glow): drawn with the enemies. */
   const teleLayer = new Graphics();
+  // the second mid-bosses (midDraw.ts): what lies under the enemies, scenery that cannot be hit, ink over the shots
+  const midBack = new Graphics();
+  const midPropLayer = new Container();
+  const midPropPool = new Pool<MidProp>(midPropLayer, (q) => textures[q.tex] ?? []);
+  const midInk = new Graphics();
   /** The Clear-Cutter's flame stream in phase 3: a coloured-pencil sprite like the other flames, pointing up from the nozzle. */
   const cutFlame = new Sprite(textures.cutterFlame?.[0]);
   cutFlame.anchor.set(150 / 300, 590 / 600);
@@ -1551,7 +1562,7 @@ async function startField(): Promise<void> {
    * will race up, walls where black snow will rise, a dust ring where the drill breaks through. The ghost net's lines to
    * its buoys and the jam's tow bars hold the parts together.
    */
-  const MID_FX_COLOR = { laser: 0xff3ad0, line: 0xd8ece0, lane: 0xffb070, wall: 0x2a2630, ring: 0x9a7a52 } as const;
+  const MID_FX_COLOR = { laser: 0xff3ad0, line: 0xd8ece0, lane: 0xffb070, wall: 0x2a2630, ring: 0x9a7a52, fire: forest || prairie || mountains ? 0xc8461a : 0xffa04a, blast: 0xffb35c, oil: 0xffb35c } as const;
   function dashed(g: Graphics, x0: number, y0: number, x1: number, y1: number, width: number, color: number, alpha: number): void {
     const len = Math.hypot(x1 - x0, y1 - y0);
     const n = Math.min(120, Math.floor(len / 12));
@@ -1562,6 +1573,15 @@ async function startField(): Promise<void> {
     g.stroke({ width, color, alpha, cap: 'round' });
   }
   function drawMid(w: World): void {
+    midBack.clear();
+    midInk.clear();
+    midPropPool.sync(midProps(w), (sp, q) => {
+      sp.position.set(q.x, q.y);
+      sp.rotation = q.rot ?? 0;
+      sp.alpha = q.alpha ?? 1;
+      sp.scale.set((q.flip ? -1 : 1) * (q.scale ?? 1), q.scale ?? 1);
+    });
+    drawSecondMid(w, midBack, midInk, forest || prairie || mountains ? 0xa8421a : 0xffb35c, calm);
     const m = w.mid;
     if (m?.kind === 'ghostNet') for (const b of m.parts) teleLayer.moveTo(m.e.x, m.e.y).lineTo(b.x, b.y).stroke({ width: 1.2, color: 0xc0d0c4, alpha: 0.6 });
     if (m?.kind === 'jamBus') {
@@ -1579,10 +1599,25 @@ async function startField(): Promise<void> {
         if (f.look === 'ring') {
           teleLayer.circle(f.x0, f.y0, f.w * (1.4 - 0.4 * Math.min(1, f.tele))).stroke({ width: 3, color, alpha: pulse });
           teleLayer.circle(f.x0, f.y0, f.w * 0.5).fill({ color, alpha: 0.25 });
+        } else if (f.look === 'fire') {
+          teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: f.w * 2, color, alpha: 0.1 + 0.08 * pulse });
+          dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, 2.6, color, pulse);
         } else if (f.look === 'lane') {
           teleLayer.rect(f.x0 - f.w, f.y1, f.w * 2, f.y0 - f.y1).fill({ color, alpha: 0.12 + 0.08 * pulse });
           dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, 2, color, pulse);
         } else dashed(teleLayer, f.x0, f.y0, f.x1, f.y1, f.look === 'wall' ? 4 : 2, color, pulse);
+      } else if (f.look === 'oil') {
+        // an oil film: black with a pale rim, so it stands out from the dark water
+        const k = Math.min(1, f.live / 0.3);
+        const pts = Array.from({ length: 13 }, (_, i) => ({ x: i * 30, y: f.y0 + (calm ? 0 : Math.sin(i * 0.9 + w.time * 2) * 3) }));
+        teleLayer.poly([...pts.map((p) => ({ x: p.x, y: p.y - f.w })), ...pts.reverse().map((p) => ({ x: p.x, y: p.y + f.w }))]).fill({ color: 0x0a0814, alpha: 0.9 * k }).stroke({ width: 2, color: 0xb8a8d8, alpha: k });
+      } else if (f.stick && f.live > 0) {
+        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: 5, color: 0x3a2a3a, alpha: Math.min(1, f.live / 0.1), cap: 'round' });
+      } else if (f.look === 'blast') {
+        // a charge went off: a burst that swells and fades
+        const k = Math.max(0, f.live / 0.35);
+        teleLayer.circle(f.x0, f.y0, f.w * (1.05 - 0.35 * k)).fill({ color: 0xff8a2a, alpha: (calm || a11y.reduceFlashing ? 0.35 : 0.65) * k });
+        teleLayer.circle(f.x0, f.y0, f.w).stroke({ width: 3, color: 0xffe0a0, alpha: k });
       } else if (f.live > 0 && !f.harmless) {
         const k = Math.min(1, f.live / 0.15);
         teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: f.w * 2 + 8, color, alpha: 0.25 * k, cap: 'round' });
@@ -1966,7 +2001,7 @@ async function startField(): Promise<void> {
         if (any) coldLayer.stroke({ width, color: light ? 0x3f6a08 : 0xb4e060, alpha, cap: 'round' });
       }
     }
-    if (isVirga(w)) drawCold(w);
+    if (isVirga(w) || w.levels.dryShower) drawCold(w);
     for (const e of w.enemies) {
       if (!e.scour || e.hp <= 0) continue;
       const k = Math.max(0.6, e.r / 20);
@@ -2020,7 +2055,7 @@ async function startField(): Promise<void> {
     // Säurespritzer: a green burst that widens and fades
     for (const p of w.splashes) {
       const k = 1 - p.life / SPLASH_LIFE;
-      markLayer.circle(p.x, p.y, SPLASH_R * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: 0xc8e870, alpha: 0.8 * (1 - k) });
+      markLayer.circle(p.x, p.y, (p.r ?? SPLASH_R) * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: 0xc8e870, alpha: 0.8 * (1 - k) });
     }
   }
   /** Points per piece of a Zersetzt ring. */
@@ -2087,7 +2122,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -2201,15 +2236,15 @@ async function startField(): Promise<void> {
   const foeCarts = new Pool<{ x: number; y: number; a: number }>(foeLayer, () => textures.cart ?? []);
   const foeBugs = new Pool<{ x: number; y: number; a: number }>(foeLayer, () => textures.locust ?? []);
   // bags, bottles, buds and matchsticks come in three looks, picked from the spawn position
-  const look = (k: EnemyKind, e: { baseX: number }) => (THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : k === 'beetleQueen' && midPhase === 2 ? textures.beetleQueenWings : textures[k]);
-  const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e))]));
+  const look = (k: EnemyKind, e: Enemy) => (k === 'wheelCar' ? textures[`wheelCar${e.look ?? 0}`] : k === 'snakeBody' ? textures[`snakeBody${Math.min(3, Math.floor((e.look ?? 0) / 4))}`] : k === 'crabHouse' ? textures[`crabHouse${e.look ?? 0}`] : k === 'webKnot' ? textures.spiderThread :  k === 'pitchSpider' && world.mid?.mode === 'back' ? textures.pitchSpiderBack : k === 'sootTwin' ? textures.sootBall : k === 'foxStump' && world.mid?.under && world.mid.parts[world.mid.slot] === e ? textures.foxStumpEyes : THREE_LOOKS.includes(k) ? textures[`${k}${lookOf(e)}`] : k === 'beetleQueen' && midPhase === 2 ? textures.beetleQueenWings : textures[k]);
+  const enemyPools = new Map(kinds.map((k) => [k, new Pool<Enemy>(enemyLayer, (e) => look(k, e) ?? [])]));
   // ice blocks over frozen enemies and the splinters of a block that just broke (above the enemies)
   const shells = new Pool<Enemy>(shellLayer, () => textures.iceShell ?? []);
   const shatters = new Pool<World['shatters'][number]>(shellLayer, () => textures.iceShards ?? []);
   // prairie: the sprayers' shots and the crop duster's mist are poison green, the stubble fire spits flames
   const POISON_FROM = new Set<EnemyKind | undefined>(['sprayCan', 'fieldSprayer', 'cropDuster', 'pivotArm']);
-  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : sh.grain ? textures.grainShot : sh.mist || POISON_FROM.has(sh.from!) ? textures.poisonShot : forest || sh.from === 'stubbleFire' ? textures.flameShot : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead ? textures.acidBead : sh.rust !== undefined && sh.rust >= 0 ? textures.rustDrop : sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
+  const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : sh.grain ? textures.grainShot : sh.mist || sh.poison || POISON_FROM.has(sh.from!) ? textures.poisonShot : forest || sh.from === 'stubbleFire' ? textures.flameShot : textures.soot));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead || sh.kind === 'acid' ? textures.acidBead : sh.rust !== undefined && sh.rust >= 0 ? textures.rustDrop : sh.kind && sh.kind !== 'dry' ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures[light ? 'whirlDark' : 'whirl']);
@@ -2271,6 +2306,8 @@ async function startField(): Promise<void> {
       status.value = world.status;
       if (world.status === 'dead') buzz(220);
       if (world.status === 'won') buzz([60, 60, 60, 60, 160]);
+      // before the run's own bookkeeping: its checks at the end of a run read the save
+      if (world.midBeaten && world.status !== 'dead' && !testRun) noteSeen({ mids: [world.midBeaten] });
       // the boss rush: a beaten mid-boss ends the fight (its shop opens in the next world, plan 14)
       if (world.status === 'cleared' && run?.mode === 'rush') runWon();
       else if (world.status === 'cleared') {
@@ -2909,6 +2946,25 @@ async function startField(): Promise<void> {
       // mid-bosses (plan 12): the groomer and the baler drive blade and reel first (drawn facing left), the ghost net
       // sways and spins in its second phase, the drill shakes as it breaks through
       if (e.kind === 'groomer' || e.kind === 'balePress') sp.scale.x = -(e.dir ?? 1) * Math.abs(sp.scale.x);
+      // the second mid-bosses: fox and truck look where they go, the ball hangs on its rope, the snowballs shrink and roll
+      if (e.kind === 'emberFox' || e.kind === 'blastMaster' || e.kind === 'seedDrill') sp.scale.x = (e.dir ?? 1) * Math.abs(sp.scale.x);
+      if (e.kind === 'ironBall' && world.mid) sp.rotation = Math.atan2(e.y - world.mid.e.y, e.x - world.mid.e.x) - Math.PI / 2;
+      if (e.kind === 'sootBall' || e.kind === 'sootTwin') {
+        sp.scale.set(e.r / 58);
+        sp.rotation = (world.mid?.angle ?? 0) * (e.kind === 'sootTwin' ? -1 : 1);
+      }
+      // the third ones: the snake looks where it goes (never upside down), a web's knots are small, the house sinks in
+      if (e.kind === 'neonSnake' && world.mid) {
+        sp.rotation = world.mid.angle;
+        if (Math.abs(world.mid.angle) > 2) sp.scale.y = -Math.abs(sp.scale.y);
+      }
+      if (e.kind === 'viceNut' && world.mid) {
+        const j = world.mid.x.jaws[world.mid.parts.indexOf(e)];
+        sp.rotation = (j?.k ?? 0) * 0.12;
+        sp.alpha = j?.loaded ? 1 : 0.45;
+      }
+      if (e.kind === 'krakenArm') sp.scale.set(e.r / 12);
+      if (e.kind === 'scarecrow') sp.rotation = calm ? 0 : Math.sin(e.age * 2.4) * 0.05;
       if (e.kind === 'ghostNet') sp.rotation = midPhase === 2 ? e.age * 2.1 : Math.sin(e.age) * 0.15;
       if (e.kind === 'megaDrill' && world.mid?.mode === 'up' && world.mid.modeT > DRILL_UP - 0.4 && !calm) sp.rotation = Math.sin(world.time * 60) * 0.05;
       if (e.mid && world.mid && world.mid.flash > 0 && !a11y.reduceFlashing) sp.tint = 0xffd070;
@@ -2947,12 +3003,12 @@ async function startField(): Promise<void> {
     });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.scale.set(sh.pellet ? 0.55 : sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
+      s.scale.set(sh.pellet ? 0.55 : sh.kind && sh.kind !== 'dry' ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
       // a gust of the gust cloud is drawn the other way round (owner, 2026-12-07: it looks like a little whirlwind)
       s.rotation = sh.kind === 'flake' || sh.kind === 'bflake' ? world.time * (sh.kind === 'bflake' ? 3 : 2) + sh.x : Math.atan2(-sh.vx, sh.vy) + (sh.kind === 'gust' ? Math.PI : 0);
       // Ätzperlen: small round pearls, drawn a little larger than they reach
-      s.tint = sh.rust !== undefined && sh.rust >= 0 ? RUST_TINT[Math.min(RUST_TINT.length - 1, sh.rust)] : sh.bead ? BEAD_TINT : 0xffffff;
-      if (sh.bead) s.scale.set(sh.r / 3.4);
+      s.tint = sh.rust !== undefined && sh.rust >= 0 ? RUST_TINT[Math.min(RUST_TINT.length - 1, sh.rust)] : sh.bead || sh.kind === 'acid' ? BEAD_TINT : 0xffffff;
+      if (sh.bead || sh.kind === 'acid') s.scale.set(sh.r / 3.4);
       // Rosttropfen: heavier with every stage (only drawn so, its reach stays)
       if (sh.rust !== undefined && sh.rust >= 0) s.scale.set(((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (1.05 + 0.08 * sh.rust));
       if (sh.kind === 'bflake') s.scale.set(0.9);
@@ -2968,11 +3024,11 @@ async function startField(): Promise<void> {
         s.scale.set(((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (0.55 + 0.45 * left));
       }
     });
-    if (isAcid(world) || isRust(world)) shotEdges.sync(world.shots.filter((sh) => sh.r > 0 && (sh.bead || (sh.rust !== undefined && sh.rust >= 0))), (s, sh) => {
+    if (isAcid(world) || isRust(world) || world.levels.acidShower) shotEdges.sync(world.shots.filter((sh) => sh.r > 0 && (sh.bead || sh.kind === 'acid' || (sh.rust !== undefined && sh.rust >= 0))), (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.rotation = sh.bead ? 0 : Math.atan2(-sh.vx, sh.vy);
-      s.tint = sh.bead ? BEAD_EDGE : CLOT_EDGE;
-      s.scale.set(sh.bead ? ((sh.r / 3.4) * 4.95 + 1.3) / 10 : ((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (1.05 + 0.08 * (sh.rust ?? 0)));
+      s.rotation = sh.bead || sh.kind === 'acid' ? 0 : Math.atan2(-sh.vx, sh.vy);
+      s.tint = sh.bead || sh.kind === 'acid' ? BEAD_EDGE : CLOT_EDGE;
+      s.scale.set(sh.bead || sh.kind === 'acid' ? ((sh.r / 3.4) * 4.95 + 1.3) / 10 : ((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (1.05 + 0.08 * (sh.rust ?? 0)));
     });
     drawNewClouds(world, dt);
     // Whirlwind: smaller and see-through (2026-12-09: drawn as big and bright as the cloud, it drew the eye away from it);
@@ -3023,9 +3079,10 @@ async function startField(): Promise<void> {
         for (let k = 0; k < SEGS; k++) {
           const t0 = k / SEGS;
           const t1 = (k + 1) / SEGS;
-          const fade = 1 - (t0 + t1) / 2;
+          // it stays strong for most of its reach, so one sees what it hits (owner, 2026-12-27: it is longer now)
+          const fade = 1 - ((t0 + t1) / 2) ** 2;
           beamLayer.moveTo(world.player.x + dx * len * t0 + ox, world.player.y + dy * len * t0 + oy).lineTo(world.player.x + dx * len * t1 + ox, world.player.y + dy * len * t1 + oy);
-          beamLayer.stroke({ width: 2.8, color: c, alpha: 0.8 * fade * fade, cap: 'butt' });
+          beamLayer.stroke({ width: 2.8, color: c, alpha: 0.72 * fade, cap: 'butt' });
         }
       });
     }

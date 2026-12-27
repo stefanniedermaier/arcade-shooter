@@ -15,6 +15,30 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-27',
+    en: [
+      'Fourteen new mid-bosses, two for every campaign: Wrecking Ball and Vice, Ember Fox and Pitch Spider, Avalanche Ball and Grumble Horn, Trash Kraken and Can Crab, Blast Master and Winding Tower, Ferris Wheel and Neon Snake, Scarecrow and Seed Drill. Each has two phases and a weak spot of its own.',
+      'Every campaign now has three mid-bosses, and chance decides which one you meet: on Hard at the start of the campaign, in the World Tour and the Boss Rush for every world. Those you have not beaten yet come first, and the next two laps or passes bring the others.',
+      'The Weather Guide explains all twenty-one.',
+      'Two new achievements: Between the Fronts for 14 different mid-bosses, Calm After the Storm for all 21. Tap one to see which ones are missing. Earlier wins count as far as your save shows them.',
+      'Two new extra projectiles: Acid Shower bursts and corrodes enemies, Dry Shower pierces everything and chills.',
+      'Sun Behind now turns its beam to the nearest enemy and reaches much further, bosses included. High Pressure and Weather Front speed up the sun and the whirlwind too.',
+      'New synergies for four clouds: Battery Acid (thundercell), Haboob (gust cloud), Caustic Hail (acid cloud) and Evening Glow (rust cloud). They replace Shock, Thunder Gust, Acid Drizzle and Rust Drizzle.',
+      'Card Expert and Synergist now only need the rain cloud and the seven campaign clouds. For everything there are two more achievements: Full Deck and Perfect Storm.',
+    ],
+    de: [
+      'Vierzehn neue Zwischenbosse, zwei für jede Kampagne: Abrissbirne und Schraubstock, Glutfuchs und Pechspinne, Lawinenkugel und Grollhorn, Müllkrake und Dosenkrebs, Sprengmeister und Förderturm, Riesenrad und Neonschlange, Vogelscheuche und Sämaschine. Jeder hat zwei Phasen und seine eigene Schwachstelle.',
+      'Jede Kampagne hat jetzt drei Zwischenbosse, und der Zufall entscheidet, welcher kommt: auf Schwer beim Start der Kampagne, in Weltreise und Bosskampf für jede Welt. Zuerst kommen die, die du noch nicht besiegt hast; die nächsten zwei Runden oder Durchgänge bringen die anderen.',
+      'Die Wetterkunde erklärt alle einundzwanzig.',
+      'Zwei neue Erfolge: Zwischen den Fronten für 14 verschiedene Zwischenbosse, Ruhe nach dem Sturm für alle 21. Tippe einen an und du siehst, welche noch fehlen. Frühere Siege zählen, soweit dein Spielstand sie zeigt.',
+      'Zwei neue Zusatzgeschosse: Der Säureschauer zerplatzt und zersetzt Gegner, der Trockenschauer durchschlägt alles und unterkühlt.',
+      'Sonne im Rücken richtet ihren Strahl jetzt auf den nächsten Gegner und reicht viel weiter, auch bis zum Boss. Hochdruck und Großwetterlage beschleunigen nun auch Sonne und Windhose.',
+      'Neue Synergien für vier Wolken: Batteriesäure (Gewitterzelle), Haboob (Böenwolke), Ätzhagel (Säurewolke) und Abendrot (Rostwolke). Sie ersetzen Stromschlag, Gewitterböe, Saurer Niesel und Rostniesel.',
+      'Kartenkenner und Synergetiker brauchen jetzt nur noch die Regenwolke und die sieben Kampagnen-Wolken. Für alles gibt es zwei weitere Erfolge: Volles Blatt und Perfekter Sturm.',
+    ],
+  },
+  {
     version: '0.12.3',
     date: '2026-12-26',
     en: ['Garbage Maelstrom: the ocean boss now aims at you, most of all on Hard. Waves 2 and 3 of the ocean fire a little more too.', 'Prairie: fewer shots from wave 3 on, and on Hard some spray cans now come as chaff swirls.', 'Laser Show: the beams warn longer and turn more slowly, and the grid leaves more time to dodge.', 'Starry Night: a few fewer shots from wave 3 on.', 'A mid-boss fight now ends as soon as the mid-boss is beaten, even if other enemies are left.', 'Giant Drill: the mid-boss of the open-pit mine now stays up longer and fires a third volley before it digs in again.'],

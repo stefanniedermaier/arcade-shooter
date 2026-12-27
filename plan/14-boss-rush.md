@@ -136,6 +136,8 @@ Built after milestone 1 of the tour (multi-world runs, sprite reloading, sleepin
   are drawn meanwhile (`preloadSprites`); leaving the shop starts the fight without a loading screen – it shows only
   if the drawing is not done 0.6 s later. Owner, 2026-12-19: the first build – a draft of three free cards plus 40 coins before the shop – made no
   sense; more coins and free rerolls instead. After every fight the shop opens (a sure rare card after a mid-boss).
+- Since 0.13.0 (owner, 2026-12-26) every world has three mid-bosses (plan 12): a pass has one of them per world, drawn at the start of
+  the pass – those the player has never beaten first – and the next two passes bring the others.
 - Rewards per fight: 30 coins after a mid-boss, 60 after a boss; the mid-bosses scatter no coins in the rush.
 - Time: par 45 s for a mid-boss and 110 s for a boss, a time bonus of 20 points per second under par (`timeBonus`);
   the fight-won screen shows the time, the bonus and the coins. The record keeps the best points, the furthest fight
