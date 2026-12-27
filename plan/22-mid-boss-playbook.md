@@ -92,7 +92,7 @@ Owner, 2026-12-27: too easy, and there is almost never an echo (thundercell, 20 
 
 **What is wrong now.** Six hits into the bell silence the next echo, one per 0.15 s: under a second of fire, while a blast comes every 1.8 s. The bell lies between the
 cloud and the horn, so bolts find it on their own. Thundercell in the rush: 8 blasts and 1 echo in phase 1, 6 blasts and none in phase 2. The clouds whose drops miss the bell
-do get their echoes, but hardly need to care: a dodging bot takes 0–6 hits a minute.
+do get their echoes, but hardly need to care: a dodging bot takes 0–3 hits a minute.
 
 **Idea:** *do not silence the echo, send it back down the horn's throat.* It is about where the cloud stands, so neither fire rate nor bolts can skip it.
 
