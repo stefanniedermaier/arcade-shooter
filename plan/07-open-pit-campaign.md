@@ -126,7 +126,7 @@ it were always in strong wind. Pale grey-ochre. No face.
 | - | ------------- |
 | Base weapon | ***Böenfächer* / Gust Fan**: every 0.35 s a fan of 3 short, fast **gusts** (sickles of wind), damage 1 each, **limited range** (about half the field, then they fade). Hits **push small enemies back** (as *Verweht*). |
 | Special | ***Orkan* / Hurricane**: 4 s; the fan widens to 7, the range to the full field, and every non-boss enemy on screen is slowly **pushed down** towards the pit |
-| Cannot take as extra | #16 *Böen* (it would be its own weapon again) |
+| Cannot take as extra | – (first #16 *Böen*, its own weapon again; offered now) |
 | Role | **close and mid range with knockback**: the strongest damage up close, nothing at long range; keeps swarms away from the cloud |
 
 Pushing only moves enemies, never enemy shots (plan 02 §1).
@@ -186,7 +186,7 @@ Decided (owner, 2026-12-04):
   30 units above the bottom edge, where it can still be hit, and flies back up to its height afterwards (fix 2026-12-07:
   pushed out of the field, the pipe drones could no longer be hit and phase 2 never ended). Cards #44 *Fallböe* (C, 2: range +25 % per level), #45 *Windschatten* (R, shots
   right below the cloud at 75 % speed), #46 *Sturmwarnung* (R, a pushed enemy that hits another one deals 3 hits to both). *Böen*
-  is not offered to it.
+  was not offered to it at first; it is now.
 - **Look:** brown-grey paper, ochre sky, terraces at both sides that turn green with the run (`bgTerracesGreen` fades in), dust haze.
   Sprites: `MINE` block in `lib.js`, seeds 106–122. Not done: the lake and the clear blue sky at the end.
 - **Look pass of 2026-12-12 (after `design/sketches/sketches-mine.html`):** dark brown-grey paper, lighter dust at the rim

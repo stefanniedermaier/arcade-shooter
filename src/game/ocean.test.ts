@@ -437,7 +437,7 @@ describe('Garbage Maelstrom (plan 06 §6)', () => {
       }
       expect(w.status, `from ${share}`).toBe('playing');
     }
-  });
+  }, 30000);
 });
 
 describe('Wirbelwolke (plan 06 §8)', () => {

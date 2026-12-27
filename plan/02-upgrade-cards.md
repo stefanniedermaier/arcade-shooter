@@ -34,13 +34,22 @@ weapon.
 
 | Avatar        | Base weapon (own)             | Special (own) | Cannot take as extra |
 | ------------- | ----------------------------- | ------------- | -------------------- |
-| Regenwolke    | single drop stream, widened by cards (§4) | Wolkenbruch (EN: Cloudburst) | Nieselregen          |
-| Gewitterzelle | chain lightning               | Unwetter      | Wetterleuchten       |
-| Hagelwolke    | hailstones, pierce            | Blizzard      | Hagelschauer         |
-| Regenbogenwolke | continuous beam             | Prisma        | Sonne im Rücken      |
-| Wirbelwolke (proposal) | swirl rings, pull small enemies | Wasserhose | Windhose |
-| Böenwolke (proposal) | gust fan, short range, knockback | Orkan | Böen |
-| Polarlichtwolke (proposal) | light curtain, area damage | Sonnensturm | Sonne im Rücken |
+| Regenwolke | single drop stream, widened by cards (§4) | Wolkenbruch (EN: Cloudburst) | – |
+| Gewitterzelle | chain lightning               | Unwetter      | – |
+| Hagelwolke | hailstones, pierce            | Blizzard      | Hagelschauer |
+| Regenbogenwolke | continuous beam             | Prisma        | – |
+| Wirbelwolke | swirl rings, pull small enemies | Wasserhose | – |
+| Böenwolke | gust fan, short range, knockback | Orkan | – |
+| Polarlichtwolke | light curtain, area damage | Sonnensturm | – |
+| Tornadowolke | funnel that grows while it stands still | Superzelle | Windhose |
+| Blutschneewolke | narrow fan of blood flakes | Rote Lawine | – |
+| Virgawolke | salvos of three big piercing drops | Trockene Fallböe | Trockenschauer |
+| Säurewolke | narrow stream of etching beads | Säurenebel | Säureschauer |
+| Rostwolke | rust drops that slow enemy shots | Rostnebel | – |
+
+The last column is what the shop leaves out today (`requires` in `cards.ts`; corrected 2026-12-27). The first draft also kept *Nieselschleier*,
+*Wetterleuchten*, *Sonne im Rücken*, *Windhose* and *Böen* from the clouds with a similar attack; those locks are gone, and several of the
+pairs are synergies now (§5). `cardsFor` gives the Weather Guide a cloud's cards by the same rule as the shop.
 
 - An extra projectile type looks the same on every avatar (small bolts are always small
   bolts), so the player learns one visual language.
@@ -157,7 +166,7 @@ cards (#38–40) in [plan 05 §8](05-mountain-campaign.md#8-hail-cloud--the-unlo
 ## 5. Synergies
 
 Since 2026-12-10 (concept "Upgrade-Karten und Synergien", Fassung 3) every synergy is **base weapon + one card**:
-four per cloud, 28 recipes, 26 names (Gewitterregen and Hagelgewitter stand twice, once from each side). The game
+four per cloud, 48 recipes, 46 names since 0.13.0 with twelve clouds (28 and 26 at first; Gewitterregen and Hagelgewitter stand twice, once from each side). The game
 shows them as a recipe (base-weapon icon + card icon), never with a sign of their own. `SYNERGY_DEFS` in
 `src/game/cards.ts` holds the pairs.
 

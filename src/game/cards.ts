@@ -488,6 +488,13 @@ export function rarityWeights(section = 1): Record<Rarity, number> {
 
 const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
 
+/** A build in which every condition on the build itself holds: it has drops, two extra projectiles and its special. */
+const OPEN_BUILD: Levels = { drizzleVeil: 1, snowFlurry: 1 };
+
+/** The cards the shop can offer a cloud in some build, for the Weather Guide: not those of its own attack or of other clouds. */
+export const cardsFor = (avatar: AvatarId): CardDef[] =>
+  CATALOGUE.filter((c) => (!c.avatar || [c.avatar].flat().includes(avatar)) && (!c.requires || c.requires(OPEN_BUILD, avatar)));
+
 /**
  * Offer `count` different cards, weighted by rarity (see rarityWeights), never cards at their maximum.
  * `guarantee`: at least one offered card has this rarity or better (rare after an elite, epic

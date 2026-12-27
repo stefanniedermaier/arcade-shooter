@@ -19,13 +19,13 @@ special and cards; every cloud may play every campaign.
 
 | Campaign | Boss (mid-bosses) | Unlocks | Plan |
 | --- | --- | --- | --- |
-| City | Factory Stack (mid-bosses: Stauwurm, Abrissbirne) | Thundercell (*Unwetter*) | [03](plan/03-city-campaign.md) |
-| Forest | Clear-Cutter (Borkenkäfer-Königin, Glutfuchs) | Rainbow cloud (*Prisma*) | [04](plan/04-forest-campaign.md) |
-| Mountains | Smoke Dragon (Pistenwalze, Lawinenkugel) | Hail cloud (*Blizzard*) | [05](plan/05-mountain-campaign.md) |
-| Ocean | Garbage Maelstrom (Geisternetz, Müllkrake) | Swirl cloud (*Wasserhose*) | [06](plan/06-ocean-campaign.md) |
-| Open-pit mine | Bucket-Wheel Excavator (Riesenbohrer, Sprengmeister) | Gust cloud (*Orkan*) | [07](plan/07-open-pit-campaign.md) |
-| Starry night | Light Eater (Lasershow, Riesenrad) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
-| Prairie | Giant Combine (Ballenpresse, Vogelscheuche) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
+| City | Factory Stack (Stauwurm, Abrissbirne, Schraubstock) | Thundercell (*Unwetter*) | [03](plan/03-city-campaign.md) |
+| Forest | Clear-Cutter (Borkenkäfer-Königin, Glutfuchs, Pechspinne) | Rainbow cloud (*Prisma*) | [04](plan/04-forest-campaign.md) |
+| Mountains | Smoke Dragon (Pistenwalze, Lawinenkugel, Grollhorn) | Hail cloud (*Blizzard*) | [05](plan/05-mountain-campaign.md) |
+| Ocean | Garbage Maelstrom (Geisternetz, Müllkrake, Dosenkrebs) | Swirl cloud (*Wasserhose*) | [06](plan/06-ocean-campaign.md) |
+| Open-pit mine | Bucket-Wheel Excavator (Riesenbohrer, Sprengmeister, Förderturm) | Gust cloud (*Orkan*) | [07](plan/07-open-pit-campaign.md) |
+| Starry night | Light Eater (Lasershow, Riesenrad, Neonschlange) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
+| Prairie | Giant Combine (Ballenpresse, Vogelscheuche, Sämaschine) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
 
 The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (42, plan [17](plan/17-achievements.md)) unlock
 four more: the blood snow cloud (*Rote Lawine*, [18](plan/18-blood-snow.md)), the virga cloud (*Trockene Fallböe*,
@@ -43,7 +43,7 @@ on which difficulty.
 **More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
 all seven worlds in a row, three waves, one of the three mid-bosses and the boss each (the next two laps bring the others), the build carried over; after the full pass
 laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless-mode.md)). The **Bosskampf** / boss
-rush – a start in the shop with 120 coins and two free rerolls, then seven mid-bosses (one per world, the other in the next pass) and all bosses against the clock, and a harder pass with the same
+rush – a start in the shop with 120 coins and two free rerolls, then seven mid-bosses (one of three per world, the others in the next two passes) and all bosses against the clock, and a harder pass with the same
 build for whoever beats them all (1.5 times the boss health per pass, less pay, weather) ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.
 
 Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad.
