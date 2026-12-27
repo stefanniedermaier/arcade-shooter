@@ -252,6 +252,26 @@ describe('the third mid-bosses (owner, 2026-12-26; plan 12)', () => {
     expect(run(w, 8, () => w.midFx.some((f) => f.look === 'oil' && f.tele > CRAB.film[0] - 0.05))).toBe(true);
   });
 
+  it('Ocean: however fast the cloud fires, a can holds at least 1.6 s and the barrel 2.8 s (0.13.2)', () => {
+    const w = fight('ocean');
+    const m = w.mid!;
+    run(w, 2);
+    const holds = () => {
+      const t0 = w.time;
+      for (let i = 0; i < 600 && m.x.shell > 0; i++) {
+        midHurt(w, m.e, 0.01);
+        w.time += 1 / 60;
+      }
+      return w.time - t0;
+    };
+    m.x.shell = CRAB.can;
+    m.e.tapAt = undefined;
+    expect(holds()).toBeGreaterThan(CRAB.tap * (CRAB.can - 1) - 0.05);
+    m.x.shell = CRAB.barrel;
+    m.e.tapAt = undefined;
+    expect(holds()).toBeGreaterThan(2.75);
+  });
+
   it('Mine: a cage that is hit sinks, the other rises; at the stop the tower takes damage and stands still', () => {
     const w = fight('mine');
     const m = w.mid!;

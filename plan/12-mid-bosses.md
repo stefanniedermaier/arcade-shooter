@@ -126,6 +126,20 @@ a bite it now takes care for 9 s (`SNAKE.wary`).
 
 All twelve clouds beat every one of them, in 17–128 s.
 
+**Dosenkrebs: the can protects again** (owner, 2026-12-27, 0.13.2: 19 s with the thundercell in the rush, far too easy). Its can broke after
+five hits, one per 0.15 s at most: under a second for a fast cloud, and then it took double damage for 65 % of the fight. Now a shell loses one
+knock per 0.4 s at most, so the can holds at least 1.6 s and the barrel 2.8 s. Bots with *Wucht*, *Rückenwind*, *Nässe*, *Dauertief*:
+
+| Time to win, before → after | Rush, pass 1 | Rush, pass 2 | Tour, lap 1 | *Schwer* |
+| --- | --- | --- | --- | --- |
+| Thundercell | 16 → 24 s | 20 → 28 s | 27 → 35 s | 40 → 60 s |
+| Rain cloud | 28 → 34 s | 36 → 39 s | 41 → 51 s | 41 → 52 s |
+| Rainbow cloud (fastest) | 11 → 15 s | 13 → 21 s | 17 → 25 s | 20 → 32 s |
+| Swirl cloud (slowest; close to the crab) | 32 → 38 s | 43 → 47 s | not measured | 48 → 60 s |
+
+(*Schwer* with *Hochdruck* 1 and *Wucht* 1 only; pass 2 with *Hochdruck* 3, *Wucht* 3 and *Rückenwind* 2; the tour with *Hochdruck* 1 as well.)
+Rejected: more hit points or less damage without the can – the crab would stay bare most of the time.
+
 ## Code
 
 `src/game/midboss.ts` (state, arrival, armour, the seven step functions), hooks in `sim.ts` (`stepMid` after the

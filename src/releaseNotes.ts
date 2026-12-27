@@ -19,10 +19,12 @@ export const releaseNotes: readonly ReleaseNote[] = [
     date: '2026-12-27',
     en: [
       'Coins and enemies no longer slip out of the field at the sides.',
+      'Mid-boss: the Can Crab\'s can holds longer against fast clouds.',
       'Settings: "What\'s new?" below the update button lists the changes of every version.',
     ],
     de: [
       'Münzen und Gegner rutschen nicht mehr seitlich aus dem Spielfeld.',
+      'Zwischenboss: Die Dose des Dosenkrebses hält schnellen Wolken länger stand.',
       'Einstellungen: „Was ist neu?“ unter dem Update-Knopf zeigt die Änderungen aller Versionen.',
     ],
   },

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.2 – coins and enemies stay in view
+## 0.13.2 – coins and enemies stay in view, and a can that protects its crab
 
 - **Settings → App:** *Was ist neu?* / *What's new?* below the update button opens the release notes of every version (owner, 2026-12-27). It is
   the same dialog as on the About page: in the app's language and offline, unlike a link to this file.
@@ -8,6 +8,8 @@
   ocean's current, whirlwinds and starting places near the edge took plastic bags, gulls and the small fast enemies out of the field, some for good,
   and coins burst over the edge. Now an enemy keeps so far from the edge that its drawing and its whole sway fit, and coins stop 10 units before every edge.
   Enemies still come from below and leave at the top; cable cars and planes still cross the field, locusts and the dust devil still fly off at the end.
+- **Dosenkrebs:** its shell loses one knock per 0.4 s at most (`CRAB.tap`, was 0.15; owner, 2026-12-27: the thundercell won in 19 s; plan 12). Fast
+  clouds broke the can in under a second, so the crab took double damage for 65 % of the fight; now for about a third.
 
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos
 

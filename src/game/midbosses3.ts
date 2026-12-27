@@ -71,7 +71,8 @@ export const SPIDER = { heights: [262, 340, 418], beads: 10, taps: 5, fall: 0.06
 // ---- Mountains: the grumble horn
 export const HORN = { x: 104, y: 476, bell: [66, -52], slots: 7, spread: 1.5, taps: 6, echo: [1.6, 1.3, 2.3], show: 0.9, wallY: 300, lanes: 6 };
 // ---- Ocean: the can crab
-export const CRAB = { y: 516, can: 5, barrel: 8, crack: 0.05, through: 0.3, run: 95, film: [1.4, 2.4] };
+/** `tap`: a shell loses one knock per this many seconds at most, so a fast cloud does not break it at once (0.15 until 0.13.1). */
+export const CRAB = { y: 516, can: 5, barrel: 8, tap: 0.4, crack: 0.05, through: 0.3, run: 95, film: [1.4, 2.4] };
 // ---- Mine: the winding tower
 export const TOWER = { y: 285, mid: 350, reach: 150, x: 44, tap: 0.075, cost: 0.12, stun: 2 };
 // ---- Night: the neon snake
@@ -122,7 +123,7 @@ export function thirdHurt(w: World, m: MidState, e: Enemy, dealt: number): numbe
   if (e === m.e) {
     if (m.kind === 'canCrab') {
       if (m.x.shell <= 0) return dealt * 2;
-      if (dealt > 0 && tap(w, e, 0.15) && --m.x.shell <= 0) wound(m, CRAB.crack);
+      if (dealt > 0 && tap(w, e, CRAB.tap) && --m.x.shell <= 0) wound(m, CRAB.crack);
       return dealt * CRAB.through;
     }
     return m.kind === 'pitchSpider' && m.mode === 'back' ? dealt * 2 : dealt;
