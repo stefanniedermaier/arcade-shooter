@@ -17,7 +17,7 @@
 - **Virga always fires in salvos** (owner, 2026-12-27, with a video: with *Hochdruck* and *Dichter Schleier* it looked like a steady stream; plan 19).
   The pause between two salvos is now never shorter than three gaps between drops (`VIRGA_PAUSE`); a higher fire rate shortens the pause
   first, then pause and gaps together. *Hochdruck* 3 and *Dichter Schleier* 2: pause 0.29 s (was 0.17), gap 0.10 s (was 0.13). As many drops as before.
-- **Virga's damage −5 %** (drops 4.18, burst 1.425) and **Blutschnee's fire rate −5 %** with the same damage per flake (`FLAKE_INTERVAL_FACTOR`).
+- **Virga's damage −5 %** (drops 4.18, burst 1.425) and **Blutschnee's fire rate −5 %** with the same damage per second: each flake carries as much more (`FLAKE_INTERVAL_FACTOR`).
 - **The prairie on *Schwer* is 5–10 % easier** (`HARD_EASE`; owner, 2026-12-27; plan 11): enemies 7 % fewer hit points and 8 % longer between
   volleys, boss and mid-bosses 8 % fewer hit points. *Normal*, *Einfach*, the tour and the rush are unchanged.
 - **Schraubstock, phase 1:** every burst has one shot at the cloud. Its pairs passed left and right of the middle, so standing still was safe there.

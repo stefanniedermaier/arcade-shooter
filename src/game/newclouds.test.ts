@@ -58,16 +58,20 @@ describe('Blutschnee (plan 18)', () => {
   });
 });
 
-it('Blutschnee fires 5 % fewer volleys, each flake as strong as before (owner, 2026-12-27)', () => {
+it('Blutschnee fires 5 % fewer volleys with the same damage per second (owner, 2026-12-27)', () => {
   const w = quiet('bloodSnowCloud');
   let volleys = 0;
+  let damage = 0;
   for (let t = 0; t < 20; t += 1 / 60) {
     w.shots = [];
     w.special.charge = 0;
     step(w, 1 / 60, idle);
     if (w.shots.length) volleys++;
+    for (const s of w.shots) damage += s.dmg ?? 0;
   }
   expect(FLAKE_INTERVAL_FACTOR).toBeCloseTo(1 / 0.95);
+  // three flakes of 0.3 drops in the drop rhythm, as before
+  expect(damage / 20 / ((3 * 0.3 * w.stats.damage) / w.stats.fireInterval)).toBeCloseTo(1, 1);
   expect(Math.abs(volleys - (20 / w.stats.fireInterval) * 0.95)).toBeLessThan(1.5);
 });
 

@@ -1334,7 +1334,8 @@ export const RAGE_PENALTY = [0, 0.15, 0.3, 0.4];
 export const RUN_RAGE_RATE = 2 / 3;
 /** Blutflocken: flakes per volley, damage of each in drops, speed, the fan's angle between flakes, radius. */
 export const FLAKE_COUNT = 3;
-/** Seconds between volleys relative to the drop rhythm (owner, 2026-12-27: 5 % fewer volleys, the same damage per flake). */
+/** Seconds between volleys relative to the drop rhythm (owner, 2026-12-27: 5 % fewer volleys; each flake carries that much
+ * more, so the damage per second stays). */
 export const FLAKE_INTERVAL_FACTOR = 1 / 0.95;
 export const FLAKE_SHARE = 0.3;
 export const FLAKE_SPEED = 640;
@@ -1368,7 +1369,7 @@ function addScour(w: World, e: Enemy, n: number): void {
 function fireFlakes(w: World): void {
   const st = w.stats;
   const pierce = st.pierce + RAGE_PIERCE[rageStage(w)];
-  const dmg = flakeDamage(w);
+  const dmg = flakeDamage(w) * FLAKE_INTERVAL_FACTOR;
   for (let i = 0; i < FLAKE_COUNT; i++) {
     const k = i - (FLAKE_COUNT - 1) / 2;
     const a = k * FLAKE_FAN + (w.rand() - 0.5) * 0.02;
