@@ -15,6 +15,20 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.13.1',
+    date: '2026-12-27',
+    en: [
+      'World Tour, lap 1: it now gets harder from world to world. Enemies take more, from world 3 on they fire more often, and from world 4 on the extra enemies of Hard join in. Mid-bosses last longer, bosses stay as they were. Lap 2 builds on that.',
+      'Overcharge goes on: on the World Tour every lap allows five more levels.',
+      'No more empty shop on the World Tour and in the Boss Rush: free places hold random swap cards. You choose which of your cards goes for one and get half its price back.',
+    ],
+    de: [
+      'Weltreise, Runde 1: Sie wird jetzt von Welt zu Welt schwerer. Gegner halten mehr aus, schießen ab Welt 3 öfter, und ab Welt 4 kommen die zusätzlichen Gegner von „Schwer“ dazu. Zwischenbosse halten länger durch, Bosse bleiben wie sie waren. Runde 2 baut darauf auf.',
+      'Die Überladung geht weiter: Auf der Weltreise sind mit jeder Runde fünf Stufen mehr möglich.',
+      'Kein leerer Laden mehr auf der Weltreise und im Bosskampf: In freien Plätzen liegen zufällige Tauschkarten. Du wählst, welche deiner Karten dafür geht, und bekommst die Hälfte ihres Preises zurück.',
+    ],
+  },
+  {
     version: '0.13.0',
     date: '2026-12-27',
     en: [

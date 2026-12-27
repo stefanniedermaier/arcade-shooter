@@ -41,7 +41,7 @@ small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosse
 on which difficulty.
 
 **More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
-all seven worlds in a row, three waves, one of the three mid-bosses and the boss each (the next two laps bring the others), the build carried over; after the full pass
+all seven worlds in a row, three waves, one of the three mid-bosses and the boss each (the next two laps bring the others), the build carried over, each world harder than the last; after the full pass
 laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless-mode.md)). The **Bosskampf** / boss
 rush – a start in the shop with 120 coins and two free rerolls, then seven mid-bosses (one of three per world, the others in the next two passes) and all bosses against the clock, and a harder pass with the same
 build for whoever beats them all (1.5 times the boss health per pass, less pay, weather) ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.

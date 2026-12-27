@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.13.1 – a harder world tour, and a shop that never runs dry
+
+- **World tour, lap 1 harder from world to world** (owner, 2026-12-27: it got too easy soon; plan 16). Only hit points used to rise,
+  so the build outgrew the enemies and most fell before they fired. Now `TOUR_HP` ends at ×6.2 (was 4.2), the time between volleys
+  falls to ×0.8 from world 3 on (`TOUR_FIRE`), the extra enemies of *Schwer* come from world 4 on (`TOUR_EXTRAS_FROM`, was lap 2), and
+  mid-bosses take up to ×1.9 (`TOUR_MID_HP`, lap 2 on ×1.6 `LAP_MID_HP`). Boss hit points stay. Later laps start where lap 1 ends.
+  Bots, twelve clouds, hits per minute in worlds 1–7 of lap 1: 36/22/25/14/18/15/11 before, 36/25/28/29/39/34/16 now; lap 2
+  19/14/21/15/19/19/13 before, 36/23/32/23/31/32/20 now.
+- **Überladung grows by five levels with every lap of the tour** (`overMax`; owner, 2026-12-27): 5 in lap 1, 10 in lap 2, … The boss rush keeps 5.
+  A saved run keeps the levels its lap allows.
+- **Swap cards** (owner, 2026-12-27): places of the shop that nothing fills any more hold random new cards in the tour and the rush. Tapping one asks
+  which card of the build goes for it (`SwapPanel.vue`, `swappable`, `swap`); that one is sold as usual for half of what it cost. A
+  locked new card without a place can be swapped in too.
+- **Fixed:** an empty place of the shop said *Gekauft* / *Bought* though nothing had been bought there; it now says that nothing is left to offer.
+
 ## 0.13.0 – fourteen new mid-bosses, and which one comes is drawn; two new extra projectiles and a sun that aims
 
 - **A second mid-boss for every campaign** (owner, 2026-12-26; plan 12): *Abrissbirne* (city), *Glutfuchs* (forest), *Lawinenkugel*

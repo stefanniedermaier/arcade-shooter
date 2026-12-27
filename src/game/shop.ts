@@ -1,4 +1,4 @@
-import { CARDS, canTake, offerCards, usedSlots, type CardDef, type CardId, type Levels, type Rarity } from './cards';
+import { CARDS, cardsFor, canTake, maxLevel, offerCards, usedSlots, type CardDef, type CardId, type Levels, type Rarity } from './cards';
 import type { CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 
@@ -53,6 +53,8 @@ export interface Shop {
   /** The offers; null where a card was bought (sold out until the next reroll or shop). */
   offers: (CardDef | null)[];
   locked: boolean[];
+  /** Places whose card was bought; an empty place without this had nothing left to offer. */
+  sold?: boolean[];
   /** Rerolls in this shop so far (the fee grows with them). */
   rerolls: number;
 }
@@ -74,6 +76,8 @@ export interface ShopContext {
   /** The run modes (plan 16): the build's card places, and the level prices. */
   slots?: number;
   run?: boolean;
+  /** Überladung's cap (the tour: five more levels per lap). */
+  overMax?: number;
 }
 
 /**
@@ -81,12 +85,43 @@ export interface ShopContext {
  * locked card at its maximum loses its place and its lock. A locked new projectile type stays while the slots are full
  * (owner, 2026-12-15; until then it was dropped): it cannot be bought then, but Weather Front may still open a slot.
  */
-const atMax = (c: CardDef, levels: Levels) => (levels[c.id] ?? 0) >= c.max;
+const atMax = (c: CardDef, levels: Levels, overMax?: number) => (levels[c.id] ?? 0) >= maxLevel(c, overMax);
+
+/**
+ * Cards of the build that may go for `card` (the run modes; owner, 2026-12-27): a new card that has no place can be swapped in. The
+ * old one is sold as usual (half of what it cost), and the coins must reach then. Empty when the card can simply be
+ * bought, is owned already, or no swap would make room for it.
+ */
+export function swappable(card: CardDef, levels: Levels, coins: number, ctx: Pick<ShopContext, 'slots' | 'run' | 'avatar'>): CardDef[] {
+  if (!ctx.run || card.overcharge || (levels[card.id] ?? 0) > 0 || canTake(card, levels, ctx.slots)) return [];
+  return CARDS.filter((old) => {
+    const sold = sell(levels, old.id, coins);
+    return !!sold && sold.coins >= priceOf(card, sold.levels, true) && canTake(card, sold.levels, ctx.slots) && (!card.requires || card.requires(sold.levels, ctx.avatar));
+  });
+}
+/** Random cards for the places of the shop nothing else fills: new ones of this cloud that a swap would make room for. */
+function swapOffers(levels: Levels, count: number, ctx: ShopContext, taken: (CardDef | null)[]): CardDef[] {
+  if (count <= 0) return [];
+  const random = ctx.random ?? Math.random;
+  const pool = cardsFor(ctx.avatar).filter((c) => !taken.includes(c) && swappable(c, levels, Infinity, ctx).length > 0);
+  const out: CardDef[] = [];
+  while (out.length < count && pool.length > 0) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  return out;
+}
+/** Swap offer `i` in for the card `out`: that one is sold, the new one bought. Null when it cannot be. */
+export function swap(shop: Shop, i: number, out: CardId, levels: Levels, coins: number, ctx: ShopContext): ReturnType<typeof buy> {
+  const card = shop.offers[i];
+  if (!card || !swappable(card, levels, coins, ctx).some((c) => c.id === out)) return null;
+  const sold = sell(levels, out, coins)!;
+  return buy(shop, i, sold.levels, sold.coins, ctx);
+}
 
 function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
-  const keep = shop.offers.map((c, i) => (shop.locked[i] && c && !atMax(c, levels) ? c : null));
+  const keep = shop.offers.map((c, i) => (shop.locked[i] && c && !atMax(c, levels, ctx.overMax) ? c : null));
   const free = keep.filter((c) => !c).length;
-  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge, ctx.slots);
+  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge, ctx.slots, ctx.overMax);
+  // the run modes: places that would stay empty hold random swap cards (owner, 2026-12-27)
+  if (ctx.run) fresh.push(...swapOffers(levels, free - fresh.length, ctx, [...keep, ...fresh]));
   const offers = keep.map((c) => c ?? fresh.shift() ?? null);
   return { offers, locked: offers.map((c, i) => !!c && keep[i] === c), rerolls: shop.rerolls };
 }
@@ -123,13 +158,14 @@ export const soldOut = (shop: Shop) => shop.offers.every((c) => !c);
 export function buy(shop: Shop, i: number, levels: Levels, coins: number, ctx?: ShopContext): { shop: Shop; levels: Levels; coins: number; refilled: boolean } | null {
   const card = shop.offers[i];
   const price = card ? priceOf(card, levels, ctx?.run) : 0;
-  if (!card || coins < price || !canTake(card, levels, ctx?.slots)) return null;
+  if (!card || coins < price || !canTake(card, levels, ctx?.slots, ctx?.overMax)) return null;
   const offers = shop.offers.slice();
   offers[i] = null;
   const locked = shop.locked.slice();
   locked[i] = false;
   const after = { ...levels, [card.id]: (levels[card.id] ?? 0) + 1 };
-  let next: Shop = { ...shop, offers, locked };
+  const sold = offers.map((c, k) => !c && (k === i || !!shop.sold?.[k]));
+  let next: Shop = { ...shop, offers, locked, sold };
   const refilled = !!ctx && soldOut(next);
   if (refilled) next = fill(next, after, ctx);
   return { shop: next, levels: after, coins: coins - price, refilled };

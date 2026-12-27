@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { singleTargetDps } from './balance';
 import { BASE_FIRE_INTERVAL, CARDS, OVER_MAX, RUN_FLASHOVER, RUN_SPARK, canTake, computeStats, offerCards, usedSlots, type CardId, type Levels } from './cards';
 import { COIN_POINTS, RUN_COINS, RUSH_SLOTS, TOUR_BOSS_HP, TOUR_HP, TOUR_SLOTS, WORLDS, cardSlots, newRun, tourFactors, validateRun } from './modes';
-import { OVER_PRICE, PRICES, buy, openShop, priceOf, sell, sellValue } from './shop';
+import { OVER_PRICE, PRICES, buy, openShop, priceOf, sell, sellValue, swap, swappable, toggleLock } from './shop';
 import { SECTION_COINS } from './coins';
 import { applyRun, createWorld } from './sim';
 import { buildSection } from './waves';
@@ -64,6 +64,48 @@ describe('the run modes\' rules (plan 16)', () => {
     // a locked new card stays, but cannot be bought while the places are full
     expect(shop.offers[0]?.id).toBe('downdraft');
     expect(buy(shop, 0, levels, 999, ctx)).toBeNull();
+  });
+
+  it('lets Überladung grow by five levels per lap of the tour, also in an old checkpoint (owner, 2026-12-27)', () => {
+    const levels: Levels = { overDamage: 5 };
+    expect(canTake(card('overDamage'), levels, 5)).toBe(false);
+    expect(canTake(card('overDamage'), levels, 5, 10)).toBe(true);
+    expect(canTake(card('overCoins'), {}, 5, 10)).toBe(false);
+    const lap2 = validateRun({ ...newRun('tour', 'rainCloud'), round: 2, coins: 5, levels: { overDamage: 7 } })!;
+    expect(lap2.levels).toEqual({ overDamage: 7 });
+    expect(lap2.coins).toBe(5);
+  });
+
+  it('fills places nothing else fills with random swap cards: one of the build goes for it (owner, 2026-12-27)', () => {
+    const levels: Levels = { heavyRain: 3, fatDrops: 3, compact: card('compact').max, wetness: card('wetness').max, haze: card('haze').max, overDamage: 5, overRate: 5, overCharge: 5 };
+    const ctx = { avatar: 'rainCloud' as AvatarId, campaign: 'city' as const, section: 4, overcharge: true, slots: 5, run: true, overMax: 5 };
+    const seen = new Set<CardId>();
+    for (let n = 1; n < 30; n++) {
+      const shop = openShop(levels, [], { ...ctx, random: seq(n) });
+      expect(shop.offers.every((c) => !!c && !(levels[c.id] ?? 0) && !c.overcharge)).toBe(true);
+      expect(new Set(shop.offers).size).toBe(4);
+      for (const c of shop.offers) seen.add(c!.id);
+    }
+    expect(seen.size).toBeGreaterThan(8);
+    const shop = toggleLock(openShop(levels, [], { ...ctx, random: seq(3) }), 0);
+    const offer = shop.offers[0]!;
+    const price = priceOf(offer, {}, true);
+    expect(buy(shop, 0, levels, 999, ctx)).toBeNull();
+    const choices = swappable(offer, levels, price, ctx);
+    expect(choices.some((c) => c.overcharge)).toBe(false);
+    const out = choices[0];
+    const r = swap(shop, 0, out.id, levels, price, ctx)!;
+    expect(r.coins).toBe(sellValue(out, levels));
+    expect(r.levels[out.id]).toBeUndefined();
+    expect(r.levels[offer.id]).toBe(1);
+    expect(usedSlots(r.levels)).toBe(5);
+    // the bought place is sold; a place that was empty all along is not
+    expect(r.shop.sold).toEqual([true, false, false, false]);
+    // too poor even with the half that comes back, or not a card of the build
+    expect(swap(shop, 0, out.id, levels, Math.max(0, price - sellValue(out, levels) - 1), ctx) === null).toBe(sellValue(out, levels) < price);
+    expect(swap(shop, 0, 'downdraft', levels, 999, ctx)).toBeNull();
+    // campaigns have no swap cards
+    expect(swappable(offer, levels, 999, { ...ctx, run: false })).toEqual([]);
   });
 
   it('makes higher levels dearer, pays back half when a card is sold, and frees its place', () => {

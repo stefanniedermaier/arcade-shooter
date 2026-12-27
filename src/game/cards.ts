@@ -390,11 +390,13 @@ export function projectileSlots(levels: Levels): { used: number; max: number } {
 /** Card places a build uses (plan 16): every catalogue card it owns, at any level; Überladung takes none. */
 export const usedSlots = (levels: Levels) => CATALOGUE.filter((c) => (levels[c.id] ?? 0) > 0).length;
 /** A new card needs a free card place (the run modes, plan 16; `slots` undefined: no limit, as in the campaigns). */
+/** A card's last level; Überladung's cap grows with the tour's laps (`overMax` in modes.ts), Glanz stays gone. */
+export const maxLevel = (card: CardDef, overMax = OVER_MAX) => (card.overcharge && card.max > 0 ? overMax : card.max);
 const needsPlace = (card: CardDef, levels: Levels, places?: number) => places !== undefined && !card.overcharge && !(levels[card.id] ?? 0) && usedSlots(levels) >= places;
 
-export function canTake(card: CardDef, levels: Levels, places?: number): boolean {
+export function canTake(card: CardDef, levels: Levels, places?: number, overMax = OVER_MAX): boolean {
   const level = levels[card.id] ?? 0;
-  if (level >= card.max || needsPlace(card, levels, places)) return false;
+  if (level >= maxLevel(card, overMax) || needsPlace(card, levels, places)) return false;
   if (!card.projectile || level > 0) return true;
   const slots = projectileSlots(levels);
   return slots.used < slots.max;
@@ -501,12 +503,12 @@ export const cardsFor = (avatar: AvatarId): CardDef[] =>
  * before the boss), as far as the pool has one. `random` returns a number in [0, 1). `exclude`: cards already on offer
  * (the shop's locked ones). Every card may be offered in every campaign (owner, 2026-12-20).
  */
-export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, exclude: CardId[] = [], overcharge = false, places?: number): CardDef[] {
+export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, exclude: CardId[] = [], overcharge = false, places?: number, overMax = OVER_MAX): CardDef[] {
   const WEIGHTS = rarityWeights(section);
   const slots = projectileSlots(levels);
   // once the slots are full, only level-ups of the owned projectile types are offered; once the card places of a run
   // are full (plan 16), only level-ups of the owned cards
-  const fits = (c: CardDef) => (levels[c.id] ?? 0) < c.max && !exclude.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && !needsPlace(c, levels, places) && (!c.requires || c.requires(levels, avatar));
+  const fits = (c: CardDef) => (levels[c.id] ?? 0) < maxLevel(c, overMax) && !exclude.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && !needsPlace(c, levels, places) && (!c.requires || c.requires(levels, avatar));
   let pool = CATALOGUE.filter(fits);
   // the world tour and the boss rush (plans 13, 14): once fewer cards are left than the shop has places to fill,
   // Überladung joins them, so no tile stays empty (owner, 2026-12-20; before, only once every card was at its last level)

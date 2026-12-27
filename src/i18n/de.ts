@@ -198,6 +198,8 @@ const de: typeof en = {
   sectionCleared: 'Abschnitt geschafft',
   sectionClearedOf: 'Abschnitt {n} von {total} geschafft',
   upgrades: { open: 'Meine Upgrades', title: 'Deine Upgrades', none: 'Noch keine Upgrades in diesem Lauf.', synergies: 'Aktive Synergien', overLevel: 'Stufe {n}', sell: '{name} verkaufen für {n} Münzen', sellShort: 'Verkaufen · {n}', places: 'Kartenplätze: {used} von {max} belegt. Verkaufen gibt die Hälfte zurück und macht einen Platz frei.' },
+  /** A swap card of the run modes' shop (plan 16). */
+  swap: { title: '{name}: Welche Karte geht dafür?', hint: 'Die neue Karte kostet {n} Münzen. Für die alte bekommst du die Hälfte zurück, alle ihre Stufen gehen verloren.', synergy: '★ {name} endet damit', give: '{name} hergeben, {n} Münzen zurück', giveShort: 'Tauschen', cancel: 'Abbrechen' },
   /** The world tour and the boss rush (plans 13, 14). */
   modes: {
     lockedShort: 'Gesperrt · {n}/{total} Bosse',
@@ -314,6 +316,8 @@ const de: typeof en = {
     sold: 'Gekauft',
     noSlot: 'Geschoss-Plätze voll',
     noPlace: 'Kartenplätze voll',
+    swap: 'Tausch',
+    empty: 'Nichts mehr im Angebot',
     places: 'Kartenplätze {used}/{max}',
     lock: '{name} sperren',
     lockHint: 'Gesperrte Angebote bleiben beim Neu-Würfeln und im nächsten Shop',
@@ -408,9 +412,9 @@ const de: typeof en = {
     thermal: { name: 'Aufwind', desc: 'Der Münzmagnet reicht je Rüsselstufe 30 % weiter; Münzen, die den Rüssel berühren, fliegen zu dir (Stufe 2: 50 %)', more: 'Wer stillsteht, kann nicht zu seinen Münzen fliegen: Der Aufwind holt sie.', levels: '+30 % je Stufe · +50 % je Stufe' },
     lightVeil: { name: 'Lichtschleier', desc: 'Der Vorhang glimmt 1 s nach und trifft weiter', more: 'Wo der Vorhang war, glimmt er kurz nach: Gegner, die ihn verlassen, nehmen noch 1 s lang Schaden.', levels: '1 s Nachglühen' },
     stardust: { name: 'Sternenstaub', desc: 'Ein Gegner, der im Vorhang besiegt wird, lädt das Special um 2 % auf', more: 'Jeder Gegner, der im Vorhang besiegt wird, lädt dein Spezial ein Stück.', levels: '+2 % je Abschuss' },
-    overDamage: { name: 'Überladung: Wucht', desc: '+4 % Schaden je Stufe (Schadens-Topf), höchstens 5 Stufen', more: 'Nur auf der Weltreise und im Bosskampf, wenn der Laden nicht mehr genug andere Karten hat. Jede Stufe kostet ein Viertel mehr.', levels: '+4 % Schaden je Stufe' },
-    overRate: { name: 'Überladung: Takt', desc: '+3 % Feuerrate je Stufe (Takt-Topf), höchstens 5 Stufen', more: 'Nur auf der Weltreise und im Bosskampf, wenn der Laden nicht mehr genug andere Karten hat. Jede Stufe kostet ein Viertel mehr.', levels: '+3 % Feuerrate je Stufe' },
-    overCharge: { name: 'Überladung: Spannung', desc: 'Das Special lädt je Stufe 5 % schneller (Lade-Topf), höchstens 5 Stufen', more: 'Nur auf der Weltreise und im Bosskampf, wenn der Laden nicht mehr genug andere Karten hat. Jede Stufe kostet ein Viertel mehr.', levels: '+5 % Ladetempo je Stufe' },
+    overDamage: { name: 'Überladung: Wucht', desc: '+4 % Schaden je Stufe (Schadens-Topf)', more: 'Nur auf der Weltreise und im Bosskampf, wenn der Laden nicht mehr genug andere Karten hat. Jede Stufe kostet ein Viertel mehr. Höchstens 5 Stufen, auf der Weltreise mit jeder Runde 5 mehr.', levels: '+4 % Schaden je Stufe' },
+    overRate: { name: 'Überladung: Takt', desc: '+3 % Feuerrate je Stufe (Takt-Topf)', more: 'Nur auf der Weltreise und im Bosskampf, wenn der Laden nicht mehr genug andere Karten hat. Jede Stufe kostet ein Viertel mehr. Höchstens 5 Stufen, auf der Weltreise mit jeder Runde 5 mehr.', levels: '+3 % Feuerrate je Stufe' },
+    overCharge: { name: 'Überladung: Spannung', desc: 'Das Special lädt je Stufe 5 % schneller (Lade-Topf)', more: 'Nur auf der Weltreise und im Bosskampf, wenn der Laden nicht mehr genug andere Karten hat. Jede Stufe kostet ein Viertel mehr. Höchstens 5 Stufen, auf der Weltreise mit jeder Runde 5 mehr.', levels: '+5 % Ladetempo je Stufe' },
     overCoins: { name: 'Überladung: Glanz', desc: 'Münzen sind je Stufe 5 % mehr wert, ohne Obergrenze', more: 'Nur auf der Weltreise und im Bosskampf, wenn der Laden nicht mehr genug andere Karten hat. Jede Stufe kostet ein Viertel mehr.', levels: '+5 % Münzwert je Stufe' },
     boilingPoint: { name: 'Siedepunkt', desc: 'Die Wut sinkt 40 % langsamer und erst nach 3 s (Stufe 2: 70 % langsamer)', more: 'Heißes Blut kühlt langsamer ab: Die Wut hält länger über die Pausen zwischen den Kills.', levels: '40 % langsamer · 70 % langsamer' },
     coldBlood: { name: 'Kaltes Blut', desc: 'Der Schadensabzug der Wut ist halbiert', more: 'Wut ohne Kopflosigkeit: Raserei kostet nur noch 20 % statt 40 % Schaden.', levels: 'halber Abzug' },
@@ -551,10 +555,10 @@ const de: typeof en = {
     runModes: {
       title: 'Weltreise und Bosskampf',
       intro: 'Zwei Modi öffnen sich, sobald jeder Boss einmal auf „Normal“ oder „Schwer“ gefallen ist. Beide haben einen eigenen Schwierigkeitsgrad ohne Regler; der Aufbau – Karten, Münzen, Punkte – zieht von Welt zu Welt mit.',
-      tour: 'Weltreise: alle sieben Welten nacheinander. In jeder Welt Welle 2, Welle 4, einer ihrer drei Zwischenbosse (ausgelost, zuerst die, die du noch nicht besiegt hast; in den nächsten zwei Runden kommen die anderen), Welle 5 und der Boss, dazwischen der Laden. Beim Weltwechsel gibt es einen Laden mit sicherer epischer Karte. Nach der Prärie ist die erste Runde geschafft; wer will, spielt Runde 2, 3, … – härter und mit Wetterlagen.',
+      tour: 'Weltreise: alle sieben Welten nacheinander. In jeder Welt Welle 2, Welle 4, einer ihrer drei Zwischenbosse (ausgelost, zuerst die, die du noch nicht besiegt hast; in den nächsten zwei Runden kommen die anderen), Welle 5 und der Boss, dazwischen der Laden. Beim Weltwechsel gibt es einen Laden mit sicherer epischer Karte. Nach der Prärie ist die erste Runde geschafft; wer will, spielt Runde 2, 3, … – härter und mit Wetterlagen. Von Welt zu Welt halten die Gegner mehr aus, ab Welt 3 schießen sie öfter, und ab Welt 4 kommen die zusätzlichen Gegner von „Schwer“ dazu.',
       rush: 'Bosskampf: erst sieben Zwischenbosse, dann die sieben Bosse, jeder in seiner Welt. Aus jeder Welt wird einer von drei Zwischenbossen ausgelost, zuerst die, die du noch nicht besiegt hast; in den nächsten zwei Durchgängen kommen die anderen. Du startest im Laden mit 120 Münzen und zwei Gratis-Würfen; nach jedem Kampf gibt es Münzen (30 bzw. 60, in Durchgang 2 drei Viertel, ab Durchgang 3 die Hälfte) und den Laden. Schnelle Kämpfe bringen einen Zeitbonus. Wer alle schafft, spielt den nächsten Durchgang mit demselben Aufbau – Bosse mit anderthalbfachen Lebenspunkten je Durchgang, schneller, und mit Wetterlagen.',
       rules: 'Regeln beider Modi: Eine Karte belegt auf jeder Stufe einen Kartenplatz – 5 zu Beginn der Weltreise und einer mehr je Boss, 4 im Bosskampf und einer mehr je Kampf, bis 10. In „Meine Upgrades“ kannst du eine Karte für die Hälfte des Bezahlten verkaufen. Stufe 2 und 3 kosten das 1,5- und 2-Fache. Schadens-, Feuerraten- und Ladekarten addieren sich statt sich zu multiplizieren, Funken tragen den halben Treffer, und übrige Münzen zählen am Ende je 10 Punkte.',
-      over: 'Überladung: Hat der Laden auf der Weltreise oder im Bosskampf nicht mehr genug Karten anzubieten, füllt er die Plätze mit Überladungs-Karten – +4 % Schaden, +3 % Feuerrate oder +5 % Ladetempo je Stufe, höchstens 5 Stufen, jede Stufe ein Viertel teurer. Sie belegen keinen Kartenplatz.',
+      over: 'Überladung: Hat der Laden auf der Weltreise oder im Bosskampf nicht mehr genug Karten anzubieten, füllt er die Plätze mit Überladungs-Karten – +4 % Schaden, +3 % Feuerrate oder +5 % Ladetempo je Stufe, jede Stufe ein Viertel teurer. Sie belegen keinen Kartenplatz. Höchstens 5 Stufen, auf der Weltreise mit jeder Runde 5 mehr. Bleiben auch dann Plätze im Laden frei, liegen dort zufällige Tauschkarten: Du wählst, welche deiner Karten dafür geht, und bekommst die Hälfte ihres Preises zurück.',
       weather: 'Wetterlagen ab Runde 2 bzw. Durchgang 2 (eine je Welt oder Kampf, ab der dritten zwei; im Bosskampf ohne Sauerregen und Goldregen):',
       save: 'Nach jedem Laden wird der Lauf gespeichert: „fortsetzen“ in der Kampagnenwahl. Ein Treffer löscht den Spielstand.',
     },
@@ -807,7 +811,7 @@ const de: typeof en = {
     snakeLamp: { name: 'Himmelslampe', tip: 'Frisst die Neonschlange sie, wird sie zwei Glieder länger. Drei Treffer löschen die Lampe, und ein Stern leuchtet auf.' },
     seedling: { name: 'Saatkorn', tip: 'Gieß es mit drei Treffern, dann wächst eine Sonnenblume. Bleibt es trocken, wird nach 4 s eine Distel daraus.' },
     thistle: { name: 'Distel', tip: 'Wächst aus trockener Saat und feuert auf dich.' },
-    // hard-only enemies (plan 15): only on "Schwer" and in the world tour from its second lap
+    // hard-only enemies (plan 15): only on "Schwer" and in the world tour from world 4 on
     smogAmpel: { name: 'Smog-Ampel', tip: 'Schaltet Grün, Gelb, Rot: Bei Gelb bekommen alle Schüsse einen gelben Rand, bei Rot bleiben sie 2 s in der Luft stehen und fliegen dann 20 % schneller weiter. Such dir bei Rot eine freie Gasse – oder lösch die Ampel.' },
     leafBlower: { name: 'Laubbläser-Drohne', tip: 'Schwebt auf halber Höhe und zielt mit einem gestrichelten Kegel auf dich. 1 s später bläst sie: Im Kegel wirst du weggeschoben und deine Tropfen werden abgelenkt. Geh seitlich aus dem Kegel.' },
     bramble: { name: 'Dornenranke', tip: 'Eine Wurzelknolle am Boden. Ein gestrichelter Pfad zeigt, wohin die Ranke wächst – auf dich zu. Die Ranke steht 5 s als Wand, schluckt Tropfen und trifft bei Berührung. Lösch die Knolle, dann welken alle Ranken.' },
