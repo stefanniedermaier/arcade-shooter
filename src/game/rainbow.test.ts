@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botReference } from './balance';
-import { BEAM_DAMAGE, BEAM_TWIN_OFFSET, BEAM_TWIN_SHARE, PRISM_BEAMS, PRISM_BEAMS_SPECTRUM, PRISM_SHARE, SPRAY_BOW_BEAMS, SPRAY_BOW_SHARE, REFRACT_SHARE, TRAIL_TIME, aimBeams, createBossWorld, createWorld, step, type World } from './sim';
+import { BEAM_DAMAGE, BEAM_THROUGH, BEAM_TWIN_OFFSET, BEAM_TWIN_SHARE, PRISM_BEAMS, PRISM_BEAMS_SPECTRUM, PRISM_SHARE, SPRAY_BOW_BEAMS, SPRAY_BOW_SHARE, REFRACT_SHARE, TRAIL_TIME, aimBeams, createBossWorld, createWorld, step, type World } from './sim';
 import { cloudScale, computeStats, type Levels } from './cards';
 import { makeEnemy } from './spawn';
 import { bossZones } from './boss';
@@ -59,16 +59,60 @@ describe('rainbow cloud', () => {
     expect(hit(0)).toBe(0); // a small flake right below the middle slips between the beams
     // a big enemy in the middle touches both
     expect(hit(0, 'sunflower')).toBeGreaterThan(left * 1.5);
-    expect(BEAM_TWIN_SHARE).toBe(0.55);
+    expect(BEAM_TWIN_SHARE).toBe(0.65);
   });
 
-  it('the beam stops at the first target: what stands behind it is untouched', () => {
+  it('the beam goes through the first enemy to the next one at half its damage, and no further', () => {
     const w = rainbow();
     const near = target(w, 0, 250);
     const far = target(w, 0, 400);
+    const last = target(w, 0, 550);
+    const [beam] = aimBeams(w, false);
+    expect(beam.hits.map((h) => [h.e, h.share])).toEqual([[near, 1], [far, BEAM_THROUGH]]);
+    expect(BEAM_THROUGH).toBe(0.5);
+    // the weaker part is drawn from behind the first enemy to the second
+    expect(beam.tail![0][1]).toBeGreaterThan(250);
+    expect(beam.tail![1][1]).toBeLessThan(400);
     run(w, 1);
-    expect(near.hp).toBeLessThan(100000);
-    expect(far.hp).toBe(100000);
+    expect(near.hp).toBeLessThan(far.hp);
+    expect(far.hp).toBeLessThan(100000);
+    expect(last.hp).toBe(100000);
+  });
+
+  it('nothing behind the first enemy: the weaker beam runs on to the edge of the field', () => {
+    const w = rainbow();
+    target(w, 0, 250);
+    step(w, 0.05, idle);
+    expect(w.rtails).toHaveLength(2);
+    for (const t of w.rtails) expect(t[1][1]).toBeGreaterThan(600);
+  });
+
+  it('a boss part stops the beam, and is hit through an enemy in front of it', () => {
+    const w = createBossWorld({}, 0, 0, 'rainbowCloud', 'city');
+    w.invulnerable = 999;
+    for (let t = 0; t < 20 && !bossZones(w.boss!).length; t += 0.05) step(w, 0.05, idle);
+    w.enemies = [];
+    const z = [...bossZones(w.boss!)].sort((a, b) => a.y - a.r - (b.y - b.r))[0];
+    w.player.x = z.x - BEAM_TWIN_OFFSET * cloudScale(w.player.r);
+    const alone = aimBeams(w, false)[1];
+    expect(alone.hits).toHaveLength(1);
+    expect(alone.hits[0].zone).toBeDefined();
+    expect(alone.tail).toBeUndefined();
+    const e = makeEnemy('sootFlake', z.x, 200);
+    w.enemies.push(e);
+    const through = aimBeams(w, false)[1];
+    expect(through.hits[0].e).toBe(e);
+    expect(through.hits[1].zone).toEqual(alone.hits[0].zone);
+    expect(through.hits[1].share).toBe(BEAM_THROUGH);
+  });
+
+  it('Refraction bends to an enemy the beam does not already go through to', () => {
+    const w = rainbow({ refraction: 1 });
+    const near = target(w, 0, 300);
+    const behind = target(w, 0, 360);
+    const side = target(w, 90, 320);
+    const hits = aimBeams(w, false)[0].hits.map((h) => h.e);
+    expect(hits).toEqual([near, behind, side]);
   });
 
   it('misses what is off to the side', () => {
@@ -80,7 +124,7 @@ describe('rainbow cloud', () => {
     for (const b of w.rbeams) expect(b[1][1]).toBeGreaterThan(600);
   });
 
-  it('does as much damage to one target as the rain cloud', () => {
+  it('does about two fifths more damage than the rain cloud to a wide target both beams hit', () => {
     // against the rain cloud as the bots measure it (one base drop, see botReference)
     const dmg = (avatar: 'rainCloud' | 'rainbowCloud') => {
       const w = botReference(createWorld([], {}, 0, 1, 0, avatar, 'city'));
@@ -97,8 +141,9 @@ describe('rainbow cloud', () => {
     };
     const rain = dmg('rainCloud');
     const beam = dmg('rainbowCloud');
-    expect(beam / rain).toBeGreaterThan(0.8);
-    expect(beam / rain).toBeLessThan(1.25);
+    // only wide targets take both beams; most take one, or none between them (owner, 2026-12-27: 65 % a beam)
+    expect(beam / rain).toBeGreaterThan(1.2);
+    expect(beam / rain).toBeLessThan(1.5);
     expect(BEAM_DAMAGE).toBe(0.5);
   });
 
@@ -183,7 +228,7 @@ describe('rainbow cloud', () => {
     expect(b.hp).toBeLessThan(100000);
     expect(c.hp).toBe(100000);
     expect(one.rbeams[0]).toHaveLength(3); // cloud, first target, second target
-    expect(100000 - b.hp).toBeCloseTo((100000 - a.hp) * REFRACT_SHARE, 0);
+    expect(aimBeams(one, false)[0].hits.map((h) => h.share)).toEqual([1, REFRACT_SHARE]);
 
     const two = rainbow({ refraction: 2 });
     target(two, 0, 300);

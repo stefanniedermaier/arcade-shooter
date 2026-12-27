@@ -301,6 +301,23 @@ pierce all count. No special, no extra projectiles, the cloud cannot be hit.
 | Polarlichtwolke | 47 / 47 / 0 | 31.1 | 103.6 | 0.98 |
 
 Rain and rainbow cloud are the single-target clouds; the others trade single-target damage for damage in waves.
+**Rainbow cloud stronger** (owner, 2026-12-27). The table measures a wide target right below the cloud, which takes both beams (74 a second; rain cloud 82
+with its two drops). Since the two beams of 2026-12-14 there is a gap of 50 units between the feet: a small enemy in the middle takes nothing, below one foot
+one beam. With unsteady aim and no cards the cloud was tenth of twelve in waves, and eleventh against bosses with a few cards. The owner chose A and D of four:
+
+| | waves, no cards | boss, few cards | boss, full build |
+| --- | --- | --- | --- |
+| before | 65 | 152 s | 66 s |
+| A: 65 % a beam (55 %) | 73 | 137 s | |
+| B: feet closer (15 instead of 25 units), 60 % | 70 | 106 s | |
+| C: a third beam in the middle, 45 % each | 76 | 109 s | 53 s |
+| D: on through the first enemy at 50 % | 83 | 152 s | |
+| **A and D (built)** | **93** | **136 s** | **61 s** |
+| rain cloud | 76 | 96 s | 62 s |
+
+Waves: damage a second at double hit points; bosses: seconds with the special, mean of six campaigns. The gap stays; if small enemies still slip through, C closes it.
+The index goes to 1.28 (`balance.test.ts`). `BEAM_TWIN_SHARE`, `BEAM_THROUGH`.
+
 Numbers changed for this: bolt 1.33 drops (was 2), every jump 50 % of the first hit (was −20 % per jump, compounding);
 hailstone 2.2 drops, pierces 1 (was 3 and 2); swirl ring 1.45 drops per tick (1.31 until 2026-12-08, raised because the playtest statistics showed a slow start; bots 1.05 of the rain cloud), lives 2.4 s, sinks at 35 % of a drop's speed;
 gust 1.5 drops; curtain 1.16 drops per tick. The fire rhythm keeps the fraction of a frame it overshot, so +20 % fire rate is

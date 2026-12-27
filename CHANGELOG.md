@@ -20,6 +20,9 @@
 - **Grollhorn, version 2** (owner, 2026-12-27: too easy, almost never an echo; plan 22). Six hits silenced the echo, which bolts did on their own: 14 blasts and
   1 echo with the thundercell. Now every blast has an echo with a sound wave aimed at the cloud (`Wave`, no enemy shot, so nothing dissolves or slows it). Lured into the
   bell it chokes the horn (7 %, 2.4 s of double damage); otherwise 65 % of the damage gets through (`HORN.through`). 4300 hit points (3900).
+- **Rainbow cloud stronger** (owner, 2026-12-27; plan 02 §8). Few enemies are wide enough for both beams, so it was one of the weakest clouds without a full build.
+  Each beam deals 65 % (55 %; `BEAM_TWIN_SHARE`) and goes on through the first enemy at half its damage to the next target (`BEAM_THROUGH`), drawn thinner and
+  paler; boss parts and lids stop it. *Prisma* and *Sprühbogen* go through too. Bots: waves 65 → 93, bosses 152 → 136 s with few cards.
 - **Plan 22:** a playbook with what the mid-bosses have taught so far.
 
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos

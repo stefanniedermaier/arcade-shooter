@@ -3131,6 +3131,17 @@ async function startField(): Promise<void> {
     }
     // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits; red runs on the
     // outside of both feet like the arc above the cloud, so the left beam's bands are mirrored
+    // behind the first enemy each goes on thinner and paler
+    for (const [[ax, ay], [bx, by]] of world.rtails) {
+      const mirror = ax < world.player.x - 1 ? -1 : 1;
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      RAINBOW.forEach((c, k) => {
+        const o = mirror * (k - 2.5) * 1.05 * BEAM_WIDTH;
+        const ox = (-(by - ay) / len) * o;
+        const oy = ((bx - ax) / len) * o;
+        beamLayer.moveTo(ax + ox, ay + oy).lineTo(bx + ox, by + oy).stroke({ width: 1.15 * BEAM_WIDTH, color: c, alpha: 0.6, cap: 'butt' });
+      });
+    }
     for (const pts of world.rbeams) {
       const mirror = pts[0][0] < world.player.x - 1 ? -1 : 1;
       for (let i = 1; i < pts.length; i++) {

@@ -400,6 +400,8 @@ export interface World {
   meadow: number[];
   /** Rainbow cloud: the beams of this frame as polylines from the cloud to what they hit. */
   rbeams: [number, number][][];
+  /** The weaker beams behind the first enemy each of them hit. */
+  rtails: [number, number][][];
   /** Gondola cables being telegraphed: height, direction, seconds until the gondola appears and which kind. */
   cables: { y: number; dir: number; left: number; kind: EnemyKind; ice?: boolean }[];
   /** Ice shells that just broke, drawn briefly as flying splinters. */
@@ -629,6 +631,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     bloomFx: [],
     meadow: [],
     rbeams: [],
+    rtails: [],
     cables: [],
     shatters: [],
     hitFx: [],
@@ -2026,7 +2029,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
 
 const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
 
-// ---- Rainbow cloud (plan 01 §5): a continuous beam straight down that stops at the first thing it touches.
+// ---- Rainbow cloud (plan 01 §5): a continuous beam straight down that hits the first thing it touches and, weaker, what stands behind an enemy.
 /** The beam hits twice as often as the rain cloud's drops fall, each time for half a drop, so a single target takes the same damage per second. */
 export const BEAM_INTERVAL_FACTOR = 0.5;
 export const BEAM_DAMAGE = 0.5;
@@ -2036,11 +2039,13 @@ export const BEAM_WIDTH = 1.5;
  * Two beams since 2026-12-14 (owner): the rainbow arcs over the cloud and casts a beam straight down from each of its
  * feet (they do not swing onto enemies: owner, the same day). In
  * cloud-sprite units (scaled with the cloud, a third at the start): the feet sit this far left and right of the
- * cloud's middle (the middle of the arc's bands, radius 96 to 54) and this far below it; each beam deals this share.
+ * cloud's middle (the middle of the arc's bands, radius 96 to 54) and this far below it; each beam deals this share (0.55 until 2026-12-27; owner: the cloud was too weak).
  */
 export const BEAM_TWIN_OFFSET = 75;
 export const BEAM_TWIN_DROP = 12;
-export const BEAM_TWIN_SHARE = 0.55;
+export const BEAM_TWIN_SHARE = 0.65;
+/** Behind the first enemy each beam goes on to the next target in its way, for this share of its damage (owner, 2026-12-27). */
+export const BEAM_THROUGH = 0.5;
 /** Where the rainbow's feet are: left (0) and right (1) of the cloud. */
 export function twinFoot(w: World, i: number): { x: number; y: number } {
   const scale = cloudScale(w.player.r);
@@ -2081,12 +2086,14 @@ interface Beam {
   /** From the cloud to what the beam touches; Refraction adds the next targets. */
   pts: [number, number][];
   hits: BeamHit[];
+  /** The weaker beam behind the first enemy, to the next target or the field's edge. */
+  tail?: [number, number][];
   /** A lid or shield stopped it. */
   blocked?: boolean;
 }
 
 /** Where the beams of this frame go: two straight down from the rainbow's feet, or a fan during Prisma and Spray Bow,
- * each stopping at the nearest target. */
+ * each at full strength up to the nearest target; an enemy lets it through weaker, a boss part or a lid stops it. */
 export function aimBeams(w: World, prism: boolean): Beam[] {
   const fan = !prism && w.fan > 0;
   // beams per foot: one, or a fan from straight down outwards (Prisma, Spray Bow)
@@ -2107,9 +2114,6 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
     const dx = Math.cos(a);
     const dy = Math.sin(a);
     // distance along the beam to the first thing it touches
-    let best = Infinity;
-    let hit: BeamHit | undefined;
-    let blocked = false;
     const touch = (x: number, y: number, r: number): number => {
       const along = (x - sx) * dx + (y - sy) * dy;
       if (along < -r) return Infinity;
@@ -2117,28 +2121,41 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
       const rr = (r + half) ** 2;
       return perp2 > rr ? Infinity : Math.max(0, along - Math.sqrt(rr - perp2));
     };
-    for (const e of w.enemies) {
-      if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
-      const t = touch(e.x, e.y, e.r);
-      if (t < best) { best = t; hit = { e, share: 1 }; }
-    }
-    for (const z of zones) {
-      const t = touch(z.x, z.y, z.r);
-      if (t < best) { best = t; hit = { zone: z, share: 1 }; }
-    }
-    // a lid or cab in front stops the beam without damage
-    if (shield) {
-      const t = touch(shield.x, shield.y, shield.r);
-      if (t < best) { best = t; hit = undefined; blocked = true; }
-    }
+    /** The nearest thing in the beam's way, `past` one enemy already hit. */
+    const first = (share: number, past?: Enemy): { t: number; hit?: BeamHit; blocked: boolean } => {
+      let t = Infinity;
+      let hit: BeamHit | undefined;
+      for (const e of w.enemies) {
+        if (e === past || e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
+        const d = touch(e.x, e.y, e.r);
+        if (d < t) { t = d; hit = { e, share }; }
+      }
+      for (const z of zones) {
+        const d = touch(z.x, z.y, z.r);
+        if (d < t) { t = d; hit = { zone: z, share }; }
+      }
+      // a lid or cab in front stops the beam without damage
+      const lid = shield ? touch(shield.x, shield.y, shield.r) : Infinity;
+      return lid < t ? { t: lid, blocked: true } : { t, hit, blocked: false };
+    };
+    const { t: best, hit, blocked } = first(1);
     const edge = Math.min(dy > 0 ? (FIELD_H - sy) / dy : Infinity, dx > 0 ? (FIELD_W - sx) / dx : dx < 0 ? -sx / dx : Infinity);
     const len = Math.min(best, edge);
     const pts: [number, number][] = [[sx, sy], [sx + dx * len, sy + dy * len]];
     const hits: BeamHit[] = hit ? [hit] : [];
+    // through the first enemy, on its far side, to the next target
+    let tail: [number, number][] | undefined;
+    if (hit?.e) {
+      const next = first(BEAM_THROUGH, hit.e);
+      if (next.hit) hits.push(next.hit);
+      const from = (hit.e.x - sx) * dx + (hit.e.y - sy) * dy + hit.e.r * 0.8;
+      const to = Math.min(next.t, edge);
+      if (to > from) tail = [[sx + dx * from, sy + dy * from], [sx + dx * to, sy + dy * to]];
+    }
     // Refraction: the beam bends on to the next enemy near its first target (a second, from level 2 a third)
     const bends = hit?.e ? lv(w, 'refraction') : 0;
     if (hit?.e && bends > 0) {
-      const done = new Set<Enemy>([hit.e]);
+      const done = new Set<Enemy>(hits.flatMap((h) => h.e ?? []));
       let from: { x: number; y: number } = hit.e;
       for (let k = 0; k < bends; k++) {
         let next: Enemy | undefined;
@@ -2155,7 +2172,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
         from = next;
       }
     }
-    out.push({ pts, hits, blocked });
+    out.push({ pts, hits, tail, blocked });
   }
   return out;
 }
@@ -2871,7 +2888,13 @@ export function step(w: World, dt: number, input: Input): void {
   }
   if (isVirga(w)) stepSalvo(w, dt);
   w.rbeams = [];
-  if (w.avatar === 'rainbowCloud' && w.status === 'playing') for (const b of aimBeams(w, sp.active > 0)) w.rbeams.push(b.pts);
+  w.rtails = [];
+  if (w.avatar === 'rainbowCloud' && w.status === 'playing') {
+    for (const b of aimBeams(w, sp.active > 0)) {
+      w.rbeams.push(b.pts);
+      if (b.tail) w.rtails.push(b.tail);
+    }
+  }
   stepExtras(w, dt);
   if (isSwirl(w)) stepRings(w, dt);
   if (isGust(w)) stepGusts(w, dt);
