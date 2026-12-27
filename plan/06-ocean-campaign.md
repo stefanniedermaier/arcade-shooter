@@ -172,7 +172,7 @@ from its middle and sways. No face.
 | - | --------------- |
 | Base weapon | ***Wirbelringe* / Swirl Rings**: every 0.6 s a spinning ring of water leaves the funnel, sinks at ≈ 0.5× drop speed and **grows** from a radius of 10 to 30 units over 1.4 s. Every enemy inside a ring takes 1 damage every 0.25 s, and **small enemies** (radius ≤ 14, like *Verweht*) are **pulled towards the ring's centre** – the rings herd swarms together |
 | Special | ***Wasserhose* / Waterspout**: 4 s; a wide funnel reaches from the cloud to the bottom of the field and follows the cloud sideways; everything in it takes 3 damage per second, small enemies are lifted and thrown out (*Verweht*), the rings keep firing at double rate |
-| Cannot take as extra | #5 *Windhose* (it would be a second vortex) |
+| Cannot take as extra | – (first #5 *Windhose*, a second vortex; offered now) |
 | Role | **area and control**: weak against a single tough target, strong against swarms and groups – next to the rain cloud (wide), thundercell (chains), hail cloud (pierce, ice) and rainbow cloud (beam) |
 
 Pulling only moves enemies; it never moves or blocks enemy shots (plan 02 §1: no projectile
@@ -238,7 +238,7 @@ spin with it and make every enemy inside *Nass*.
   ring's centre (60 units/s, shots are never touched). *Wasserhose*: 4 s, a funnel of ±30 units from the cloud to the bottom,
   3 hits per second, small enemies are thrown out sideways and gusted, rings at double rate. Cards #41 *Strudel* (C, 2: rings
   +25 % per level, pull +50 % per level), #42 *Gischt* (R, 6 droplets when a ring ends), #43 *Auge des Sturms* (R, hitbox ×0.7
-  during *Wasserhose*). *Windhose* is not offered to it. **Wirbelsturm** (rings + *Schneegestöber*): everything inside a ring is wet.
+  during *Wasserhose*). *Windhose* was not offered to it at first; it is now. **Wirbelsturm** (rings + *Schneegestöber*): everything inside a ring is wet.
 - **Look:** dark sea paper (not the light theme), the oil haze (`bgOil`) clears to `bgSea` with the run and the freed animals,
   a soft shadow of the cloud on the water, rings in white with a light outline. Sprites: `SEA` block in `lib.js`, seeds 86–105.
   The sea's surface (2026-12-12, owner's wish): in the bottom third of the field, fading out upwards, a swell of long wave crests (a light crest, a soft lit
