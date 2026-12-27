@@ -328,6 +328,10 @@ reset in every shop, offers can be locked.
   (at most 6 per enemy, bigger ones carry more); they drift up to the cloud's height and hover there, blink out after
   9 s. A coin that comes within **80 units** is caught: from then on it flies straight to the cloud, ever faster,
   follows it wherever it moves and is always collected (owner, 2026-12-07). A section only ends once its coins are collected or gone.
+  Since 0.13.2 (owner, 2026-12-27) coins stay in view: the burst stops 10 units before every edge of the field. Enemies do, too
+  (`keepInView`): at the sides they keep so far from the edge that their drawing and their whole sway fit. Measured over all campaigns
+  before: gulls spent 7 % of their time partly and 3.5 % wholly outside, plastic bags 7 / 0.7 %, jelly bags 3.9 / 1.5 %; now none.
+  Exceptions by design: cable cars and planes cross the field, locusts and the dust devil fly off at the end, mid-bosses keep their own moves.
   Since 2026-12-12 a section ends as soon as its last enemy is down (it no longer waits for its time to run out): every
   coin still out is caught at once and flies to the cloud, and the shop opens when the last one arrives.
 - **Shop** (`src/game/shop.ts`): 4 different cards. **Prices:** common 25, rare 40, epic 60. Any number can be bought;

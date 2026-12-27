@@ -17,8 +17,14 @@ export const releaseNotes: readonly ReleaseNote[] = [
   {
     version: '0.13.2',
     date: '2026-12-27',
-    en: ['Settings: "What\'s new?" below the update button lists the changes of every version.'],
-    de: ['Einstellungen: „Was ist neu?“ unter dem Update-Knopf zeigt die Änderungen aller Versionen.'],
+    en: [
+      'Coins and enemies no longer slip out of the field at the sides.',
+      'Settings: "What\'s new?" below the update button lists the changes of every version.',
+    ],
+    de: [
+      'Münzen und Gegner rutschen nicht mehr seitlich aus dem Spielfeld.',
+      'Einstellungen: „Was ist neu?“ unter dem Update-Knopf zeigt die Änderungen aller Versionen.',
+    ],
   },
   {
     version: '0.13.1',

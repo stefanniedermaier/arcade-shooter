@@ -1,9 +1,13 @@
 # Changelog
 
-## 0.13.2 – the changes of every version in the settings
+## 0.13.2 – coins and enemies stay in view
 
 - **Settings → App:** *Was ist neu?* / *What's new?* below the update button opens the release notes of every version (owner, 2026-12-27). It is
   the same dialog as on the About page: in the app's language and offline, unlike a link to this file.
+- **Coins and enemies stay in view** (owner, 2026-12-27; `keepInView`, `COIN_EDGE`). Outside the mine nothing held them at the sides: sway, the
+  ocean's current, whirlwinds and starting places near the edge took plastic bags, gulls and the small fast enemies out of the field, some for good,
+  and coins burst over the edge. Now an enemy keeps so far from the edge that its drawing and its whole sway fit, and coins stop 10 units before every edge.
+  Enemies still come from below and leave at the top; cable cars and planes still cross the field, locusts and the dust devil still fly off at the end.
 
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos
 

@@ -14,7 +14,7 @@ import { EASY, HARD, hardBossHp, sectionTuning, type SectionTuning } from './dif
 import { ANIMALS, ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { onePerPart } from './zones';
-import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
+import { addEnemy, bloom, keepInView, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { SECTION_COINS, coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
@@ -3038,7 +3038,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (h && h.hp > 0 && h.y > -h.r - 5) {
         e.age += dt;
         const a = e.age * 3 + e.phase;
-        e.x = h.x + Math.cos(a) * 24;
+        e.x = clamp(h.x + Math.cos(a) * 24, 14, FIELD_W - 14);
         e.y = h.y + Math.sin(a) * 14;
         e.baseX = e.x;
       } else {
@@ -3072,6 +3072,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (frozen) {
       // in its ice block: it only drifts up slowly and does not shoot, hover or spit (plan 05 §3)
       if (!def.ground) e.y -= FROZEN_DRIFT * slowF * dt;
+      keepInView(e);
       e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
       continue;
     }
@@ -3110,19 +3111,12 @@ export function step(w: World, dt: number, input: Input): void {
     }
     // gusts: light enemies drift with the wind
     if (def.light) e.baseX += windNow(w) * dt;
-    // the pit's walls (2026-12-13): wind and flung lumps no longer carry enemies out at the sides – a lump bounces off,
-    // a drifting plume stays at the edge; a lump still rolling on a belt comes in from the edge and is left alone
-    if ((def.light || def.ballistic) && e.endX === undefined) {
-      const lo = e.r + def.swayAmp;
-      const hi = FIELD_W - e.r - def.swayAmp;
-      if (e.baseX < lo || e.baseX > hi) {
-        const inward = e.baseX < lo ? 1 : -1;
-        e.baseX = clamp(e.baseX, lo, hi);
-        if ((e.bvx ?? 0) * inward < 0) e.bvx = -(e.bvx ?? 0) * PIT_WALL_BOUNCE;
-      }
-    }
     // the current turns (plan 06 §5): from section 4 on everything drifts in a gentle curve
     if (w.campaign === 'ocean' && w.section >= 4 && !def.cable && !def.ground) e.baseX += Math.sin(w.time * 0.4) * OCEAN_DRIFT * dt;
+    // nothing is carried out at the sides (in the pit since 2026-12-13, everywhere since 2026-12-27): a flung lump bounces
+    // off, everything else stays at the edge; a lump still rolling on a belt comes in from the edge and is left alone
+    const inward = keepInView(e);
+    if ((e.bvx ?? 0) * inward < 0) e.bvx = -(e.bvx ?? 0) * PIT_WALL_BOUNCE;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
     if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
 
