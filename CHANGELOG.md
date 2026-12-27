@@ -14,6 +14,9 @@
   which card of the build goes for it (`SwapPanel.vue`, `swappable`, `swap`); that one is sold as usual for half of what it cost. A
   locked new card without a place can be swapped in too.
 - **Fixed:** an empty place of the shop said *Gekauft* / *Bought* though nothing had been bought there; it now says that nothing is left to offer.
+- **GitHub Actions on Node.js 24** (2026-12-27): GitHub warned that `checkout` and `setup-node` still target the deprecated Node.js 20; the three
+  Pages actions did too. Now `checkout` 7.0.1, `setup-node` 7.2.0, `configure-pages` 6.0.0, `upload-pages-artifact` 5.0.1 and
+  `deploy-pages` 5.0.1, pinned by commit as before. The app itself is still built with Node.js 22.
 
 ## 0.13.0 – fourteen new mid-bosses, and which one comes is drawn; two new extra projectiles and a sun that aims
 
