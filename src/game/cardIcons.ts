@@ -7,7 +7,7 @@
 import type { CardId, Category, RetiredCard } from './cards';
 import type { AvatarId } from './save';
 
-export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'funnel' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot' | 'bflake' | 'streaks' | 'adrop' | 'rdrop';
+export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'funnel' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot' | 'bflake' | 'streaks' | 'adrop' | 'rdrop' | 'acidrop' | 'drydrop';
 export type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom' | 'shield';
 type Colour = Category | 'ink';
 
@@ -134,10 +134,13 @@ const G: Record<Glyph, (c: Colour) => string> = {
   adrop: (c) => pen('M50 14a9 9 0 1 0 0.01 0ZM50 40a10 10 0 1 0 0.01 0ZM50 66a12 12 0 1 0 0.01 0Z', c) + strokes('M30 78a22 22 0 0 0 40 0', 'var(--danger)', 4),
   // Rostwolke: a jagged clot of rust with two flakes above
   rdrop: (c) => pen('M50 24L58 38L68 41L66 52L74 61L67 69L66 79L54 78L47 85L39 77L29 77L30 65L25 57L34 49L35 39L43 37Z', c) + pen('M36 12l5 7-5 7-5-7zM62 8l4 6-4 6-4-6z', 'var(--danger)'),
+  // Säureschauer: a thick drop bursting to both sides; Trockenschauer: a drop that ends in a ring of short strokes
+  acidrop: (c) => pen('M50 6C61 24 70 34 70 46A20 20 0 0 1 30 46C30 34 39 24 50 6Z', c) + pen(circ(20, 74, 7) + circ(50, 84, 8) + circ(80, 74, 7), 'control'),
+  drydrop: (c) => pen('M50 6C58 19 64 26 64 34A14 14 0 0 1 36 34C36 26 42 19 50 6Z', c) + strokes('M50 60v-3M50 92v-9M30 86l8-7M70 86l-8-7M20 68h12M80 68H68', 'ink', 5),
   slot: () => `<rect x="18" y="18" width="64" height="64" rx="14" fill="none" style="stroke:var(--cat-projectile)" stroke-width="4" stroke-dasharray="9 7" filter="url(#${ROUGH})"/><text x="50" y="62" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="34" style="fill:var(--ink)">+1</text>`,
 };
 /** Extra projectiles take a slot: they are drawn inside a dashed frame. */
-const EXTRA: Glyph[] = ['mist', 'sbolt', 'sun', 'hail3', 'flake', 'whirl'];
+const EXTRA: Glyph[] = ['mist', 'sbolt', 'sun', 'hail3', 'flake', 'whirl', 'acidrop', 'drydrop'];
 
 const LINES: Partial<Record<Mod, string>> = {
   up: 'M20 31V10M11 19l9-9 9 9', down: 'M20 9v21M11 21l9 9 9-9',
@@ -175,7 +178,7 @@ const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
   heavyRain: ['W', 'rate'], fatDrops: ['W', 'up', 'big'], downdraft: ['W', 'up', 'jump'], compact: ['cloud', 'small'], updraft: ['cloud', 'fast'], cloudCover: ['cloud', 'shield'],
   haze: ['eshot', 'down'], quench: ['eshot', 'wet'], humidAir: ['star', 'rate'], staticBuildup: ['star', 'zap'], afterglow: ['star', 'time'],
   secondCell: ['star', 'plus'], wetness: ['foe', 'wet'], charged: ['foe', 'jump'], chilled: ['foe', 'cold'], gusts: ['foe', 'wind'],
-  heatLightning: ['sbolt'], snowFlurry: ['flake'], sunBehind: ['sun'], hailShower: ['hail3'], icePellets: ['hail3', 'cold'], whirlwind: ['whirl'], drizzleVeil: ['mist'],
+  heatLightning: ['sbolt'], snowFlurry: ['flake'], sunBehind: ['sun'], hailShower: ['hail3'], icePellets: ['hail3', 'cold'], whirlwind: ['whirl'], drizzleVeil: ['mist'], acidShower: ['acidrop'], dryShower: ['drydrop', 'cold'],
   weatherFront: ['slot'], stormFront: ['W', 'up', 'big'], endlessRain: ['W', 'rate', 'down'], heatStorm: ['foe', 'boom', 'fast'],
   spray: ['drop', 'plus'], soakedThrough: ['drop', 'pierce'], aftershower: ['drop', 'split'], downpour: ['star', 'time'],
   chainReaction: ['bolt', 'jump'], flashover: ['bolt', 'up'], lightningRod: ['eshot', 'zap'], thunderclap: ['star', 'down'],

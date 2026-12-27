@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.0 – fourteen new mid-bosses, and which one comes is drawn
+## 0.13.0 – fourteen new mid-bosses, and which one comes is drawn; two new extra projectiles and a sun that aims
 
 - **A second mid-boss for every campaign** (owner, 2026-12-26; plan 12): *Abrissbirne* (city), *Glutfuchs* (forest), *Lawinenkugel*
   (mountains), *Müllkrake* (ocean), *Sprengmeister* (mine), *Riesenrad* (night), *Vogelscheuche* (prairie). Two phases each, a way of
@@ -18,6 +18,16 @@
   the mid-bosses with their picture, grey while open. 40 achievements now; the counts that unlock clouds stay.
 - **Fix – a part ended by the hit itself came back**: `hurt` wrote the hit points from before the hit over it. It showed on the
   *Pechspinne*'s torn threads, which went on catching lightning unseen; the parts of older mid-bosses go through the same line.
+- **Sun Behind aims** (owner, 2026-12-27; plan 02 §5a): the beam turns to the nearest enemy or boss part and sweeps only while there is
+  none; reach 240 / 330 / 440 instead of 110 / 170 / 170, level 3 also turns faster (it was weaker than level 2), 40 % damage a tick
+  instead of 80 %. *Double Rainbow* now grows with the sun's level. The beam is drawn strong for most of its reach.
+  Rain cloud, bots: +47 / 47 → +62 / 75 % (level 1 / 3).
+- **Fix – High Pressure and Weather Front did nothing for the sun and the whirlwind**, though the cards say so: their ticks were fixed.
+- **Two new extra projectiles** (owner, 2026-12-27): *Säureschauer* / *Acid Shower* (`acidShower`, bursts and corrodes, on bosses too) and
+  *Trockenschauer* / *Dry Shower* (`dryShower`, pierces, chills, bursts on its way); not for the acid cloud and Virga, whose attacks they
+  are. *Corroded* now wears off on every cloud (`fadeRot`). 76 cards. *Kartenkenner* and *Synergetiker* need the new cards and synergies; once earned they stay.
+- **Four synergies replaced** (owner, 2026-12-27): *Batteriesäure* for *Stromschlag* (thundercell), *Haboob* for *Gewitterböe* (gust cloud),
+  *Ätzhagel* for *Saurer Niesel* (acid cloud), *Abendrot* for *Rostniesel* (rust cloud). Older saves drop the retired ones.
 - Shared mid-boss helpers moved to `midkit.ts`; the new ones are in `midbosses2.ts` and `midDraw.ts`.
 
 ## 0.12.3 – the Garbage Maelstrom aims at the cloud; an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer

@@ -73,7 +73,7 @@ comes back was measured too: the cloud then lost its defence altogether. Next st
 
 | Synergy | With | Effect |
 | --- | --- | --- |
-| *Rostniesel* `rustDrizzle` | Drizzle Veil | the drizzle slows shots too; it gains no stages and does not count towards dissolving |
+| *Abendrot* `eveningGlow` | Sun Behind | enemy shots in the sun beam rust like after one hit (×0.65); they are not dissolved (since 2026-12-27; before: Drizzle Veil → *Rostniesel*) |
 | *Festgerostet* `rustChill` | Chilled | ×0.5 per hit, floor 0.35 |
 | *Galvanik* `galvanic` | Charged | coloured drops set off a spark with their full damage |
 | *Rostbad* `rustBath` | Wetness | a coloured drop on a wet enemy gives the next volley a stage |

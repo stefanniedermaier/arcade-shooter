@@ -68,17 +68,56 @@ describe('synergies: base weapon + one card (2026-12-10)', () => {
     expect(w.shots.every((s) => s.wet)).toBe(true);
   });
 
-  it('Shock: the bolt jumps to a wet enemy first and keeps its damage there', () => {
-    const w = quiet({ wetness: 1 }, 'thundercell');
+  it('Battery Acid: the bolt jumps to a corroded enemy first and keeps its damage there', () => {
+    const w = quiet({ acidShower: 1 }, 'thundercell');
+    w.extraCd.acidShower = 99;
     const a = enemy(180, 200);
-    const dry = enemy(210, 200);
-    const wet = enemy(180, 290);
-    wet.nass = 3;
-    w.enemies.push(a, dry, wet);
+    const clean = enemy(210, 200);
+    const corroded = enemy(180, 290);
+    corroded.rot = 1;
+    corroded.rotT = 4;
+    w.enemies.push(a, clean, corroded);
     w.fireCooldown = 0;
     step(w, 0.001, idle);
-    expect(1000 - wet.hp).toBeGreaterThan(1000 - dry.hp);
-    expect(1000 - wet.hp).toBeGreaterThanOrEqual(1000 - a.hp);
+    expect(1000 - corroded.hp).toBeGreaterThan(1000 - clean.hp);
+  });
+
+  it('Haboob: the burst of the dry shower blows enemy shots away and pushes small enemies back', () => {
+    const run = (avatar: AvatarId) => {
+      const w = quiet({ dryShower: 1 }, avatar);
+      w.extraCd.dryShower = 99;
+      const small = enemy(200, 320, 1000, 10);
+      w.enemies.push(small);
+      w.enemyShots.push({ x: 150, y: 300, vx: 0, vy: 0, r: 4 });
+      w.shots.push({ x: 180, y: 300, vx: 0, vy: 0, r: 9, dmg: 1, pierce: Infinity, hit: new Set(), kind: 'dry', virga: 299 });
+      step(w, 0.001, idle);
+      return { pushed: small.y > 340, shots: w.enemyShots.length, hurt: small.hp < 1000 };
+    };
+    expect(run('gustCloud')).toEqual({ pushed: true, shots: 0, hurt: true });
+    expect(run('rainCloud')).toEqual({ pushed: false, shots: 1, hurt: true });
+  });
+
+  it('Caustic Hail: a hailstone bursts on a corroded enemy and corrodes its neighbour', () => {
+    const run = (rot: number) => {
+      const w = quiet({ hailShower: 1 }, 'acidCloud');
+      const e = enemy(180, 300);
+      const next = enemy(220, 300);
+      Object.assign(e, { rot, rotT: 4 });
+      w.enemies.push(e, next);
+      w.shots.push({ x: 180, y: 290, vx: 0, vy: 0, r: 5, dmg: 5, pierce: 0, hit: new Set(), kind: 'hail' });
+      step(w, 0.001, idle);
+      return { rot: next.rot ?? 0, hurt: next.hp < 1000 };
+    };
+    expect(run(1)).toEqual({ rot: 1, hurt: true });
+    expect(run(0)).toEqual({ rot: 0, hurt: false });
+  });
+
+  it('Evening Glow: enemy shots in the sun beam fly slower, those outside do not', () => {
+    const w = quiet({ sunBehind: 1 }, 'rustCloud');
+    w.enemyShots.push({ x: w.player.x, y: w.player.y + 120, vx: 0, vy: 0, r: 4 }, { x: w.player.x + 100, y: w.player.y + 120, vx: 0, vy: 0, r: 4 });
+    step(w, 0.001, idle);
+    expect(w.enemyShots[0].slow).toBeLessThan(1);
+    expect(w.enemyShots[1].slow).toBeUndefined();
   });
 
   it('Halo: the beam hits chilled enemies harder', () => {

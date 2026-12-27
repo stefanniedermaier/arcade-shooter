@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'acidShower' | 'dryShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
@@ -71,6 +71,9 @@ export const CARDS: CardDef[] = [
   { id: 'icePellets', category: 'projectile', rarity: 'rare', max: 3, projectile: true, avatar: 'hailCloud' },
   // the tornado cloud cannot take Whirlwind: it would be a second vortex (plan 10 §4)
   { id: 'whirlwind', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'tornadoCloud' },
+  // The newer clouds' attacks as extras (owner, 2026-12-27; plan 02 §4): not for the cloud that has the attack itself
+  { id: 'acidShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'acidCloud' },
+  { id: 'dryShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'virgaCloud' },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true },
   // Weather Front only once both slots are taken (2026-12-11): before, it was offered when it could not help yet
   { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1, requires: (levels) => projectileSlots(levels).used >= 2 },
@@ -401,6 +404,7 @@ export function canTake(card: CardDef, levels: Levels, places?: number): boolean
  * Synergies (concept of 2026-12-10): each pairs a cloud's base weapon with one upgrade card, four per cloud.
  * Thundershower and Hailstorm stand twice: the rain cloud with Heat Lightning and the thundercell with Drizzle Veil
  * meet in the same synergy, as do the hail cloud with Heat Lightning and the thundercell with Hail Shower.
+ * Four gave way to new pairs on 2026-12-27 (owner; their ids are not used again): Shock, Thunder Gust, Acid Drizzle, Rust Drizzle.
  */
 export const SYNERGY_DEFS = {
   freezingRain: [['rainCloud', 'chilled']],
@@ -408,7 +412,7 @@ export const SYNERGY_DEFS = {
   thundershower: [['rainCloud', 'heatLightning'], ['thundercell', 'drizzleVeil']],
   sunshower: [['rainCloud', 'sunBehind']],
   highVoltage: [['thundercell', 'charged']],
-  shock: [['thundercell', 'wetness']],
+  batteryAcid: [['thundercell', 'acidShower']],
   hailstorm: [['thundercell', 'hailShower'], ['hailCloud', 'heatLightning']],
   halo: [['rainbowCloud', 'chilled']],
   arc: [['rainbowCloud', 'charged']],
@@ -422,7 +426,7 @@ export const SYNERGY_DEFS = {
   snowSwirl: [['swirlCloud', 'snowFlurry']],
   rainSwirl: [['swirlCloud', 'drizzleVeil']],
   drivingRain: [['gustCloud', 'wetness']],
-  thunderGust: [['gustCloud', 'charged']],
+  haboob: [['gustCloud', 'dryShower']],
   snowstorm: [['gustCloud', 'snowFlurry']],
   gustRoller: [['gustCloud', 'whirlwind']],
   auroraSparks: [['auroraCloud', 'charged']],
@@ -441,11 +445,11 @@ export const SYNERGY_DEFS = {
   coldFront: [['virgaCloud', 'chilled']],
   drizzleStreaks: [['virgaCloud', 'drizzleVeil']],
   katabatic: [['virgaCloud', 'gusts']],
-  acidDrizzle: [['acidCloud', 'drizzleVeil']],
+  causticHail: [['acidCloud', 'hailShower']],
   acidChill: [['acidCloud', 'chilled']],
   electrolysis: [['acidCloud', 'charged']],
   acidBath: [['acidCloud', 'wetness']],
-  rustDrizzle: [['rustCloud', 'drizzleVeil']],
+  eveningGlow: [['rustCloud', 'sunBehind']],
   rustChill: [['rustCloud', 'chilled']],
   galvanic: [['rustCloud', 'charged']],
   rustBath: [['rustCloud', 'wetness']],

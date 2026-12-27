@@ -1289,7 +1289,7 @@ async function startField(): Promise<void> {
   const edgeLayer = new Container();
   const beadEdge = [created.renderer.generateTexture({ target: new Graphics().circle(0, 0, 10).fill(0xffffff), resolution: 2 })];
   const clotEdge = [created.renderer.generateTexture({ target: new Graphics().poly(CLOT.map((v) => v * 0.9)).fill(0xffffff).stroke({ width: 3.6, color: 0xffffff, join: 'round' }), resolution: 3 })];
-  const shotEdges = new Pool<Shot>(edgeLayer, (sh) => (sh.bead ? beadEdge : clotEdge));
+  const shotEdges = new Pool<Shot>(edgeLayer, (sh) => (sh.bead || sh.kind === 'acid' ? beadEdge : clotEdge));
   // enemy shots get a layer of their own, the topmost of the play (over the cloud too): what can hit the player is never hidden
   const emberLayer = new Container();
   const sunSprite = new Sprite(textures.sun[0]);
@@ -2001,7 +2001,7 @@ async function startField(): Promise<void> {
         if (any) coldLayer.stroke({ width, color: light ? 0x3f6a08 : 0xb4e060, alpha, cap: 'round' });
       }
     }
-    if (isVirga(w)) drawCold(w);
+    if (isVirga(w) || w.levels.dryShower) drawCold(w);
     for (const e of w.enemies) {
       if (!e.scour || e.hp <= 0) continue;
       const k = Math.max(0.6, e.r / 20);
@@ -2055,7 +2055,7 @@ async function startField(): Promise<void> {
     // Säurespritzer: a green burst that widens and fades
     for (const p of w.splashes) {
       const k = 1 - p.life / SPLASH_LIFE;
-      markLayer.circle(p.x, p.y, SPLASH_R * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: 0xc8e870, alpha: 0.8 * (1 - k) });
+      markLayer.circle(p.x, p.y, (p.r ?? SPLASH_R) * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: 0xc8e870, alpha: 0.8 * (1 - k) });
     }
   }
   /** Points per piece of a Zersetzt ring. */
@@ -2244,7 +2244,7 @@ async function startField(): Promise<void> {
   // prairie: the sprayers' shots and the crop duster's mist are poison green, the stubble fire spits flames
   const POISON_FROM = new Set<EnemyKind | undefined>(['sprayCan', 'fieldSprayer', 'cropDuster', 'pivotArm']);
   const embers = new Pool<Shot>(emberLayer, (sh) => (sh.shape ? textures[sh.shape === 'smoke' ? 'smokeShot' : sh.shape === 'gust' ? 'gustShot' : sh.shape === 'spark' ? 'sparkShot' : 'spikeShot'] : sh.cap ? textures.cap : sh.grain ? textures.grainShot : sh.mist || sh.poison || POISON_FROM.has(sh.from!) ? textures.poisonShot : forest || sh.from === 'stubbleFire' ? textures.flameShot : textures.soot));
-  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead ? textures.acidBead : sh.rust !== undefined && sh.rust >= 0 ? textures.rustDrop : sh.kind ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
+  const drops = new Pool<Shot>(shotLayer, (sh) => (sh.kind === 'bflake' ? textures.bloodFlake : sh.bead || sh.kind === 'acid' ? textures.acidBead : sh.rust !== undefined && sh.rust >= 0 ? textures.rustDrop : sh.kind && sh.kind !== 'dry' ? textures[sh.kind === 'hail' ? (light ? 'hailI' : 'hail') : sh.kind === 'flake' ? 'flake' : sh.kind === 'gust' ? 'gustFan' : light ? 'mistF' : 'mist'] : light ? textures.dropF : textures.drop));
   const blooms = new Pool<World['bloomFx'][number]>(bloomLayer, (b) => textures[bloomTexture(b.kind, b.look)]);
   const meadow = new Pool<{ look: number; i: number; x: number; y: number }>(meadowLayer, (m) => textures[`budOpen${m.look}`]);
   const whirls = new Pool<[number, number]>(shotLayer, () => textures[light ? 'whirlDark' : 'whirl']);
@@ -3003,12 +3003,12 @@ async function startField(): Promise<void> {
     });
     drops.sync(world.shots, (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.scale.set(sh.pellet ? 0.55 : sh.kind ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
+      s.scale.set(sh.pellet ? 0.55 : sh.kind && sh.kind !== 'dry' ? 1 : (DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS);
       // a gust of the gust cloud is drawn the other way round (owner, 2026-12-07: it looks like a little whirlwind)
       s.rotation = sh.kind === 'flake' || sh.kind === 'bflake' ? world.time * (sh.kind === 'bflake' ? 3 : 2) + sh.x : Math.atan2(-sh.vx, sh.vy) + (sh.kind === 'gust' ? Math.PI : 0);
       // Ätzperlen: small round pearls, drawn a little larger than they reach
-      s.tint = sh.rust !== undefined && sh.rust >= 0 ? RUST_TINT[Math.min(RUST_TINT.length - 1, sh.rust)] : sh.bead ? BEAD_TINT : 0xffffff;
-      if (sh.bead) s.scale.set(sh.r / 3.4);
+      s.tint = sh.rust !== undefined && sh.rust >= 0 ? RUST_TINT[Math.min(RUST_TINT.length - 1, sh.rust)] : sh.bead || sh.kind === 'acid' ? BEAD_TINT : 0xffffff;
+      if (sh.bead || sh.kind === 'acid') s.scale.set(sh.r / 3.4);
       // Rosttropfen: heavier with every stage (only drawn so, its reach stays)
       if (sh.rust !== undefined && sh.rust >= 0) s.scale.set(((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (1.05 + 0.08 * sh.rust));
       if (sh.kind === 'bflake') s.scale.set(0.9);
@@ -3024,11 +3024,11 @@ async function startField(): Promise<void> {
         s.scale.set(((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (0.55 + 0.45 * left));
       }
     });
-    if (isAcid(world) || isRust(world)) shotEdges.sync(world.shots.filter((sh) => sh.r > 0 && (sh.bead || (sh.rust !== undefined && sh.rust >= 0))), (s, sh) => {
+    if (isAcid(world) || isRust(world) || world.levels.acidShower) shotEdges.sync(world.shots.filter((sh) => sh.r > 0 && (sh.bead || sh.kind === 'acid' || (sh.rust !== undefined && sh.rust >= 0))), (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.rotation = sh.bead ? 0 : Math.atan2(-sh.vx, sh.vy);
-      s.tint = sh.bead ? BEAD_EDGE : CLOT_EDGE;
-      s.scale.set(sh.bead ? ((sh.r / 3.4) * 4.95 + 1.3) / 10 : ((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (1.05 + 0.08 * (sh.rust ?? 0)));
+      s.rotation = sh.bead || sh.kind === 'acid' ? 0 : Math.atan2(-sh.vx, sh.vy);
+      s.tint = sh.bead || sh.kind === 'acid' ? BEAD_EDGE : CLOT_EDGE;
+      s.scale.set(sh.bead || sh.kind === 'acid' ? ((sh.r / 3.4) * 4.95 + 1.3) / 10 : ((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (1.05 + 0.08 * (sh.rust ?? 0)));
     });
     drawNewClouds(world, dt);
     // Whirlwind: smaller and see-through (2026-12-09: drawn as big and bright as the cloud, it drew the eye away from it);
@@ -3079,9 +3079,10 @@ async function startField(): Promise<void> {
         for (let k = 0; k < SEGS; k++) {
           const t0 = k / SEGS;
           const t1 = (k + 1) / SEGS;
-          const fade = 1 - (t0 + t1) / 2;
+          // it stays strong for most of its reach, so one sees what it hits (owner, 2026-12-27: it is longer now)
+          const fade = 1 - ((t0 + t1) / 2) ** 2;
           beamLayer.moveTo(world.player.x + dx * len * t0 + ox, world.player.y + dy * len * t0 + oy).lineTo(world.player.x + dx * len * t1 + ox, world.player.y + dy * len * t1 + oy);
-          beamLayer.stroke({ width: 2.8, color: c, alpha: 0.8 * fade * fade, cap: 'butt' });
+          beamLayer.stroke({ width: 2.8, color: c, alpha: 0.72 * fade, cap: 'butt' });
         }
       });
     }

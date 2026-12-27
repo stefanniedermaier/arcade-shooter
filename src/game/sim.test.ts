@@ -432,7 +432,7 @@ describe('projectile cards', () => {
   it('Sun Behind sets a beam; without the card there is none', () => {
     const w = live({ sunBehind: 2 });
     step(w, 0.05, idle);
-    expect(w.beam?.len).toBe(170);
+    expect(w.beam?.len).toBe(330);
     expect(live({}).beam).toBeNull();
   });
 
