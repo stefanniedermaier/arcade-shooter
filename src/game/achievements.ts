@@ -1,5 +1,5 @@
 import { CAMPAIGNS } from './campaigns';
-import { CATALOGUE, SYNERGY_IDS, type CardId, type Levels, type SynergyId } from './cards';
+import { CATALOGUE, SYNERGY_IDS, synergyRecipes, type CardId, type Levels, type SynergyId } from './cards';
 import { MID_KINDS, type MidKind } from './midboss';
 import { FIGHTS, MODS, RUSH_PAR, TOUR_WAVES, WORLDS, passesFinished, rushRank, tourRank, type ModId, type RunMode } from './modes';
 import { ALL_AVATARS, load, today, write, type AvatarId, type SaveData } from './save';
@@ -25,7 +25,7 @@ export type AchId =
   | 'halfWorld' | 'onTheRoad' | 'secondLap' | 'travelLight'
   | 'halftime' | 'inTheBlood' | 'againstClock' | 'secondPass'
   | 'blitz' | 'noSpecial' | 'thrifty' | 'rock' | 'trio' | 'coinMountain' | 'everyCoin' | 'cleanSweep'
-  | 'cardExpert' | 'synergist' | 'weatherproof' | 'allMids' | 'afterStorm';
+  | 'cardExpert' | 'fullDeck' | 'synergist' | 'perfectStorm' | 'weatherproof' | 'allMids' | 'afterStorm';
 
 export interface AchDef {
   id: AchId;
@@ -63,7 +63,9 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'everyCoin', group: 'skill' },
   { id: 'cleanSweep', group: 'skill' },
   { id: 'cardExpert', group: 'collect' },
+  { id: 'fullDeck', group: 'collect' },
   { id: 'synergist', group: 'collect' },
+  { id: 'perfectStorm', group: 'collect' },
   { id: 'weatherproof', group: 'collect' },
   { id: 'allMids', group: 'collect' },
   { id: 'afterStorm', group: 'collect' },
@@ -99,6 +101,15 @@ const passDone = (d: SaveData, pass: number) => Object.values(d.rush).some((r) =
 const won = (d: SaveData, a?: AvatarId) => CAMPAIGNS.filter((c) => Object.keys(d.cleared[c] ?? {}).some((x) => !a || x === a)).length;
 const wonHard = (d: SaveData) => CAMPAIGNS.filter((c) => Object.keys(d.clearedHard[c] ?? {}).length > 0).length;
 
+/**
+ * *Kartenkenner* and *Synergetiker* ask only for what the start cloud and the seven campaign clouds can get (owner, 2026-12-27);
+ * *Volles Blatt* and *Perfekter Sturm* for everything, the four clouds that achievements unlock included.
+ */
+export const CAMPAIGN_CARDS: CardId[] = CATALOGUE.filter((c) => !c.avatar || [c.avatar].flat().some((a) => OLD_CLOUDS.includes(a))).map((c) => c.id);
+export const CAMPAIGN_SYNERGIES: SynergyId[] = SYNERGY_IDS.filter((s) => synergyRecipes(s).some(([a]) => OLD_CLOUDS.includes(a)));
+const ALL_CARDS: CardId[] = CATALOGUE.map((c) => c.id);
+const have = <T>(all: readonly T[], seen: readonly T[]) => all.filter((x) => seen.includes(x)).length;
+
 /** *Zwischen den Fronten*: this many different mid-bosses, no matter which (all there were when it was made). */
 export const MANY_MIDS = 14;
 
@@ -114,8 +125,10 @@ export function progress(id: AchId, d: SaveData): [number, number] | null {
     case 'onTheRoad': return [Math.min(WORLDS, Math.max(0, ...Object.values(d.tour).map((r) => (r ? (r.lap > 1 || r.done ? WORLDS : r.world - 1) : 0)))), WORLDS];
     case 'halftime': return [Math.min(FIGHTS / 2, Math.max(0, ...Object.values(d.rush).map((r) => (r ? (r.pass > 1 ? FIGHTS / 2 : r.fight - 1) : 0)))), FIGHTS / 2];
     case 'inTheBlood': return [Math.min(FIGHTS, Math.max(0, ...Object.values(d.rush).map((r) => (r ? (r.pass > 1 || r.done ? FIGHTS : r.fight - 1) : 0)))), FIGHTS];
-    case 'cardExpert': return [d.seen.cards.length, CATALOGUE.length];
-    case 'synergist': return [d.seen.synergies.length, SYNERGY_IDS.length];
+    case 'cardExpert': return [have(CAMPAIGN_CARDS, d.seen.cards), CAMPAIGN_CARDS.length];
+    case 'fullDeck': return [have(ALL_CARDS, d.seen.cards), ALL_CARDS.length];
+    case 'synergist': return [have(CAMPAIGN_SYNERGIES, d.seen.synergies), CAMPAIGN_SYNERGIES.length];
+    case 'perfectStorm': return [have(SYNERGY_IDS, d.seen.synergies), SYNERGY_IDS.length];
     case 'weatherproof': return [d.seen.mods.length, MODS.length];
     case 'allMids': return [Math.min(MANY_MIDS, d.seen.mids.length), MANY_MIDS];
     case 'afterStorm': return [d.seen.mids.length, MID_KINDS.length];
@@ -124,15 +137,14 @@ export function progress(id: AchId, d: SaveData): [number, number] | null {
 }
 
 /**
- * Whether a card (*Kartenkenner*) or synergy (*Synergetiker*) still counts towards its collection, for the shop's detail
- * card; null once the achievement is earned and for cards outside the catalogue (Überladung).
+ * Whether a card (*Kartenkenner*, then *Volles Blatt*) or synergy (*Synergetiker*, then *Perfekter Sturm*) still counts towards its
+ * collection, for the shop's detail card: the first open achievement that asks for it; null once both are earned and for cards outside the catalogue (Überladung).
  */
 export function collected(kind: 'card' | 'synergy', id: string, d: SaveData): { ach: AchId; has: boolean; done: number; total: number } | null {
-  const ach: AchId = kind === 'card' ? 'cardExpert' : 'synergist';
-  const all: string[] = kind === 'card' ? CATALOGUE.map((c) => c.id) : SYNERGY_IDS;
   const seen: string[] = kind === 'card' ? d.seen.cards : d.seen.synergies;
-  if (d.achievements[ach] || !all.includes(id)) return null;
-  return { ach, has: seen.includes(id), done: seen.length, total: all.length };
+  const steps: [AchId, string[]][] = kind === 'card' ? [['cardExpert', CAMPAIGN_CARDS], ['fullDeck', ALL_CARDS]] : [['synergist', CAMPAIGN_SYNERGIES], ['perfectStorm', SYNERGY_IDS]];
+  const step = steps.find(([ach, all]) => !d.achievements[ach] && all.includes(id));
+  return step ? { ach: step[0], has: seen.includes(id), done: have(step[1], seen), total: step[1].length } : null;
 }
 
 /** What the save alone proves (the retroactive achievements, and the collections once complete). */
@@ -154,8 +166,10 @@ export function derived(d: SaveData): AchId[] {
   add('inTheBlood', passDone(d, 1));
   add('againstClock', Object.values(d.rush).some((r) => !!r?.fastest && r.fastest <= CLOCK_PAR));
   add('secondPass', passDone(d, 2));
-  add('cardExpert', CATALOGUE.every((c) => d.seen.cards.includes(c.id)));
-  add('synergist', SYNERGY_IDS.every((s) => d.seen.synergies.includes(s)));
+  for (const id of ['cardExpert', 'fullDeck', 'synergist', 'perfectStorm'] as const) {
+    const [done, total] = progress(id, d)!;
+    add(id, done >= total);
+  }
   add('weatherproof', MODS.every((m) => d.seen.mods.includes(m)));
   add('allMids', d.seen.mids.length >= MANY_MIDS);
   add('afterStorm', MID_KINDS.every((m) => d.seen.mids.includes(m)));

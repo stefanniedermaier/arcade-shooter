@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ACH_IDS, CLOCK_PAR, achievementCount, collected, derived, evaluate, fromRun, noteSeen, progress, startCheck, unlockProgress, type AchId } from './achievements';
+import { ACHIEVEMENTS, ACH_IDS, CAMPAIGN_CARDS, CAMPAIGN_SYNERGIES, CLOCK_PAR, achievementCount, collected, derived, evaluate, fromRun, noteSeen, progress, startCheck, unlockProgress, type AchId } from './achievements';
 import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS } from './cards';
 import { MID_KINDS } from './midboss';
@@ -20,26 +20,33 @@ const winAll = (d: SaveData, avatar: AvatarId, key: 'cleared' | 'clearedHard' | 
 describe('collections in the shop detail', () => {
   it('tells a card or synergy that is still missing from one that counts already', () => {
     const d = emptySave();
-    expect(collected('card', CATALOGUE[0].id, d)).toMatchObject({ ach: 'cardExpert', has: false, done: 0, total: CATALOGUE.length });
+    expect(collected('card', CATALOGUE[0].id, d)).toMatchObject({ ach: 'cardExpert', has: false, done: 0, total: CAMPAIGN_CARDS.length });
     noteSeen({ cards: [CATALOGUE[0].id], synergies: [SYNERGY_IDS[0]] });
     expect(collected('card', CATALOGUE[0].id, load())).toMatchObject({ has: true, done: 1 });
     expect(collected('card', CATALOGUE[1].id, load())).toMatchObject({ has: false, done: 1 });
-    expect(collected('synergy', SYNERGY_IDS[0], load())).toMatchObject({ ach: 'synergist', has: true, total: SYNERGY_IDS.length });
+    expect(collected('synergy', SYNERGY_IDS[0], load())).toMatchObject({ ach: 'synergist', has: true, total: CAMPAIGN_SYNERGIES.length });
     expect(collected('synergy', SYNERGY_IDS[1], load())!.has).toBe(false);
+  });
+  it('names the larger achievement for what only the four clouds from achievements have', () => {
+    const d = emptySave();
+    expect(collected('card', 'concentrate', d)).toMatchObject({ ach: 'fullDeck', total: CATALOGUE.length });
+    expect(collected('synergy', 'causticHail', d)).toMatchObject({ ach: 'perfectStorm', total: SYNERGY_IDS.length });
   });
   it('says nothing for Überladung cards and once the achievement is earned', () => {
     const d = emptySave();
     expect(collected('card', 'overDamage', d)).toBeNull();
     d.achievements.cardExpert = '2026-12-24';
+    expect(collected('card', CATALOGUE[0].id, d)).toMatchObject({ ach: 'fullDeck', total: CATALOGUE.length });
+    d.achievements.fullDeck = '2026-12-24';
     expect(collected('card', CATALOGUE[0].id, d)).toBeNull();
     expect(collected('synergy', SYNERGY_IDS[0], d)).not.toBeNull();
   });
 });
 
 describe('achievements (plan 17)', () => {
-  it('lists 40 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(40);
-    expect(new Set(ACH_IDS).size).toBe(40);
+  it('lists 42 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(42);
+    expect(new Set(ACH_IDS).size).toBe(42);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -116,7 +123,21 @@ describe('achievements (plan 17)', () => {
     d.seen.mods = [...MODS];
     d.seen.guide = ['read', 'cats', 'signs', 'extras', 'mods', 'status', 'hud', 'cards', 'syn', 'modes', 'ach'];
     // Wetterkundler is gone (0.11.1): the guide sections earn nothing
-    expect(derived(d)).toEqual(['cardExpert', 'synergist', 'weatherproof']);
+    expect(derived(d)).toEqual(['cardExpert', 'fullDeck', 'synergist', 'perfectStorm', 'weatherproof']);
+  });
+
+  it('Kartenkenner and Synergetiker need only the rain cloud and the campaign clouds', () => {
+    expect(CAMPAIGN_CARDS).toHaveLength(60);
+    expect(CAMPAIGN_SYNERGIES).toHaveLength(30);
+    const d = emptySave();
+    d.seen.cards = [...CAMPAIGN_CARDS];
+    d.seen.synergies = [...CAMPAIGN_SYNERGIES];
+    expect(derived(d)).toEqual(['cardExpert', 'synergist']);
+    expect(progress('fullDeck', d)).toEqual([60, 76]);
+    // cards of the other clouds do not make up for a missing one
+    d.seen.cards = [...CAMPAIGN_CARDS.slice(1), 'concentrate'];
+    expect(progress('cardExpert', d)).toEqual([59, 60]);
+    expect(derived(d)).toEqual(['synergist']);
   });
 
   it('unlocks a new cloud by its key or by the count (route C)', () => {
@@ -153,7 +174,7 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 40 });
+    expect(achievementCount()).toEqual({ done: 2, total: 42 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {

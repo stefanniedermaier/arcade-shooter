@@ -15,7 +15,11 @@
 - **New achievement *Zwischen den Fronten* / *Between the Fronts*** (owner, 2026-12-26; plan 17): beat 14 different mid-bosses,
   no matter which. It shows its progress, and its details list all of them by campaign with a tick for those beaten; what an older save proves about the first seven counts (`seen.mids`, `oldMids`).
 - **New achievement *Ruhe nach dem Sturm* / *Calm After the Storm*** (owner, 2026-12-26; plan 17): beat all 21. The details of both show
-  the mid-bosses with their picture, grey while open. 40 achievements now; the counts that unlock clouds stay.
+  the mid-bosses with their picture, grey while open. 42 achievements now, with the two below; the counts that unlock clouds stay.
+- **Card and synergy collections split** (owner, 2026-12-27; plan 17): *Kartenkenner* / *Card Expert* and *Synergetiker* / *Synergist* now ask only
+  for what the rain cloud and the seven campaign clouds can get (60 cards, 30 synergies), as the other four clouds are unlocked by
+  achievements themselves. New *Volles Blatt* / *Full Deck* (all 76 cards) and *Perfekter Sturm* / *Perfect Storm* (all 46 synergies). Earned ones
+  stay; the shop's detail card names the smaller achievement first, then the larger.
 - **Fix – a part ended by the hit itself came back**: `hurt` wrote the hit points from before the hit over it. It showed on the
   *Pechspinne*'s torn threads, which went on catching lightning unseen; the parts of older mid-bosses go through the same line.
 - **Sun Behind aims** (owner, 2026-12-27; plan 02 §5a): the beam turns to the nearest enemy or boss part and sweeps only while there is
@@ -25,7 +29,7 @@
 - **Fix – High Pressure and Weather Front did nothing for the sun and the whirlwind**, though the cards say so: their ticks were fixed.
 - **Two new extra projectiles** (owner, 2026-12-27): *Säureschauer* / *Acid Shower* (`acidShower`, bursts and corrodes, on bosses too) and
   *Trockenschauer* / *Dry Shower* (`dryShower`, pierces, chills, bursts on its way); not for the acid cloud and Virga, whose attacks they
-  are. *Corroded* now wears off on every cloud (`fadeRot`). 76 cards. *Kartenkenner* and *Synergetiker* need the new cards and synergies; once earned they stay.
+  are. *Corroded* now wears off on every cloud (`fadeRot`). 76 cards.
 - **Four synergies replaced** (owner, 2026-12-27): *Batteriesäure* for *Stromschlag* (thundercell), *Haboob* for *Gewitterböe* (gust cloud),
   *Ätzhagel* for *Saurer Niesel* (acid cloud), *Abendrot* for *Rostniesel* (rust cloud). Older saves drop the retired ones.
 - Shared mid-boss helpers moved to `midkit.ts`; the new ones are in `midbosses2.ts` and `midDraw.ts`.

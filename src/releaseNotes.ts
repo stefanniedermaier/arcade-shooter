@@ -25,6 +25,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Two new extra projectiles: Acid Shower bursts and corrodes enemies, Dry Shower pierces everything and chills.',
       'Sun Behind now turns its beam to the nearest enemy and reaches much further, bosses included. High Pressure and Weather Front speed up the sun and the whirlwind too.',
       'New synergies for four clouds: Battery Acid (thundercell), Haboob (gust cloud), Caustic Hail (acid cloud) and Evening Glow (rust cloud). They replace Shock, Thunder Gust, Acid Drizzle and Rust Drizzle.',
+      'Card Expert and Synergist now only need the rain cloud and the seven campaign clouds. For everything there are two more achievements: Full Deck and Perfect Storm.',
     ],
     de: [
       'Vierzehn neue Zwischenbosse, zwei für jede Kampagne: Abrissbirne und Schraubstock, Glutfuchs und Pechspinne, Lawinenkugel und Grollhorn, Müllkrake und Dosenkrebs, Sprengmeister und Förderturm, Riesenrad und Neonschlange, Vogelscheuche und Sämaschine. Jeder hat zwei Phasen und seine eigene Schwachstelle.',
@@ -34,6 +35,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Zwei neue Zusatzgeschosse: Der Säureschauer zerplatzt und zersetzt Gegner, der Trockenschauer durchschlägt alles und unterkühlt.',
       'Sonne im Rücken richtet ihren Strahl jetzt auf den nächsten Gegner und reicht viel weiter, auch bis zum Boss. Hochdruck und Großwetterlage beschleunigen nun auch Sonne und Windhose.',
       'Neue Synergien für vier Wolken: Batteriesäure (Gewitterzelle), Haboob (Böenwolke), Ätzhagel (Säurewolke) und Abendrot (Rostwolke). Sie ersetzen Stromschlag, Gewitterböe, Saurer Niesel und Rostniesel.',
+      'Kartenkenner und Synergetiker brauchen jetzt nur noch die Regenwolke und die sieben Kampagnen-Wolken. Für alles gibt es zwei weitere Erfolge: Volles Blatt und Perfekter Sturm.',
     ],
   },
   {

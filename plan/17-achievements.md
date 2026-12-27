@@ -8,7 +8,7 @@ it together with the three new clouds of plans 18–20 in one release). Numbers 
 The seven campaign bosses unlock seven clouds; there is no boss left for a further cloud. The world tour and the boss
 rush open only once every boss has fallen, so long-term goals were missing for players who have seen everything. The
 backlog item *Rewards for beaten bosses* (plan/README) asked for a sticker album of campaigns × clouds. Achievements
-answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in; 40 since 0.13.0: *Zwischen den Fronten*, *Ruhe nach dem Sturm*), four of which unlock clouds.
+answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in; 42 since 0.13.0: *Zwischen den Fronten*, *Ruhe nach dem Sturm*, *Volles Blatt*, *Perfekter Sturm*), four of which unlock clouds.
 
 ## Rules
 
@@ -23,7 +23,7 @@ answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *K
 - **"Normal" means Normal or Schwer**; *Einfach* never counts for *Normal* (as for *Schwer*'s unlock).
 - No rewards besides the three clouds for now (owner).
 
-## The list (40 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
+## The list (42 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
 
 Gold: key achievements (they unlock a cloud; marked in the overview only until that cloud is unlocked). *R*: retroactive.
 
@@ -53,8 +53,10 @@ Gold: key achievements (they unlock a cloud; marked in the overview only until t
 | | `coinMountain` | Münzberg / Coin Mountain | own 300 coins at once | |
 | | `everyCoin` | Kein Taler verloren / Every Penny | win a campaign from wave 1 without losing a coin (not on *Einfach*); added 0.12.0, owner 2026-12-24 | |
 | | `cleanSweep` | Reine Luft / Clean Sweep | win a campaign from wave 1 without letting an enemy of its waves get away (not on *Einfach*; flowers, animals, moths, hard-only enemies, charges and fires that go off on their own (`fuse`) and thrown lumps (`ballistic`) do not count, nor the boss and mid-boss fights; bot runs found these nearly impossible to catch all); added 0.12.0, owner 2026-12-24 | |
-| Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every catalogue card at least once (all clouds' own cards included) | |
-| | `synergist` | Synergetiker / Synergist | have every synergy active once | |
+| Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every card the rain cloud and the seven campaign clouds can get at least once: 60 (all 76 before 2026-12-27) | |
+| | `fullDeck` | Volles Blatt / Full Deck | buy all 76 cards at least once, the own cards of the four clouds from achievements included; added 0.13.0, owner 2026-12-27 | |
+| | `synergist` | Synergetiker / Synergist | have every synergy of those eight clouds active once: 30 (all 46 before 2026-12-27) | |
+| | `perfectStorm` | Perfekter Sturm / Perfect Storm | have all 46 synergies active once; added 0.13.0, owner 2026-12-27 | |
 | | `weatherproof` | Wetterfest / Weatherproof | meet every weather modifier of the world tour once | |
 | | `allMids` | Zwischen den Fronten / Between the Fronts | beat 14 different mid-bosses (plan 12), no matter which, on Schwer, in the tour or the rush; added 0.13.0, owner 2026-12-26 | R (first 7) |
 | | `afterStorm` | Ruhe nach dem Sturm / Calm After the Storm | beat each of the 21 mid-bosses at least once; added 0.13.0, owner 2026-12-26 (*Großwetterlage* was the first idea, but a shop card has that name) | R (first 7) |
@@ -92,11 +94,14 @@ synergies active, most coins held, card places used (tour), a tornado wave held 
 the rush's pass and fight, the modifiers met. Shops record cards bought and synergies reached into `seen` as they happen
 (no message during the run).
 The shop's detail card shows for the card and each synergy whether it is still missing or counts already (`collected`,
-owner, 2026-12-24).
+owner, 2026-12-24): for the smaller achievement while it is open and asks for it, else for the larger one.
+
+The two collections were split (owner, 2026-12-27) because they needed the four clouds that achievements unlock, so they could not help
+to unlock them. The counts that unlock clouds stay at 12 / 18 / 24 / 30.
 
 ## Interface
 
-- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/40*.
+- Start page: a button *Erfolge* next to *Wetterkunde*, with a counter *12/42*.
 - Screen: badges grouped as above in the hatched style of the card pictograms (gold when earned, grey with a progress
   bar when open); the masteries as an album of 7 campaigns × 12 clouds (the new clouds' columns appear once they are
   unlocked). Tapping a badge shows its text and date or progress; *Zwischen den Fronten* also lists
