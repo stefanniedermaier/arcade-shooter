@@ -66,6 +66,13 @@ describe('the third mid-bosses (owner, 2026-12-26; plan 12)', () => {
     }
   });
 
+  it('City: whoever stands still in the middle gets hit in phase 1 (owner, 2026-12-27)', () => {
+    const w = fight('city');
+    w.player.x = FIELD_W / 2;
+    w.player.y = 110;
+    expect(run(w, 8, () => w.mid!.phase === 1 && w.enemyShots.some((s) => Math.hypot(s.x - w.player.x, s.y - w.player.y) < s.r + w.player.r * 0.6))).toBe(true);
+  });
+
   it('City: the jaws take room but always leave 45 % of the width, push the cloud, and give way to hits on a bright nut', () => {
     const w = fight('city');
     const m = w.mid!;

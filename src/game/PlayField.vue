@@ -14,6 +14,7 @@ import LockIcon from './LockIcon.vue';
 import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
+import SwapPanel from './SwapPanel.vue';
 import { DRILL_UP, drawMid as drawMidKind, midsOf, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { drawSecondMid, midProps, type MidProp } from './midDraw';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
@@ -27,13 +28,13 @@ import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, drag
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, overMax, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
-import { buy, keptCards, openShop, priceOf, reroll, rerollPrice, sell, toggleLock, type Shop, type ShopContext } from './shop';
+import { buy, keptCards, openShop, priceOf, reroll, rerollPrice, sell, swap, swappable, toggleLock, type Shop, type ShopContext } from './shop';
 import { coinLife } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
@@ -111,6 +112,8 @@ function collectLine(kind: 'card' | 'synergy', id: string) {
 }
 /** The list of the run's upgrades and synergies, opened from the shop or the pause menu. */
 const showUpgrades = ref(false);
+/** The shop's place whose swap card was tapped: the list of the cards that may go for it is open (plan 16). */
+const swapping = ref<number | null>(null);
 const coins = ref(0);
 let kept: (CardId | null)[] = [];
 /** A run keeps its locked cards itself: a fight without a shop must not lose them (owner, 2026-12-21 and 2026-12-25). */
@@ -221,7 +224,10 @@ const ownedLevels = computed(() => {
   void coins.value;
   return { ...world.levels };
 });
-const takeable = (card: CardDef) => canTake(card, world.levels, placesMax());
+const takeable = (card: CardDef) => canTake(card, world.levels, placesMax(), run ? overMax(run) : undefined);
+/** The cards that may go for an offer without a place (the run modes, plan 16); with `purse` left out: whatever it costs. */
+const swapsFor = (card: CardDef, purse = Infinity) => (run ? swappable(card, world.levels, purse, { slots: placesMax(), run: true, avatar: world.avatar }) : []);
+const buyable = (card: CardDef) => (takeable(card) ? price(card) <= coins.value : swapsFor(card, coins.value).length > 0);
 const price = (card: CardDef) => priceOf(card, world.levels, !!run);
 /** Why an offer cannot be bought though it is there: the card places or the projectile slots are full. */
 const blocked = (card: CardDef) => (canTake(card, world.levels) ? t('shop.noPlace') : t('shop.noSlot'));
@@ -544,7 +550,10 @@ function triggerSpecial() {
 function onKeyDown(e: KeyboardEvent) {
   if (props.hold) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (showUpgrades.value && k === 'Escape') {
+  if (swapping.value !== null && k === 'Escape') {
+    swapping.value = null;
+    e.preventDefault();
+  } else if (showUpgrades.value && k === 'Escape') {
     showUpgrades.value = false;
     e.preventDefault();
   } else if (k === 'Escape' || k === 'p') {
@@ -762,12 +771,25 @@ const shopContext = (): ShopContext => (run
     // a shop handed over after a win weighs rarities as the next world's opening shop does (its first step's section)
     avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, (handoff ? runStep(run).section : world.section) + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
-    overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0, slots: cardSlots(run), run: true,
+    overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0, slots: cardSlots(run), run: true, overMax: overMax(run),
     freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
   }
   : { avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
 function buyOffer(i: number) {
-  const r = shop.value && buy(shop.value, i, world.levels, world.coins, shopContext());
+  const card = shop.value?.offers[i];
+  if (card && !takeable(card)) {
+    if (buyable(card)) swapping.value = i;
+    return;
+  }
+  bought(i, shop.value && buy(shop.value, i, world.levels, world.coins, shopContext()));
+}
+/** The swap card at the tapped place goes into the build for the card `out` (plan 16). */
+function swapOffer(out: CardId) {
+  const i = swapping.value;
+  swapping.value = null;
+  if (i !== null && shop.value) bought(i, swap(shop.value, i, out, world.levels, world.coins, shopContext()));
+}
+function bought(i: number, r: ReturnType<typeof buy>) {
   if (!r) return;
   const card = shop.value!.offers[i]!;
   if (world.log) logBuy(world.log, card, world.coins - r.coins, r.levels[card.id] ?? 1);
@@ -1037,6 +1059,7 @@ watch([status, paused, offer, () => !!shop.value], async () => {
 // the upgrades list closes with the pause menu or the shop it was opened from
 watch([paused, status], () => {
   showUpgrades.value = false;
+  swapping.value = null;
 });
 const announce = computed(() => {
   if (status.value === 'dead') return canRetryWave.value ? t('hitTaken') : t('runEnded');
@@ -3024,7 +3047,8 @@ async function startField(): Promise<void> {
         s.scale.set(((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (0.55 + 0.45 * left));
       }
     });
-    if (isAcid(world) || isRust(world) || world.levels.acidShower) shotEdges.sync(world.shots.filter((sh) => sh.r > 0 && (sh.bead || sh.kind === 'acid' || (sh.rust !== undefined && sh.rust >= 0))), (s, sh) => {
+    // always, also without a card that needs them: a pool left out of a frame keeps what it drew last (rims of the last run stayed in the field)
+    shotEdges.sync(world.shots.filter((sh) => sh.r > 0 && (sh.bead || sh.kind === 'acid' || (sh.rust !== undefined && sh.rust >= 0))), (s, sh) => {
       s.position.set(sh.x, sh.y);
       s.rotation = sh.bead || sh.kind === 'acid' ? 0 : Math.atan2(-sh.vx, sh.vy);
       s.tint = sh.bead || sh.kind === 'acid' ? BEAD_EDGE : CLOT_EDGE;
@@ -3732,6 +3756,16 @@ screen.orientation?.addEventListener('change', onBlur);
         class="resume-count"
       >{{ resumeCount }}</span>
     </div>
+    <SwapPanel
+      v-if="swapping !== null && shop?.offers[swapping]"
+      :card="shop.offers[swapping]!"
+      :price="price(shop.offers[swapping]!)"
+      :choices="swapsFor(shop.offers[swapping]!, coins)"
+      :levels="ownedLevels"
+      :avatar="world.avatar"
+      @swap="swapOffer"
+      @close="swapping = null"
+    />
     <UpgradesPanel
       v-if="showUpgrades && ((paused && status === 'playing') || (status === 'cleared' && shop))"
       :levels="ownedLevels"
@@ -4050,16 +4084,16 @@ screen.orientation?.addEventListener('change', onBlur);
           <button
             v-if="card"
             class="tile"
-            :class="[card.category, card.rarity, { dear: price(card) > coins || !takeable(card) }]"
+            :class="[card.category, card.rarity, { dear: !buyable(card) }]"
             type="button"
-            :disabled="price(card) > coins || !takeable(card)"
+            :disabled="!buyable(card)"
             @click="buyOffer(i)"
           >
             <span class="band">{{ t(`rarity.${card.rarity}`) }}</span>
             <span
               v-if="!takeable(card)"
               class="no-slot"
-            >{{ blocked(card) }}</span>
+            >{{ swapsFor(card).length ? t('shop.swap') : blocked(card) }}</span>
             <span class="picture"><CardIcon :markup="iconOf(card)" /></span>
             <span class="cat">{{ t(`glossary.cat.${card.category}.name`) }}</span>
             <strong>{{ t(`cards.${card.id}.name`) }}</strong>
@@ -4088,7 +4122,7 @@ screen.orientation?.addEventListener('change', onBlur);
             v-else
             class="tile sold"
           >
-            {{ t('shop.sold') }}
+            {{ shop.sold?.[i] ? t('shop.sold') : t('shop.empty') }}
           </div>
           <button
             v-if="card"

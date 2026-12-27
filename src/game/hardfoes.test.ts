@@ -46,7 +46,9 @@ describe('hard-only enemies (plan 15)', () => {
         expect(kinds.filter((k) => k === b).length, `${c} ${n}`).toBe(n >= 4 ? 1 : 0);
       }
     }
-    expect(tourFactors(3, 1).extras).toBe(false);
+    // the tour: from world 4 of lap 1 on (owner, 2026-12-27)
+    expect(tourFactors(2, 1).extras).toBe(false);
+    expect(tourFactors(3, 1).extras).toBe(true);
     expect(tourFactors(0, 2).extras).toBe(true);
     expect(rushFactors(3, 2).extras).toBe(false);
   });

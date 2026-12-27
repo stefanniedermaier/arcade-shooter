@@ -25,7 +25,8 @@ describe('cloud balance', () => {
   // strong on single targets (its Zersetzt piles up on bosses and elites) and weaker on waves; part of its worth, the
   // pearls dissolving shots, the bots (never hit) do not measure, so it sits even with the rain cloud overall.
   // The hail cloud fires 10 % faster since 2026-12-23 (owner: a little stronger): about 8 % above the reference.
-  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'hailCloud' ? 1.08 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.95 : 1);
+  // Owner, 2026-12-27: Virga's damage 5 % lower (1.86, was 1.95).
+  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'hailCloud' ? 1.08 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.86 : 1);
   it.each(avatars)('%s stays within 8 % of the rain cloud', (a) => {
     expect(Math.abs(balanceIndex(cloudDps(a), rain) / target(a) - 1)).toBeLessThan(0.08);
   }, 30000);

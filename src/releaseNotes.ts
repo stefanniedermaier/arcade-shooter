@@ -15,6 +15,28 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.13.1',
+    date: '2026-12-27',
+    en: [
+      'World Tour, lap 1: it now gets harder from world to world. Enemies take more, from world 3 on they fire more often, and from world 4 on the extra enemies of Hard join in. Mid-bosses last longer, bosses stay as they were. Lap 2 builds on that.',
+      'Overcharge goes on: on the World Tour every lap allows five more levels.',
+      'No more empty shop on the World Tour and in the Boss Rush: free places hold random swap cards. You choose which of your cards goes for one and get half its price back.',
+      'Virga now always fires in clear salvos, also at a high fire rate, and deals 5 % less damage. Blood Snow fires 5 % more slowly, but each flake hits harder: its damage stays the same.',
+      'The prairie on Hard is a little easier: enemies, mid-bosses and the boss take less, and enemies fire less often.',
+      'Mid-bosses: the Vice now aims at you too, so standing still is no longer safe. The Ember Fox leaves you more time to aim.',
+      'Fixed: pale dots left over from Acid Shower no longer stay in the field in the next run.',
+    ],
+    de: [
+      'Weltreise, Runde 1: Sie wird jetzt von Welt zu Welt schwerer. Gegner halten mehr aus, schießen ab Welt 3 öfter, und ab Welt 4 kommen die zusätzlichen Gegner von „Schwer“ dazu. Zwischenbosse halten länger durch, Bosse bleiben wie sie waren. Runde 2 baut darauf auf.',
+      'Die Überladung geht weiter: Auf der Weltreise sind mit jeder Runde fünf Stufen mehr möglich.',
+      'Kein leerer Laden mehr auf der Weltreise und im Bosskampf: In freien Plätzen liegen zufällige Tauschkarten. Du wählst, welche deiner Karten dafür geht, und bekommst die Hälfte ihres Preises zurück.',
+      'Virga feuert jetzt immer in klar erkennbaren Salven, auch bei hoher Feuerrate, und macht 5 % weniger Schaden. Die Blutschneewolke feuert 5 % langsamer, dafür trifft jede Flocke härter: Ihr Schaden bleibt gleich.',
+      'Die Prärie auf Schwer ist etwas leichter: Gegner, Zwischenbosse und Boss halten weniger aus, und die Gegner schießen seltener.',
+      'Zwischenbosse: Der Schraubstock zielt jetzt auch auf dich, Stehenbleiben ist nicht mehr sicher. Der Glutfuchs lässt dir mehr Zeit zum Zielen.',
+      'Behoben: Helle Punkte vom Säureschauer bleiben nicht mehr im nächsten Lauf im Feld stehen.',
+    ],
+  },
+  {
     version: '0.13.0',
     date: '2026-12-27',
     en: [

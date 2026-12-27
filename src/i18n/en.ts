@@ -196,6 +196,8 @@ export default {
   sectionCleared: 'Section cleared',
   sectionClearedOf: 'Section {n} of {total} cleared',
   upgrades: { open: 'My upgrades', title: 'Your upgrades', none: 'No upgrades in this run yet.', synergies: 'Active synergies', overLevel: 'level {n}', sell: 'Sell {name} for {n} coins', sellShort: 'Sell · {n}', places: 'Card places: {used} of {max} taken. Selling pays back half and frees a place.' },
+  /** A swap card of the run modes' shop (plan 16). */
+  swap: { title: '{name}: which card goes for it?', hint: 'The new card costs {n} coins. You get half of the old one back, and all its levels are lost.', synergy: '★ ends {name}', give: 'Give up {name}, {n} coins back', giveShort: 'Swap', cancel: 'Cancel' },
   /** The world tour and the boss rush (plans 13, 14). */
   modes: {
     lockedShort: 'Locked · {n}/{total} bosses',
@@ -312,6 +314,8 @@ export default {
     sold: 'Bought',
     noSlot: 'Projectile slots full',
     noPlace: 'Card places full',
+    swap: 'Swap',
+    empty: 'Nothing left to offer',
     places: 'Card places {used}/{max}',
     lock: 'Lock {name}',
     lockHint: 'Locked offers stay through rerolls and into the next shop',
@@ -406,9 +410,9 @@ export default {
     thermal: { name: 'Updraft', desc: 'The coin magnet reaches 30 % further per stage of the funnel; coins that touch the funnel fly to you (level 2: 50 %)', more: 'A cloud that stands still cannot fly to its coins: the updraft fetches them.', levels: '+30 % per stage · +50 % per stage' },
     lightVeil: { name: 'Light Veil', desc: 'The curtain glows on for 1 s and keeps hitting', more: 'Where the curtain was it glows on for a moment: enemies that leave it take damage for 1 s more.', levels: '1 s afterglow' },
     stardust: { name: 'Stardust', desc: 'An enemy defeated inside the curtain adds 2 % special charge', more: 'Every enemy defeated inside the curtain charges your special a little.', levels: '+2 % per kill' },
-    overDamage: { name: 'Overcharge: Force', desc: '+4 % damage per level (damage pool), at most 5 levels', more: 'Only on the world tour and in the boss rush, once the shop runs short of other cards. Every level costs a quarter more.', levels: '+4 % damage per level' },
-    overRate: { name: 'Overcharge: Tempo', desc: '+3 % fire rate per level (rate pool), at most 5 levels', more: 'Only on the world tour and in the boss rush, once the shop runs short of other cards. Every level costs a quarter more.', levels: '+3 % fire rate per level' },
-    overCharge: { name: 'Overcharge: Tension', desc: 'The special charges 5 % faster per level (charge pool), at most 5 levels', more: 'Only on the world tour and in the boss rush, once the shop runs short of other cards. Every level costs a quarter more.', levels: '+5 % charge speed per level' },
+    overDamage: { name: 'Overcharge: Force', desc: '+4 % damage per level (damage pool)', more: 'Only on the world tour and in the boss rush, once the shop runs short of other cards. Every level costs a quarter more. At most 5 levels, on the world tour 5 more with every lap.', levels: '+4 % damage per level' },
+    overRate: { name: 'Overcharge: Tempo', desc: '+3 % fire rate per level (rate pool)', more: 'Only on the world tour and in the boss rush, once the shop runs short of other cards. Every level costs a quarter more. At most 5 levels, on the world tour 5 more with every lap.', levels: '+3 % fire rate per level' },
+    overCharge: { name: 'Overcharge: Tension', desc: 'The special charges 5 % faster per level (charge pool)', more: 'Only on the world tour and in the boss rush, once the shop runs short of other cards. Every level costs a quarter more. At most 5 levels, on the world tour 5 more with every lap.', levels: '+5 % charge speed per level' },
     overCoins: { name: 'Overcharge: Shine', desc: 'Coins are worth 5 % more per level, without a cap', more: 'Only on the world tour and in the boss rush, once the shop runs short of other cards. Every level costs a quarter more.', levels: '+5 % coin value per level' },
     boilingPoint: { name: 'Boiling Point', desc: 'Rage decays 40 % slower and only after 3 s (level 2: 70 % slower)', more: 'Hot blood cools slowly: the rage lasts longer through the pauses between kills.', levels: '40 % slower · 70 % slower' },
     coldBlood: { name: 'Cold Blood', desc: 'The damage penalty of rage is halved', more: 'Rage without losing your head: frenzy costs only 20 % damage instead of 40 %.', levels: 'half penalty' },
@@ -549,10 +553,10 @@ export default {
     runModes: {
       title: 'World tour and boss rush',
       intro: 'Two modes open once every boss has fallen on “Normal” or “Hard”. Both have one difficulty of their own, without a slider; the build – cards, coins, points – carries over from world to world.',
-      tour: 'World tour: all seven worlds in a row. In every world wave 2, wave 4, one of its three mid-bosses (drawn, those you have not beaten yet first; the others come in the next two laps), wave 5 and the boss, with the shop in between. A world change brings a shop with a sure epic card. After the prairie the first lap is done; if you like, laps 2, 3, … follow – harder and with weather.',
+      tour: 'World tour: all seven worlds in a row. In every world wave 2, wave 4, one of its three mid-bosses (drawn, those you have not beaten yet first; the others come in the next two laps), wave 5 and the boss, with the shop in between. A world change brings a shop with a sure epic card. After the prairie the first lap is done; if you like, laps 2, 3, … follow – harder and with weather. From world to world the enemies take more, from world 3 on they fire more often, and from world 4 on the extra enemies of “Hard” join in.',
       rush: 'Boss rush: first seven mid-bosses, then the seven bosses, each in its world. One of three mid-bosses is drawn per world, those you have not beaten yet first; the others come in the next two passes. You start in the shop with 120 coins and two free rerolls; every fight pays coins (30 or 60; three quarters in pass 2, half from pass 3) and opens the shop. Fast fights give a time bonus. Beat them all and the next pass follows with the same build – bosses with half again the hit points per pass, faster, and with weather.',
       rules: 'Rules of both modes: a card takes one card place at any level – 5 at the start of the tour and one more per boss, 4 in the boss rush and one more per fight, up to 10. In “My upgrades” you can sell a card for half of what you paid. Levels 2 and 3 cost 1.5 and 2 times the price. Damage, fire rate and charge cards add up instead of multiplying, sparks carry half the hit, and coins left at the end count 10 points each.',
-      over: 'Overcharge: once the shop of the world tour or the boss rush runs short of cards, it fills the places with overcharge cards – +4 % damage, +3 % fire rate or +5 % charge speed per level, up to 5 levels, every level a quarter dearer. They take no card place.',
+      over: 'Overcharge: once the shop of the world tour or the boss rush runs short of cards, it fills the places with overcharge cards – +4 % damage, +3 % fire rate or +5 % charge speed per level, every level a quarter dearer. They take no card place. At most 5 levels, on the world tour 5 more with every lap. If places in the shop still stay empty, they hold random swap cards: you choose which of your cards goes for one and get half its price back.',
       weather: 'Weather from lap or pass 2 (one per world or fight, two from the third; the boss rush leaves out acid rain and gold rain):',
       save: 'The run is saved after every shop: “continue” in the campaign choice. A hit deletes the save.',
     },
@@ -805,7 +809,7 @@ export default {
     snakeLamp: { name: 'Sky Lamp', tip: 'If the Neon Snake eats it, it grows two links longer. Three hits put the lamp out, and a star lights up.' },
     seedling: { name: 'Seed', tip: 'Water it with three hits and a sunflower grows. Left dry, it turns into a thistle after 4 s.' },
     thistle: { name: 'Thistle', tip: 'Grows from dry seed and fires at you.' },
-    // hard-only enemies (plan 15): only on "Hard" and in the world tour from its second lap
+    // hard-only enemies (plan 15): only on "Hard" and in the world tour from world 4 on
     smogAmpel: { name: 'Smog Light', tip: 'Turns green, amber, red: on amber every shot gets a yellow rim, on red they all stop in the air for 2 s, then fly on 20 % faster. Find a free lane while it is red – or put the light out.' },
     leafBlower: { name: 'Leaf-Blower Drone', tip: 'Hovers halfway up and aims a dashed cone at you. A second later it blows: inside the cone you are pushed away and your drops are turned aside. Leave the cone sideways.' },
     bramble: { name: 'Bramble', tip: 'A root on the ground. A dashed path shows where its vine will grow – towards you. The vine stands as a wall for 5 s, swallows drops and hits on contact. Put out the root and every vine withers.' },

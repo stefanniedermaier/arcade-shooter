@@ -71,7 +71,8 @@ Lap 1 must be winnable, so it rises gently and steadily:
   `balance.ts` like the clouds are now, with the same bot rules.
 
 From **lap 2** the escalation of the first draft applies per lap: enemy hit points ×1.25, volleys ×0.9 (cap 0.6),
-extra enemies like *Schwer* and more, bosses and mid-bosses ×1.3, and the **weather modifiers** below. There is no
+extra enemies like *Schwer* and more, bosses and mid-bosses ×1.3, and the **weather modifiers** below. Since 0.13.1 volleys get
+faster and the extra enemies come within lap 1 already (plan 16). There is no
 last lap (owner: laps 2, 3, …); the compound escalation ends every run some time.
 
 ## Weather modifiers (lap 2 and later)
@@ -177,7 +178,7 @@ with a hatched pictogram and shown as a small sign in the HUD. Only modifiers th
   every card in every world.
 - A beaten boss pays 100 coins straight onto the counter (`TOUR_BOSS_COINS`, owner 2026-12-20; it left none before:
   the boss fight has no coin budget and the world ends the moment it falls); the win screen shows *+100 Münzen*. Since plan 16 (2026-12-21) 80 coins, waves 50 and elites 15; lap 1's health follows `TOUR_HP` / `TOUR_BOSS_HP`.
-- Overcharge cards (since plan 16: +4 % / +3 % / +5 % in the bonus pools, at most 5 levels, no *Glanz*; before: *Überladung*: damage +8 %, rate +5 %, special charge +6 %, coins +5 % per level, epic, 50 coins
+- Overcharge cards (since plan 16: +4 % / +3 % / +5 % in the bonus pools, at most 5 levels, since 0.13.1 five more per lap, no *Glanz*; before: *Überladung*: damage +8 %, rate +5 %, special charge +6 %, coins +5 % per level, epic, 50 coins
   growing 25 % per level) are offered once the normal pool is spent; the reroll costs 1 more per world.
 - An enemy cap of 36 on the field in laps with the extra enemies.
 - Start page: *Kampagnen*, then *Weltreise* and *Bosskampf* side by side with the best record (locked: *Gesperrt · 4/7

@@ -10,7 +10,7 @@ import type { LightEaterState } from './lighteater';
 import type { CombineState } from './combine';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { DUST_FIRST, catchShots, dustTakes, stepDust, washRect, type DustFront } from './dust';
-import { EASY, HARD, sectionTuning, type SectionTuning } from './difficulty';
+import { EASY, HARD, hardBossHp, sectionTuning, type SectionTuning } from './difficulty';
 import { ANIMALS, ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { onePerPart } from './zones';
@@ -289,7 +289,7 @@ function hitZone(w: World, zone: BossZone, dmg: number): void {
   // Säurewolke: Zersetzt on the boss
   if (w.bossRot > 0) dmg *= rotBonus(w, w.bossRot, false);
   // "Schwer": the boss holds out longer – the same as more hit points for every part, without touching its phases
-  if (w.hard) dmg /= HARD.bossHp;
+  if (w.hard) dmg /= hardBossHp(w.campaign);
   // "Einfach": it falls a little sooner
   else if (w.easy) dmg /= EASY.bossHp;
   // the world tour and the boss rush: bosses grow along the run (plans 13, 14)
@@ -1334,6 +1334,9 @@ export const RAGE_PENALTY = [0, 0.15, 0.3, 0.4];
 export const RUN_RAGE_RATE = 2 / 3;
 /** Blutflocken: flakes per volley, damage of each in drops, speed, the fan's angle between flakes, radius. */
 export const FLAKE_COUNT = 3;
+/** Seconds between volleys relative to the drop rhythm (owner, 2026-12-27: 5 % fewer volleys; each flake carries that much
+ * more, so the damage per second stays). */
+export const FLAKE_INTERVAL_FACTOR = 1 / 0.95;
 export const FLAKE_SHARE = 0.3;
 export const FLAKE_SPEED = 640;
 export const FLAKE_FAN = 0.07;
@@ -1366,7 +1369,7 @@ function addScour(w: World, e: Enemy, n: number): void {
 function fireFlakes(w: World): void {
   const st = w.stats;
   const pierce = st.pierce + RAGE_PIERCE[rageStage(w)];
-  const dmg = flakeDamage(w);
+  const dmg = flakeDamage(w) * FLAKE_INTERVAL_FACTOR;
   for (let i = 0; i < FLAKE_COUNT; i++) {
     const k = i - (FLAKE_COUNT - 1) / 2;
     const a = k * FLAKE_FAN + (w.rand() - 0.5) * 0.02;
@@ -1424,12 +1427,15 @@ export const isVirga = (w: World) => w.avatar === 'virgaCloud';
 /**
  * Drops per salvo (Dichter Schleier: +1 per level), more during the downburst; seconds between two drops of a salvo, which
  * fall one after another from where the cloud is then (owner, 2026-12-25; side by side until 0.12.1); damage of each in
- * drops. A higher fire rate shortens the pause between two salvos, not this gap (owner, 2026-12-26).
+ * drops (4.4 until 2026-12-27, the burst 1.5: owner, 5 % less). A higher fire rate shortens the pause between two salvos first
+ * (owner, 2026-12-26), but it always stays `VIRGA_PAUSE` gaps long: from there on the drops move closer together too, so a salvo
+ * is always seen as one (owner, 2026-12-27; before, the pause vanished and it looked like a steady stream).
  */
 export const VIRGA_DROPS = 3;
 export const VIRGA_STORM_DROPS = 2;
 export const VIRGA_GAP = 0.13;
-export const VIRGA_SHARE = 4.4;
+export const VIRGA_PAUSE = 3;
+export const VIRGA_SHARE = 4.18;
 /** Seconds between salvos without cards, as a factor on the drop rhythm. */
 export const VIRGA_INTERVAL_FACTOR = 1.1 / BASE_FIRE_INTERVAL;
 /** A drop's radius under the cloud; what is left of its size and of its damage at the limit. */
@@ -1439,7 +1445,7 @@ export const VIRGA_END_DAMAGE = 0.6;
 /** The burst: reach (the downburst: larger), damage in drops, how long it shows. */
 export const VIRGA_BURST_R = 45;
 export const VIRGA_STORM_BURST = 1.6;
-export const VIRGA_BURST_SHARE = 1.5;
+export const VIRGA_BURST_SHARE = 1.425;
 export const VIRGA_BURST_LIFE = 0.4;
 /** Reach below the cloud as a share of the field: normally, in boss and mid-boss fights, during the downburst; Feuchte
  * Luft unten per level (the burst grows with it). All 10 % shorter since 2026-12-26 (owner; 0.7 and 0.8 before). The limit never lies below the field. */
@@ -1476,12 +1482,12 @@ export function virgaReach(w: World): number {
 /** Where the drops evaporate now: at their reach, but always inside the field. */
 export const virgaLimit = (w: World) => Math.min(FIELD_H - VIRGA_FLOOR, w.player.y + virgaReach(w));
 /**
- * A salvo begins: its first drop falls at once, the others wait their turn. Only when the salvo would run into the next one
- * (`until`: seconds to it) and no pause is left do its drops move closer together, so that none is lost.
+ * A salvo begins: its first drop falls at once, the others wait their turn. When the next salvo (`until`: seconds to it) would
+ * follow without a clear pause, the drops move closer together, so that none is lost and the salvo stays one.
  */
 function startSalvo(w: World, storm: boolean, until: number): void {
   const n = VIRGA_DROPS + lv(w, 'denseVeil') + (storm ? VIRGA_STORM_DROPS : 0);
-  w.salvo = { left: n, cd: 0, gap: Math.min(VIRGA_GAP, until / n) };
+  w.salvo = { left: n, cd: 0, gap: Math.min(VIRGA_GAP, until / (n - 1 + VIRGA_PAUSE)) };
 }
 function stepSalvo(w: World, dt: number): void {
   const s = w.salvo;
@@ -2837,7 +2843,7 @@ export function step(w: World, dt: number, input: Input): void {
     const gustAv = isGust(w);
     // the three newer clouds' specials do not speed up the fire (rage, the downburst and the fog do their work)
     const plain = gustAv || isBlood(w) || isVirga(w) || isAcid(w) || isRust(w);
-    w.fireCooldown = Math.max(-dt, w.fireCooldown) + ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : plain ? 1 : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : gustAv ? FAN_INTERVAL_FACTOR : isBlood(w) ? 1 / rageRate(w) : isVirga(w) ? VIRGA_INTERVAL_FACTOR : isAcid(w) ? BEAD_INTERVAL_FACTOR : 1);
+    w.fireCooldown = Math.max(-dt, w.fireCooldown) + ((storm ? st.fireInterval / (hail ? BLIZZARD_FIRE : swirl ? RING_STORM_FIRE : plain ? 1 : SPECIAL_FIRE_FACTOR) : st.fireInterval) / glow) * (w.avatar === 'thundercell' ? BOLT_INTERVAL_FACTOR : w.avatar === 'rainbowCloud' ? BEAM_INTERVAL_FACTOR : hail ? HAIL_INTERVAL_FACTOR : swirl ? RING_INTERVAL_FACTOR : gustAv ? FAN_INTERVAL_FACTOR : isBlood(w) ? FLAKE_INTERVAL_FACTOR / rageRate(w) : isVirga(w) ? VIRGA_INTERVAL_FACTOR : isAcid(w) ? BEAD_INTERVAL_FACTOR : 1);
     if (w.avatar === 'thundercell') fireBolt(w, st.chainJumps + (storm ? SPECIAL_EXTRA_DROPS : 0), BOLT_DAMAGE * st.damage);
     else if (w.avatar === 'rainbowCloud') hitBeams(w, storm);
     else if (hail) fireHail(w);

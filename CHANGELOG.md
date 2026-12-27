@@ -1,7 +1,30 @@
 # Changelog
 
-## Unreleased
+## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos
 
+- **World tour, lap 1 harder from world to world** (owner, 2026-12-27: it got too easy soon; plan 16). Only hit points used to rise,
+  so the build outgrew the enemies and most fell before they fired. Now `TOUR_HP` ends at ×6.2 (was 4.2), the time between volleys
+  falls to ×0.8 from world 3 on (`TOUR_FIRE`), the extra enemies of *Schwer* come from world 4 on (`TOUR_EXTRAS_FROM`, was lap 2), and
+  mid-bosses take up to ×1.9 (`TOUR_MID_HP`, lap 2 on ×1.6 `LAP_MID_HP`). Boss hit points stay. Later laps start where lap 1 ends.
+  Bots, twelve clouds, hits per minute in worlds 1–7 of lap 1: 36/22/25/14/18/15/11 before, 36/25/28/29/39/34/16 now; lap 2
+  19/14/21/15/19/19/13 before, 36/23/32/23/31/32/20 now.
+- **Überladung grows by five levels with every lap of the tour** (`overMax`; owner, 2026-12-27): 5 in lap 1, 10 in lap 2, … The boss rush keeps 5.
+  A saved run keeps the levels its lap allows.
+- **Swap cards** (owner, 2026-12-27): places of the shop that nothing fills any more hold random new cards in the tour and the rush. Tapping one asks
+  which card of the build goes for it (`SwapPanel.vue`, `swappable`, `swap`); that one is sold as usual for half of what it cost. A
+  locked new card without a place can be swapped in too.
+- **Fixed:** an empty place of the shop said *Gekauft* / *Bought* though nothing had been bought there; it now says that nothing is left to offer.
+- **Virga always fires in salvos** (owner, 2026-12-27, with a video: with *Hochdruck* and *Dichter Schleier* it looked like a steady stream; plan 19).
+  The pause between two salvos is now never shorter than three gaps between drops (`VIRGA_PAUSE`); a higher fire rate shortens the pause
+  first, then pause and gaps together. *Hochdruck* 3 and *Dichter Schleier* 2: pause 0.29 s (was 0.17), gap 0.10 s (was 0.13). As many drops as before.
+- **Virga's damage −5 %** (drops 4.18, burst 1.425) and **Blutschnee's fire rate −5 %** with the same damage per second: each flake carries as much more (`FLAKE_INTERVAL_FACTOR`).
+- **The prairie on *Schwer* is 5–10 % easier** (`HARD_EASE`; owner, 2026-12-27; plan 11): enemies 7 % fewer hit points and 8 % longer between
+  volleys, boss and mid-bosses 8 % fewer hit points. *Normal*, *Einfach*, the tour and the rush are unchanged.
+- **Schraubstock, phase 1:** every burst has one shot at the cloud. Its pairs passed left and right of the middle, so standing still was safe there.
+- **Glutfuchs:** it sits longer (2.4 / 2 s, was 1.7 / 1.25), an empty stump puffs at most every 1.8 s (was 0.9), and its tail loses about a third fewer
+  embers. More than half of its shots came from stumps hit by accident while dodging.
+- **Fixed:** pale green dots stood still in the field (owner's screenshot): the rims of *Säureschauer* drops were only updated while the build had the card,
+  so those on screen when a run ended stayed for the next run without it (or after selling the card).
 - **GitHub Actions on Node.js 24** (2026-12-27): GitHub warned that `checkout` and `setup-node` still target the deprecated Node.js 20; the three
   Pages actions did too. Now `checkout` 7.0.1, `setup-node` 7.2.0, `configure-pages` 6.0.0, `upload-pages-artifact` 5.0.1 and
   `deploy-pages` 5.0.1, pinned by commit as before. The app itself is still built with Node.js 22.

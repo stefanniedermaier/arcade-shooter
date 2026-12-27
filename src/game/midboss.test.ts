@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
 import { ENEMY_DEFS } from './enemies';
-import { HARD } from './difficulty';
+import { HARD, hardBossHp } from './difficulty';
 import { DRILL_UP, DRILL_VOLLEYS, MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
 import { FIELD_H } from './field';
 import { makeEnemy } from './spawn';
@@ -154,7 +154,7 @@ describe('mid-bosses', () => {
       expect(ready(c, true).midState).toBe('pending');
       const h = ready(c, true);
       step(h, 1 / 60, still);
-      expect(h.mid!.maxHp).toBe(Math.round(ENEMY_DEFS[MID_OF[c]].hp * HARD.bossHp));
+      expect(h.mid!.maxHp).toBe(Math.round(ENEMY_DEFS[MID_OF[c]].hp * hardBossHp(c)));
     }
   });
 

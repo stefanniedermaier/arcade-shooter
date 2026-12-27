@@ -115,6 +115,8 @@ and 1/3 of the health bar.
 
   Waves 1 and 2 stay on *Normal*; on *Schwer* 52 → 37 and 234 → 190. Next to the City with little shot down it fires 0.70 to 0.77
   times as much from wave 3 on, so the band of `difficulty.test.ts` starts at 0.67 for the prairie (0.75 for the others).
+- ***Schwer* 5–10 % easier** (owner, 2026-12-27, 0.13.1; `HARD_EASE`): hit points of the enemies ×0.93, time between volleys ×1.08, boss and
+  mid-bosses ×0.92. Bots, waves 1 to 5: hit points −10/−7/−4/−2/−5 % (they are rounded to tens per enemy), enemy shots −12/−16/−6/−9/−8 %.
 - **Gaps in the grain stream** (owner, 2026-12-26, 0.12.2): as first built, the player should cross at the pauses, but there the
   auger points out of the field already. Free space between two grains was 9 (near the spout) to 15 units (top), on Schwer 5 to
   11; the cloud is 26 wide and 18 high. A search over all paths found none that stays in the upper half longer than 5 to 6 s,

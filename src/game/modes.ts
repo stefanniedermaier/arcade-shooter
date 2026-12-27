@@ -1,5 +1,5 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
-import { CARDS, type CardId, type Levels } from './cards';
+import { CARDS, OVER_MAX, type CardId, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
 import { priceOf } from './shop';
 import { MID_OF, drawMid, midsOf, type MidKind } from './midboss';
@@ -101,7 +101,17 @@ export const roundPoints = (round: number) => (round <= 1 ? 1 : 0.5 + 0.5 * roun
  * plan 16): card places, bonus pools and dearer levels keep the build from growing ×15 to ×30 over the lap, so the
  * enemies need not either. (First ×(1 + 0.12·(k − 1)) and ×(1 + 0.1·(k − 1)), when a build was complete by world 3 or 4.)
  */
-export const TOUR_HP = [1, 1.4, 1.8, 2.4, 3, 3.6, 4.2];
+export const TOUR_HP = [1, 1.6, 2.3, 3.2, 4.2, 5, 6.2];
+/**
+ * Lap 1 also fires more often from world 3 on and sends the extra enemies of "Schwer" from world 4 on (owner, 2026-12-27: it got
+ * too easy soon; the build outgrew the enemies, most fell before they fired, and nothing but their hit points rose). Before,
+ * both began with lap 2, and hit points ended at ×4.2. `TOUR_FIRE`: time between volleys (×).
+ */
+export const TOUR_FIRE = [1, 1, 0.95, 0.9, 0.85, 0.85, 0.8];
+export const TOUR_EXTRAS_FROM = 3;
+/** Mid-bosses take this much more on top of `TOUR_BOSS_HP` (owner, 2026-12-27: bots needed 99 s in world 1, 13 s in world 6). */
+export const TOUR_MID_HP = [1, 1, 1.15, 1.3, 1.6, 1.9, 1.9];
+export const LAP_MID_HP = 1.6;
 /**
  * Boss hit points rise more gently than the waves' (owner, 2026-12-24: the fights lasted too long; bot runs put the late
  * bosses of lap 1 at 60 to 80 s with perfect aim, so 2 to 3 minutes for players). Until 0.12.0 up to ×3.6.
@@ -116,22 +126,22 @@ export const LAP_HP = 1.25;
 export const LAP_BOSS_HP = 1.15;
 
 /**
- * The tour (plans 13, 16): lap 1 along `TOUR_HP` and `TOUR_BOSS_HP`; laps 2, 3, … start where lap 1 ended, grow by
+ * The tour (plans 13, 16): lap 1 along the tables above; laps 2, 3, … start where lap 1 ended, grow by
  * `LAP_WORLD` per world and multiply hit points by `LAP_HP` (bosses `LAP_BOSS_HP`) per lap, the time between volleys by 0.9 (down to
- * 0.6), and add the extra enemies of "Schwer".
+ * 0.6), with the extra enemies of "Schwer" in every world. `mid`: for the mid-boss wave.
  */
-export function tourFactors(world: number, lap: number, mods: ModId[] = []): RunFactors {
+export function tourFactors(world: number, lap: number, mods: ModId[] = [], mid = false): RunFactors {
   const k = Math.min(Math.max(0, world), TOUR_HP.length - 1);
   const more = Math.max(0, lap - 1);
   const later = (table: number[], grow: number) => table[table.length - 1] * (1 + LAP_WORLD * world) * grow ** more;
   return {
     hp: more === 0 ? TOUR_HP[k] : later(TOUR_HP, LAP_HP),
-    bossHp: more === 0 ? TOUR_BOSS_HP[k] : later(TOUR_BOSS_HP, LAP_BOSS_HP),
+    bossHp: (more === 0 ? TOUR_BOSS_HP[k] : later(TOUR_BOSS_HP, LAP_BOSS_HP)) * (!mid ? 1 : more === 0 ? TOUR_MID_HP[k] : LAP_MID_HP),
     pace: 1,
-    fire: Math.max(0.6, 0.9 ** more),
+    fire: more === 0 ? TOUR_FIRE[k] : Math.max(0.6, TOUR_FIRE[TOUR_FIRE.length - 1] * 0.9 ** more),
     shotSpeed: 1,
     minionHp: 1,
-    extras: lap >= 2,
+    extras: lap >= 2 || world >= TOUR_EXTRAS_FROM,
     points: roundPoints(lap),
     rush: false,
     mods,
@@ -246,7 +256,9 @@ export function runStep(r: RunState): RunStep {
   return { ...TOUR_STAGE[r.step], campaign: TOUR_ORDER[r.at] };
 }
 export const runCampaign = (r: RunState): CampaignId => runStep(r).campaign;
-export const runFactors = (r: RunState): RunFactors => (r.mode === 'rush' ? rushFactors(r.at, r.round, r.mods) : tourFactors(r.at, r.round, r.mods));
+export const runFactors = (r: RunState): RunFactors => (r.mode === 'rush' ? rushFactors(r.at, r.round, r.mods) : tourFactors(r.at, r.round, r.mods, runStep(r).kind === 'mid'));
+/** Überladung's cap in this run (owner, 2026-12-27): five levels more with every lap of the tour; five in the rush. */
+export const overMax = (r: Pick<RunState, 'mode' | 'round'>) => OVER_MAX * (r.mode === 'tour' ? r.round : 1);
 /**
  * Card places of a run's build (owner, 2026-12-21, plan 16): a card takes one place at any level, Überladung none.
  * The tour starts with 5 and gains one per beaten boss (11 in world 7), then one per further lap; the rush starts with
@@ -307,13 +319,15 @@ export function validateRun(raw: unknown): RunState | null {
   if (!isObj(raw) || !RUN_MODES.includes(raw.mode as RunMode) || !ALL_AVATARS.includes(raw.avatar as AvatarId)) return null;
   const mode = raw.mode as RunMode;
   const levels: Levels = {};
+  const over = overMax({ mode, round: int(raw.round, 99, 1) });
   // Überladung over its cap and Glanz (plan 16, from a checkpoint of before) are paid back
   let refund = 0;
   if (isObj(raw.levels)) {
     for (const [id, lvl] of Object.entries(raw.levels)) {
       const def = CARDS.find((c) => c.id === id);
-      if (def) levels[def.id] = int(lvl, def.max, 0);
-      if (def?.overcharge) for (let l = def.max; l < int(lvl, 99, 0); l++) refund += priceOf(def, { [def.id]: l });
+      const max = def?.overcharge && def.max ? over : def?.max ?? 0;
+      if (def) levels[def.id] = int(lvl, max, 0);
+      if (def?.overcharge) for (let l = max; l < int(lvl, 99, 0); l++) refund += priceOf(def, { [def.id]: l });
       if (!levels[id as CardId]) delete levels[id as CardId];
     }
   }

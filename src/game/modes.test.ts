@@ -6,7 +6,7 @@ import { MID_OF } from './midboss';
 import { ENEMY_DEFS } from './enemies';
 import {
   FIGHTS, MODS, RUSH_COINS, RUSH_FREE_REROLLS, RUSH_MID_HP, RUSH_MODS, RUSH_STEPS, rushReward, SMOG_H, THUNDER_TELE, TOUR_ORDER, TOUR_STAGE, WORLDS, advance, modFits, newRun, openingGuarantee, passFactors, pickMods,
-  roundPoints, runStep, rushFactors, passesFinished, timeBonus, TOUR_BOSS_HP, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState, gather,
+  LAP_MID_HP, TOUR_FIRE, TOUR_MID_HP, overMax, roundPoints, runFactors, runStep, rushFactors, passesFinished, timeBonus, TOUR_BOSS_HP, TOUR_HP, tourFactors, tourWave, validateRun, worldsPlayed, type RunState, gather,
 } from './modes';
 import { emptySave, load, loadResume, migrate, recordRush, recordTour, saveResume, clearResume, SAVE_KEY } from './save';
 import { OVER_PRICE, buy, keptCards, openShop, priceOf, reroll, rerollCost, rerollPrice, toggleLock } from './shop';
@@ -88,13 +88,27 @@ describe('world tour and boss rush: the run (plans 13, 14)', () => {
     expect(tourFactors(0, 1)).toMatchObject({ hp: 1, bossHp: 1, fire: 1, extras: false, points: 1 });
     expect([0, 1, 2, 3, 4, 5, 6].map((k) => tourFactors(k, 1).hp)).toEqual(TOUR_HP);
     expect([0, 1, 2, 3, 4, 5, 6].map((k) => tourFactors(k, 1).bossHp)).toEqual(TOUR_BOSS_HP);
+    expect([0, 1, 2, 3, 4, 5, 6].map((k) => tourFactors(k, 1).fire)).toEqual(TOUR_FIRE);
+    // each world of lap 1 is at least as hard as the one before (owner, 2026-12-27)
+    for (const [a, b] of [1, 2, 3, 4, 5, 6].map((k) => [tourFactors(k - 1, 1), tourFactors(k, 1)])) {
+      expect(b.hp).toBeGreaterThan(a.hp);
+      expect(b.fire).toBeLessThanOrEqual(a.fire);
+    }
+    // mid-bosses take more on top; only their wave does
+    expect(tourFactors(5, 1, [], true).bossHp).toBeCloseTo(TOUR_BOSS_HP[5] * TOUR_MID_HP[5]);
+    expect(tourFactors(0, 2, [], true).bossHp).toBeCloseTo(tourFactors(0, 2).bossHp * LAP_MID_HP);
+    const r = { ...newRun('tour', 'rainCloud'), at: 5 };
+    const steps = [0, 1, 2, 3, 4].map((step) => ({ kind: runStep({ ...r, step }).kind, hp: runFactors({ ...r, step }).bossHp }));
+    for (const s of steps) expect(s.hp).toBeCloseTo(TOUR_BOSS_HP[5] * (s.kind === 'mid' ? TOUR_MID_HP[5] : 1));
     const lap2 = tourFactors(0, 2);
     const end = TOUR_HP[6];
     expect(lap2.hp).toBeCloseTo(end * 1.25);
     expect(lap2.bossHp).toBeCloseTo(TOUR_BOSS_HP[6] * 1.15);
     expect(tourFactors(6, 2).hp).toBeCloseTo(end * 1.24 * 1.25);
     expect(tourFactors(0, 3).hp).toBeCloseTo(end * 1.25 ** 2);
-    expect(lap2.fire).toBeCloseTo(0.9);
+    expect(lap2.fire).toBeCloseTo(TOUR_FIRE[6] * 0.9);
+    expect([1, 2, 3].map((round) => overMax({ mode: 'tour', round }))).toEqual([5, 10, 15]);
+    expect(overMax({ mode: 'rush', round: 3 })).toBe(5);
     expect(lap2.extras).toBe(true);
     expect(lap2.points).toBe(1.5);
     expect(tourFactors(0, 9).fire).toBe(0.6);
@@ -312,7 +326,7 @@ describe('a run\'s worlds in the simulation', () => {
     const plain = createWorld(buildSection(2, 'city'), {}, 0, 2, 0, 'rainCloud', 'city');
     const run = applyRun(createWorld(buildSection(2, 'city'), {}, 0, 2, 0, 'rainCloud', 'city'), tourFactors(6, 2));
     expect(run.tune.hp).toBeCloseTo(plain.tune.hp * tourFactors(6, 2).hp);
-    expect(run.tune.fire).toBeCloseTo(plain.tune.fire * 0.9);
+    expect(run.tune.fire).toBeCloseTo(plain.tune.fire * tourFactors(6, 2).fire);
     const extras = buildSection(2, 'city', true).length;
     expect(extras).toBeGreaterThan(plain.script.length);
   });

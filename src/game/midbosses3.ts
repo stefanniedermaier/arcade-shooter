@@ -386,6 +386,8 @@ export const THIRD_STEP: Record<ThirdKind, Step> = {
     }
     if (m.burst > 0 && (m.burstCd -= d) <= 0) {
       fan(w, e, e.x, e.y - 30, m.phase === 1 ? 2 : 1, 0.34, 132);
+      // the pair of phase 1 passes left and right of the middle, so the second volley also aims at the cloud (owner, 2026-12-27)
+      if (m.phase === 1 && m.burst === 2) shot(w, e, e.x, e.y - 30, Math.atan2(w.player.y - e.y + 30, w.player.x - e.x), 132);
       m.burst--;
       m.burstCd = 0.2;
     }
