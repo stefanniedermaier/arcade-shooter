@@ -44,12 +44,12 @@ every new or reworked mid-boss; the mid-bosses themselves are in plan 12. The ow
 4. Look at it on light and dark theme, then ask the owner before building it in.
 5. Build: tests for every rule of the mechanic, texts, guide, plan 12. Afterwards the owner plays it.
 
-## Pechspinne, version 2 (proposed, not approved)
+## Pechspinne, version 2 (built in 0.13.2, approved by the owner 2026-12-27)
 
-**What is wrong now** (bots, rush pass 1, *Wucht*, *Rückenwind*, *Nässe*, *Dauertief*): two threads of ten beads each cross the whole field, so every
+**What was wrong** (bots, rush pass 1, *Wucht*, *Rückenwind*, *Nässe*, *Dauertief*): two threads of ten beads each cross the whole field, so every
 shot hits one by accident. 18–36 threads tear a minute, she falls 5–20 times a minute and lies on her back for up to half of phase 1, without the
 player choosing anything. Phase 1 is over after 4–12 s. Phase 2 has nothing to do with it: she walks along the ground, a web rises and can mostly be
-passed, and the sticky threads change little. No double damage any more, so the parts of the fight feel unrelated.
+passed, and the sticky threads change little.
 
 **Idea:** *her thread is an instrument.* She plucks it, and it throws pitch; the player has to choose between her and the knot that holds it.
 
@@ -62,16 +62,26 @@ passed, and the sticky threads change little. No double damage any more, so the 
   instead; its slit is never where the cloud is. No more sticky threads.
 - **Hit points** 4600 (3800).
 
-**Measured with a prototype.** Seconds to win in the rush, pass 1; before with an aiming bot, after with a dodging one that goes for the knot:
+- **The end of phase 1** only drops her: no free seconds on her back.
+
+**Measured as built.** Seconds to win in the rush, pass 1; before with a bot that only aims, after with one that dodges, goes for the knot and
+uses her time on her back (the prototype's bot did not, so the numbers shown for approval were longer: 25–47 s):
 
 | Cloud | Before | After | Hits a minute after (phase 1 / 2) |
 | --- | --- | --- | --- |
-| Rain cloud | 17 | 28 | 5 / 2 |
-| Thundercell | 34 | 30 | 2 / 0 |
-| Rainbow cloud | 21 | 47 | 2 / 1 |
-| Hail cloud | 16 | 40 | 2 / 2 |
-| Swirl cloud | 22 | 36 | 3 / 4 |
-| Gust cloud | 26 | 25 | 4 / 2 |
-| Tornado cloud | 10 | 25 | 4 / 3 |
+| Rain cloud | 17 | 22 | 6 / 2 |
+| Thundercell | 34 | 26 | 2 / 2 |
+| Rainbow cloud | 21 | 32 | 1 / 3 |
+| Hail cloud | 16 | 32 | 2 / 4 |
+| Swirl cloud | 22 | 28 | 4 / 1 |
+| Gust cloud | 26 | 21 | 5 / 0 |
+| Tornado cloud | 10 | 16 | 7 / 4 |
+| Aurora cloud | not measured | 29 | 2 / 5 |
+| Blutschnee | not measured | 36 | 5 / 2 |
+| Virga | not measured | 19 | 1 / 2 |
+| Säurewolke | not measured | 22 | 1 / 0 |
+| Rostwolke | not measured | 27 | 2 / 0 |
 
-The other five need 25–44 s. On *Schwer* the rain cloud needs 62 s. Standing still costs 30–36 hits a minute in phase 1 and 16–30 in phase 2. She is on her back for about 20 % of phase 1.
+On *Schwer* the rain cloud needs 55 s. Standing still costs 30–36 hits a minute in phase 1 and 16–23 in phase 2. She is on her back for 11–24 % of phase 1
+and 13–28 % of phase 2. Open: five clouds are below the 25 s of the target, and in the rush's first pass phase 2 is mostly over before the third move,
+so only Blutschnee gets to see the web.

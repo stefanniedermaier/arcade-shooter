@@ -103,7 +103,7 @@ in the tour and the rush the next two laps or passes bring the other two, then a
 | Campaign | Mid-boss | Phase 1 | Phase 2 |
 | -------- | -------- | ------- | ------- |
 | City | **Schraubstock** – two steel jaws push in from the edges, never past 45 % of free width | while the nut of a jaw is bright (from half way in), hits turn it back; a jaw opened all the way costs 10 % | the jaws jerk in by turns after a second of warning; the resting one fires bolts in marked rows, one height stays free |
-| Forest | **Pechspinne** – runs on threads across the field | five hits tear a thread; the one she sits on, and she falls: 6 %, then 2.5 s on her back with double damage | a wheel web with a marked slit rises, two hits on a knot make a hole; sticky threads slow the cloud for 1.5 s |
+| Forest | **Pechspinne** – plucks her thread like a string (version 2, plan 22) | the thread trembles, a row of pitch with a marked gap flies up; then the knot at the far end glows: five hits tear the thread, she falls: 6 %, then 2.2 s on her back with double damage | a marked line through the cloud, she climbs it and hangs below; four hits shake her off. Every third time a wheel web with a marked slit rises, two hits on a knot make a hole |
 | Mountains | **Grollhorn** – blows a pattern of shots | the rock face throws it back mirrored 1.6 s later, shown 0.9 s ahead; six hits into the bell and the next blast has no echo | both walls answer; every fourth blast an avalanche in four of six marked lanes |
 | Ocean | **Dosenkrebs** – its can lets 30 % of the damage through | five hits break it (5 %); on its run to the next house it takes double damage; bucket and boot can be shot away first | an oil barrel (eight hits); marked oil films across the field |
 | Mine | **Förderturm** – two cages on one rope, each fires at its own height | a cage that is hit sinks, the other rises; at the stop the tower loses 12 % and stands still for 2 s | coal pulls the heavy cage up again |
@@ -122,7 +122,7 @@ a bite it now takes care for 9 s (`SNAKE.wary`).
 | Mid-boss | Hit points (×10 scale) | Pressure | Rain cloud |
 | --- | --- | --- | --- |
 | Schraubstock | 3800 | 24 % | 37 s |
-| Pechspinne | 3800 | 22 % | 37 s |
+| Pechspinne (version 1; now 4600, plan 22) | 3800 | 22 % | 37 s |
 | Grollhorn | 3900 | 21 % | 37 s |
 | Dosenkrebs | 3200 | 24 % | 41 s |
 | Förderturm | 4600 | 29 % | 43 s |

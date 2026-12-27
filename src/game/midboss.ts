@@ -5,8 +5,8 @@ import { ENEMY_DEFS } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy } from './spawn';
 import { NEW_STEP, NEW_START, newArmoured, newTurn } from './midbosses2';
-import { SPIDER, THIRD_START, THIRD_STEP, isThird, newExtra, thirdHits } from './midbosses3';
-import { aimAt, clamp, minion, part, ring, rise, rnd, shot, toEdge, type MidFx, type MidKind, type MidState, type Step } from './midkit';
+import { THIRD_START, THIRD_STEP, isThird, newExtra, thirdHits } from './midbosses3';
+import { aimAt, minion, part, ring, rise, rnd, shot, toEdge, type MidKind, type MidState, type Step } from './midkit';
 import type { Enemy, World } from './sim';
 
 export type { MidFx, MidKind, MidState } from './midkit';
@@ -115,7 +115,7 @@ export function stepMidArrival(w: World): boolean {
   w.mid = {
     kind, e, maxHp: e.hp, phase: 1, t: 0, intro: MID_INTRO, flash: 0, cd: [1.5, 2.5, 3.5], trail: [], honk: -1, honkCd: 0, parts: [],
     mode: 'enter', modeT: 0, tx: FIELD_W / 2, ty: 0, burst: 0, burstCd: 0, angle: 0, spin: 1, under: false,
-    count: 0, vx: 0, vy: 0, slot: 1, from: 1, ghosts: [], arms: [], blots: [], fuses: [], stars: 0, flip: 5, x: newExtra(), stuck: 0,
+    count: 0, vx: 0, vy: 0, slot: 1, from: 1, ghosts: [], arms: [], blots: [], fuses: [], stars: 0, flip: 5, x: newExtra(),
   };
   w.midState = 'active';
   if (kind === 'jamBus') for (let i = 0; i < 4; i++) w.mid.parts.push(part(w, 'jamCar', e.x, e.y + 40 * (i + 1)));
@@ -181,13 +181,6 @@ function stepMinions(w: World, dt: number): void {
   w.enemies.push(...born);
 }
 
-/** How far the cloud is from a line. */
-function nearLine(w: World, f: MidFx): number {
-  const dx = f.x1 - f.x0, dy = f.y1 - f.y0;
-  const k = clamp(((w.player.x - f.x0) * dx + (w.player.y - f.y0) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-  return Math.hypot(w.player.x - f.x0 - dx * k, w.player.y - f.y0 - dy * k);
-}
-
 /** Lines and rings: count down their warning and their time, and hurt the cloud while they are live. */
 export function midFxHits(w: World, hits: (x: number, y: number, r: number) => boolean): boolean {
   for (const f of w.midFx) {
@@ -222,8 +215,6 @@ export function stepMid(w: World, dt: number): void {
   m.t += d;
   m.intro = Math.max(0, m.intro - dt);
   m.flash = Math.max(0, m.flash - dt);
-  m.stuck = Math.max(0, m.stuck - dt);
-  for (const f of w.midFx) if (f.stick && f.tele <= 0 && f.live > 0 && nearLine(w, f) < f.w + w.player.r) m.stuck = SPIDER.stuck;
   for (let i = 0; i < m.cd.length; i++) m.cd[i] -= d;
   // a mid-boss with two phases turns at half health (the ghost net turns when its buoys are gone)
   if (m.phase === 1 && m.kind !== 'ghostNet' && !arriving(m) && e.hp <= m.maxHp * MID_PHASE_AT) turn(w, m);

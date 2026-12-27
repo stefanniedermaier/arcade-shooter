@@ -1634,8 +1634,6 @@ async function startField(): Promise<void> {
         const k = Math.min(1, f.live / 0.3);
         const pts = Array.from({ length: 13 }, (_, i) => ({ x: i * 30, y: f.y0 + (calm ? 0 : Math.sin(i * 0.9 + w.time * 2) * 3) }));
         teleLayer.poly([...pts.map((p) => ({ x: p.x, y: p.y - f.w })), ...pts.reverse().map((p) => ({ x: p.x, y: p.y + f.w }))]).fill({ color: 0x0a0814, alpha: 0.9 * k }).stroke({ width: 2, color: 0xb8a8d8, alpha: k });
-      } else if (f.stick && f.live > 0) {
-        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: 5, color: 0x3a2a3a, alpha: Math.min(1, f.live / 0.1), cap: 'round' });
       } else if (f.look === 'blast') {
         // a charge went off: a burst that swells and fades
         const k = Math.max(0, f.live / 0.35);

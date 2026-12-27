@@ -273,7 +273,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   // the third mid-bosses (midbosses3.ts)
   vice: { hp: 3800, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   viceNut: { hp: 9999, r: 17, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
-  pitchSpider: { hp: 3800, r: 26, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  pitchSpider: { hp: 4600, r: 26, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   spiderThread: { hp: 9999, r: 9, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
   webKnot: { hp: 9999, r: 8, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
   grumbleHorn: { hp: 3900, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },

@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import { FIELD_W } from './field';
 import { CRANE, FOX, WHEEL, foxAt, fuseAt, sparkGuarded, snowPath, wheelColour } from './midbosses2';
-import { CRAB, HORN, SPIDER, TOWER, VICE, bellAt, cageY, echoFrom, leapAt, slotAngles, strands, threadY } from './midbosses3';
+import { CRAB, HORN, SPIDER, TOWER, VICE, bellAt, cageY, echoFrom, knotAt, leapAt, slotAngles, strands, threadY } from './midbosses3';
 import type { World } from './sim';
 
 /**
@@ -174,7 +174,38 @@ export function drawSecondMid(w: World, back: Graphics, ink: Graphics, warn: num
     case 'pitchSpider': {
       for (const t of m.x.threads) {
         const k = calm ? 1 : Math.min(1, t.age / 0.35);
-        back.moveTo(0, threadY(t, 0)).lineTo(FIELD_W * k, threadY(t, FIELD_W * k)).stroke({ width: t === m.x.on ? 3.4 : 2.4, color: 0x3a2a3a, alpha: 0.95 });
+        const shake = m.mode === 'pluck' && !calm ? 5 : 0;
+        for (let i = 0; i <= 36 * k; i++) {
+          const px = i * 10, py = threadY(t, px) + Math.sin(i * 0.52) * shake * Math.sin(w.time * 45);
+          if (i) back.lineTo(px, py); else back.moveTo(px, py);
+        }
+        back.stroke({ width: 3.4, color: 0x3a2a3a, alpha: 0.95 });
+        // the pluck shows its gap: two dashed green edges up to the top; pitch gathers everywhere else
+        if (m.mode === 'pluck') {
+          for (const q of [-1, 1]) dashes(back, [{ x: m.x.gap + q * SPIDER.gap, y: 30 }, { x: m.x.gap + q * SPIDER.gap, y: threadY(t, m.x.gap) }], 2, 0x2e7a3a, 0.85);
+          for (let i = 0; i < SPIDER.slots; i++) {
+            const px = ((i + 0.5) * FIELD_W) / SPIDER.slots;
+            if (Math.abs(px - m.x.gap) > SPIDER.gap) back.circle(px, threadY(t, px) + 4, 2 + 4 * (1 - m.modeT / SPIDER.pluckWarn));
+          }
+          back.fill({ color: warn, alpha: 0.9 });
+        }
+        const kn = knotAt(m, t);
+        if (!m.x.open) back.circle(kn.x, kn.y, 8).fill({ color: 0x3a2a3a }).circle(kn.x, kn.y, 13).stroke({ width: 3, color: 0x7a707a });
+        else {
+          back.circle(kn.x, kn.y, 20).fill({ color: 0xffb030, alpha: 0.35 * pulse }).circle(kn.x, kn.y, 18).stroke({ width: 3.4, color: warn });
+          // knocks left
+          for (let i = 0; i < (t.hit.taps ?? 0); i++) ink.circle(kn.x - 12 + i * 6, kn.y - 26, 2.2);
+          ink.fill({ color: warn });
+        }
+      }
+      if (m.x.line) {
+        const l = m.x.line;
+        if (m.mode === 'cast') dashes(back, [{ x: l.x0, y: l.y0 }, { x: l.x1, y: l.y1 }], 3, warn, pulse);
+        else back.moveTo(e.x, e.y).lineTo(l.x1, l.y1).stroke({ width: 3.4, color: 0x3a2a3a, alpha: 0.95 });
+        if (m.mode === 'hang') {
+          for (let i = 0; i < (e.taps ?? 0); i++) ink.circle(e.x - 14 + i * 7, e.y - 46, 2.6);
+          ink.fill({ color: warn });
+        }
       }
       if (m.mode === 'jump') dashes(back, Array.from({ length: 21 }, (_, i) => leapAt(m, i / 20)), 2, warn, 0.7);
       const web = m.x.web;
@@ -185,8 +216,6 @@ export function drawSecondMid(w: World, back: Graphics, ink: Graphics, warn: num
         const h = SPIDER.rings[2];
         for (const s of [-1, 1]) dashes(back, [{ x: web.x + web.slit + s * (SPIDER.slit - 6), y: web.y - h }, { x: web.x + web.slit + s * (SPIDER.slit - 6), y: web.y + h }], 2, 0x2e7a3a, 0.8);
       }
-      // held by a sticky thread: a ring round the cloud
-      if (m.stuck > 0) ink.ellipse(w.player.x, w.player.y, 34, 24).stroke({ width: 2.6, color: 0x3a2a3a, alpha: 0.9 });
       if (m.mode === 'back') stars(ink, e.x, e.y - 52, calm ? 0 : w.time);
       break;
     }

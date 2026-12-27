@@ -2812,10 +2812,8 @@ export function step(w: World, dt: number, input: Input): void {
 
   const px = w.player.x;
   const py = w.player.y;
-  // the pitch spider's sticky thread slows the cloud for a moment (plan 12)
-  const held = (w.mid?.stuck ?? 0) > 0 ? 0.5 : 1;
   // the hard-only enemies (plan 15): the cloud glides on frost and is pushed in a leaf blower's cone
-  const [mx, my] = foeMove(w, input.dx * w.stats.move * held, input.dy * w.stats.move * held, dt);
+  const [mx, my] = foeMove(w, input.dx * w.stats.move, input.dy * w.stats.move, dt);
   w.player.x = clamp(w.player.x + mx, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
   w.player.y = clamp(w.player.y + my, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
   const moved = dt > 0 ? Math.hypot(w.player.x - px, w.player.y - py) / dt : 0;
