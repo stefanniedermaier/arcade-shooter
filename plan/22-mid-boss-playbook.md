@@ -14,6 +14,7 @@ every new or reworked mid-boss; the mid-bosses themselves are in plan 12. The ow
 | **A weak moment is a reward**, a third of the fight at most. | Dosenkrebs: double damage for 65 % of the fight |
 | **A mechanic never wins the fight alone**, and every trap becomes dangerous at least once. | Sprengmeister: 7 of 7 sparks sent back, 84 % of its health by its own charges, none ever went off |
 | **Think of lightning.** It never misses and takes what is nearest: a part between cloud and boss is hit without aiming. A part that must be aimed at is no target until its attack has been seen. | Sprengmeister with the thundercell; the threads of the Pechspinne |
+| **Best: a mechanic of where the cloud stands.** Neither fire rate nor bolts can skip it, so it works the same for all twelve clouds. | Grollhorn: its bell was full in under a second, 14 blasts and 1 echo with the thundercell |
 | **What is gone or hidden is no target.** | Pechspinne's torn threads and the drill went on catching lightning |
 | **No long absence.** Hidden or out of reach for seconds is waiting, not playing. | Riesenbohrer sank before one could aim |
 | **Announce every line** with a dashed marking for about 1 s, and every gap where it will be. | all; Lasershow: 1.8 s for a beam |
@@ -86,11 +87,11 @@ On *Schwer* the rain cloud needs 55 s. Standing still costs 30–36 hits a minut
 and 13–28 % of phase 2. Open: five clouds are below the 25 s of the target, and in the rush's first pass phase 2 is mostly over before the third move,
 so only Blutschnee gets to see the web.
 
-## Grollhorn, version 2 (proposed, not approved)
+## Grollhorn, version 2 (built in 0.13.2, approved by the owner 2026-12-27)
 
 Owner, 2026-12-27: too easy, and there is almost never an echo (thundercell, 20 s in the rush).
 
-**What is wrong now.** Six hits into the bell silence the next echo, one per 0.15 s: under a second of fire, while a blast comes every 1.8 s. The bell lies between the
+**What was wrong.** Six hits into the bell silence the next echo, one per 0.15 s: under a second of fire, while a blast comes every 1.8 s. The bell lies between the
 cloud and the horn, so bolts find it on their own. Thundercell in the rush: 8 blasts and 1 echo in phase 1, 6 blasts and none in phase 2. The clouds whose drops miss the bell
 do get their echoes, but hardly need to care: a dodging bot takes 0–3 hits a minute.
 

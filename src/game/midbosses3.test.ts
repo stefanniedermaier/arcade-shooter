@@ -3,7 +3,7 @@ import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { FIELD_W } from './field';
 import { MID_THIRD } from './midboss';
 import { midHurt } from './midbosses2';
-import { CRAB, HORN, SEED, SNAKE, SPIDER, TOWER, VICE, bellAt, cageY, cellAt, echoFrom, slotAngles, strands } from './midbosses3';
+import { CRAB, HORN, SEED, SNAKE, SPIDER, TOWER, VICE, bellAt, cageY, cellAt, echoFrom, slotAngles, strands, thirdHits } from './midbosses3';
 import { createMidWorld, step, type World } from './sim';
 
 const still = { dx: 0, dy: 0 };
@@ -242,35 +242,106 @@ describe('the third mid-bosses (owner, 2026-12-26; plan 12)', () => {
     expect(strands(web).length).toBeLessThan(before);
   });
 
-  it('Mountains: the echo comes from the wall with the mirrored pattern; a full bell swallows it', () => {
+  it('Mountains: every blast has its echo, mirrored, however often the bell is hit', () => {
     const w = fight('mountains');
     const m = w.mid!;
-    expect(run(w, 5, () => m.x.echoes.length > 0)).toBe(true);
-    const { slots } = m.x.echoes[0];
-    expect(slots.length).toBeLessThanOrEqual(5);
-    let a = 0;
-    run(w, 3, () => {
-      if (m.x.echoes[0]) a = m.x.echoes[0].a;
-      w.enemyShots = m.x.echoes.length ? [] : w.enemyShots;
-      m.cd[0] = 9;
-      return m.x.echoes.length === 0;
-    });
-    const wall = echoFrom(1);
-    const mine = w.enemyShots.filter((s) => Math.hypot(s.x - wall.x, s.y - wall.y) < 12);
-    expect(mine).toHaveLength(slots.length);
-    const want = slotAngles(a, slots, true).map((v) => Math.cos(v)).sort();
-    mine.map((s) => s.vx / Math.hypot(s.vx, s.vy)).sort().forEach((v, i) => expect(v).toBeCloseTo(want[i], 5));
-    hits(w, m.parts[0], HORN.taps);
+    let echoes = 0;
+    for (let blast = 1; blast <= 4; blast++) {
+      expect(run(w, 6, () => {
+        hits(w, m.parts[0], 1);
+        return m.count === blast;
+      })).toBe(true);
+      echoes += m.x.echoes.length;
+    }
+    expect(echoes).toBe(4);
+    const o = m.x.echoes[0], wall = echoFrom(o);
+    expect(HORN.walls).toContain(wall.y);
     w.enemyShots = [];
-    m.cd[0] = 0;
-    quiet(w);
-    expect(w.enemyShots.length).toBeGreaterThan(0);
-    expect(m.x.echoes).toHaveLength(0);
-    expect(m.parts[0].taps).toBe(HORN.taps);
-    expect(m.parts[0].x).toBeCloseTo(bellAt(m).x);
+    m.cd[0] = 99;
+    expect(run(w, 4, () => m.x.echoes.length === 0)).toBe(true);
+    const back = w.enemyShots.filter((s) => Math.hypot(s.x - wall.x, s.y - wall.y) < 12);
+    expect(back).toHaveLength(o.slots.length);
+    const want = slotAngles(o.a, o.slots, true).map((v) => Math.cos(v)).sort();
+    back.map((s) => s.vx / Math.hypot(s.vx, s.vy)).sort().forEach((v, i) => expect(v).toBeCloseTo(want[i], 5));
+    expect(m.x.waves).toHaveLength(1);
   });
 
-  it('Mountains: every fourth blast of the second phase sends an avalanche down four marked lanes of six', () => {
+  it('Mountains: the sound wave hits who stands still, and misses who leaves its line in time', () => {
+    for (const leave of [false, true]) {
+      const w = fight('mountains');
+      const m = w.mid!;
+      w.player.x = 180;
+      w.player.y = 100;
+      expect(run(w, 6, () => m.x.waves.length > 0)).toBe(true);
+      // the line stood still before the wave left, so moving away now is in time
+      if (leave) w.player.y = 160;
+      m.cd[0] = 99;
+      let hit = false;
+      run(w, 3, () => {
+        w.enemyShots = [];
+        hit ||= thirdHits(w, (x, y, r) => Math.hypot(x - w.player.x, y - w.player.y) < r + w.player.r);
+      });
+      expect(hit).toBe(!leave);
+    }
+  });
+
+  it('Mountains: the wave lured into the bell chokes the horn; its brass protects it otherwise', () => {
+    for (const lure of [true, false]) {
+      const w = fight('mountains');
+      const m = w.mid!;
+      const b = bellAt(m);
+      expect(midHurt(w, m.e, 100)).toBeCloseTo(100 * HORN.through);
+      expect(run(w, 6, () => {
+        const o = m.x.echoes[0];
+        if (o) {
+          // half way between the wall and the bell, or up at the top
+          const f = echoFrom(o);
+          w.player.x = lure ? (f.x + b.x) / 2 : 120;
+          w.player.y = lure ? (f.y + b.y) / 2 : 60;
+        }
+        return !!o && o.t < HORN.lock;
+      })).toBe(true);
+      expect(m.x.echoes[0].hit).toBe(lure);
+      m.cd[0] = 99;
+      const hp = m.e.hp;
+      expect(run(w, 5, () => m.mode === 'stun')).toBe(lure);
+      expect(hp - m.e.hp).toBe(lure ? Math.round(m.maxHp * HORN.choke) : 0);
+      if (!lure) continue;
+      expect(midHurt(w, m.e, 100)).toBe(200);
+      // silent meanwhile, then it blows again
+      const n = m.count;
+      m.cd[0] = 0;
+      expect(run(w, HORN.stun - 0.2, () => m.count > n)).toBe(false);
+      expect(run(w, 3, () => m.count > n)).toBe(true);
+    }
+  });
+
+  it('Mountains: the line does not turn green for a wave that would reach a horn still stunned', () => {
+    const w = fight('mountains');
+    const m = w.mid!;
+    expect(run(w, 6, () => m.x.echoes.length > 0 && m.x.echoes[0].t < HORN.show)).toBe(true);
+    const f = echoFrom(m.x.echoes[0]), b = bellAt(m);
+    w.player.x = (f.x + b.x) / 2;
+    w.player.y = (f.y + b.y) / 2;
+    quiet(w);
+    expect(m.x.echoes[0].hit).toBe(true);
+    m.mode = 'stun';
+    m.modeT = 9;
+    quiet(w);
+    expect(m.x.echoes[0].hit).toBe(false);
+  });
+
+  it('Mountains: in the second phase both walls answer, one after the other', () => {
+    const w = fight('mountains');
+    turnTo2(w);
+    const m = w.mid!;
+    expect(run(w, 4, () => m.x.echoes.length > 0)).toBe(true);
+    const [first, second] = m.x.echoes;
+    expect(second.side).toBe(-first.side);
+    expect(second.t - first.t).toBeGreaterThan(1);
+  });
+
+  it('Mountains: every third blast of the second phase sends an avalanche down four marked lanes of six', () => {
     const w = fight('mountains');
     turnTo2(w);
     const lanes = () => w.midFx.filter((f) => f.snow);

@@ -17,6 +17,9 @@
 - **Pechspinne, version 2** (owner, 2026-12-27; plan 22). Two threads across the whole field were torn by accident up to 36 times a minute. Now she plucks
   one thread: a row of pitch with a marked gap flies up, then its knot at the far end can be hit (`SPIDER.tap`: one knock per 0.3 s) and she falls. In phase 2 she
   climbs a marked line up to the cloud and hangs there until four knocks shake her off; every third time the wheel web rises. 4600 hit points (3800). The sticky threads are gone.
+- **Grollhorn, version 2** (owner, 2026-12-27: too easy, almost never an echo; plan 22). Six hits silenced the echo, which bolts did on their own: 14 blasts and
+  1 echo with the thundercell. Now every blast has an echo with a sound wave aimed at the cloud (`Wave`, no enemy shot, so nothing dissolves or slows it). Lured into the
+  bell it chokes the horn (7 %, 2.4 s of double damage); otherwise 65 % of the damage gets through (`HORN.through`). 4300 hit points (3900).
 - **Plan 22:** a playbook with what the mid-bosses have taught so far.
 
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos

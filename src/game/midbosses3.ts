@@ -11,8 +11,8 @@ import type { Enemy, World } from './sim';
  * - Forest, **Pechspinne** (version 2, plan 22): plucks her thread, and a row of pitch with a gap flies up. The knot at the thread's
  *   far end tears it: she falls on her back. From half health she climbs a line up to the cloud and must be shaken off;
  *   every third time a wheel web with a slit rises instead.
- * - Mountains, **Grollhorn**: blows a pattern of shots; the rock face throws it back mirrored. Rain in the bell swallows
- *   the echo. From half health both walls answer, and every fourth blast sets off an avalanche in marked lanes.
+ * - Mountains, **Grollhorn** (version 2, plan 22): the rock face throws every blast back, with a sound wave aimed at the cloud. Lured into
+ *   its bell, the wave chokes the horn. From half health both walls answer, and every third blast sets off an avalanche in marked lanes.
  * - Ocean, **Dosenkrebs**: a crab in a can. The can broken, it runs for the next house on the ground – which can be shot
  *   away first. From half health it wears an oil barrel and lays marked oil films.
  * - Mine, **Förderturm**: two cages on one rope. A cage that is hit sinks, the other rises until it crashes into the
@@ -31,7 +31,10 @@ export interface Thread { y0: number; y1: number; beads: Enemy[]; hit: { taps?: 
 /** A knot of the wheel web: spoke, ring and its place from the middle; `e` is what is hit. */
 export interface Knot { s: number; r: number; dx: number; dy: number; e: Enemy }
 export interface Web { x: number; y: number; k: number; slit: number; knots: Knot[]; hit: { taps?: number; tapAt?: number } }
-export interface Echo { t: number; side: -1 | 1; a: number; slots: number[] }
+/** `t`: seconds until it leaves the wall; `y`: where on the wall; `a`: its aim; `hit`: its line ends in the bell. */
+export interface Echo { t: number; side: -1 | 1; a: number; slots: number[]; y: number; hit: boolean }
+/** The sound wave in the middle of an echo: it hurts the cloud, and chokes the horn if it flies into its bell. */
+export interface Wave { x: number; y: number; a: number }
 export interface Cell { c: number; r: number }
 export interface Bloom { x: number; y: number; grow: number; t: number; wilt: boolean }
 
@@ -43,6 +46,7 @@ export interface MidExtra {
   on: Thread | null;
   web: Web | null;
   echoes: Echo[];
+  waves: Wave[];
   shell: number;
   /** The can crab's house: 0 bucket, 1 boot, 2 oil barrel, 3 the can it comes in; `shell`: hits it still takes. */
   house: number;
@@ -58,7 +62,7 @@ export interface MidExtra {
   gap: number;
   line: { x0: number; y0: number; x1: number; y1: number } | null;
 }
-export const newExtra = (): MidExtra => ({ jaws: [], turn: 0, threads: [], on: null, web: null, echoes: [], shell: 0, house: 0, tilt: 0, cells: [], plan: [], go: 0, len: 0, blooms: [], spray: null, open: false, gap: 0, line: null });
+export const newExtra = (): MidExtra => ({ jaws: [], turn: 0, threads: [], on: null, web: null, echoes: [], waves: [], shell: 0, house: 0, tilt: 0, cells: [], plan: [], go: 0, len: 0, blooms: [], spray: null, open: false, gap: 0, line: null });
 
 const marked = (w: World, x0: number, y0: number, x1: number, y1: number, tele: number) => w.midFx.push({ x0, y0, x1, y1, w: 6, tele, live: 0, look: 'line', harmless: true });
 /** Gone without counting as a kill (threads, knots). */
@@ -77,7 +81,10 @@ export const VICE = { y: 486, open: 6, most: 97, load: 45, creep: 9, push: 4.5, 
 export const SPIDER = { heights: [300, 360, 420], taps: 5, tap: 0.3, knotX: 46, fall: 0.06, shake: 0.5, back: 2.2, ground: 510, jump: 0.85, arc: 60, settle: 0.7, pluckWarn: 1.1, pluckEvery: 3.4, plucks: 3, slots: 15, gap: 38, rise: 150, fanCd: 1.5,
   cast: 1, climb: 0.75, hang: 2.8, shakes: 4, below: 135, rings: [52, 104, 156], spokes: 10, slit: 37, weave: 1.7, up: 62, knot: 2 };
 // ---- Mountains: the grumble horn
-export const HORN = { x: 104, y: 476, bell: [66, -52], slots: 7, spread: 1.5, taps: 6, echo: [1.6, 1.3, 2.3], show: 0.9, wallY: 300, lanes: 6 };
+/** `reply`: seconds after a blast until the echoes show; `show`/`lock`: how long they show and stand still; `walls`: heights they come from (below the buttons
+ *  at the top); `through`: what its brass lets through. */
+export const HORN = { x: 104, y: 476, bell: [66, -52], slots: 7, spread: 1.5, every: [3.1, 3.8], reply: [0.5, 1.7], show: 1.5, lock: 0.35, walls: [110, 155, 200], lanes: 6,
+  wave: 180, waveR: 17, bellR: 34, choke: 0.07, stun: 2.4, through: 0.65 };
 // ---- Ocean: the can crab
 /** `tap`: a shell loses one knock per this many seconds at most, so a fast cloud does not break it at once (0.15 until 0.13.1). */
 export const CRAB = { y: 516, can: 5, barrel: 8, tap: 0.4, crack: 0.05, through: 0.3, run: 95, film: [1.4, 2.4] };
@@ -93,7 +100,7 @@ export const cageY = (tilt: number, side: -1 | 1) => TOWER.mid + side * tilt * T
 export const bellAt = (m: MidState) => ({ x: m.e.x + HORN.bell[0], y: m.e.y + HORN.bell[1] });
 /** The angles of a blast's filled slots round `a`; an echo has them mirrored. */
 export const slotAngles = (a: number, slots: number[], mirrored = false) => slots.map((s) => a + ((mirrored ? HORN.slots - 1 - s : s) / (HORN.slots - 1) - 0.5) * HORN.spread);
-export const echoFrom = (side: -1 | 1) => ({ x: side < 0 ? 8 : FIELD_W - 8, y: HORN.wallY });
+export const echoFrom = (o: Echo) => ({ x: o.side < 0 ? 8 : FIELD_W - 8, y: o.y });
 export const threadY = (t: Thread, x: number) => t.y0 + ((t.y1 - t.y0) * x) / FIELD_W;
 
 export const THIRD_START: Record<ThirdKind, (w: World, m: MidState) => void> = {
@@ -106,7 +113,6 @@ export const THIRD_START: Record<ThirdKind, (w: World, m: MidState) => void> = {
   pitchSpider() { /* she spins her first threads when she is there */ },
   grumbleHorn(w, m) {
     const b = prop(w, 'hornBell', m.e.x, m.e.y);
-    b.taps = HORN.taps;
     m.parts.push(b);
   },
   canCrab(_w, m) {
@@ -139,7 +145,7 @@ export function thirdHurt(w: World, m: MidState, e: Enemy, dealt: number): numbe
       if (m.mode === 'hang' && tap(w, e, SPIDER.tap) && e.taps! <= 0) letGo(m);
       return m.mode === 'back' ? dealt * 2 : dealt;
     }
-    return dealt;
+    return m.kind === 'grumbleHorn' ? dealt * (m.mode === 'stun' ? 2 : HORN.through) : dealt;
   }
   if (dealt <= 0) return dealt;
   switch (e.kind) {
@@ -168,9 +174,8 @@ export function thirdHurt(w: World, m: MidState, e: Enemy, dealt: number): numbe
       if (tap(w, e, 0.1) && e.taps! <= 0) drop(e);
       return 0;
     case 'hornBell':
-      // full of water it swallows the next echo; the metal passes the hit on
-      if ((e.taps ?? 0) > 0) tap(w, e, 0.15);
-      m.e.hp -= dealt;
+      // the metal passes the hit on
+      m.e.hp -= dealt * (m.mode === 'stun' ? 2 : HORN.through);
       return 0;
     case 'mineCage': {
       const side = m.parts.indexOf(e) === 0 ? -1 : 1;
@@ -216,11 +221,17 @@ export function thirdTurn(m: MidState): void {
     x.house = 2;
   }
   if (m.kind === 'neonSnake') x.plan.length = Math.min(2, x.plan.length);
-  if (m.kind === 'grumbleHorn') m.count = 0;
+  if (m.kind === 'grumbleHorn') {
+    m.count = 0;
+    x.echoes = [];
+    m.mode = 'idle';
+    m.cd[0] = 1;
+  }
 }
 
 /** Lines that hurt but are no `midFx`: the wheel web's strands between two knots that still hold. */
 export function thirdHits(w: World, hits: (x: number, y: number, r: number) => boolean): boolean {
+  if (w.mid?.x.waves.some((o) => hits(o.x, o.y, HORN.waveR))) return true;
   const web = w.mid?.x.web;
   if (!web || web.k < 1) return false;
   return strands(web).some(([a, b]) => {
@@ -592,41 +603,68 @@ export const THIRD_STEP: Record<ThirdKind, Step> = {
       if (rise(m, HORN.y, d, 90)) m.mode = 'idle';
       return;
     }
-    if (m.cd[0] <= 0) {
-      const slots = [0, 1, 2, 3, 4, 5, 6];
-      for (let k = m.phase === 1 ? 2 : 3; k > 0; k--) slots.splice(Math.floor(rnd(w) * slots.length) % slots.length, 1);
+    m.modeT -= d;
+    if (m.mode === 'stun' && m.modeT <= 0) {
+      m.mode = 'idle';
+      m.cd[0] = 0.7;
+    }
+    if (m.mode !== 'stun' && m.cd[0] <= 0) {
+      // three of the four outer places; the middle is the shot now and the sound wave in the echo
+      const outer = [0, 1, 5, 6];
+      outer.splice(Math.floor(rnd(w) * 4) % 4, 1);
       const a = aimAt(w, b.x, b.y);
-      for (const s of slotAngles(a, slots)) shot(w, e, b.x, b.y, s, 122);
-      const wet = !!bell && (bell.taps ?? 1) <= 0;
-      if (bell && wet) bell.taps = HORN.taps;
-      if (!wet) {
-        const add = (t: number, side: -1 | 1) => x.echoes.push({ t, side, a: 0, slots });
-        if (m.phase === 1) add(HORN.echo[0], 1);
-        else {
-          add(HORN.echo[1], -1);
-          add(HORN.echo[2], 1);
-        }
+      for (const s of slotAngles(a, [3, ...outer])) shot(w, e, b.x, b.y, s, 125);
+      const add = (t: number, side: -1 | 1) => x.echoes.push({ t: t + HORN.show, side, a: 0, slots: outer, y: HORN.walls[Math.floor(rnd(w) * 3) % 3], hit: false });
+      if (m.phase === 1) add(HORN.reply[0], 1);
+      else {
+        const first = rnd(w) < 0.5 ? -1 : 1;
+        add(HORN.reply[0], first);
+        add(HORN.reply[1], first === 1 ? -1 : 1);
       }
       m.count++;
       m.burst = 0.35;
-      // every fourth blast shakes an avalanche loose: four of six lanes
-      if (m.phase === 2 && m.count % 4 === 0) {
+      // every third blast shakes an avalanche loose: four of six lanes
+      if (m.phase === 2 && m.count % 3 === 0) {
         const lanes = [0, 1, 2, 3, 4, 5];
         for (let k = 0; k < 2; k++) lanes.splice(Math.floor(rnd(w) * lanes.length) % lanes.length, 1);
         const wide = FIELD_W / HORN.lanes;
         for (const l of lanes) w.midFx.push({ x0: (l + 0.5) * wide, y0: 560, x1: (l + 0.5) * wide, y1: -20, w: 16, tele: 1.4, live: 0, look: 'lane', harmless: true, snow: true });
       }
-      m.cd[0] = m.phase === 1 ? 1.8 : 2.5;
+      m.cd[0] = HORN.every[m.phase - 1];
     }
     m.burst = Math.max(0, m.burst - d);
     for (const o of x.echoes) {
-      const from = echoFrom(o.side);
-      // it is aimed the moment it shows
-      if (o.t > HORN.show || o.a === 0) o.a = aimAt(w, from.x, from.y);
+      const from = echoFrom(o);
+      // it follows the cloud while it shows, and stands still for the last moment
+      if (o.t > HORN.lock || o.a === 0) {
+        o.a = aimAt(w, from.x, from.y);
+        const dx = b.x - from.x, dy = b.y - from.y;
+        // no promise while the horn will still be stunned when the wave gets there
+        const deaf = m.mode === 'stun' && m.modeT > o.t + (Math.hypot(dx, dy) - HORN.bellR) / HORN.wave;
+        o.hit = !deaf && Math.abs(dx * Math.sin(o.a) - dy * Math.cos(o.a)) < HORN.bellR && dx * Math.cos(o.a) + dy * Math.sin(o.a) > 0;
+      }
       o.t -= d;
-      if (o.t <= 0) for (const s of slotAngles(o.a, o.slots, true)) shot(w, e, from.x, from.y, s, 112);
+      if (o.t <= 0) {
+        for (const s of slotAngles(o.a, o.slots, true)) shot(w, e, from.x, from.y, s, 125);
+        x.waves.push({ x: from.x, y: from.y, a: o.a });
+      }
     }
     x.echoes = x.echoes.filter((o) => o.t > 0);
+    for (const o of x.waves) {
+      o.x += Math.cos(o.a) * HORN.wave * d;
+      o.y += Math.sin(o.a) * HORN.wave * d;
+      if (Math.hypot(o.x - b.x, o.y - b.y) < HORN.bellR) {
+        // its own echo down the throat
+        o.y = 9999;
+        if (m.mode !== 'stun') {
+          m.mode = 'stun';
+          m.modeT = HORN.stun;
+          m.flash = Math.max(m.flash, 0.25);
+          wound(m, HORN.choke);
+        }
+      }
+    }
+    x.waves = x.waves.filter((o) => o.x > -30 && o.x < FIELD_W + 30 && o.y > -30 && o.y < 660);
     for (const f of w.midFx) if (f.snow && f.tele - d <= 0) {
       f.snow = undefined;
       for (let i = 0; i < 3; i++) shot(w, e, f.x0 + (i - 1) * 7, 4 - i * 4, Math.PI / 2, 215 - i * 38);

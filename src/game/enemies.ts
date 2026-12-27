@@ -276,7 +276,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   pitchSpider: { hp: 4600, r: 26, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   spiderThread: { hp: 9999, r: 9, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
   webKnot: { hp: 9999, r: 8, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
-  grumbleHorn: { hp: 3900, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
+  grumbleHorn: { hp: 4300, r: 34, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   hornBell: { hp: 9999, r: 24, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 0 },
   canCrab: { hp: 3200, r: 30, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 1500 },
   crabHouse: { hp: 160, r: 20, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 0, points: 20 },

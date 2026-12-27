@@ -104,7 +104,7 @@ in the tour and the rush the next two laps or passes bring the other two, then a
 | -------- | -------- | ------- | ------- |
 | City | **Schraubstock** – two steel jaws push in from the edges, never past 45 % of free width | while the nut of a jaw is bright (from half way in), hits turn it back; a jaw opened all the way costs 10 % | the jaws jerk in by turns after a second of warning; the resting one fires bolts in marked rows, one height stays free |
 | Forest | **Pechspinne** – plucks her thread like a string (version 2, plan 22) | the thread trembles, a row of pitch with a marked gap flies up; then the knot at the far end glows: five hits tear the thread, she falls: 6 %, then 2.2 s on her back with double damage | a marked line through the cloud, she climbs it and hangs below; four hits shake her off. Every third time a wheel web with a marked slit rises, two hits on a knot make a hole |
-| Mountains | **Grollhorn** – blows a pattern of shots | the rock face throws it back mirrored 1.6 s later, shown 0.9 s ahead; six hits into the bell and the next blast has no echo | both walls answer; every fourth blast an avalanche in four of six marked lanes |
+| Mountains | **Grollhorn** – its own echo is the danger (version 2, plan 22) | the rock face throws every blast back mirrored, with a sound wave aimed at the cloud along a marked line; lured into the bell it chokes the horn: 7 %, then 2.4 s silent with double damage. Otherwise 65 % of the damage gets through | both walls answer, one after the other; every third blast an avalanche in four of six marked lanes |
 | Ocean | **Dosenkrebs** – its can lets 30 % of the damage through | five hits break it (5 %); on its run to the next house it takes double damage; bucket and boot can be shot away first | an oil barrel (eight hits); marked oil films across the field |
 | Mine | **Förderturm** – two cages on one rope, each fires at its own height | a cage that is hit sinks, the other rises; at the stop the tower loses 12 % and stands still for 2 s | coal pulls the heavy cage up again |
 | Night | **Neonschlange** – crawls on a grid, its next cells are marked | lamps it eats make it longer, three hits put one out; close to the cloud it does not mind its body: a bite costs 10 % and 2 s | faster, and its links fire |
@@ -123,7 +123,7 @@ a bite it now takes care for 9 s (`SNAKE.wary`).
 | --- | --- | --- | --- |
 | Schraubstock | 3800 | 24 % | 37 s |
 | Pechspinne (version 1; now 4600, plan 22) | 3800 | 22 % | 37 s |
-| Grollhorn | 3900 | 21 % | 37 s |
+| Grollhorn (version 1; now 4300, plan 22) | 3900 | 21 % | 37 s |
 | Dosenkrebs | 3200 | 24 % | 41 s |
 | Förderturm | 4600 | 29 % | 43 s |
 | Neonschlange | 4800 | 28 % | 52 s |
