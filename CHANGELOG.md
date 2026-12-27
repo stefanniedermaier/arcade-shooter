@@ -23,6 +23,8 @@
 - **Schraubstock, phase 1:** every burst has one shot at the cloud. Its pairs passed left and right of the middle, so standing still was safe there.
 - **Glutfuchs:** it sits longer (2.4 / 2 s, was 1.7 / 1.25), an empty stump puffs at most every 1.8 s (was 0.9), and its tail loses about a third fewer
   embers. More than half of its shots came from stumps hit by accident while dodging.
+- **Fixed:** pale green dots stood still in the field (owner's screenshot): the rims of *Säureschauer* drops were only updated while the build had the card,
+  so those on screen when a run ended stayed for the next run without it (or after selling the card).
 - **GitHub Actions on Node.js 24** (2026-12-27): GitHub warned that `checkout` and `setup-node` still target the deprecated Node.js 20; the three
   Pages actions did too. Now `checkout` 7.0.1, `setup-node` 7.2.0, `configure-pages` 6.0.0, `upload-pages-artifact` 5.0.1 and
   `deploy-pages` 5.0.1, pinned by commit as before. The app itself is still built with Node.js 22.

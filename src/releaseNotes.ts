@@ -24,6 +24,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Virga now always fires in clear salvos, also at a high fire rate, and deals 5 % less damage. Blood Snow fires 5 % more slowly, but each flake hits harder: its damage stays the same.',
       'The prairie on Hard is a little easier: enemies, mid-bosses and the boss take less, and enemies fire less often.',
       'Mid-bosses: the Vice now aims at you too, so standing still is no longer safe. The Ember Fox leaves you more time to aim.',
+      'Fixed: pale dots left over from Acid Shower no longer stay in the field in the next run.',
     ],
     de: [
       'Weltreise, Runde 1: Sie wird jetzt von Welt zu Welt schwerer. Gegner halten mehr aus, schießen ab Welt 3 öfter, und ab Welt 4 kommen die zusätzlichen Gegner von „Schwer“ dazu. Zwischenbosse halten länger durch, Bosse bleiben wie sie waren. Runde 2 baut darauf auf.',
@@ -32,6 +33,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Virga feuert jetzt immer in klar erkennbaren Salven, auch bei hoher Feuerrate, und macht 5 % weniger Schaden. Die Blutschneewolke feuert 5 % langsamer, dafür trifft jede Flocke härter: Ihr Schaden bleibt gleich.',
       'Die Prärie auf Schwer ist etwas leichter: Gegner, Zwischenbosse und Boss halten weniger aus, und die Gegner schießen seltener.',
       'Zwischenbosse: Der Schraubstock zielt jetzt auch auf dich, Stehenbleiben ist nicht mehr sicher. Der Glutfuchs lässt dir mehr Zeit zum Zielen.',
+      'Behoben: Helle Punkte vom Säureschauer bleiben nicht mehr im nächsten Lauf im Feld stehen.',
     ],
   },
   {

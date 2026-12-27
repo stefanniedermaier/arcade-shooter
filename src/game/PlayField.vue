@@ -3047,7 +3047,8 @@ async function startField(): Promise<void> {
         s.scale.set(((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (0.55 + 0.45 * left));
       }
     });
-    if (isAcid(world) || isRust(world) || world.levels.acidShower) shotEdges.sync(world.shots.filter((sh) => sh.r > 0 && (sh.bead || sh.kind === 'acid' || (sh.rust !== undefined && sh.rust >= 0))), (s, sh) => {
+    // always, also without a card that needs them: a pool left out of a frame keeps what it drew last (rims of the last run stayed in the field)
+    shotEdges.sync(world.shots.filter((sh) => sh.r > 0 && (sh.bead || sh.kind === 'acid' || (sh.rust !== undefined && sh.rust >= 0))), (s, sh) => {
       s.position.set(sh.x, sh.y);
       s.rotation = sh.bead || sh.kind === 'acid' ? 0 : Math.atan2(-sh.vx, sh.vy);
       s.tint = sh.bead || sh.kind === 'acid' ? BEAD_EDGE : CLOT_EDGE;
