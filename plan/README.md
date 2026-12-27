@@ -30,7 +30,7 @@ link to each other, nothing more.
 | 19 | [Virga](19-virga.md) | implemented | Cloud 10: salvos of three big piercing drops that shrink and burst at 70 % of the field, leaving cold air (Fassung 2, 0.12.1), *Trockene Fallböe* special, cards, synergies |
 | 20 | [Säurewolke](20-acid-cloud.md) | implemented (Fassung 2, 0.11.1) | Cloud 11: a narrow stream of *Ätzperlen* that lay *Zersetzt* (more damage from every source, slower fire) and dissolve enemy shots, *Säurenebel* special, cards incl. *Säurespritzer*, synergies |
 | 21 | [Rostwolke](21-rust-cloud.md) | implemented (0.12.0) | Cloud 12: the Säurewolke's first version as a cloud of its own – *Rosttropfen* that slow enemy shots and gain stages, *Rostnebel* special, cards, synergies |
-| 22 | [Mid-boss playbook](22-mid-boss-playbook.md) | in use; Pechspinne version 2 implemented (0.13.2) | Rules and target numbers for mid-bosses from feedback and measurements, steps for a new one, the reworked Pechspinne |
+| 22 | [Mid-boss playbook](22-mid-boss-playbook.md) | in use; Pechspinne version 2 implemented (0.13.2), Grollhorn version 2 proposed | Rules and target numbers for mid-bosses from feedback and measurements, steps for a new one, the reworked Pechspinne |
 
 ## Backlog
 

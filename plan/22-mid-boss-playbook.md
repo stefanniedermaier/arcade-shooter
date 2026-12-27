@@ -85,3 +85,35 @@ uses her time on her back (the prototype's bot did not, so the numbers shown for
 On *Schwer* the rain cloud needs 55 s. Standing still costs 30–36 hits a minute in phase 1 and 16–23 in phase 2. She is on her back for 11–24 % of phase 1
 and 13–28 % of phase 2. Open: five clouds are below the 25 s of the target, and in the rush's first pass phase 2 is mostly over before the third move,
 so only Blutschnee gets to see the web.
+
+## Grollhorn, version 2 (proposed, not approved)
+
+Owner, 2026-12-27: too easy, and there is almost never an echo (thundercell, 20 s in the rush).
+
+**What is wrong now.** Six hits into the bell silence the next echo, one per 0.15 s: under a second of fire, while a blast comes every 1.8 s. The bell lies between the
+cloud and the horn, so bolts find it on their own. Thundercell in the rush: 8 blasts and 1 echo in phase 1, 6 blasts and none in phase 2. The clouds whose drops miss the bell
+do get their echoes, but hardly need to care: a dodging bot takes 0–6 hits a minute.
+
+**Idea:** *do not silence the echo, send it back down the horn's throat.* It is about where the cloud stands, so neither fire rate nor bolts can skip it.
+
+- **Every blast has an echo.** The bell cannot be filled any more. A blast every 3.1 s: one shot at the cloud, three to the sides. The rock face answers after 2 s from one of
+  three heights, shown for 1.5 s: rings on the wall and a dashed line through the cloud that follows it and stands still for the last 0.35 s.
+- **The echo** is the mirrored pattern with a big **sound wave** in the middle that flies along the line, straight at the cloud.
+- **The way to win:** stand so that the line ends in the bell; line and bell turn green. Then get out of the way: the wave flies into the horn, it chokes, loses 7 % and is silent
+  for 2.4 s with double damage. Otherwise its brass lets only 65 % of the damage through.
+- **Phase 2:** both walls answer, one after the other, and every third blast brings the avalanche.
+- **Hit points** 4300 (3900).
+
+**Measured with a prototype,** rush pass 1, seconds to win: now with a dodging bot; new for one that only dodges and one that uses the echo:
+
+| Cloud | Now | New, only dodging | New, using the echo |
+| --- | --- | --- | --- |
+| Thundercell | 28 | 48 | 27 |
+| Rain cloud | 22 | 41 | 31 |
+| Hail cloud | 28 | 49 | 38 |
+| Gust cloud | 28 | 31 | 19 |
+| Tornado cloud | 18 | 33 | 22 |
+| Aurora cloud | 40 | 64 | 33 |
+
+All twelve: 31–64 s only dodging, 19–39 s using the echo. *Schwer*, rain cloud: 86 and 50 s. Standing still costs 19–22 hits a minute in phase 1 and 30–38 in phase 2 (now 17–26 and 17–18). Using the echo it is
+stunned for 5–37 % of phase 1 and 15–31 % of phase 2.
