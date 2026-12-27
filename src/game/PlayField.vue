@@ -30,7 +30,7 @@ import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
 import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, overMax, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
-import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -2073,10 +2073,10 @@ async function startField(): Promise<void> {
       const slowed = sh.slow !== undefined && sh.slow < 1;
       if (sh.r > 0 && (slowed || rustFog)) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.8, color: RUST_RIM, alpha: rustFog ? 0.9 : Math.min(0.95, 0.25 + (sh.rustT ?? 0)) });
     }
-    // Säurespritzer: a green burst that widens and fades
+    // the splash of a kill (Säurespritzer: larger): a green burst that widens and fades
     for (const p of w.splashes) {
       const k = 1 - p.life / SPLASH_LIFE;
-      markLayer.circle(p.x, p.y, (p.r ?? SPLASH_R) * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: 0xc8e870, alpha: 0.8 * (1 - k) });
+      markLayer.circle(p.x, p.y, p.r * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: ROT_RING, alpha: 0.85 * (1 - k) });
     }
   }
   /** Points per piece of a Zersetzt ring. */

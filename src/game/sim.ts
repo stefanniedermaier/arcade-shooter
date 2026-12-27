@@ -453,7 +453,7 @@ export interface World {
   /** Virga: drops of the running salvo still to fall, seconds until the next one and between two. */
   salvo: { left: number; cd: number; gap: number };
   /** Säurewolke's Säurespritzer bursts, for the play field. */
-  splashes: { x: number; y: number; life: number; r?: number }[];
+  splashes: { x: number; y: number; life: number; r: number }[];
   /** Virga: bursts of evaporating drops (visual; the damage is done). */
   bursts: { x: number; y: number; r: number; life: number }[];
   /** Säurewolke: the boss's stacks of Zersetzt (all its parts share them) and the seconds they last. */
@@ -1592,10 +1592,10 @@ export const ROT_KEEP = 4;
 export const ROT_PASS = 0.5;
 export const ROT_PASS_COUNT = 2;
 export const ROT_REACH = 90;
-/** Säurespritzer: a kill splashes enemies within this reach with stacks and damage (in drops). */
-export const SPLASH_R = 70;
-export const SPLASH_STACKS = 2;
-export const SPLASH_DAMAGE = 1.5;
+/** A kill splashes the enemies within reach `r` with damage (in drops) and stacks: weakly from the start (owner, 2026-12-27), more
+ * with the card Säurespritzer. */
+export const SPLASH_BASE = { r: 60, damage: 1, stacks: 1 };
+export const SPLASH_CARD = { r: 75, damage: 1.75, stacks: 2 };
 
 /** Säurevorrat (owner, 2026-12-25: with a high fire rate the pearls wiped nearly every shot): how many enemy shots the
  * acid can dissolve at once, how many refill a second, and how much faster Zerfressen refills it. */
@@ -1671,7 +1671,7 @@ function acidFog(w: World): void {
   for (const e of w.enemies) if (e.y - e.r < FIELD_H) addRot(w, e, rotMax(w));
   if (w.boss) addBossRot(w, rotMax(w));
 }
-/** A dying enemy under Zersetzt passes half its stacks on; Säurespritzer: every kill splashes its neighbours. */
+/** A dying enemy under Zersetzt passes half its stacks on; every kill splashes its neighbours. */
 function acidKill(w: World, e: Enemy): void {
   const near = (reach: number) => w.enemies.filter((o) => o !== e && o.hp > 0 && o.y - o.r < FIELD_H && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= reach * reach);
   if (e.rot) {
@@ -1679,16 +1679,15 @@ function acidKill(w: World, e: Enemy): void {
     const list = near(ROT_REACH).sort((a, b) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 - ((b.x - e.x) ** 2 + (b.y - e.y) ** 2)).slice(0, ROT_PASS_COUNT);
     for (const o of list) addRot(w, o, pass);
   }
-  if (lv(w, 'acidSplash') > 0) {
-    w.splashes.push({ x: e.x, y: e.y, life: SPLASH_LIFE });
-    const was = w.src;
-    w.src = 'splash';
-    for (const o of near(SPLASH_R)) {
-      hurt(w, o, SPLASH_DAMAGE * w.stats.damage, false, false);
-      addRot(w, o, SPLASH_STACKS);
-    }
-    w.src = was;
+  const splash = lv(w, 'acidSplash') > 0 ? SPLASH_CARD : SPLASH_BASE;
+  w.splashes.push({ x: e.x, y: e.y, life: SPLASH_LIFE, r: splash.r });
+  const was = w.src;
+  w.src = 'splash';
+  for (const o of near(splash.r)) {
+    hurt(w, o, splash.damage * w.stats.damage, false, false);
+    addRot(w, o, splash.stacks);
   }
+  w.src = was;
 }
 // ---- Rostwolke (plan 21, the Säurewolke's first version): drops slow the enemy shots they pass through and gain stages.
 export const isRust = (w: World) => w.avatar === 'rustCloud';

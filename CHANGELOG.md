@@ -23,6 +23,9 @@
 - **Rainbow cloud stronger** (owner, 2026-12-27; plan 02 §8). Few enemies are wide enough for both beams, so it was one of the weakest clouds without a full build.
   Each beam deals 65 % (55 %; `BEAM_TWIN_SHARE`) and goes on through the first enemy at half its damage to the next target (`BEAM_THROUGH`), drawn thinner and
   paler; boss parts and lids stop it. *Prisma* and *Sprühbogen* go through too. Bots: waves 65 → 93, bosses 152 → 136 s with few cards.
+- **Säurewolke:** every kill now splashes the enemies within 60 from the start: a drop's damage and one stack of *Zersetzt* (`SPLASH_BASE`; owner, 2026-12-27;
+  plan 20). The card *Säurespritzer* makes it stronger: reach 75, 175 % and two stacks (`SPLASH_CARD`; was 70, 150 %, two), so it is worth as much as before.
+  The burst's rim takes the colour of the *Zersetzt* ring; on light paper it was hard to see. Bots: waves without cards 68 → 78 (rain cloud 84).
 - **Plan 22:** a playbook with what the mid-bosses have taught so far.
 
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos
