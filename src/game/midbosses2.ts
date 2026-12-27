@@ -15,7 +15,7 @@ import type { Enemy, World } from './sim';
  *   in the same beat; a snowdrift they roll through gives health back – wash it away first.
  * - Ocean, **Müllkrake**: arms reach in from the edges, announced by bubbles; hit, they pull back and it loses health. From
  *   half health ink blots hide its shots (their outlines still show); raining on a blot washes it away.
- * - Mine, **Sprengmeister**: a spark runs along a fuse to three charges. Three hits send it back to the truck. From half
+ * - Mine, **Sprengmeister**: a spark runs along a fuse to three charges. Once the first has gone off, three hits send it back to the truck. From half
  *   health two fuses at once, and dynamite in arcs.
  * - Night, **Riesenrad**: eight lit gondolas fire outwards; put out, they make a gap that turns with the wheel. From half
  *   health a chase light: only the gondolas of one colour fire, and the wheel turns back and forth.
@@ -103,7 +103,7 @@ export function midHurt(w: World, e: Enemy, dealt: number): number {
     }
     case 'fuseSpark': {
       const f = m.fuses.find((o) => o.spark === e);
-      if (f && !f.back && f.laid >= 1 && tap(w, e, 0.2) && e.taps! <= 0) f.back = true;
+      if (f && !f.back && !sparkGuarded(f) && tap(w, e, 0.2) && e.taps! <= 0) f.back = true;
       return 0;
     }
     case 'wheelCar':
@@ -180,6 +180,8 @@ function crow(w: World, m: MidState, i: number): void {
 }
 
 // ---- the fuse
+/** Until its first charge has gone off nothing sends the spark back (owner, 2026-12-27: bolts always found it, no charge ever went off). */
+export const sparkGuarded = (f: Fuse) => f.laid < 1 || !f.charges[0].gone;
 function clearFuses(w: World, m: MidState): void {
   for (const f of m.fuses) f.spark.hp = 0;
   const gone = new Set(m.fuses.map((f) => f.spark));

@@ -1,0 +1,77 @@
+# 22 – Mid-boss playbook
+
+Owner, 2026-12-27: collect what the mid-bosses have taught so far, then work out new versions from it. This plan holds the rules for
+every new or reworked mid-boss; the mid-bosses themselves are in plan 12. The owner's feel counts more than any number here.
+
+## What each lesson came from
+
+| Rule | Came from |
+| --- | --- |
+| **Standing still is never safe**, in no phase and at no place. At least one attack aims at the cloud. | Schraubstock, phase 1: its shots passed left and right of the middle, 0 hits a minute for who did nothing; now 44 |
+| **Leave time to aim.** Dodging alone must not fill the fight. | Glutfuchs: 4 shots a second, more than half from stumps hit by accident; now 2.7 |
+| **An accidental hit never punishes.** Parts lie where the cloud shoots anyway. | Glutfuchs' stumps |
+| **Count knocks by time, not by hits.** One knock per 0.3–0.4 s at most, or fast clouds skip the mechanic. | Dosenkrebs: its can broke in under a second |
+| **A weak moment is a reward**, a third of the fight at most. | Dosenkrebs: double damage for 65 % of the fight |
+| **A mechanic never wins the fight alone**, and every trap becomes dangerous at least once. | Sprengmeister: 7 of 7 sparks sent back, 84 % of its health by its own charges, none ever went off |
+| **Think of lightning.** It never misses and takes what is nearest: a part between cloud and boss is hit without aiming. A part that must be aimed at is no target until its attack has been seen. | Sprengmeister with the thundercell; the threads of the Pechspinne |
+| **What is gone or hidden is no target.** | Pechspinne's torn threads and the drill went on catching lightning |
+| **No long absence.** Hidden or out of reach for seconds is waiting, not playing. | Riesenbohrer sank before one could aim |
+| **Announce every line** with a dashed marking for about 1 s, and every gap where it will be. | all; Lasershow: 1.8 s for a beam |
+| **Gaps fit the cloud:** it is about 26 wide, a gap at least 60, and it can be reached from where the cloud is. | Giant Combine's stream, plan 11 |
+| **The pace of a mode does not speed up what is dodged by moving** (sweeping beams). | Lasershow in pass 2 of the rush |
+| **Boss, parts and shots stay in view.** | plan 02 §9 |
+| **The fight ends with the boss**, whatever else is on the field. | plan 12 |
+| **Readable without the guide:** what may be hit glows, what is guarded has an iron ring, knocks left are shown as dots. Contrast at least 3:1 on light and dark paper; nothing looks like an enemy shot. | Sprengmeister, plan 12 |
+
+## Numbers to aim for
+
+| Measure | Target |
+| --- | --- |
+| Boss rush, pass 1, common builds | 25–45 s, the par time is 45 s |
+| Hits a minute for who stands still | more than 15 in every phase |
+| Hits a minute for a dodging bot | less than 6 |
+| Shots a second | 2–3, on *Schwer* up to 3.5 |
+| Time on target (boss or the part that counts) | 70–85 % |
+| Share of the fight in a weak moment | 15–35 % |
+| Damage by its own trap | 40 % at most |
+
+## Steps
+
+1. Say the idea in one sentence: *what does the cloud do here besides aiming at the boss?* No other mid-boss of the campaign may ask the same.
+2. One mechanic for phase 1; phase 2 turns it round rather than adding a second one.
+3. Build a prototype outside the project. Measure: all twelve clouds, each at the height it works from; standing still, aiming and dodging; rush pass 1
+   and *Schwer*. Always look at the thundercell and at one fast cloud.
+4. Look at it on light and dark theme, then ask the owner before building it in.
+5. Build: tests for every rule of the mechanic, texts, guide, plan 12. Afterwards the owner plays it.
+
+## Pechspinne, version 2 (proposed, not approved)
+
+**What is wrong now** (bots, rush pass 1, *Wucht*, *Rückenwind*, *Nässe*, *Dauertief*): two threads of ten beads each cross the whole field, so every
+shot hits one by accident. 18–36 threads tear a minute, she falls 5–20 times a minute and lies on her back for up to half of phase 1, without the
+player choosing anything. Phase 1 is over after 4–12 s. Phase 2 has nothing to do with it: she walks along the ground, a web rises and can mostly be
+passed, and the sticky threads change little. No double damage any more, so the parts of the fight feel unrelated.
+
+**Idea:** *her thread is an instrument.* She plucks it, and it throws pitch; the player has to choose between her and the knot that holds it.
+
+- **Phase 1 – the plucked thread.** One thread instead of two, and only its **knot** at one edge can be hit; she sits in the other half. She plucks: the
+  thread trembles for 1.1 s and two dashed green edges show a gap (76 wide), then a row of pitch drops flies up from the whole thread. The gap is never where
+  the cloud is, but always within reach. With the first pluck the knot starts to glow: five knocks (one per 0.3 s) tear it, she falls, loses 6 % and
+  lies on her back for 2.2 s with double damage. After three plucks she jumps to a new thread, the knot on the other side.
+- **Phase 2 – the hunter.** She shoots a line through the cloud to the top edge (marked for 1 s), climbs it and hangs below the cloud, a ring of pitch
+  around her, for 2.8 s. Four knocks shake her off: the fall as in phase 1. If not, she lets herself down again. Every third time the wheel web rises
+  instead; its slit is never where the cloud is. No more sticky threads.
+- **Hit points** 4600 (3800).
+
+**Measured with a prototype.** Seconds to win in the rush, pass 1; before with an aiming bot, after with a dodging one that goes for the knot:
+
+| Cloud | Before | After | Hits a minute after (phase 1 / 2) |
+| --- | --- | --- | --- |
+| Rain cloud | 17 | 28 | 5 / 2 |
+| Thundercell | 34 | 30 | 2 / 0 |
+| Rainbow cloud | 21 | 47 | 2 / 1 |
+| Hail cloud | 16 | 40 | 2 / 2 |
+| Swirl cloud | 22 | 36 | 3 / 4 |
+| Gust cloud | 26 | 25 | 4 / 2 |
+| Tornado cloud | 10 | 25 | 4 / 3 |
+
+The other five need 25–44 s. On *Schwer* the rain cloud needs 62 s. Standing still costs 30–36 hits a minute in phase 1 and 16–30 in phase 2. She is on her back for about 20 % of phase 1.

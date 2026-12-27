@@ -314,12 +314,16 @@ describe('the second mid-bosses (owner, 2026-12-26; plan 12)', () => {
     expect(life(180)).toBeLessThan(life(300) - 0.3);
   });
 
-  it('Mine: three hits send the spark back, and the charge goes off at the truck', () => {
+  it('Mine: once the first charge has gone off, three hits send the spark back, and the charge goes off at the truck', () => {
     const w = fight('mine');
     const m = w.mid!;
     expect(run(w, 12, () => m.fuses.length === 1 && m.fuses[0].at > 60)).toBe(true);
     const f = m.fuses[0];
     expect(f.charges).toHaveLength(3);
+    // the iron ring: before the first charge no number of hits does anything
+    hits(w, f.spark, 9);
+    expect(f.back).toBe(false);
+    expect(run(w, 6, () => f.charges[0].gone)).toBe(true);
     const hp = m.e.hp;
     hits(w, f.spark, FUSE.taps);
     expect(f.back).toBe(true);

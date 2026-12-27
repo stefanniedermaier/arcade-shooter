@@ -66,7 +66,7 @@ The rules above hold for them too: phase 2 at half health with a golden flash, e
 | Forest | **Glutfuchs** – a fox made of embers in three tree stumps, its eyes give it away | an empty stump spits sparks when hit; it jumps along a marked arc and takes double damage in the air | two phantoms without eyes jump along; after every third jump three marked columns burn |
 | Mountains | **Lawinenkugel** – a sooty snowball rolling from edge to edge, the next stretch is marked | the smaller, the faster; it loses snowballs when it bounces | two in step; they grow again in snowdrifts, which the rain washes away |
 | Ocean | **Müllkrake** – arms reach in from the edges, bubbles and a line mark the height | five hits push an arm back and cost the kraken 5 % | ink blots hide shots but for their outline; rain washes them away |
-| Mine | **Sprengmeister** – a truck that lays a fuse to three blast charges, circles show their reach | three hits on the spark send it back: the blast goes off at the truck, 12 % | two fuses at once, the second one 120–180 beside the cloud on the roomier side; dynamite in arcs |
+| Mine | **Sprengmeister** – a truck that lays a fuse to three blast charges, circles show their reach | the first charge always goes off; after it three hits on the spark send it back: the blast goes off at the truck, 12 % | two fuses at once, the second one 120–180 beside the cloud on the roomier side; dynamite in arcs |
 | Night | **Riesenrad** – eight lit gondolas fire outwards, the hub can always be hit | three hits darken a gondola for 8 s: a gap that turns along | only the gondolas in the colour round the hub fire, but faster; an arrow announces a change of direction |
 | Prairie | **Vogelscheuche** – mirrors the cloud's way | below the cloud only near the middle, where it fires densest | straw crows race up marked lanes; every 10 s it stands still |
 
@@ -88,6 +88,11 @@ its shots come from the ground and spread, but it is the first one to look at if
 **Glutfuchs eased** (owner, 2026-12-27, 0.13.1: all dodging, no time to aim). More than half of its shots came from empty stumps, hit by
 accident while dodging. Now a stump puffs at most every 1.8 s (was 0.9), the fox sits 2.4 / 2 s (1.7 / 1.25) and its tail loses an ember every
 0.5 / 0.8 s (0.32 / 0.5). A dodging bot in phase 2: shots per second 4.0 → 2.7, time on target 63 → 70 %, hits per minute 3.5 → 1.7.
+
+**Sprengmeister: the first charge always goes off** (owner, 2026-12-27, 0.13.2: 18 s with the thundercell, not one charge went off). Bolts never miss, so
+all sparks went back, seven times 12 %. Now an iron ring guards the spark until its first charge has gone off (`sparkGuarded`). Rush, pass 1, before → after:
+rain cloud 23 → 38 s, thundercell 15 → 29 s, rainbow 23 → 28, hail 25 → 44, gust 31 → 37, aurora 31 → 43, tornado 18 → 20, Blutschnee 20 → 38, Virga 20 → 21,
+Säurewolke 26 → 35, Rostwolke 22 → 26 s. The rules behind such changes are in plan 22.
 
 ## The third seven (0.13.0)
 

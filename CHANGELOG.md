@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.2 – coins and enemies stay in view, and a can that protects its crab
+## 0.13.2 – coins and enemies stay in view, and mid-bosses that hold out longer
 
 - **Settings → App:** *Was ist neu?* / *What's new?* below the update button opens the release notes of every version (owner, 2026-12-27). It is
   the same dialog as on the About page: in the app's language and offline, unlike a link to this file.
@@ -10,6 +10,9 @@
   Enemies still come from below and leave at the top; cable cars and planes still cross the field, locusts and the dust devil still fly off at the end.
 - **Dosenkrebs:** its shell loses one knock per 0.4 s at most (`CRAB.tap`, was 0.15; owner, 2026-12-27: the thundercell won in 19 s; plan 12). Fast
   clouds broke the can in under a second, so the crab took double damage for 65 % of the fight; now for about a third.
+- **Sprengmeister:** the first charge of every fuse always goes off (`sparkGuarded`; owner, 2026-12-27: 18 s with the thundercell, and no charge ever
+  went off; plan 12). Bolts always found the spark, and sending it back seven times took 84 % of its health. An iron ring now shows that the spark cannot be sent back yet.
+- **Plan 22:** a playbook with what the mid-bosses have taught so far, and a proposal for a new Pechspinne.
 
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos
 

@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import { FIELD_W } from './field';
-import { CRANE, FOX, WHEEL, foxAt, fuseAt, snowPath, wheelColour } from './midbosses2';
+import { CRANE, FOX, WHEEL, foxAt, fuseAt, sparkGuarded, snowPath, wheelColour } from './midbosses2';
 import { CRAB, HORN, SPIDER, TOWER, VICE, bellAt, cageY, echoFrom, leapAt, slotAngles, strands, threadY } from './midbosses3';
 import type { World } from './sim';
 
@@ -136,6 +136,11 @@ export function drawSecondMid(w: World, back: Graphics, ink: Graphics, warn: num
         }
         if (line.length < 2) continue;
         const from = f.laid >= 1 && !f.back ? fuseAt(f, f.at) : line[0];
+        // an iron ring round the spark: hits do nothing yet; it is gone with the first charge
+        if (sparkGuarded(f)) {
+          ink.circle(from.x, from.y, 17).stroke({ width: 6, color: 0x1c140e, alpha: 0.95 });
+          ink.circle(from.x, from.y, 17).stroke({ width: 2.6, color: 0xd8dce2 });
+        }
         const trace = () => {
           back.moveTo(from.x, from.y);
           for (const p of line) back.lineTo(p.x, p.y);
