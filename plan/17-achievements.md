@@ -23,6 +23,11 @@ answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *K
 - **"Normal" means Normal or Schwer**; *Einfach* never counts for *Normal* (as for *Schwer*'s unlock).
 - No rewards besides the three clouds for now (owner).
 
+- **Steps** (owner, 2026-12-27, 0.13.2): collections that build on each other are one achievement with two steps (`ACH_STEPS`): *Kartenkenner*
+  (step 2 *Volles Blatt*), *Synergetiker* (*Perfekter Sturm*), *Zwischen den Fronten* (*Ruhe nach dem Sturm*). In the overview one badge with a dot per
+  step and the progress of the next one; the details list both. Ids and dates in the save are unchanged, and **every step counts one** towards the
+  clouds and in the counter, so 39 achievements make 42. Only the group *Sammeln*; the milestones of campaign, tour and rush stay apart.
+
 ## The list (42 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
 
 Gold: key achievements (they unlock a cloud; marked in the overview only until that cloud is unlocked). *R*: retroactive.
@@ -105,7 +110,7 @@ to unlock them. The counts that unlock clouds stay at 12 / 18 / 24 / 30.
 - Screen: badges grouped as above in the hatched style of the card pictograms (gold when earned, grey with a progress
   bar when open); the masteries as an album of 7 campaigns × 12 clouds (the new clouds' columns appear once they are
   unlocked). Tapping a badge shows its text and date or progress; *Zwischen den Fronten* also lists
-  the 21 mid-bosses by campaign with their picture (grey while open) and a tick for those beaten, for both mid-boss achievements
+  the 21 mid-bosses by campaign with their picture (grey while open) and a tick for those beaten, for both steps
   (owner, 2026-12-26: they are drawn, so it says which are missing).
 - End of a run: the strip and the unlock picture (above).
 - Weather Guide: a short section *Erfolge*; the loading screen's tips may name the nearest open achievement.

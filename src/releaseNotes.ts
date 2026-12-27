@@ -22,6 +22,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Mid-boss: the Can Crab\'s can holds longer against fast clouds.',
       'Mid-boss: the Pitch Spider is all new. She plucks her thread and rows of pitch fly up; hit the glowing knot to bring her down. Later she climbs up to you.',
       'Mid-boss: the Blast Master\'s first charge now always goes off. Until then an iron ring guards the spark.',
+      'Achievements: collections that build on each other are now one achievement with two steps. Each step still counts towards new clouds, and everything you have earned stays.',
       'Settings: "What\'s new?" below the update button lists the changes of every version.',
     ],
     de: [
@@ -29,6 +30,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Zwischenboss: Die Dose des Dosenkrebses hält schnellen Wolken länger stand.',
       'Zwischenboss: Die Pechspinne ist ganz neu. Sie zupft an ihrem Faden, und Pechreihen fliegen hoch; triff den glühenden Knoten, dann stürzt sie ab. Später klettert sie zu dir hoch.',
       'Zwischenboss: Beim Sprengmeister geht die erste Ladung jetzt immer hoch. So lange schützt ein Eisenring den Funken.',
+      'Erfolge: Sammelerfolge, die aufeinander aufbauen, sind jetzt ein Erfolg mit zwei Stufen. Jede Stufe zählt weiter für neue Wolken, und alles Erreichte bleibt.',
       'Einstellungen: „Was ist neu?“ unter dem Update-Knopf zeigt die Änderungen aller Versionen.',
     ],
   },

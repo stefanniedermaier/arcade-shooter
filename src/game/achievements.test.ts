@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ACH_IDS, CAMPAIGN_CARDS, CAMPAIGN_SYNERGIES, CLOCK_PAR, achievementCount, collected, derived, evaluate, fromRun, noteSeen, progress, startCheck, unlockProgress, type AchId } from './achievements';
+import { ACH_IDS, ACH_STEPS, achievementCount, ACHIEVEMENTS, achName, achTitle, CAMPAIGN_CARDS, CAMPAIGN_SYNERGIES, CLOCK_PAR, collected, currentStep, derived, evaluate, fromRun, noteSeen, progress, startCheck, stepsOf, type AchId, unlockProgress } from './achievements';
 import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS } from './cards';
 import { MID_KINDS } from './midboss';
@@ -55,6 +55,35 @@ describe('achievements (plan 17)', () => {
       }
     }
     expect(ACHIEVEMENTS.filter((a) => a.key).map((a) => a.key)).toEqual(['acidCloud', 'rustCloud', 'virgaCloud', 'bloodSnowCloud']);
+  });
+
+  it('puts the collections that build on each other together as steps; each step still counts one towards the clouds', () => {
+    expect(ACH_STEPS.flat().every((id) => ACH_IDS.includes(id))).toBe(true);
+    // one entry in the overview per achievement, whatever its steps
+    expect(ACH_IDS.filter((id) => stepsOf(id)[0] === id)).toHaveLength(39);
+    expect(stepsOf('fullDeck')).toEqual(['cardExpert', 'fullDeck']);
+    expect(stepsOf('blitz')).toEqual(['blitz']);
+    const d = emptySave();
+    expect(currentStep('allMids', d)).toBe('allMids');
+    d.seen.mids = MID_KINDS.slice(0, 14);
+    expect(evaluate(d).earned).toEqual(['allMids']);
+    expect(achievementCount(d)).toEqual({ done: 1, total: 42 });
+    expect(currentStep('allMids', d)).toBe('afterStorm');
+    d.seen.mids = [...MID_KINDS];
+    // eleven steps and achievements so far; the second step is the twelfth and opens the first cloud
+    for (const id of ACH_IDS.filter((i) => i !== 'afterStorm' && i !== 'inTheBlood' && !d.achievements[i]).slice(0, 10)) d.achievements[id] = '2026-12-01';
+    expect(evaluate(d)).toMatchObject({ earned: ['afterStorm'], clouds: expect.arrayContaining(['bloodSnowCloud']) });
+    expect(currentStep('allMids', d)).toBe('afterStorm');
+  });
+
+  it('names a step by its achievement', () => {
+    const t = (key: string, v?: Record<string, unknown>) => {
+      const text = key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], de) as string;
+      return text.replace(/\{(\w+)\}/g, (_, k: string) => String(v?.[k]));
+    };
+    expect(achName(t, 'fullDeck')).toBe('Kartenkenner, Stufe 2');
+    expect(achTitle(t, 'fullDeck')).toBe('Kartenkenner');
+    expect(achName(t, 'blitz')).toBe('Blitzsieg');
   });
 
   it('derives the campaign achievements from the save, Easy counting only for its own', () => {

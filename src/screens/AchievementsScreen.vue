@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ACHIEVEMENTS, ACH_GROUPS, OLD_CLOUDS, UNLOCK_BY, achName, achText, achievementCount, progress, type AchDef, type AchId } from '../game/achievements';
+import { ACHIEVEMENTS, ACH_GROUPS, OLD_CLOUDS, UNLOCK_BY, achText, achTitle, achievementCount, currentStep, progress, stepsOf, type AchDef, type AchId } from '../game/achievements';
 import { CAMPAIGNS } from '../game/campaigns';
 import { midsOf } from '../game/midboss';
 import { ALL_AVATARS, load } from '../game/save';
@@ -11,12 +11,13 @@ import ScreenHeader from './ScreenHeader.vue';
 /**
  * The achievements (plan 17): badges by group, gold when earned and grey with their progress while open; the masteries
  * as an album of the seven campaigns × the clouds (a new cloud's column once it is unlocked). A tap shows the details.
+ * Collections with steps are one badge with a dot per step (owner, 2026-12-27).
  */
 const emit = defineEmits<{ (e: 'back'): void }>();
 const { t, locale } = useI18n();
 const save = load();
 const count = achievementCount(save);
-const groups = ACH_GROUPS.map((g) => ({ id: g, items: ACHIEVEMENTS.filter((a) => a.group === g && (g !== 'master' || !a.cloud || OLD_CLOUDS.includes(a.cloud) || a.cloud in save.unlocked)) }));
+const groups = ACH_GROUPS.map((g) => ({ id: g, items: ACHIEVEMENTS.filter((a) => a.group === g && stepsOf(a.id)[0] === a.id && (g !== 'master' || !a.cloud || OLD_CLOUDS.includes(a.cloud) || a.cloud in save.unlocked)) }));
 const albumClouds = ALL_AVATARS.filter((a) => OLD_CLOUDS.includes(a) || a in save.unlocked);
 const won = (c: string, a: string) => !!save.cleared[c as keyof typeof save.cleared]?.[a as keyof typeof save.unlocked];
 /** *Zwischen den Fronten*, *Ruhe nach dem Sturm*: which mid-bosses have fallen, by campaign, with their picture (owner, 2026-12-26). */
@@ -27,6 +28,10 @@ const share = (id: AchId) => {
   const p = prog(id);
   return p ? Math.min(1, p[0] / p[1]) : 0;
 };
+/** The step a badge stands for now, and the steps' list for the details (none for a single achievement). */
+const now = (a: AchDef) => currentStep(a.id, save);
+const steps = (a: AchDef) => (stepsOf(a.id).length > 1 ? stepsOf(a.id) : []);
+const any = (a: AchDef) => stepsOf(a.id).some((s) => earned(s));
 const dateOf = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale.value);
 
 const info = ref<AchDef | null>(null);
@@ -73,7 +78,7 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
           <button
             type="button"
             class="badge"
-            :class="{ done: earned(a.id), key: keyFor(a) }"
+            :class="{ done: any(a), key: keyFor(a) }"
             @click="open(a, $event)"
           >
             <svg
@@ -87,7 +92,7 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
                 r="16"
               />
               <path
-                v-if="earned(a.id)"
+                v-if="any(a)"
                 d="M20 9l3.3 6.9 7.5.9-5.5 5.2 1.4 7.4L20 25.8l-6.7 3.6 1.4-7.4-5.5-5.2 7.5-.9z"
               />
               <path
@@ -97,18 +102,29 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
               />
             </svg>
             <span class="text">
-              <strong>{{ achName(t, a.id) }}</strong>
-              <small v-if="earned(a.id)">{{ dateOf(earned(a.id)!) }}</small>
-              <small v-else-if="prog(a.id)">{{ prog(a.id)![0] }}/{{ prog(a.id)![1] }}</small>
+              <strong>{{ achTitle(t, a.id) }}</strong>
+              <small v-if="steps(a).length">
+                <span
+                  class="pips"
+                  aria-hidden="true"
+                ><i
+                  v-for="s in steps(a)"
+                  :key="s"
+                  :class="{ on: earned(s) }"
+                /></span>
+                {{ t('ach.steps', { n: steps(a).filter((s) => earned(s)).length, total: steps(a).length }) }}
+              </small>
+              <small v-if="earned(now(a))">{{ dateOf(earned(now(a))!) }}</small>
+              <small v-else-if="prog(now(a))">{{ prog(now(a))![0] }}/{{ prog(now(a))![1] }}</small>
               <small
                 v-if="keyFor(a)"
                 class="key-note"
               >{{ t('ach.keyOf', { cloud: t(`avatars.${keyFor(a)}`) }) }}</small>
               <span
-                v-if="!earned(a.id) && prog(a.id)"
+                v-if="!earned(now(a)) && prog(now(a))"
                 class="bar"
                 aria-hidden="true"
-              ><span :style="{ width: `${share(a.id) * 100}%` }" /></span>
+              ><span :style="{ width: `${share(now(a)) * 100}%` }" /></span>
             </span>
           </button>
         </li>
@@ -170,18 +186,27 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
     >
       <div class="box sheet">
         <h2 id="ach-info-title">
-          {{ achName(t, info.id) }}
+          {{ achTitle(t, info.id) }}
         </h2>
-        <p>{{ achText(t, info.id) }}</p>
-        <p
-          v-if="earned(info.id)"
-          class="done-note"
+        <section
+          v-for="(s, i) in stepsOf(info.id)"
+          :key="s"
+          :class="{ step: steps(info).length }"
         >
-          {{ t('ach.earnedOn', { date: dateOf(earned(info.id)!) }) }}
-        </p>
-        <p v-else-if="prog(info.id)">
-          {{ t('ach.progress', { n: prog(info.id)![0], total: prog(info.id)![1] }) }}
-        </p>
+          <h3 v-if="steps(info).length">
+            {{ t('ach.step', { n: i + 1, name: t(`ach.names.${s}`) }) }}
+          </h3>
+          <p>{{ achText(t, s) }}</p>
+          <p
+            v-if="earned(s)"
+            class="done-note"
+          >
+            {{ t('ach.earnedOn', { date: dateOf(earned(s)!) }) }}
+          </p>
+          <p v-else-if="prog(s)">
+            {{ t('ach.progress', { n: prog(s)![0], total: prog(s)![1] }) }}
+          </p>
+        </section>
         <p
           v-if="unlockOf"
           class="key-note"
@@ -189,7 +214,7 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
           {{ t('ach.keyText', { cloud: t(`avatars.${unlockOf.cloud}`), n: unlockOf.count }) }}
         </p>
         <dl
-          v-if="info.id === 'allMids' || info.id === 'afterStorm'"
+          v-if="info.id === 'allMids'"
           class="mids"
         >
           <div
@@ -239,6 +264,9 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
 .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .text strong { font-size: .92rem; line-height: 1.2; }
 .text small { font-size: .78rem; opacity: .8; }
+.pips { display: inline-flex; gap: 3px; margin-right: 3px; }
+.pips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.pips i.on { background: var(--ink); }
 .key-note { color: var(--accent-ink); font-weight: 600; }
 .bar { display: block; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--line) 50%, transparent); overflow: hidden; margin-top: 2px; }
 .bar > span { display: block; height: 100%; background: var(--accent); }
@@ -258,6 +286,9 @@ const unlockOf = computed(() => (keyFor(info.value) ? UNLOCK_BY.find((u) => u.ke
 .sheet > .primary { position: sticky; bottom: var(--sp-4); margin-bottom: var(--sp-4); box-shadow: 0 0 0 var(--sp-2) var(--surface), 0 var(--sp-4) 0 var(--sp-2) var(--surface); }
 .sheet h2 { margin: 0; text-align: center; }
 .sheet p { margin: 0; }
+.sheet section { display: flex; flex-direction: column; gap: var(--sp-2); }
+.sheet .step { gap: 2px; padding-top: var(--sp-2); border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.step h3 { margin: 0; font-size: 1rem; }
 .mids { margin: 0; font-size: .9rem; line-height: 1.25; }
 .mids > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px; padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
 .mids dt { grid-column: 1 / -1; font-size: .78rem; opacity: .8; }

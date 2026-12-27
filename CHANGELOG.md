@@ -8,6 +8,8 @@
   ocean's current, whirlwinds and starting places near the edge took plastic bags, gulls and the small fast enemies out of the field, some for good,
   and coins burst over the edge. Now an enemy keeps so far from the edge that its drawing and its whole sway fit, and coins stop 10 units before every edge.
   Enemies still come from below and leave at the top; cable cars and planes still cross the field, locusts and the dust devil still fly off at the end.
+- **Achievements with steps** (`ACH_STEPS`; owner, 2026-12-27; plan 17): *Kartenkenner* and *Volles Blatt*, *Synergetiker* and *Perfekter Sturm*, *Zwischen den
+  Fronten* and *Ruhe nach dem Sturm* are now one achievement with two steps each. Ids, dates and saves stay; every step counts one towards the clouds as before.
 - **Dosenkrebs:** its shell loses one knock per 0.4 s at most (`CRAB.tap`, was 0.15; owner, 2026-12-27: the thundercell won in 19 s; plan 12). Fast
   clouds broke the can in under a second, so the crab took double damage for 65 % of the fight; now for about a third.
 - **Sprengmeister:** the first charge of every fuse always goes off (`sparkGuarded`; owner, 2026-12-27: 18 s with the thundercell, and no charge ever
