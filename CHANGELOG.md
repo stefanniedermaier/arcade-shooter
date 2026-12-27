@@ -33,6 +33,13 @@
 - **Four synergies replaced** (owner, 2026-12-27): *Batteriesäure* for *Stromschlag* (thundercell), *Haboob* for *Gewitterböe* (gust cloud),
   *Ätzhagel* for *Saurer Niesel* (acid cloud), *Abendrot* for *Rostniesel* (rust cloud). Older saves drop the retired ones.
 - Shared mid-boss helpers moved to `midkit.ts`; the new ones are in `midbosses2.ts` and `midDraw.ts`.
+- **Fix – the Weather Guide listed cards a cloud never gets** (2026-12-27): *Hagelschauer* for the hail cloud, *Windhose* for the tornado cloud,
+  *Säureschauer* for the acid cloud, *Trockenschauer* for Virga; it only looked at a card's cloud, not at its condition. In the app and on
+  the static pages the list now comes from `cardsFor` (`cards.ts`), which follows the shop's rule.
+- **Docs, guide and SEO checked** (2026-12-27): the shared picture says twelve clouds; the static guide explains mid-bosses, World Tour, Boss Rush and
+  achievements; the campaign pages say that one of the three mid-bosses is drawn and show a picture for the web's knots and the horn's bell;
+  the start page's text names the 21 mid-bosses; `x-default` on every page and in the sitemap. The build
+  stops when an enemy has no picture there; `check-dist` guards the languages.
 
 ## 0.12.3 – the Garbage Maelstrom aims at the cloud; an easier Laser Show; fewer shots in the prairie and the starry night; a mid-boss's wave ends with it; the giant drill stays up longer
 

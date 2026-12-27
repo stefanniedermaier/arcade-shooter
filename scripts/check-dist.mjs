@@ -30,6 +30,11 @@ if (existsSync(new URL('sitemap.xml', dist))) {
   for (const loc of map.matchAll(/<loc>https:\/\/cumulo\.niedermaier\.bayern\/([^<]*)<\/loc>/g)) need(!loc[1] || existsSync(new URL(`${loc[1]}index.html`, dist)), `sitemap lists a missing page: /${loc[1]}`);
   for (const p of ['weather-guide/', 'de/weather-guide/', 'weather-guide/aurora-cloud/', 'de/weather-guide/aurora-cloud/', 'guide/city/', 'de/guide/starry-night/', 'guide/prairie/', 'weather-guide/tornado-cloud/', 'weather-guide/rust-cloud/', 'de/weather-guide/rust-cloud/']) need(map.includes(`/${p}</loc>`), `sitemap misses /${p}`);
 }
+// every prerendered page names both languages and the default one
+for (const p of clouds.length ? [...read('sitemap.xml').matchAll(/<loc>https:\/\/cumulo\.niedermaier\.bayern\/([^<]+)<\/loc>/g)].map((m) => m[1]) : []) {
+  const page = read(`${p}index.html`);
+  for (const l of ['en', 'de', 'x-default']) need(page.includes(`rel="alternate" hreflang="${l}"`), `/${p} misses hreflang ${l}`);
+}
 // the licence texts (scripts/licences.mjs): Cumulo's own, the engine's and the font's
 if (existsSync(new URL('licences.txt', dist))) {
   const lic = read('licences.txt');

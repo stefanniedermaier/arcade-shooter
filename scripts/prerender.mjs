@@ -13,7 +13,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'cumulo-prerender-'));
 const out = join(tmp, 'texts.mjs');
 await build({
   stdin: { contents: "export { default as en } from './src/i18n/en'; export { default as de } from './src/i18n/de'; export { LEGAL } from './src/legal';"
-    + " export { CATALOGUE as CARDS, synergiesOf } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save'; export { campaignRoster } from './src/game/tips';"
+    + " export { CATALOGUE as CARDS, cardsFor, synergiesOf } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save'; export { campaignRoster } from './src/game/tips';"
     + " export { BASE_GLYPH, EXTRA_SIGNS, ICON_DEFS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from './src/game/cardIcons';", resolveDir: root, loader: 'ts' },
   bundle: true, format: 'esm', outfile: out, logLevel: 'silent',
 });
@@ -63,6 +63,7 @@ for (const [lang, t, prefix] of [['en', en, ''], ['de', de, 'de/']]) {
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${SITE}/${kind}/">
 <link rel="alternate" hreflang="de" href="${SITE}/de/${kind}/">
+<link rel="alternate" hreflang="x-default" href="${SITE}/${kind}/">
 <style>${THEME}body{margin:0 auto;max-width:40rem;padding:16px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}a{color:var(--link)}.box{border-left:4px solid var(--primary);padding:4px 12px;background:var(--surface);border-radius:8px}address{font-style:normal}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}</style>
 </head>
 <body>
@@ -111,6 +112,7 @@ for (const [lang, t, prefix] of [['en', en, ''], ['de', de, 'de/']]) {
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${SITE}/guide/">
 <link rel="alternate" hreflang="de" href="${SITE}/de/guide/">
+<link rel="alternate" hreflang="x-default" href="${SITE}/guide/">
 <meta property="og:title" content="${esc(G.title)}">
 <meta property="og:description" content="${esc(clip(G.intro, 200))}">
 <meta property="og:url" content="${url}">
@@ -128,6 +130,9 @@ ul{list-style:none;padding:0}li{display:flex;gap:14px;align-items:center;margin:
 <h2>${esc(G.controlsTitle)}</h2><p>${esc(G.controls)}</p>
 <h2>${esc(G.runTitle)}</h2><p>${esc(G.run)}</p>
 <h2>${esc(G.difficultyTitle)}</h2><p>${esc(G.difficulty)}</p>
+<h2>${esc(G.midsTitle)}</h2><p>${esc(G.mids)}</p>
+<h2>${esc(G.modesTitle)}</h2><p>${esc(G.modes)}</p>
+<h2>${esc(G.achievementsTitle)}</h2><p>${esc(G.achievements)}</p>
 <h2>${esc(G.campaignsTitle)}</h2><ul>
 ${camps}
 </ul>
@@ -185,6 +190,7 @@ function weatherPage({ lang, t, path, title, desc, h1, body, crumbs }) {
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${SITE}/${path}">
 <link rel="alternate" hreflang="de" href="${SITE}/de/${path}">
+<link rel="alternate" hreflang="x-default" href="${SITE}/${path}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(clip(desc, 200))}">
 <meta property="og:url" content="${url}">
@@ -231,7 +237,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
 
   for (const a of T.ALL_AVATARS) {
     const cloud = t.avatars[a];
-    const own = T.CARDS.filter((d) => !d.avatar || [d.avatar].flat().includes(a));
+    const own = T.cardsFor(a);
     const weapon = t.glossary.weapons[T.BASE_GLYPH[a]], special = G.cloudSpecial.replace('{name}', t.specials[a]);
     const cat = (id) => T.CARDS.find((c) => c.id === id).category;
     const body = [
@@ -259,9 +265,11 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
 const foeImg = join(root, 'dist', 'guide', 'img', 'foes');
 mkdirSync(foeImg, { recursive: true });
 const sprites = join(root, 'src', 'assets', 'sprites');
+/** Kinds without a sprite of their own show what the game draws: the web's knots are thread, the bell is part of the horn. */
+const PIC_OF = { conveyor: 'beltBox', webKnot: 'spiderThread', hornBell: 'grumbleHorn' };
 const foePic = (k) => {
-  const file = [`${k}-0.svg`, `${k}0-0.svg`, ...(k === 'conveyor' ? ['beltBox-0.svg'] : [])].find((f) => existsSync(join(sprites, f)));
-  if (!file) return '';
+  const file = [`${k}-0.svg`, `${k}0-0.svg`, `${PIC_OF[k]}-0.svg`].find((f) => existsSync(join(sprites, f)));
+  if (!file) throw new Error(`no picture for ${k} on the campaign pages`);
   copyFileSync(join(sprites, file), join(foeImg, `${k}.svg`));
   return `<img src="/guide/img/foes/${k}.svg" alt="" width="56" height="56" loading="lazy">`;
 };
@@ -282,6 +290,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
 <p>${esc(fill(G.unlocks, { boss, cloud: t.avatars[unlock] })).replace(esc(t.avatars[unlock]), `<a href="${pre}/weather-guide/${SLUG[unlock]}/">${esc(t.avatars[unlock])}</a>`)}</p></section>`,
       `<section><h2>${esc(G.foesHeading)}</h2><ul class="foes">${roster(c).map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`,
       ((r) => `<section><h2>${esc(G.hardHeading)}</h2><ul class="foes">${r.hard.map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`)(T.campaignRoster(c)),
+      `<section><h2>${esc(G.midsHeading)}</h2><p>${esc(G.midsText)}</p></section>`,
       ((r) => r.mids.map((m) => `<section><h2>${esc(fill(G.midHeading, { name: t.mid.names[m.id] }))}</h2><ul class="foes"><li>${foePic(m.id)}<p>${esc(t.midTips[m.id])}</p></li>${m.parts.map((k) => `<li>${foePic(k)}<p><b>${esc(t.foes[k].name)}</b><br>${esc(t.foes[k].tip)}</p></li>`).join('')}</ul></section>`).join('')
         + (r.features.length ? `<section><h2>${esc(G.featuresHeading)}</h2><ul class="foes">${r.features.map((f) => `<li><p><b>${esc(t.features[f].name)}</b><br>${esc(t.features[f].tip)}</p></li>`).join('')}</ul></section>` : ''))(T.campaignRoster(c)),
       `<p>${esc(G.allCampaigns)}: ${others}</p>`,
@@ -294,7 +303,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
 }
 
 // the sitemap of every static page, with its English and German address (hreflang)
-const alt = (e) => (e.de ? `<xhtml:link rel="alternate" hreflang="en" href="${e.en}"/><xhtml:link rel="alternate" hreflang="de" href="${e.de}"/>` : '');
+const alt = (e) => (e.de ? `<xhtml:link rel="alternate" hreflang="en" href="${e.en}"/><xhtml:link rel="alternate" hreflang="de" href="${e.de}"/><xhtml:link rel="alternate" hreflang="x-default" href="${e.en}"/>` : '');
 writeFileSync(join(root, 'dist', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${sitemap.flatMap((e) => [e.en, e.de].filter(Boolean).map((loc) => `  <url><loc>${loc}</loc>${alt(e)}</url>`)).join('\n')}

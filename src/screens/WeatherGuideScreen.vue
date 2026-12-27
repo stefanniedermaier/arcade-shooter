@@ -6,7 +6,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CARDS, CATALOGUE, synergiesOf, type Category } from '../game/cards';
+import { CARDS, cardsFor, synergiesOf, type Category } from '../game/cards';
 import { MODS as RUN_MODS } from '../game/modes';
 import { BASE_GLYPH, EXTRA_SIGNS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from '../game/cardIcons';
 import CardIcon from '../game/CardIcon.vue';
@@ -23,7 +23,7 @@ const CATEGORIES: Category[] = ['weapon', 'projectile', 'element', 'control', 's
 const unlocked = loadUnlocked();
 const cloud = ref<AvatarId>(unlocked.includes(props.avatar) ? props.avatar : 'rainCloud');
 const cards = computed(() =>
-  CATEGORIES.map((c) => ({ c, list: CATALOGUE.filter((d) => d.category === c && (!d.avatar || [d.avatar].flat().includes(cloud.value))) })),
+  CATEGORIES.map((c) => ({ c, list: cardsFor(cloud.value).filter((d) => d.category === c) })),
 );
 const recipes = computed(() => synergiesOf(cloud.value));
 const specialIcon = computed(() => spriteUrl(cloudSprite(cloud.value, 'city')));

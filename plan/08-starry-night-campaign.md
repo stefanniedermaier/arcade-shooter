@@ -148,7 +148,7 @@ No face.
 | - | ------------------- |
 | Base weapon | ***Lichtvorhang* / Light Curtain**: a waving curtain of light hangs below the cloud, about **1.5 cloud widths wide** (1.8 since 2026-12-11) and **40 % of the field long** (44 % since 2026-12-11); every enemy inside takes 1 damage every 0.25 s. It moves with the cloud and trails behind a little when the cloud moves fast |
 | Special | ***Sonnensturm* / Solar Storm**: 4 s; the curtain reaches the bottom of the field and widens to 2.5 cloud widths; enemies in it are *dazzled*: their aim is thrown off (as *Verweht*, without the push) |
-| Cannot take as extra | #3 *Sonne im Rücken* (a second beam of light) |
+| Cannot take as extra | – (first #3 *Sonne im Rücken*, a second beam of light; offered now, it completes *Sonnenwind*) |
 | Role | **close-range area denial**: constant damage to everything near the cloud, no reach – the opposite of the rainbow cloud's long single beam |
 
 ### Polarlichtwolke – avatar cards (numbering continues plan 07 §8)
@@ -177,7 +177,7 @@ No face.
 
 Decided (owner, 2026-12-04):
 
-- ~~Rainbow cloud at night?~~ – **locked**, and #3 *Sonne im Rücken* is not offered (§4).
+- ~~Rainbow cloud at night?~~ – **locked**, and #3 *Sonne im Rücken* is not offered (§4). *Both lifted on 2026-12-20.*
 - ~~Thundercell at night?~~ – **allowed** (§4).
 - ~~Marker for *seen*?~~ – the **whole cloud** (hatching and rim) turns increasingly **light red**
   until it is spotted, then blinks (§3).
@@ -185,7 +185,7 @@ Decided (owner, 2026-12-04):
 ## 11. Implementation notes
 
 - **Campaign:** `CampaignId` gains `'night'`; the rainbow cloud cannot play (`playableAvatar` falls back to the rain cloud, the avatar
-  list shows *Kein Regenbogen ohne Sonne*), card #3 *Sonne im Rücken* is excluded (and *auroraCloud* cannot take it either), the
+  list shows *Kein Regenbogen ohne Sonne*), card #3 *Sonne im Rücken* is excluded (and *auroraCloud* could not take it either; both lifted since, see §4 and §8), the
   thundercell may play. The Light Eater unlocks `auroraCloud` (playable in every campaign that allows it).
 - **Searchlights** (`beams`, `inBeam`, `stepSpot` in `sim.ts`): a cone hit-test against the cloud's hitbox; the spotting meter `w.spot`
   fills over 0.8 s, *seen* holds for 0.5 s after leaving; `aimPoint` gives seen → cloud, else last seen place, else straight up.
