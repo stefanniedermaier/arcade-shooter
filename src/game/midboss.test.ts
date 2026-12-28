@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
 import { ENEMY_DEFS } from './enemies';
-import { HARD, hardBossHp } from './difficulty';
-import { DRILL_UP, DRILL_VOLLEYS, MID_OF, MID_SECTION, arriving, midDue, midHealth } from './midboss';
+import { HARD, hardBossHp, type Difficulty } from './difficulty';
+import { DRILL_UP, DRILL_VOLLEYS, MID_OF, MID_SECTION, arriving, drawMids, midDue, midHealth, midsOf } from './midboss';
 import { FIELD_H } from './field';
 import { makeEnemy } from './spawn';
 import { rushFactors } from './modes';
@@ -20,9 +20,12 @@ const ready = (campaign: (typeof CAMPAIGNS)[number], hard = false) => {
 
 /** Mid-bosses between waves 3 and 4 (owner, 2026-12-19; plan 12). */
 describe('mid-bosses', () => {
-  it('come in a wave of their own after wave 3, only on "Schwer"; no ordinary wave has one', () => {
-    expect(midDue(true)).toBe(true);
-    expect(midDue(false)).toBe(false);
+  it('come in a wave of their own after wave 3 on "Schwer", after waves 2 and 4 on "Extrem"; no ordinary wave has one', () => {
+    const due = (d: Difficulty) => [1, 2, 3, 4, 5, 6].filter((n) => midDue(d, n));
+    expect(due('easy')).toEqual([]);
+    expect(due('normal')).toEqual([]);
+    expect(due('hard')).toEqual([3]);
+    expect(due('extreme')).toEqual([2, 4]);
     for (const c of CAMPAIGNS) {
       const w = createMidWorld({}, 0, 0, 'rainCloud', c, 0, true);
       expect(w.midWave).toBe(true);
@@ -34,6 +37,25 @@ describe('mid-bosses', () => {
         expect(o.midState).toBe('none');
         expect(o.midWave).toBe(false);
       }
+    }
+  });
+
+  it('are two different ones on "Extrem", those never beaten first (owner, 2026-12-28)', () => {
+    for (const c of CAMPAIGNS) {
+      const all = midsOf(c);
+      for (const r of [0, 0.4, 0.99]) {
+        const m = drawMids(c, 'extreme', [], () => r);
+        expect(Object.keys(m)).toEqual(['2', '4']);
+        expect(m[2]).not.toBe(m[4]);
+        // only one still unbeaten: it comes first, then another one
+        const one = drawMids(c, 'extreme', [all[0], all[1]], () => r);
+        expect(one[2]).toBe(all[2]);
+        expect([all[0], all[1]]).toContain(one[4]);
+      }
+      expect(Object.keys(drawMids(c, 'hard'))).toEqual(['3']);
+      expect(drawMids(c, 'normal')).toEqual({});
+      // it counts as the wave before it, so the next wave follows
+      expect(createMidWorld({}, 0, 0, 'rainCloud', c, 0, true, false, all[1], 4).section).toBe(4);
     }
   });
 

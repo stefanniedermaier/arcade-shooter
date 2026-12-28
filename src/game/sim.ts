@@ -344,7 +344,7 @@ export interface World {
   midState: 'none' | 'pending' | 'active' | 'done';
   /** The mid-boss that fell in this world (for *Zwischen den Fronten*, plan 17). */
   midBeaten?: MidKind;
-  /** This world is the mid-boss wave between waves 3 and 4 (its `section` is 3). */
+  /** This world is the mid-boss wave after wave `section`. */
   midWave: boolean;
   /** Which of the campaign's two mid-bosses comes (0.13.0); none given: the first. */
   midKind?: MidKind;
@@ -1820,10 +1820,10 @@ export function createBossWorld(levels: Levels, kills: number, charge = 0, avata
   return w;
 }
 
-/** The mid-boss wave between waves 3 and 4 (plan 12): no script, the mid-boss comes after a moment of calm. */
+/** The mid-boss wave after wave `section` (3, on "Extrem" 2 and 4; plans 12, 23): no script, the mid-boss comes after a moment of calm. */
 export const MID_CALM = 1;
-export function createMidWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false, kind?: MidKind): World {
-  const w = createWorld([], levels, kills, MID_SECTION, charge, avatar, campaign, score, hard, easy);
+export function createMidWorld(levels: Levels, kills: number, charge = 0, avatar: AvatarId = 'rainCloud', campaign: CampaignId = 'city', score = 0, hard = false, easy = false, kind?: MidKind, section = MID_SECTION): World {
+  const w = createWorld([], levels, kills, section, charge, avatar, campaign, score, hard, easy);
   w.length = MID_CALM;
   w.midWave = true;
   w.midState = 'pending';

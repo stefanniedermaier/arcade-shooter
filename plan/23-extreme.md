@@ -5,7 +5,9 @@ come on their own, because the shooters that are there anyway live longer. The b
 
 ## Rules (`EXTREME` in `src/game/difficulty.ts`)
 
-- **Everything of *Schwer* holds** (`isHard`, `World.hard`): hit points, fire, pace, hard-only enemies, the mid-boss after wave 3.
+- **Everything of *Schwer* holds** (`isHard`, `World.hard`): hit points, fire, pace, hard-only enemies.
+- **Two mid-bosses** instead of the one after wave 3: after wave 2 and after wave 4, each with its shop, never the same one twice, those never beaten first
+  (`MID_AFTER`, `drawMids`; owner, 2026-12-28).
 - **Crowd:** every small enemy without a weapon (`isHarmlessSmall`) comes twice (`crowd: 1`), up to 1.3 s later and spread over the width.
 - **Bosses and mid-bosses:** a group of 4 of the campaign's `CROWD` kinds every 2.5 s, the first after 5 s; none once the boss has fallen.
 - **Coins:** the budget of a wave stays and is spread over more enemies; companions of a boss drop none.
@@ -30,5 +32,8 @@ Rain cloud, all seven campaigns, from a prototype:
 - 20 % more hit points instead changed nothing for the rain cloud.
 - **By cloud** (built, Schwer → Extrem): hail 9.8 → 12.8; **thundercell 11.5 → 24.8**: its shooters live 5.5 s instead of 2.5 s. The bot's build has none of its own cards.
 - **Bosses:** companions hardly change them. Mid-bosses about 20 % more hits and 5 % longer, bosses 6 % more and no longer. Groups of 5 every 2 s were no harder.
+
+- **Mid-bosses by place** (all 21, rain cloud, dodging bot, growing build): *Schwer* after wave 3 31 s; *Extrem* after wave 2 48 s (28–85) and after wave 4 28 s.
+  Their hit points are the same at both places, so the first one is the harder one.
 
 Open: whether the thundercell needs help on *Extrem*, and whether bosses should get more than companions.

@@ -13,8 +13,8 @@ offline-capable PWA – no ads, no account, no tracking. Live at <https://cumulo
 
 The cloud drifts along the top of the field and fires on its own; pollution rises from below. A run is one
 campaign: five sections, each followed by the shop (coins buy upgrade cards; a cloud's base weapon and a
-matching card complete a synergy), then the boss. On *Schwer* and *Extrem* a mid-boss wave of its own comes between sections 3
-and 4 – one of the campaign's three mid-bosses, drawn at the start of the run (those never beaten first), each with its own attacks and phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
+matching card complete a synergy), then the boss. On *Schwer* a mid-boss wave of its own comes between sections 3
+and 4, on *Extrem* one after section 2 and one after section 4 – each one of the campaign's three mid-bosses, drawn at the start of the run (those never beaten first), each with its own attacks and phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
 special and cards; every cloud may play every campaign.
 
 | Campaign | Boss (mid-bosses) | Unlocks | Plan |
@@ -38,7 +38,7 @@ menus, save data, PWA, legal pages, SEO and accessibility: [plan 09](plan/09-app
 often, bosses have less health, more coins, and after a hit the wave can be retried as it stood when it began;
 *Normal*; *Schwer* / Hard – opens once every boss has fallen on Normal: tougher enemies that fire more often, more
 small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosses with more health that attack faster; *Extrem* / Extreme – opens once every boss has
-fallen on Schwer: the same with twice as many small enemies that never fire, at bosses too ([plan 23](plan/23-extreme.md)). The device remembers which cloud beat which campaign
+fallen on Schwer: the same with two mid-boss waves, after sections 2 and 4, and twice as many small enemies that never fire, at bosses too ([plan 23](plan/23-extreme.md)). The device remembers which cloud beat which campaign
 on which difficulty.
 
 **More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –

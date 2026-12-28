@@ -15,7 +15,7 @@ import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
 import SwapPanel from './SwapPanel.vue';
-import { DRILL_UP, drawMid as drawMidKind, midsOf, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
+import { DRILL_UP, drawMids, midsOf, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { drawSecondMid, midProps, type MidProp } from './midDraw';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
 import { CAMPAIGN_DEFS, playableAvatar, type CampaignId } from './campaigns';
@@ -158,7 +158,7 @@ const bossHp = ref<number | null>(null);
 const midHp = ref<number | null>(null);
 const midKind = ref<MidKind | null>(null);
 const midIntro = ref(false);
-/** The running world is the mid-boss wave (between waves 3 and 4, only on "Schwer"). */
+/** The running world is the mid-boss wave (on "Schwer" after wave 3, on "Extrem" after waves 2 and 4). */
 const midWave = ref(false);
 /** Phase of the running mid-boss, for its sprite (the queen spreads her wings). */
 let midPhase = 1;
@@ -425,12 +425,12 @@ let midHpSet = false;
 const FOE_TEST = new URLSearchParams(location.search).get('foe') as EnemyKind | null;
 /** `?mid=ferrisWheel`: that one of the campaign's mid-bosses (test aid). */
 const MID_FORCED = midsOf(props.campaign).find((k) => k === new URLSearchParams(location.search).get('mid'));
-/** Which of the campaign's three mid-bosses this run on "Schwer" has: drawn as the run starts, those never beaten first (owner, 2026-12-26). */
-let drawnMid = drawMidKind(props.campaign, load().seen.mids);
-/** A section's world (after section 5 the boss's, with `mid` the mid-boss wave after section 3) on this run's difficulty. */
+/** Which of the campaign's three mid-bosses this run has, on "Extrem" two of them: drawn as the run starts, those never beaten first (owner, 2026-12-26). */
+let drawnMids = drawMids(props.campaign, difficulty, load().seen.mids);
+/** A section's world (after section 5 the boss's, with `mid` the mid-boss wave after section `n`) on this run's difficulty. */
 function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number, mid = false): World {
   if (n > SECTION_COUNT) return onLevel(createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy));
-  if (mid) return onLevel(createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy, MID_FORCED ?? props.playtest?.mid ?? drawnMid));
+  if (mid) return onLevel(createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy, MID_FORCED ?? props.playtest?.mid ?? drawnMids[n], n));
   const script = buildSection(n, campaign, hard, false, extreme);
   // `?foe=sponge` (test aid, plan 15): that hard-only enemy comes early and twice more in every wave
   if (FOE_TEST && ENEMY_DEFS[FOE_TEST]?.hard) {
@@ -439,7 +439,7 @@ function freshWorld(n: number, levels: Levels, kills: number, charge: number, po
   }
   return onLevel(createWorld(script, levels, kills, n, charge, avatar, campaign, points, hard, easy));
 }
-const startMid = MID_NOW && startSection === MID_SECTION;
+const startMid = MID_NOW && (startSection === MID_SECTION || midDue(difficulty, startSection));
 
 // ---- the world tour and the boss rush (plans 13, 14)
 /** The world of the run's current step, with the run's factors and weather. */
@@ -732,7 +732,7 @@ function restart() {
     charge.value = 0;
     return;
   }
-  drawnMid = drawMidKind(props.campaign, load().seen.mids);
+  drawnMids = drawMids(props.campaign, difficulty, load().seen.mids);
   world = withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
   // a new run tracks its achievements from nothing (cards bought, coins lost, …)
   Object.assign(track, { special: false, bought: 0, coins: 0, synergies: 0, rock: false, lostCoins: 0, missed: 0 });
@@ -1019,8 +1019,8 @@ function newRunOfMode() {
   if (run) emit('advance', newRun(run.mode, run.avatar, load().seen.mids));
 }
 function next(levels: Levels) {
-  // on "Schwer" the mid-boss wave comes after wave 3 (plan 12); after it, wave 4
-  const mid = world.section === MID_SECTION && !world.midWave && midDue(hard);
+  // on "Schwer" the mid-boss wave comes after wave 3 (plan 12), on "Extrem" after waves 2 and 4 (plan 23); after it, the next wave
+  const mid = !world.midWave && midDue(difficulty, world.section);
   world = carry(freshWorld(mid ? world.section : world.section + 1, levels, world.kills, world.special.charge, world.score, mid), world);
   section.value = world.section;
   midWave.value = world.midWave;
