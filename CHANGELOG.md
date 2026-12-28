@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.2 – coins and enemies stay in view, and mid-bosses that hold out longer
+## 0.13.2 – mid-bosses that hold out longer, three stronger clouds, coins and enemies stay in view
 
 - **Settings → App:** *Was ist neu?* / *What's new?* below the update button opens the release notes of every version (owner, 2026-12-27). It is
   the same dialog as on the About page: in the app's language and offline, unlike a link to this file.

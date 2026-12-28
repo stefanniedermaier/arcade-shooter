@@ -16,7 +16,7 @@ export interface ReleaseNote {
 export const releaseNotes: readonly ReleaseNote[] = [
   {
     version: '0.13.2',
-    date: '2026-12-27',
+    date: '2026-12-28',
     en: [
       'Coins and enemies no longer slip out of the field at the sides.',
       'The rainbow cloud is stronger: its beams deal more damage and go on through the first enemy at half strength.',
