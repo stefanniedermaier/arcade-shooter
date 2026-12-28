@@ -12,7 +12,7 @@ import type { Enemy, World } from './sim';
  *   far end tears it: she falls on her back. From half health she climbs a line up to the cloud and must be shaken off;
  *   every third time a wheel web with a slit rises instead.
  * - Mountains, **Grollhorn** (version 2, plan 22): the rock face throws every blast back, with a sound wave aimed at the cloud. Lured into
- *   its bell, the wave chokes the horn. From half health both walls answer, and every third blast sets off an avalanche in marked lanes.
+ *   its bell, the wave chokes the horn. From half health every third blast sets off an avalanche in marked lanes.
  * - Ocean, **Dosenkrebs**: a crab in a can. The can broken, it runs for the next house on the ground – which can be shot
  *   away first. From half health it wears an oil barrel and lays marked oil films.
  * - Mine, **Förderturm**: two cages on one rope. A cage that is hit sinks, the other rises until it crashes into the
@@ -32,7 +32,7 @@ export interface Thread { y0: number; y1: number; beads: Enemy[]; hit: { taps?: 
 export interface Knot { s: number; r: number; dx: number; dy: number; e: Enemy }
 export interface Web { x: number; y: number; k: number; slit: number; knots: Knot[]; hit: { taps?: number; tapAt?: number } }
 /** `t`: seconds until it leaves the wall; `y`: where on the wall; `a`: its aim; `hit`: its line ends in the bell. */
-export interface Echo { t: number; side: -1 | 1; a: number; slots: number[]; y: number; hit: boolean }
+export interface Echo { t: number; a: number; slots: number[]; y: number; hit: boolean }
 /** The sound wave in the middle of an echo: it hurts the cloud, and chokes the horn if it flies into its bell. */
 export interface Wave { x: number; y: number; a: number }
 export interface Cell { c: number; r: number }
@@ -83,7 +83,7 @@ export const SPIDER = { heights: [300, 360, 420], taps: 5, tap: 0.3, knotX: 46, 
 // ---- Mountains: the grumble horn
 /** `reply`: seconds after a blast until the echoes show; `show`/`lock`: how long they show and stand still; `walls`: heights they come from (below the buttons
  *  at the top); `through`: what its brass lets through. */
-export const HORN = { x: 104, y: 476, bell: [66, -52], slots: 7, spread: 1.5, every: [3.1, 3.8], reply: [0.5, 1.7], show: 1.5, lock: 0.35, walls: [110, 155, 200], lanes: 6,
+export const HORN = { x: 104, y: 476, bell: [66, -52], slots: 7, spread: 1.5, every: [3.1, 3.8], reply: 0.5, show: 1.5, lock: 0.35, walls: [110, 155, 200], lanes: 6,
   wave: 180, waveR: 17, bellR: 34, choke: 0.07, stun: 2.4, through: 0.65 };
 // ---- Ocean: the can crab
 /** `tap`: a shell loses one knock per this many seconds at most, so a fast cloud does not break it at once (0.15 until 0.13.1). */
@@ -100,7 +100,7 @@ export const cageY = (tilt: number, side: -1 | 1) => TOWER.mid + side * tilt * T
 export const bellAt = (m: MidState) => ({ x: m.e.x + HORN.bell[0], y: m.e.y + HORN.bell[1] });
 /** The angles of a blast's filled slots round `a`; an echo has them mirrored. */
 export const slotAngles = (a: number, slots: number[], mirrored = false) => slots.map((s) => a + ((mirrored ? HORN.slots - 1 - s : s) / (HORN.slots - 1) - 0.5) * HORN.spread);
-export const echoFrom = (o: Echo) => ({ x: o.side < 0 ? 8 : FIELD_W - 8, y: o.y });
+export const echoFrom = (o: Echo) => ({ x: FIELD_W - 8, y: o.y });
 export const threadY = (t: Thread, x: number) => t.y0 + ((t.y1 - t.y0) * x) / FIELD_W;
 
 export const THIRD_START: Record<ThirdKind, (w: World, m: MidState) => void> = {
@@ -614,13 +614,8 @@ export const THIRD_STEP: Record<ThirdKind, Step> = {
       outer.splice(Math.floor(rnd(w) * 4) % 4, 1);
       const a = aimAt(w, b.x, b.y);
       for (const s of slotAngles(a, [3, ...outer])) shot(w, e, b.x, b.y, s, 125);
-      const add = (t: number, side: -1 | 1) => x.echoes.push({ t: t + HORN.show, side, a: 0, slots: outer, y: HORN.walls[Math.floor(rnd(w) * 3) % 3], hit: false });
-      if (m.phase === 1) add(HORN.reply[0], 1);
-      else {
-        const first = rnd(w) < 0.5 ? -1 : 1;
-        add(HORN.reply[0], first);
-        add(HORN.reply[1], first === 1 ? -1 : 1);
-      }
+      // only the right wall answers (owner, 2026-12-28): the horn stands on the left, so an echo from there was one too many
+      x.echoes.push({ t: HORN.reply + HORN.show, a: 0, slots: outer, y: HORN.walls[Math.floor(rnd(w) * 3) % 3], hit: false });
       m.count++;
       m.burst = 0.35;
       // every third blast shakes an avalanche loose: four of six lanes

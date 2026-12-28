@@ -8,6 +8,7 @@
 - **Ocean on *Schwer*, a little harder** (owner, 2026-12-28; plan 06 §6.2). Its animals charge the special almost twice as often as the City's kills, and four fifths of
   the hits came from jelly bags alone. Now toxic drums throw rings of 8 (6) with one shot at the cloud (`ringAim`), every extra oil slick and every 4th other one comes as
   a jelly bag (`HARD_SWAP`), and all fire 11 % more often (`HARD_EASE`). *Normal*, world tour and boss rush stay.
+- **Grollhorn:** the left wall no longer answers in phase 2 (owner, 2026-12-28; plan 22). One echo per blast in both phases, always from the right wall.
 - **Phase 3 of three bosses** (owner, 2026-12-28: harmless, also on *Schwer*). Their attacks fell away with their parts and nothing new came. In every mode, weaker on *Normal*:
   - **Giant Combine:** its rings never aimed. Now fans of chaff at the cloud come in between (`DRUM_CHAFF`), and once the drum runs hot rows of bales with a marked gap.
   - **Bucket-Wheel Excavator:** the cab fires sooner and sends a second, slower volley (`CAB_SECOND`); every second time the wrecked wheel throws coal lumps, with its warning lamp.

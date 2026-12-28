@@ -102,7 +102,8 @@ do get their echoes, but hardly need to care: a dodging bot takes 0–3 hits a m
 - **The echo** is the mirrored pattern with a big **sound wave** in the middle that flies along the line, straight at the cloud.
 - **The way to win:** stand so that the line ends in the bell; line and bell turn green. Then get out of the way: the wave flies into the horn, it chokes, loses 7 % and is silent
   for 2.4 s with double damage. Otherwise its brass lets only 65 % of the damage through.
-- **Phase 2:** both walls answer, one after the other, and every third blast brings the avalanche.
+- **Phase 2:** every third blast brings the avalanche. Until 0.13.2 both walls answered, one after the other; the left wall's echo was removed in 0.13.3 (owner,
+  2026-12-28), so there is one echo per blast in both phases, always from the right. The figures below were measured with both walls.
 - **Hit points** 4300 (3900).
 
 **Measured with a prototype,** rush pass 1, seconds to win: now with a dodging bot; new for one that only dodges and one that uses the echo:
