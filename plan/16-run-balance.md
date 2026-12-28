@@ -24,7 +24,7 @@ stay as they are; the run modes get rules of their own.
    cost (at run prices) and frees the place. *Überladung* cannot be sold.
 3. **Dearer levels** (`LEVEL_PRICE` [1, 1.5, 2]): level 2 costs ×1.5, level 3 ×2 of the card's price.
 4. **Bonus pools** (`RUN_POOL`): cards that multiplied add up within their pool instead – damage: *Dicke Tropfen* +15 %
-   per level, *Sturmfront* +60 % (+30 % until 0.13.3, see the end), *Überladung* +4 % per level; rate: *Starkregen* +15 % per level, *Dauerregen* +60 %,
+   per level, *Sturmfront* +60 % (+30 % until 0.14.0, see the end), *Überladung* +4 % per level; rate: *Starkregen* +15 % per level, *Dauerregen* +60 %,
    *Überladung* +3 % per level; special charge: *Schwüle Luft* +15 % per level, *Überladung* +5 % per level. The pools
    then multiply with each other and with the other cards.
 5. **Rückenwind** caps at +30 % / +50 % (`RUN_MOMENTUM_CAP` [0, 6, 10]); **Überschlag** keeps 75 % per jump
@@ -99,7 +99,7 @@ limit of 200 s, as the bot aims badly at some bosses).
   projectile type with full projectile slots: the projectile cards), and only if the coins reach with what comes back. Also in the rush.
 - An empty place that was not bought says so (`Shop.sold`).
 
-## Sturmfront +60 % (0.13.3)
+## Sturmfront +60 % (0.14.0)
 
 Owner, 2026-12-28: *Sturmfront* is too weak, above all in the world tour and the boss rush. In the damage pool its +30 % were worth exactly two
 levels of *Wucht* (63 coins against 60), which have no drawback, and half of *Dauertief* (+60 % rate). Now it adds +60 % everywhere, in

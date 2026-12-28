@@ -10,13 +10,13 @@ import type { LightEaterState } from './lighteater';
 import type { CombineState } from './combine';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE, CONSTELLATION_POINTS } from './night';
 import { DUST_FIRST, catchShots, dustTakes, stepDust, washRect, type DustFront } from './dust';
-import { EASY, HARD, hardBossHp, sectionTuning, type SectionTuning } from './difficulty';
+import { EASY, EXTREME, HARD, hardBossHp, sectionTuning, type SectionTuning } from './difficulty';
 import { ANIMALS, ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { onePerPart } from './zones';
 import { addEnemy, bloom, keepInView, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { SECTION_COINS, coinRate, dropCoins, stepCoins, type Coin } from './coins';
-import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
+import { CROWD, SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidKind, type MidState } from './midboss';
 import { midHurt } from './midbosses2';
@@ -392,6 +392,8 @@ export interface World {
   tune: SectionTuning;
   /** Difficulty "Schwer" (difficulty.ts `HARD`): more enemy fire, a tougher and faster boss. */
   hard: boolean;
+  /** Difficulty "Extrem" (difficulty.ts `EXTREME`; `hard` is set too): the crowd held back while the field is full, seconds until a boss's next group. */
+  extreme: { waiting: Spawn[]; cd: number } | null;
   /** Difficulty "Einfach" (difficulty.ts `EASY`): less enemy fire, a boss that falls sooner, more coins. */
   easy: boolean;
   /** Points (plan 04 §3): enemies by their hit points, flowers by their bloom. */
@@ -623,6 +625,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     campaign,
     tune: sectionTuning(campaign, section, hard, easy && !hard),
     hard,
+    extreme: null,
     easy: easy && !hard,
     score,
     blooms: 0,
@@ -1927,6 +1930,31 @@ function stepRun(w: World, dt: number): void {
   }
 }
 
+/** Makes a world one of "Extrem" (its script comes from `buildSection` with `extreme`). */
+export function makeExtreme(w: World): World {
+  w.extreme = { waiting: [], cd: EXTREME.first };
+  return w;
+}
+
+/** "Extrem": at a boss or mid-boss small harmless enemies come up in groups and soak up the cloud's shots. */
+function stepCompanions(w: World, dt: number): void {
+  const x = w.extreme;
+  const foe = w.boss ? w.boss.core : w.mid?.e;
+  if (!x || !foe || foe.hp <= 0 || (x.cd -= dt) > 0) return;
+  x.cd = EXTREME.every;
+  if (w.enemies.length >= EXTREME.cap) return;
+  const kinds = CROWD[w.campaign];
+  const kind = kinds[Math.floor(w.rand() * kinds.length) % kinds.length];
+  const { r } = ENEMY_DEFS[kind];
+  const gap = 2 * r + 24;
+  const left = r + 8 + w.rand() * (FIELD_W - 2 * r - 16 - gap * (EXTREME.group - 1));
+  for (let i = 0; i < EXTREME.group; i++) {
+    const e = makeEnemy(kind, left + i * gap, FIELD_H + r + 4 + (i % 2) * 18);
+    tuneEnemy(w, e);
+    addEnemy(w, e);
+  }
+}
+
 /** The most enemies on the field before a run's later laps hold back the next spawns. */
 export const RUN_ENEMY_CAP = 36;
 
@@ -2932,10 +2960,21 @@ export function step(w: World, dt: number, input: Input): void {
   for (const a of w.arcs) a.life -= dt;
   w.arcs = w.arcs.filter((a) => a.life > 0);
 
-  while (w.nextSpawn < w.script.length && w.script[w.nextSpawn].t <= w.time) {
-    // the world tour's later laps send many extras: they wait while the field is full (plan 13, for weak phones)
-    if (w.run?.extras && w.enemies.length >= RUN_ENEMY_CAP) break;
-    const s = w.script[w.nextSpawn++];
+  const x = w.extreme;
+  while (w.nextSpawn < w.script.length) {
+    const room = w.enemies.length < EXTREME.cap;
+    let s = room ? x?.waiting.shift() : undefined;
+    if (!s) {
+      if (w.script[w.nextSpawn].t > w.time) break;
+      // the world tour's later laps send many extras: they wait while the field is full (plan 13, for weak phones)
+      if (w.run?.extras && w.enemies.length >= RUN_ENEMY_CAP) break;
+      s = w.script[w.nextSpawn++];
+      // "Extrem": only its crowd waits, the others come on time
+      if (x && s.crowd && !room) {
+        x.waiting.push(s);
+        continue;
+      }
+    }
     const def = ENEMY_DEFS[s.kind];
     // a hard-only enemy comes only while none of its kind is on the field (plan 15)
     if (def.hard && w.enemies.some((o) => o.kind === s.kind && o.hp > 0)) continue;
@@ -2958,6 +2997,7 @@ export function step(w: World, dt: number, input: Input): void {
       }
     }
   }
+  stepCompanions(w, dt);
   for (const c of w.cables) {
     c.left -= dt;
     if (c.left <= 0) {

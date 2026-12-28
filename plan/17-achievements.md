@@ -26,9 +26,9 @@ answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *K
 - **Steps** (owner, 2026-12-27, 0.13.2): collections that build on each other are one achievement with two steps (`ACH_STEPS`): *Kartenkenner*
   (step 2 *Volles Blatt*), *Synergetiker* (*Perfekter Sturm*), *Zwischen den Fronten* (*Ruhe nach dem Sturm*). In the overview one badge with a dot per
   step and the progress of the next one; the details list both. Ids and dates in the save are unchanged, and **every step counts one** towards the
-  clouds and in the counter, so 39 achievements make 42. Only the group *Sammeln*; the milestones of campaign, tour and rush stay apart.
+  clouds and in the counter, so 39 achievements make 43. The group *Sammeln*, and since 0.14.0 *Hart gesotten* with a second step for *Extrem* (plan 23); the other milestones of campaign, tour and rush stay apart.
 
-## The list (42 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
+## The list (43 since 0.14.0; 42 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
 
 Gold: key achievements (they unlock a cloud; marked in the overview only until that cloud is unlocked). *R*: retroactive.
 
@@ -37,7 +37,8 @@ Gold: key achievements (they unlock a cloud; marked in the overview only until t
 | Kampagne | `firstLight` | Erster Sonnenstrahl / First Sunbeam | beat a boss on Normal | R |
 | | `sevenLands` | Sieben Landschaften / Seven Landscapes | beat all 7 bosses on Normal (opens *Schwer*) | R |
 | | `firstHard` | Erster harter Sieg / First Hard Win | beat a boss on Schwer | R |
-| | `hardBoiled` | **Hart gesotten / Hard-Boiled** | beat all 7 bosses on Schwer – key of the **Säurewolke** | R |
+| | `hardBoiled` | **Hart gesotten / Hard-Boiled** | beat all 7 bosses on Schwer (or Extrem) – key of the **Säurewolke** | R |
+| | `extremeAll` | Totgesagte leben länger / Not Dead Yet | beat all 7 bosses on Extrem; step 2 of *Hart gesotten*, added 0.14.0, owner 2026-12-28 | R |
 | | `cloudVariety` | Wolkenvielfalt / Many Clouds | beat a boss on Normal with each of the 8 older clouds | R |
 | | `gentle` | Ganz sanft / Gently Does It | beat a boss on Einfach | R |
 | | `rustProof` | **Rostschutz / Rustproof** | beat the bosses of 3 campaigns on Normal with the Säurewolke – key of the **Rostwolke**; added 0.12.0 | R |

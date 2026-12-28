@@ -13,7 +13,7 @@ offline-capable PWA – no ads, no account, no tracking. Live at <https://cumulo
 
 The cloud drifts along the top of the field and fires on its own; pollution rises from below. A run is one
 campaign: five sections, each followed by the shop (coins buy upgrade cards; a cloud's base weapon and a
-matching card complete a synergy), then the boss. On *Schwer* a mid-boss wave of its own comes between sections 3
+matching card complete a synergy), then the boss. On *Schwer* and *Extrem* a mid-boss wave of its own comes between sections 3
 and 4 – one of the campaign's three mid-bosses, drawn at the start of the run (those never beaten first), each with its own attacks and phases ([plan 12](plan/12-mid-bosses.md)). Beating a boss unlocks a new cloud with its own weapon,
 special and cards; every cloud may play every campaign.
 
@@ -27,7 +27,7 @@ special and cards; every cloud may play every campaign.
 | Starry night | Light Eater (Lasershow, Riesenrad, Neonschlange) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
 | Prairie | Giant Combine (Ballenpresse, Vogelscheuche, Sämaschine) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
 
-The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (39, three of them with two steps that count one each: 42 in all; plan [17](plan/17-achievements.md)) unlock
+The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (39, four of them with two steps that count one each: 43 in all; plan [17](plan/17-achievements.md)) unlock
 four more: the blood snow cloud (*Rote Lawine*, [18](plan/18-blood-snow.md)), the virga cloud (*Trockene Fallböe*,
 [19](plan/19-virga.md)), the acid cloud (*Säurenebel*, [20](plan/20-acid-cloud.md)) and the
 rust cloud (*Rostnebel*, [21](plan/21-rust-cloud.md)), each by its key achievement or by 12, 18, 24 or 30 achievements in
@@ -37,7 +37,8 @@ menus, save data, PWA, legal pages, SEO and accessibility: [plan 09](plan/09-app
 **Difficulty** (chosen in the campaign choice, `src/game/difficulty.ts`): *Einfach* / Easy – enemies fire less
 often, bosses have less health, more coins, and after a hit the wave can be retried as it stood when it began;
 *Normal*; *Schwer* / Hard – opens once every boss has fallen on Normal: tougher enemies that fire more often, more
-small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosses with more health that attack faster. The device remembers which cloud beat which campaign
+small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosses with more health that attack faster; *Extrem* / Extreme – opens once every boss has
+fallen on Schwer: the same with twice as many small enemies that never fire, at bosses too ([plan 23](plan/23-extreme.md)). The device remembers which cloud beat which campaign
 on which difficulty.
 
 **More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –

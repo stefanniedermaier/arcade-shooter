@@ -326,7 +326,7 @@ really +20 %.
 **Cards:** a card does the same for every cloud.
 
 - Generic cards: *Starkregen* +20 % (it also speeds up the damage ticks of curtain and rings), *Dicke Tropfen* +25 %,
-  *Fallwind* +10 % (rings sink at a fixed speed, so faster projectiles no longer weaken the swirl cloud), *Sturmfront* +60 % (+50 % until 0.13.3, plan 16).
+  *Fallwind* +10 % (rings sink at a fixed speed, so faster projectiles no longer weaken the swirl cloud), *Sturmfront* +60 % (+50 % until 0.14.0, plan 16).
   *Großwetterlage* has no damage malus any more: a card without a direct effect is drawback enough, above all early on.
 - Each cloud's own weapon cards bring about +20 % per level (average of single target and waves; cards that only work on
   groups bring +25 to +40 % in waves): *Kettenreaktion* +2 jumps, *Nachregen* every 2nd volley (80 % droplets),

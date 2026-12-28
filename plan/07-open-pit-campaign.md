@@ -177,7 +177,7 @@ Decided (owner, 2026-12-04):
 - **Bucket-Wheel Excavator** (`excavator.ts`): wheel, boom and cab with 4000 (×10) each, one health bar. Attacks announced by warning
   lamps for 0.8 s: wheel = fountain of 3–5 lumps, boom = a line of 5 lumps (plus a rising curtain of embers with two gaps, every 2nd
   time, and always from phase 2 on), cab = aimed burst of 3. Phase 1 in turn every 2.6 s, phase 2 (one arm down) the other arm and
-  the cab as a pair every 3.2 s, phase 3 the cab every 1.3 s (*Schwer* 1.1 s; 1.8 s and alone until 0.13.3) and the machine rolls faster. Since 2026-12-28 (owner: too harmless) the cab's 3 shots are followed by a second, slower volley of 2 (*Schwer* 4), and with every 2nd attack the wrecked wheel throws its lumps, lamp included: hits per minute standing still 12 → 17, *Schwer* 14 → 27; a bot that looks ahead takes 4 in phase 3 as in phase 2. The cab sits under a steel lid (drawn so since 2026-12-12; `excavatorScreen`)
+  the cab as a pair every 3.2 s, phase 3 the cab every 1.3 s (*Schwer* 1.1 s; 1.8 s and alone until 0.14.0) and the machine rolls faster. Since 2026-12-28 (owner: too harmless) the cab's 3 shots are followed by a second, slower volley of 2 (*Schwer* 4), and with every 2nd attack the wrecked wheel throws its lumps, lamp included: hits per minute standing still 12 → 17, *Schwer* 14 → 27; a bot that looks ahead takes 4 in phase 3 as in phase 2. The cab sits under a steel lid (drawn so since 2026-12-12; `excavatorScreen`)
   until both arms are down. The floodlight sweep is not implemented; the excavator is not wider than the field in the drawing
   (its zones are at ±108 units).
 - **Böenwolke:** a fan of 3 gusts every 0.35 s (`FAN_INTERVAL_FACTOR`), damage 1 each, range half the field (`FAN_RANGE`),

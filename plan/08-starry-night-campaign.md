@@ -136,7 +136,7 @@ attacker.
 | ----- | ------- | --------- |
 | 1 | start | the lit arms sweep their beams and fire when they see the cloud; the billboard plays its ad and fires a simple fan every 4 s |
 | 2 | both arms broken (2/3 of the health bar) | the broken arms spray sparks; the ad loses letters and flickers; the billboard's previews get faster: fan, ring, curtain every 3 s |
-| 3 | both arms fallen (1/3) | the arms break off, their boxes drop onto the hill; the glass cracks and the billboard attacks every 1.4 s (*Schwer* 1.1 s; 1.8 s and alone until 0.13.3), and the torn cables take turns shooting 3 sparks at the cloud, every 2.6 s (*Schwer* 1.5 s), after a flash (owner, 2026-12-28: too harmless; hits per minute standing still 13 → 27, *Schwer* 14 → 34; a bot that looks ahead takes 1 to 2); between attacks static, through which the stars already shine |
+| 3 | both arms fallen (1/3) | the arms break off, their boxes drop onto the hill; the glass cracks and the billboard attacks every 1.4 s (*Schwer* 1.1 s; 1.8 s and alone until 0.14.0), and the torn cables take turns shooting 3 sparks at the cloud, every 2.6 s (*Schwer* 1.5 s), after a flash (owner, 2026-12-28: too harmless; hits per minute standing still 13 → 27, *Schwer* 14 → 34; a bot that looks ahead takes 1 to 2); between attacks static, through which the stars already shine |
 | End | billboard dark | every light goes out, the Milky Way stands over the hill, and a green **aurora** unfolds – the **Polarlichtwolke** is unlocked |
 
 ## 8. Polarlichtwolke – the unlocked avatar

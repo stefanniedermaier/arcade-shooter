@@ -151,7 +151,7 @@ Hit points stay. **Waves:** at least 10 % on *Normal* too (owner), so waves 2 an
 almost twice the fire it reaches only 9 %.
 Not taken: only more and faster shots (7 % on *Schwer*, as nothing aims), three aimed shots per knot and a third arm (28 %).
 
-### 6.2 The waves on *Schwer* (owner, 2026-12-28, 0.13.3)
+### 6.2 The waves on *Schwer* (owner, 2026-12-28, 0.14.0)
 
 The owner asked for a little more on *Schwer*. Bots with the rain cloud, a build that grows with the waves and the special, hits per minute over the
 five waves, one that only aims / one that dodges: City 10.7 / 8.4, Mountains 11.8 / 8.3, Mine 11.0 / 9.6, **Ocean 8.9 / 6.9**. Two reasons: fish,

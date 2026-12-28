@@ -1,7 +1,7 @@
 import type { CampaignId } from './campaigns';
 import { FIELD_W } from './field';
 import { ENEMY_DEFS, HARD_FOES, type EnemyKind } from './enemies';
-import { CITY_THIN, CITY_THINNED, HARD, HARD_SWAP } from './difficulty';
+import { CITY_THIN, CITY_THINNED, EXTREME, HARD, HARD_SWAP } from './difficulty';
 
 export interface Spawn {
   /** Seconds since the section started. */
@@ -18,6 +18,8 @@ export interface Spawn {
   star?: boolean;
   /** One of "Schwer"'s extra enemies (withExtras): a hard-only enemy takes the place of one (plan 15). */
   extra?: boolean;
+  /** One of "Extrem"'s crowd (withCrowd): it waits while the field is full. */
+  crowd?: boolean;
 }
 
 /** Section lengths in seconds (plan 03 §2, shortened to 45–60 s by decision). */
@@ -812,13 +814,41 @@ export function swapShooters(spawns: Spawn[], n: number, campaign: CampaignId): 
   });
 }
 
-/** The enemies of wave `n`; `tour`: the world tour's worlds with the extra enemies of "Schwer". */
-export function buildSection(n: number, campaign: CampaignId = 'city', hard = false, tour = false): Spawn[] {
+/** A small enemy that never fires: what "Extrem"'s crowd is made of. */
+export const isHarmlessSmall = (kind: EnemyKind): boolean => isSmall(kind) && !ENEMY_DEFS[kind].pattern;
+/** The crowd's kinds per campaign, for the groups at its boss and mid-bosses. */
+export const CROWD: Record<CampaignId, EnemyKind[]> = {
+  city: ['sootFlake', 'plasticBag', 'smogPuff'],
+  forest: ['barkBeetle'],
+  mountains: ['blackSnow', 'snowball'],
+  ocean: ['microplastic', 'oilSlick'],
+  mine: ['dustPlume'],
+  night: ['showDrone', 'skyLantern'],
+  prairie: ['chaffSwirl'],
+};
+
+/** "Extrem": `EXTREME.crowd` more of every small enemy that never fires, a little later and spread over the whole width. */
+export function withCrowd(spawns: Spawn[]): Spawn[] {
+  const out = [...spawns];
+  let due = 0, k = 0;
+  for (const s of spawns) {
+    if (!isHarmlessSmall(s.kind)) continue;
+    for (due += EXTREME.crowd; due >= 1; due--) {
+      k++;
+      out.push({ t: s.t + 0.3 + (k % 5) * 0.25, kind: s.kind, x: 24 + ((s.x + 97 * k) % (FIELD_W - 48)), crowd: true });
+    }
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+/** The enemies of wave `n`; `tour`: the world tour's worlds with the extra enemies of "Schwer"; `extreme` ("Schwer" too): with the crowd of "Extrem". */
+export function buildSection(n: number, campaign: CampaignId = 'city', hard = false, tour = false, extreme = false): Spawn[] {
   const spawns = scriptOf(n, campaign);
   if (!hard) return spawns;
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
   const all = withHardFoes(withExtras(spawns), n, campaign);
-  return (tour && HARD_SWAP[campaign]?.hardOnly ? all : swapShooters(all, n, campaign)).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
+  const own = tour && HARD_SWAP[campaign]?.hardOnly ? all : swapShooters(all, n, campaign);
+  return (extreme ? withCrowd(own) : own).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }
 
 function scriptOf(n: number, campaign: CampaignId): Spawn[] {

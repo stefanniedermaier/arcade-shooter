@@ -27,10 +27,10 @@ import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, OIL_PIECES, OIL_W, SURFACE_WARN
 import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, dragonPart, dragonPhase, headLocked, mawAt, sweepAnnounced, SWEEP_ARC as DRAGON_SWEEP, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
-import { clearResume, dropBackup, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
+import { clearResume, dropBackup, extremeUnlocked, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
 import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, overMax, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
-import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, curtainZones, SHINE_TIME, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, curtainZones, SHINE_TIME, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, makeExtreme, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -40,6 +40,7 @@ import { createAuroraCurtain } from './auroraCurtain';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
 import AchievementStrip from './AchievementStrip.vue';
+import { isHard } from './difficulty';
 import { achName, checkAchievements, collected, noteSeen, type AchResult, type RunEnd } from './achievements';
 import { bossPortrait, share } from '../share';
 import { arcPath } from './arcPath';
@@ -56,7 +57,10 @@ const campaign = run ? runStep(run).campaign : props.campaign;
 /** The difficulty as chosen in the campaign choice ("Schwer" only once it is open): difficulty.ts `HARD` and `EASY`.
  * The tour and the rush have one difficulty of their own, from "Normal" (plans 13, 14). */
 const difficulty = run ? 'normal' : loadDifficulty();
-const hard = difficulty === 'hard';
+const hard = isHard(difficulty);
+const extreme = difficulty === 'extreme';
+/** "Extrem" (plan 23): the crowd at bosses and in the waves. */
+const onLevel = (w: World): World => (extreme ? makeExtreme(w) : w);
 const easy = difficulty === 'easy';
 /** The prairie: straw-coloured paper, wheat fields, dust fronts, the Giant Combine (plan 11). */
 const prairie = campaign === 'prairie';
@@ -180,8 +184,8 @@ async function shareWin() {
 }
 /** Points of the run. */
 const score = ref(0);
-/** Set when this run's win was the last campaign still missing: "Schwer" is open now. */
-const hardOpened = ref(false);
+/** Set when this run's win was the last campaign still missing: "Schwer" or "Extrem" is open now. */
+const opened = ref<'hard' | 'extreme' | null>(null);
 /** Test aids (`?section`, `?cards`, the boss test level) mark a test run: it never counts as a win (plan 09 §2.1). */
 const testRun = !!props.bossTest || !!props.playtest || (!run && (new URLSearchParams(location.search).has('section') || new URLSearchParams(location.search).has('cards')));
 dropBackup();
@@ -425,15 +429,15 @@ const MID_FORCED = midsOf(props.campaign).find((k) => k === new URLSearchParams(
 let drawnMid = drawMidKind(props.campaign, load().seen.mids);
 /** A section's world (after section 5 the boss's, with `mid` the mid-boss wave after section 3) on this run's difficulty. */
 function freshWorld(n: number, levels: Levels, kills: number, charge: number, points: number, mid = false): World {
-  if (n > SECTION_COUNT) return createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy);
-  if (mid) return createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy, MID_FORCED ?? props.playtest?.mid ?? drawnMid);
-  const script = buildSection(n, campaign, hard);
+  if (n > SECTION_COUNT) return onLevel(createBossWorld(levels, kills, charge, avatar, campaign, points, hard, easy));
+  if (mid) return onLevel(createMidWorld(levels, kills, charge, avatar, campaign, points, hard, easy, MID_FORCED ?? props.playtest?.mid ?? drawnMid));
+  const script = buildSection(n, campaign, hard, false, extreme);
   // `?foe=sponge` (test aid, plan 15): that hard-only enemy comes early and twice more in every wave
   if (FOE_TEST && ENEMY_DEFS[FOE_TEST]?.hard) {
     script.push(...[1, 19, 37].map((t, i) => ({ t, kind: FOE_TEST, x: ENEMY_DEFS[FOE_TEST].ground ? (i % 2 ? 264 : 96) : i % 2 ? 230 : 130, y: FOE_TEST === 'seaMine' ? 330 : FOE_TEST === 'minecart' ? 440 : undefined })));
     script.sort((p, q) => p.t - q.t);
   }
-  return createWorld(script, levels, kills, n, charge, avatar, campaign, points, hard, easy);
+  return onLevel(createWorld(script, levels, kills, n, charge, avatar, campaign, points, hard, easy));
 }
 const startMid = MID_NOW && startSection === MID_SECTION;
 
@@ -718,7 +722,7 @@ function restart() {
   recordPending();
   if (props.bossTest) {
     // the boss test level repeats the boss with the chosen cards
-    world = withLog(createBossWorld(testLevels, 0, 0, avatar, campaign, 0, hard, easy));
+    world = withLog(onLevel(createBossWorld(testLevels, 0, 0, avatar, campaign, 0, hard, easy)));
     status.value = 'playing';
     paused.value = false;
     kills.value = 0;
@@ -745,7 +749,7 @@ function restart() {
   bossHp.value = null;
   midHp.value = null;
   newUnlock.value = null;
-  hardOpened.value = false;
+  opened.value = null;
   charge.value = 0;
   Object.assign(track, { special: false, bought: 0, coins: 0, synergies: 0, rock: false });
   achNews.value = null;
@@ -1065,7 +1069,7 @@ watch([paused, status], () => {
 });
 const announce = computed(() => {
   if (status.value === 'dead') return canRetryWave.value ? t('hitTaken') : t('runEnded');
-  if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${hardOpened.value ? ` – ${t('difficulty.opened')}` : ''}`;
+  if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${opened.value ? ` – ${t(`difficulty.opened.${opened.value}`)}` : ''}`;
   if (runEnd.value) return runEndTitle.value;
   if (status.value === 'cleared') return run ? shopTitle.value : midWave.value ? t('mid.cleared') : t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
   if (resumeLeft.value > 0) return t('resumeIn', { n: resumeCount.value });
@@ -2356,9 +2360,9 @@ async function startField(): Promise<void> {
       if (run) { /* recorded by runWon / runLost */ }
       else if (world.status === 'dead' && !testRun && canRetryWave.value) unrecorded = true;
       else if ((world.status === 'dead' || world.status === 'won') && !testRun) {
-        const before = hardUnlocked();
+        const before = [hardUnlocked(), extremeUnlocked()];
         recordRun(campaign, world.avatar, world.score, world.status === 'won', difficulty);
-        hardOpened.value = !before && hardUnlocked();
+        opened.value = !before[1] && extremeUnlocked() ? 'extreme' : !before[0] && hardUnlocked() ? 'hard' : null;
         reportRun(world.status === 'won' ? { bossWon: true, bossTime: world.time } : {});
       }
     }
@@ -3599,9 +3603,9 @@ screen.orientation?.addEventListener('change', onBlur);
           v-if="hard"
           class="hud-hard"
         ><DifficultyBadge
-          level="hard"
+          :level="difficulty"
           :size="14"
-        />{{ t('difficulty.levels.hard') }}</span>
+        />{{ t(`difficulty.levels.${difficulty}`) }}</span>
       </div>
       <!-- the wave's progress; in the boss fight the boss's health with the marks where its phases start -->
       <div
@@ -3943,7 +3947,7 @@ screen.orientation?.addEventListener('change', onBlur);
         {{ t('run.coinPoints', { coins: coinBonus / COIN_POINTS, n: coinBonus }) }}
       </p>
       <p v-if="hard">
-        {{ t('difficulty.onHard') }}
+        {{ t(extreme ? 'difficulty.onExtreme' : 'difficulty.onHard') }}
       </p>
       <p v-if="easy">
         {{ t('difficulty.onEasy') }}
@@ -4017,13 +4021,13 @@ screen.orientation?.addEventListener('change', onBlur);
       </figure>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
       <p v-if="hard">
-        {{ t('difficulty.onHard') }}
+        {{ t(extreme ? 'difficulty.onExtreme' : 'difficulty.onHard') }}
       </p>
       <p
-        v-if="hardOpened"
+        v-if="opened"
         class="opened"
       >
-        {{ t('difficulty.opened') }}
+        {{ t(`difficulty.opened.${opened}`) }}
       </p>
       <button
         class="primary"

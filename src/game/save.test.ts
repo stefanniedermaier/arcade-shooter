@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SAVE_KEY, clearedBy, clearedWith, MAX_IMPORT, applyImport, deleteAll, emptySave, exportSave, hasBackup, clearedLevel, hardUnlocked, load, loadCampaign, loadDifficulty, saveDifficulty, loadInput, loadLocale, loadUnlocked, migrate, parseImport, recordRun, saveCampaign, saveInput, saveLocale, undoImport, unlock, validate } from './save';
+import { SAVE_KEY, clearedBy, clearedWith, MAX_IMPORT, applyImport, deleteAll, emptySave, exportSave, hasBackup, clearedLevel, extremeUnlocked, hardUnlocked, load, loadCampaign, loadDifficulty, saveDifficulty, loadInput, loadLocale, loadUnlocked, migrate, parseImport, recordRun, saveCampaign, saveInput, saveLocale, undoImport, unlock, validate } from './save';
+import { CAMPAIGNS } from './campaigns';
 const docs = import.meta.glob('../../docs/privacy.md', { query: '?raw', import: 'default', eager: true });
 const sources = import.meta.glob(['./save.ts', './settings.ts', '../pwa.ts'], { query: '?raw', import: 'default', eager: true });
 import de from '../i18n/de';
@@ -119,6 +120,35 @@ describe('difficulty "Schwer" (2026-12-13)', () => {
     expect(d.clearedHard).toEqual({ night: { auroraCloud: '2026-12-13' } });
     expect(d.cleared.night?.auroraCloud).toBe('2026-12-13');
     expect(validate({ selected: { difficulty: 'hard' } }).selected.difficulty).toBe('hard');
+  });
+});
+
+describe('difficulty "Extrem" (plan 23)', () => {
+  it('opens once every boss has fallen on "Schwer"; until then the choice falls back', () => {
+    for (const c of CAMPAIGNS) recordRun(c, 'rainCloud', 1, true);
+    saveDifficulty('extreme');
+    expect(extremeUnlocked()).toBe(false);
+    expect(loadDifficulty()).toBe('hard');
+    for (const c of CAMPAIGNS) recordRun(c, 'rainCloud', 1, true, 'hard');
+    expect(extremeUnlocked()).toBe(true);
+    expect(loadDifficulty()).toBe('extreme');
+  });
+
+  it('counts a win on "Extrem" on "Schwer" and "Normal" too, and shows as the highest', () => {
+    recordRun('mine', 'gustCloud', 100, true, 'extreme');
+    const d = load();
+    for (const k of ['cleared', 'clearedHard', 'clearedExtreme'] as const) expect(d[k].mine?.gustCloud, k).toBeTruthy();
+    recordRun('mine', 'gustCloud', 100, true, 'hard');
+    expect(clearedLevel('mine', 'gustCloud')).toBe('extreme');
+  });
+
+  it('whitelists the wins and the choice, and reads saves from before', () => {
+    const d = validate({ app: 'cumulo', selected: { difficulty: 'extreme' }, clearedExtreme: { night: { auroraCloud: '2026-12-28', evil: 'x' }, nope: {} } });
+    expect(d.selected.difficulty).toBe('extreme');
+    expect(d.clearedExtreme).toEqual({ night: { auroraCloud: '2026-12-28' } });
+    expect(d.clearedHard.night?.auroraCloud).toBe('2026-12-28');
+    expect(d.cleared.night?.auroraCloud).toBe('2026-12-28');
+    expect(validate({ clearedHard: { city: { rainCloud: '2026-12-13' } } }).clearedExtreme).toEqual({});
   });
 });
 
