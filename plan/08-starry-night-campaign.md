@@ -164,7 +164,7 @@ to fly low. Bots, waves of seven campaigns without cards (damage a second) and b
 | rain cloud / hail cloud | 84 / 101 | 74 / 119 s |
 
 The boss counts as one target, so changing parts costs nothing. A halo and upright rays in the curtain's colours grow on the target, steady, without flicker;
-they lie over the curtain, since its light would wash them out on the prairie's pale paper. The index of plan 02 §8 goes to 1.17.
+they lie over the curtain, so its light does not cover them. The index of plan 02 §8 goes to 1.17.
 
 ### Polarlichtwolke – avatar cards (numbering continues plan 07 §8)
 

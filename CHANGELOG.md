@@ -30,6 +30,7 @@
 - **Aurora cloud:** the curtain shines brighter on a target the longer it stays inside, up to 30 % more damage after 2 s, and fades as slowly outside (`SHINE_BONUS`,
   `SHINE_TIME`; the boss counts as one target; owner, 2026-12-28; plan 08 §8). It took longest against bosses, since its short curtain has to come close.
   Rays and a halo on the target show it. Bots: bosses 141 → 116 s with few cards, waves 105 → 109.
+- **Prairie:** the aurora cloud's curtain shows its green and violet there too. It was still added to the paper as on dark ground, which made it nearly white.
 - **Plan 22:** a playbook with what the mid-bosses have taught so far.
 
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos

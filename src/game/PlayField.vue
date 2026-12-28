@@ -2139,10 +2139,10 @@ async function startField(): Promise<void> {
   // the aurora cloud's light curtain: a soft band that grows out of the cloud (see auroraCurtain.ts); additive on dark
   // paper, plain on light paper, where adding light would wash it out
   const curtain = avatar === 'auroraCloud' ? createAuroraCurtain() : null;
-  /** What it gathers on its targets, over the curtain: on the prairie's pale paper its light would wash the rays out. */
+  /** What it gathers on its targets, over the curtain, so its light does not cover the rays. */
   const shineLayer = new Graphics();
   if (curtain) {
-    curtain.mesh.blendMode = forest || mountains ? 'normal' : 'add';
+    curtain.mesh.blendMode = light ? 'normal' : 'add';
     curtain.mesh.visible = false;
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
@@ -3409,7 +3409,7 @@ async function startField(): Promise<void> {
         const k = cloudScale(world.player.r);
         curtain.update({ topX: world.player.x, topY: world.player.y + 6 * k, x0: r.x0, x1: r.x1, y1: r.y1, cloudW: CLOUD_WIDTH * k, time: world.time });
         const storm = world.special.active > 0;
-        curtain.mesh.alpha = (storm ? 0.75 : 0.55) * (forest || mountains ? 1.3 : 1) * (0.92 + 0.08 * Math.sin(world.time * 1.7));
+        curtain.mesh.alpha = (storm ? 0.75 : 0.55) * (light ? 1.3 : 1) * (0.92 + 0.08 * Math.sin(world.time * 1.7));
         // the longer a target stays inside, the brighter it shines there: a halo and upright rays that grow, steady, no flicker
         const shine = (x: number, y: number, rad: number, s: number) => {
           const g = s / SHINE_TIME;
