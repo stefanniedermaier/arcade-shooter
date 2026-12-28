@@ -15,6 +15,12 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.13.3',
+    date: '2026-12-28',
+    en: ['The Storm Front card is stronger: +60 % damage everywhere, on the World Tour and in the Boss Rush twice as much as before.'],
+    de: ['Die Karte Sturmfront ist stärker: überall +60 % Schaden, auf der Weltreise und im Bosskampf doppelt so viel wie bisher.'],
+  },
+  {
     version: '0.13.2',
     date: '2026-12-28',
     en: [

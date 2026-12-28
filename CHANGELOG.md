@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.3 – a stronger Storm Front
+
+- **Sturmfront / Storm Front:** +60 % damage everywhere (campaigns before +50 %, world tour and boss rush +30 %); the hitbox stays 25 % larger
+  (owner, 2026-12-28; `STORM_FRONT_DAMAGE`, plan 16). In the damage pool it was worth no more than two levels of *Wucht*, which cost about the same and
+  have no drawback. Bots in the boss rush, seconds per fight: pass 1 42 → 36, pass 2 72 → 64.
+
 ## 0.13.2 – mid-bosses that hold out longer, three stronger clouds, coins and enemies stay in view
 
 - **Settings → App:** *Was ist neu?* / *What's new?* below the update button opens the release notes of every version (owner, 2026-12-27). It is

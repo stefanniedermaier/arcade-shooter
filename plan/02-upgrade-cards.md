@@ -135,7 +135,7 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 
 | #  | Name (DE / EN)              | R | Effect                                                    | Max |
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
-| 25 | Sturmfront / Storm Front    | E | +50 % damage, but the hitbox is 25 % larger               | 1   |
+| 25 | Sturmfront / Storm Front    | E | +60 % damage, but the hitbox is 25 % larger               | 1   |
 | 26 | Dauerregen / Endless Rain   | E | fire rate ×2 (×3 before 2026-12-11), no special any more  | 1   |
 | 27 | Hitzegewitter / Heat Storm  | R | enemies explode on death (area damage), but enemy projectiles are 15 % faster | 1 |
 | 28 | Großwetterlage / Weather Front | R | a third slot and extra projectiles 20 % more often; offered once both slots are taken (2026-12-11) | 1 |
@@ -326,7 +326,7 @@ really +20 %.
 **Cards:** a card does the same for every cloud.
 
 - Generic cards: *Starkregen* +20 % (it also speeds up the damage ticks of curtain and rings), *Dicke Tropfen* +25 %,
-  *Fallwind* +10 % (rings sink at a fixed speed, so faster projectiles no longer weaken the swirl cloud), *Sturmfront* +50 %.
+  *Fallwind* +10 % (rings sink at a fixed speed, so faster projectiles no longer weaken the swirl cloud), *Sturmfront* +60 % (+50 % until 0.13.3, plan 16).
   *Großwetterlage* has no damage malus any more: a card without a direct effect is drawback enough, above all early on.
 - Each cloud's own weapon cards bring about +20 % per level (average of single target and waves; cards that only work on
   groups bring +25 to +40 % in waves): *Kettenreaktion* +2 jumps, *Nachregen* every 2nd volley (80 % droplets),

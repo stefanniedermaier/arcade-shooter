@@ -20,10 +20,10 @@ describe('the run modes\' rules (plan 16)', () => {
     const camp = computeStats(full, 1);
     const run = computeStats(full, 1, true);
     const base = computeStats({}, 1);
-    expect(run.damage / base.damage).toBeCloseTo(1 + 0.45 + 0.3 + 0.2);
+    expect(run.damage / base.damage).toBeCloseTo(1 + 0.45 + 0.6 + 0.2);
     expect(BASE_FIRE_INTERVAL / run.fireInterval).toBeCloseTo(1 + 0.45 + 0.6 + 0.15);
     // the campaigns keep their factors
-    expect(camp.damage / base.damage).toBeCloseTo(1.75 * 1.5 * 1.08 ** 5);
+    expect(camp.damage / base.damage).toBeCloseTo(1.75 * 1.6 * 1.08 ** 5);
     expect(computeStats({ humidAir: 3, overCharge: 5 }, 1, true).chargeRate).toBeCloseTo(1 + 0.45 + 0.25);
     expect(computeStats({ flashover: 1 }, 1, true).jumpKeep).toBe(RUN_FLASHOVER);
     expect(computeStats({ flashover: 1 }, 1).jumpKeep).toBe(1);
@@ -134,6 +134,11 @@ describe('the run modes\' rules (plan 16)', () => {
     expect(COIN_POINTS).toBeGreaterThan(0);
   });
 
+  it('makes Storm Front worth more than two levels of Wucht, which cost about the same and have no drawback', () => {
+    const damage = (l: Levels) => computeStats(l, 1, true).damage;
+    expect(damage({ stormFront: 1 })).toBeGreaterThan(damage({ fatDrops: 2 }) * 1.2);
+  });
+
   it('keeps a bot build\'s boss damage per boss hit point within a band along lap 1 of the tour', () => {
     // what a sensible bot buys with a lap's coins (about 300 per world), within the places
     const order: CardId[] = ['heavyRain', 'fatDrops', 'spray', 'heavyRain', 'fatDrops', 'charged', 'soakedThrough', 'heavyRain', 'fatDrops', 'downdraft', 'heatLightning', 'downdraft', 'heatLightning', 'stormFront', 'endlessRain', 'overDamage', 'overRate', 'overDamage', 'overRate'];
@@ -153,7 +158,8 @@ describe('the run modes\' rules (plan 16)', () => {
     for (const k of [2, 4, 6]) {
       const r = ratio(k) / first;
       expect(r).toBeGreaterThan(0.75);
-      expect(r).toBeLessThan(2);
+      // 2 until 2026-12-28: Storm Front's +60 % lifts world 5, where it meets Endless Low, to 2.05 (owner: the card was too weak)
+      expect(r).toBeLessThan(2.1);
     }
     expect(TOUR_HP[6]).toBeGreaterThan(TOUR_BOSS_HP[6]);
   });
