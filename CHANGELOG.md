@@ -6,6 +6,7 @@
   never fires comes twice (`EXTREME`, `withCrowd`), and groups of four join bosses and mid-bosses every 2.5 s (`stepCompanions`). They soak up shots, so the
   shooters live longer and fire more. The coins of a wave stay the same. With 45 enemies on the field the crowd waits, for weak phones.
   - **Two mid-bosses** instead of one: after waves 2 and 4, never the same one twice (`MID_AFTER`, `drawMids`; owner, 2026-12-28). *Schwer* keeps its one after wave 3.
+    The first has 25 % fewer hit points (`EXTREME.firstMid`; owner, 2026-12-28), as a build is still small after wave 2: 48 → 38 s with the rain cloud.
   - The slider has a fourth stop in violet, and its badge is a skull (`difficultyIcon`). On phones the names under the slider are smaller, so all four fit.
   - Save: `clearedExtreme`; a win counts on *Schwer* and *Normal* too. *Hart gesotten* has a second step, *Totgesagte leben länger* (`extremeAll`): 43 achievements.
 - **Sturmfront / Storm Front:** +60 % damage everywhere (campaigns before +50 %, world tour and boss rush +30 %); the hitbox stays 25 % larger

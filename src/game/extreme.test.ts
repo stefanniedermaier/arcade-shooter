@@ -3,6 +3,7 @@ import { CAMPAIGNS } from './campaigns';
 import { coinWorth } from './coins';
 import { EXTREME } from './difficulty';
 import { ENEMY_DEFS } from './enemies';
+import { midsOf } from './midboss';
 import { makeEnemy } from './spawn';
 import { createBossWorld, createMidWorld, createWorld, makeExtreme, step, type World } from './sim';
 import { CROWD, SECTION_COUNT, buildSection, isHarmlessSmall } from './waves';
@@ -69,6 +70,20 @@ describe('difficulty "Extrem"', () => {
         run(w, 0.5, () => { foe.hp = 0; });
         if (extreme) expect(w.extreme!.cd, `${c} ${make.name}`).toBeGreaterThan(n! - 0.05);
       }
+    }
+  });
+
+  it('gives the first of its two mid-bosses fewer hit points, the second those of "Schwer" (owner, 2026-12-28)', () => {
+    for (const c of CAMPAIGNS) for (const kind of midsOf(c)) {
+      const hp = (section: number, extreme: boolean) => {
+        const w = createMidWorld({}, 0, 0, 'rainCloud', c, 0, true, false, kind, section);
+        if (extreme) makeExtreme(w);
+        run(w, 3);
+        return w.mid!.maxHp;
+      };
+      const hard = hp(3, false);
+      expect(Math.abs(hp(2, true) - hard * EXTREME.firstMid), kind).toBeLessThanOrEqual(1);
+      expect(hp(4, true), kind).toBe(hard);
     }
   });
 });

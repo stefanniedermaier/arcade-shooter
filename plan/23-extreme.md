@@ -34,6 +34,7 @@ Rain cloud, all seven campaigns, from a prototype:
 - **Bosses:** companions hardly change them. Mid-bosses about 20 % more hits and 5 % longer, bosses 6 % more and no longer. Groups of 5 every 2 s were no harder.
 
 - **Mid-bosses by place** (all 21, rain cloud, dodging bot, growing build): *Schwer* after wave 3 31 s; *Extrem* after wave 2 48 s (28–85) and after wave 4 28 s.
-  Their hit points are the same at both places, so the first one is the harder one.
+  With the same hit points the first one was the harder one, so it has **25 % fewer** (`firstMid: 0.75`; owner, 2026-12-28): 38 s (25–60), hits per fight
+  8.6 → 6.4 (*Schwer* 4.9). The second keeps those of *Schwer*.
 
 Open: whether the thundercell needs help on *Extrem*, and whether bosses should get more than companions.
