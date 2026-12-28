@@ -151,6 +151,19 @@ Hit points stay. **Waves:** at least 10 % on *Normal* too (owner), so waves 2 an
 almost twice the fire it reaches only 9 %.
 Not taken: only more and faster shots (7 % on *Schwer*, as nothing aims), three aimed shots per knot and a third arm (28 %).
 
+### 6.2 The waves on *Schwer* (owner, 2026-12-28, 0.13.3)
+
+The owner asked for a little more on *Schwer*. Bots with the rain cloud, a build that grows with the waves and the special, hits per minute over the
+five waves, one that only aims / one that dodges: City 10.7 / 8.4, Mountains 11.8 / 8.3, Mine 11.0 / 9.6, **Ocean 8.9 / 6.9**. Two reasons: fish,
+gulls and turtles charge the special (2.8 a minute, City 1.6), and about 80 % of the hits come from jelly bags – the drums' rings point
+anywhere and the oil slicks never fire. Now, only on *Schwer*:
+- toxic drums throw a ring of 8 (6) and one shot of it flies straight at the cloud (`ringAim`), still after the lid's 0.8 s warning;
+- every extra oil slick and every 4th other one comes as a jelly bag (`HARD_SWAP`), so the number of enemies stays;
+- all enemies fire 11 % more often (`HARD_EASE.ocean`).
+
+After: 9.8 / 9.4. Rejected: only 25 % more fire (9.2 / 7.2) and 10 % more hit points on top (11.7 / 10.0, harder than the others). The
+special's charge from animals stays: freeing them should pay.
+
 ## 7. Avatars and cards in this campaign
 
 - **No lightning** (decided with the brief): the **thundercell cannot play** this campaign; the

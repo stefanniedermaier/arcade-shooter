@@ -444,7 +444,7 @@ function runWorld(r: RunState): World {
   const f = runFactors(r);
   const w = st.kind === 'boss' ? createBossWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score)
     : st.kind === 'mid' ? createMidWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score, false, false, runMid(r, campaign))
-      : createWorld(buildSection(st.section, campaign, f.extras), r.levels, r.kills, st.section, r.charge, avatar, campaign, r.score);
+      : createWorld(buildSection(st.section, campaign, f.extras, true), r.levels, r.kills, st.section, r.charge, avatar, campaign, r.score);
   applyRun(w, f);
   w.coins = r.coins;
   return w;

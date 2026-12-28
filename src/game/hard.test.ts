@@ -17,7 +17,9 @@ describe('difficulty "Schwer"', () => {
       expect(sectionTuning(c, n, true).hp).toBeCloseTo(sectionTuning(c, n).hp * HARD.hp * (HARD_EASE[c]?.hp ?? 1));
     }
     // the prairie is 5 to 10 % easier (owner, 2026-12-27), its boss too
-    expect(Object.keys(HARD_EASE)).toEqual(['prairie']);
+    // the ocean fires a little more often (owner, 2026-12-28)
+    expect(Object.keys(HARD_EASE)).toEqual(['prairie', 'ocean']);
+    expect(HARD_EASE.ocean).toEqual({ hp: 1, fire: 0.9, bossHp: 1 });
     expect(hardBossHp('city')).toBe(HARD.bossHp);
     expect(hardBossHp('prairie') / HARD.bossHp).toBeCloseTo(0.92);
     expect(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, true).tune.fire).toBeLessThan(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest').tune.fire);
@@ -67,6 +69,36 @@ describe('difficulty "Schwer"', () => {
       expect(forest, `wave ${n}`).toBeLessThan(sectionPressure('city', n, true).played);
     }
   }, 30000);
+
+  it('turns some of the ocean\'s oil slicks into jelly bags, but not in the world tour (owner, 2026-12-28)', () => {
+    const count = (l: ReturnType<typeof buildSection>, k: EnemyKind) => l.filter((s) => s.kind === k).length;
+    for (let n = 1; n <= SECTION_COUNT; n++) {
+      const normal = buildSection(n, 'ocean');
+      const hard = buildSection(n, 'ocean', true);
+      const tour = buildSection(n, 'ocean', true, true);
+      const own = count(normal, 'oilSlick');
+      expect(count(hard, 'oilSlick'), `wave ${n}`).toBe(own - Math.floor(own / HARD_SWAP.ocean!.every));
+      expect(count(hard, 'jellyBag'), `wave ${n}`).toBeGreaterThan(count(tour, 'jellyBag'));
+      expect(count(tour, 'oilSlick'), `wave ${n}`).toBeGreaterThanOrEqual(own);
+      expect(hard.length).toBe(tour.length);
+    }
+  });
+
+  it('aims a toxic drum\'s ring at the cloud on "Schwer", with 8 shots instead of 6 (owner, 2026-12-28)', () => {
+    for (const hard of [false, true]) {
+      const w = createWorld([], {}, 0, 2, 0, 'rainCloud', 'ocean', 0, hard);
+      w.fireCooldown = 999;
+      w.invulnerable = 999;
+      const drum = makeEnemy('toxicDrum', 90, 420);
+      w.enemies.push(drum);
+      for (let t = 0; t < 12 && !w.enemyShots.length; t += 0.02) step(w, 0.02, { dx: 0, dy: 0 });
+      expect(w.enemyShots.length).toBe(hard ? 8 : 6);
+      if (!hard) continue;
+      const s0 = w.enemyShots[0];
+      const off = w.enemyShots.map((s) => Math.abs(Math.atan2(s.vy, s.vx) - Math.atan2(w.player.y - s0.y, w.player.x - s0.x)));
+      expect(Math.min(...off)).toBeLessThan(0.05);
+    }
+  });
 
   it('swaps some of the prairie\'s spray cans for chaff swirls (owner, 2026-12-26)', () => {
     const count = (l: ReturnType<typeof buildSection>, k: EnemyKind) => l.filter((s) => s.kind === k).length;

@@ -5,6 +5,9 @@
 - **Sturmfront / Storm Front:** +60 % damage everywhere (campaigns before +50 %, world tour and boss rush +30 %); the hitbox stays 25 % larger
   (owner, 2026-12-28; `STORM_FRONT_DAMAGE`, plan 16). In the damage pool it was worth no more than two levels of *Wucht*, which cost about the same and
   have no drawback. Bots in the boss rush, seconds per fight: pass 1 42 → 36, pass 2 72 → 64.
+- **Ocean on *Schwer*, a little harder** (owner, 2026-12-28; plan 06 §6.2). Its animals charge the special almost twice as often as the City's kills, and four fifths of
+  the hits came from jelly bags alone. Now toxic drums throw rings of 8 (6) with one shot at the cloud (`ringAim`), every extra oil slick and every 4th other one comes as
+  a jelly bag (`HARD_SWAP`), and all fire 11 % more often (`HARD_EASE`). *Normal*, world tour and boss rush stay.
 - **Phase 3 of three bosses** (owner, 2026-12-28: harmless, also on *Schwer*). Their attacks fell away with their parts and nothing new came. In every mode, weaker on *Normal*:
   - **Giant Combine:** its rings never aimed. Now fans of chaff at the cloud come in between (`DRUM_CHAFF`), and once the drum runs hot rows of bales with a marked gap.
   - **Bucket-Wheel Excavator:** the cab fires sooner and sends a second, slower volley (`CAB_SECOND`); every second time the wrecked wheel throws coal lumps, with its warning lamp.

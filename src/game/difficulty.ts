@@ -118,8 +118,9 @@ export const HARD = { fire: 0.8, hp: 1.19, bossHp: 1.5, bossPace: 1.2, extraEver
 /**
  * A campaign's own factor on top of `HARD` (owner, 2026-12-27: the prairie on "Schwer" 5–10 % easier): hit points of its
  * enemies, time between their volleys, and what its boss and mid-bosses take. "Normal" and the run modes keep theirs.
+ * The ocean's enemies fire 11 % more often instead (owner, 2026-12-28: a little harder on "Schwer").
  */
-export const HARD_EASE: Partial<Record<CampaignId, { hp: number; fire: number; bossHp: number }>> = { prairie: { hp: 0.93, fire: 1.08, bossHp: 0.92 } };
+export const HARD_EASE: Partial<Record<CampaignId, { hp: number; fire: number; bossHp: number }>> = { prairie: { hp: 0.93, fire: 1.08, bossHp: 0.92 }, ocean: { hp: 1, fire: 0.9, bossHp: 1 } };
 /** How many times the damage a boss or mid-boss of a campaign takes on "Schwer". */
 export const hardBossHp = (campaign: CampaignId) => HARD.bossHp * (HARD_EASE[campaign]?.bossHp ?? 1);
 
@@ -129,9 +130,11 @@ export const hardBossHp = (campaign: CampaignId) => HARD.bossHp * (HARD_EASE[cam
  * so wave 5 had twice the City's shots. Every extra `from` comes as `extraTo` instead, and of the script's own every
  * `every`th turns into the wave's kinds of `to` in turn. The number of enemies stays the same. With every 2nd one the forest
  * would hardly fire more than on "Normal". The prairie's spray cans, 45 % of the shots in its wave 5, give way to chaff swirls
- * the same way.
+ * the same way. The ocean goes the other way (owner, 2026-12-28: a little harder): its oil slicks never fire, and four fifths of
+ * the hits came from the jelly bags alone, so every extra slick and every 4th other one comes as a jelly bag; only on
+ * "Schwer", not in the world tour (`hardOnly`), which borrows the waves of "Schwer".
  */
-export interface HardSwap { from: EnemyKind; extraTo: EnemyKind; every: number; to: EnemyKind[][] }
+export interface HardSwap { from: EnemyKind; extraTo: EnemyKind; every: number; to: EnemyKind[][]; hardOnly?: boolean }
 export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
   forest: {
     from: 'emberSprite',
@@ -139,6 +142,13 @@ export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
     every: 3,
     // glass shards only from wave 3 on, where the forest brings them in
     to: [['barkBeetle'], ['barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle']],
+  },
+  ocean: {
+    from: 'oilSlick',
+    extraTo: 'jellyBag',
+    every: 4,
+    to: [['jellyBag'], ['jellyBag'], ['jellyBag'], ['jellyBag'], ['jellyBag']],
+    hardOnly: true,
   },
   prairie: {
     from: 'sprayCan',

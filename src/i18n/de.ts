@@ -765,7 +765,7 @@ const de: typeof en = {
     microplastic: { name: 'Mikroplastik', tip: 'Winzig und schnell, nur bei Berührung gefährlich.' },
     oilSlick: { name: 'Ölfleck', tip: 'Treibt langsam nach oben und versperrt den Weg. Schießt nicht.' },
     jellyBag: { name: 'Quallentüte', tip: 'Eine Tüte, die wie eine Qualle aussieht: Sie schwebt und feuert einen Fächer aus 3 Glutfunken.' },
-    toxicDrum: { name: 'Giftfass', tip: 'Erst springt der Deckel – dann folgt ein Ring aus 6 Glutfunken. Halt Abstand, wenn es klappert.' },
+    toxicDrum: { name: 'Giftfass', tip: 'Erst springt der Deckel – dann folgt ein Ring aus 6 Glutfunken. Auf Schwer sind es 8, und einer fliegt genau auf dich zu. Halt Abstand, wenn es klappert.' },
     oilRig: { name: 'Bohrinsel', tip: 'Spuckt Ölflecken nach oben, und ihre Fackel wirft 3 Glutfunken. Schalte sie früh aus.' },
     plasticIslet: { name: 'Plastikinsel (Elite)', tip: 'Alle 3 s ein langsamer Ring aus 8 Glutfunken. Weggespült befreit sie die Fische darin.' },
     coalLump: { name: 'Kohlebrocken', tip: 'Wird im Bogen hochgeschleudert und fällt wieder herab. Achte darauf, wo er umkehrt.' },

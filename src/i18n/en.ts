@@ -763,7 +763,7 @@ export default {
     microplastic: { name: 'Microplastics', tip: 'Tiny and fast, only dangerous on contact.' },
     oilSlick: { name: 'Oil slick', tip: 'Drifts up slowly and blocks the way. Shoots nothing.' },
     jellyBag: { name: 'Jelly bag', tip: 'A bag that looks like a jellyfish: it hovers and fires a fan of 3 embers.' },
-    toxicDrum: { name: 'Toxic drum', tip: 'Its lid pops first – then a ring of 6 embers. Keep your distance when it rattles.' },
+    toxicDrum: { name: 'Toxic drum', tip: 'Its lid pops first – then a ring of 6 embers. On Hard there are 8, and one flies straight at you. Keep your distance when it rattles.' },
     oilRig: { name: 'Oil rig', tip: 'Spits oil slicks upwards, and its flare throws 3 embers. Take it down early.' },
     plasticIslet: { name: 'Plastic islet (elite)', tip: 'A slow ring of 8 embers every 3 s. Washed away, it frees the fish trapped in it.' },
     coalLump: { name: 'Coal lump', tip: 'Flung up in an arc and falls back down. Watch where it turns.' },

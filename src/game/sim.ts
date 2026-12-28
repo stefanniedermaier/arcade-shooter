@@ -2740,7 +2740,8 @@ function addKill(w: World, e: Enemy): void {
   }
 }
 
-function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
+function fireVolley(w: World, e: Enemy, pattern: ShotPattern): void {
+  const p = w.hard && pattern.hard ? { ...pattern, ...pattern.hard } : pattern;
   const slow = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * w.stats.enemyShotSpeed;
   const wild = (e.gust ?? 0) > 0 ? (Math.random() - 0.5) * 1.2 : 0; // Verweht: the aim is thrown off
   const def = ENEMY_DEFS[e.kind];
@@ -2759,7 +2760,7 @@ function fireVolley(w: World, e: Enemy, p: ShotPattern): void {
   }
   // a sweep starts to one side of the cloud and turns across it
   const target = aimPoint(w, e);
-  const base = (p.aimed ? Math.atan2(target.y - e.y, target.x - e.x) - (p.sweep ? (p.sweep * (p.count - 1)) / 2 : 0) : e.age) + wild;
+  const base = (p.aimed || p.ringAim ? Math.atan2(target.y - e.y, target.x - e.x) - (p.sweep ? (p.sweep * (p.count - 1)) / 2 : 0) : e.age) + wild;
   if (p.burst) {
     // a burst: the first shot goes now, the rest follow on the same line
     e.burstAngle = base;

@@ -799,7 +799,7 @@ export function withHardFoes(spawns: Spawn[], n: number, campaign: CampaignId): 
   return out.sort((a, b) => a.t - b.t);
 }
 
-/** "Schwer": some of a campaign's shooters come as enemies that do not fire (`HARD_SWAP`), at the same moment and place. */
+/** "Schwer": some of a campaign's enemies come as other ones (`HARD_SWAP`), at the same moment and place. */
 export function swapShooters(spawns: Spawn[], n: number, campaign: CampaignId): Spawn[] {
   const swap = HARD_SWAP[campaign];
   if (!swap) return spawns;
@@ -812,11 +812,13 @@ export function swapShooters(spawns: Spawn[], n: number, campaign: CampaignId): 
   });
 }
 
-export function buildSection(n: number, campaign: CampaignId = 'city', hard = false): Spawn[] {
+/** The enemies of wave `n`; `tour`: the world tour's worlds with the extra enemies of "Schwer". */
+export function buildSection(n: number, campaign: CampaignId = 'city', hard = false, tour = false): Spawn[] {
   const spawns = scriptOf(n, campaign);
   if (!hard) return spawns;
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
-  return swapShooters(withHardFoes(withExtras(spawns), n, campaign), n, campaign).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
+  const all = withHardFoes(withExtras(spawns), n, campaign);
+  return (tour && HARD_SWAP[campaign]?.hardOnly ? all : swapShooters(all, n, campaign)).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }
 
 function scriptOf(n: number, campaign: CampaignId): Spawn[] {
