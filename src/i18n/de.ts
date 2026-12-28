@@ -945,9 +945,9 @@ const de: typeof en = {
     forest: 'Der Kahlschläger: Erst die Sägen, dann den Brenner – die gepanzerte Kabine hält jeden Treffer aus. Achte auf die gestrichelte Linie: Das Sägeblatt kommt wie ein Bumerang zurück.',
     mountains: 'Der Rauchdrache: Erst die Flügel – triff sie beim Flügelschlag, wenn der Rauch aufreißt. Dann den Schwanz: Gewaschene Schneebälle rollen zurück in ihn. Zuletzt die Kehle: Wasch die Rußflocken weg, bevor er sie einatmet.',
     ocean: 'Der Müll-Mahlstrom zielt auf dich – bleib in Bewegung. Erst alle drei Müllknoten – befreite Tiere rammen ihren Knoten. Dann tauchen neue Knoten dort auf, wo Blasen steigen. Zuletzt das Glutauge: Befreie die Tiere, bevor es sie einsaugt.',
-    mine: 'Der Schaufelradbagger: Erst Schaufelrad und Ausleger, in beliebiger Reihenfolge – eine Warnlampe zeigt den nächsten Angriff. Dann die Kabine hinter dem Staub.',
-    prairie: 'Der Riesenmähdrescher: Zuerst die Haspel – sie wirft Reihen aus Strohballen, lies die Lücke. Dann das Abtankrohr, dessen Körnerstrahl über das Feld streicht und immer wieder kurz aussetzt: Schlüpf durch die Lücken. Zuletzt das Dreschwerk hinter seiner Staubfront: erst eine Lücke waschen.',
-    night: 'Der Lichtfresser: Zuerst die beiden Scheinwerferarme. Kaputt sprühen sie Funken, bis sie abbrechen. Die Reklametafel zeigt jeden ihrer Angriffe kurz vorher als Bild.',
+    mine: 'Der Schaufelradbagger: Erst Schaufelrad und Ausleger, in beliebiger Reihenfolge – eine Warnlampe zeigt den nächsten Angriff. Dann die Kabine hinter dem Staub: Sie schießt zwei Salven hintereinander, und das Radwrack spuckt noch einmal Kohle.',
+    prairie: 'Der Riesenmähdrescher: Zuerst die Haspel – lies die Lücke in ihren Ballenreihen. Dann das Abtankrohr: Schlüpf durch die Lücken im Körnerstrahl. Zuletzt das Dreschwerk: Wasch eine Lücke in die Staubfront und weich den Spreufächern aus.',
+    night: 'Der Lichtfresser: Zuerst die beiden Scheinwerferarme. Kaputt sprühen sie Funken, bis sie abbrechen; danach schießen ihre Kabel auf dich. Die Reklametafel zeigt jeden ihrer Angriffe kurz vorher als Bild.',
   },
 };
 

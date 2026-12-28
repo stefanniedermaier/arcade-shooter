@@ -943,8 +943,8 @@ export default {
     forest: 'The Clear-Cutter: saws first, then the burner – the armoured cab takes every hit. Watch the dashed line: the saw blade comes back like a boomerang.',
     mountains: 'The Smoke Dragon: wings first – hit them on the wing beat, when the smoke tears open. Then the tail: washed snowballs roll back into it. Last the throat: wash away the soot flakes before it breathes them in.',
     ocean: 'The Garbage Maelstrom aims at you – keep moving. First all three trash knots – freed animals ram their knot. Then new knots surface where bubbles rise. Last the ember eye: free the animals before it sucks them in.',
-    mine: 'The Bucket-Wheel Excavator: wheel and boom first, in any order – a warning lamp shows the next attack. Then the cab behind the dust.',
-    prairie: 'The Giant Combine: the reel first – it throws rows of straw bales, read the gap. Then the unloading auger, whose grain stream sweeps across the field and stops briefly again and again: slip through the gaps. Last the threshing drum behind its dust front: wash a gap first.',
-    night: 'The Light Eater: the two floodlight arms first. Once broken they spray sparks until they fall off. The billboard shows each of its attacks as a picture just before it comes.',
+    mine: 'The Bucket-Wheel Excavator: wheel and boom first, in any order – a warning lamp shows the next attack. Then the cab behind the dust: it fires two volleys in a row, and the wrecked wheel spits coal once more.',
+    prairie: 'The Giant Combine: the reel first – read the gap in its rows of bales. Then the unloading auger: slip through the gaps in its grain stream. Last the threshing drum: wash a gap into the dust front and dodge the fans of chaff.',
+    night: 'The Light Eater: the two floodlight arms first. Once broken they spray sparks until they fall off; after that their cables shoot at you. The billboard shows each of its attacks as a picture just before it comes.',
   },
 };

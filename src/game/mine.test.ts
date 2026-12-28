@@ -3,7 +3,7 @@ import { CARDS, type Levels } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { FAN_INTERVAL_FACTOR, FAN_RANGE, FAN_SPEED, GALE_DAMAGE, SLIPSTREAM, WIND_EVERY, WIND_LEN, WIND_RAMP, WIND_SPEED, WIND_TELE, windStrength, activateSpecial, beltLanes, beltLampGreen, beltOnStep, BELT_BOX, BELT_BOX_FOOT, BELT_LAMP_LEAD, BELT_LOWER, createBossWorld, createWorld, step, windNow, type World } from './sim';
 import { BOSS_HP, PHASE_AT, bossLid, bossZones, damageBoss } from './boss';
-import { BOOM_FROM, BOOM_R, BOOM_TO, ZONE_HP, EXCAVATOR_HP, cabLocked, excPart, excavatorScreen, armsDown } from './excavator';
+import { BOOM_FROM, BOOM_R, BOOM_TO, CAB_SECOND, EXCAVATOR_HP, ZONE_HP, armsDown, cabLocked, excPart, excavatorScreen } from './excavator';
 import { ENEMY_DEFS } from './enemies';
 import { FIELD_H, FIELD_W, pitStep } from './field';
 import { loadUnlocked, unlock } from './save';
@@ -348,7 +348,7 @@ describe('Bucket-Wheel Excavator (plan 07 §7)', () => {
     }
   });
 
-  it('attacks in turn (wheel, boom, cab), then in pairs, and the cab alone at the end; the arms fall in either order', () => {
+  it('attacks in turn (wheel, boom, cab), then in pairs, and the cab with the wrecked wheel at the end; the arms fall in either order', () => {
     const w = boss();
     const b = w.boss!;
     run(w, 2.4);
@@ -374,6 +374,19 @@ describe('Bucket-Wheel Excavator (plan 07 §7)', () => {
     expect(excavatorScreen(b)).toBeNull();
     const cab = excPart(b, 'cab');
     expect(bossZones(b).some((z) => z.part === cab)).toBe(true);
+    // phase 3 (owner, 2026-12-28): two volleys at once, a fast and a slow one, and the wreck throws lumps every second time
+    w.enemies = [];
+    w.enemyShots = [];
+    const speeds = new Set<number>();
+    let lumps = 0;
+    for (let t = 0; t < 6; t += 0.05) {
+      step(w, 0.05, idle);
+      for (const s of w.enemyShots) speeds.add(Math.round(Math.hypot(s.vx, s.vy)));
+      lumps = Math.max(lumps, w.enemies.filter((e) => e.kind === 'coalLump').length);
+    }
+    expect(speeds.has(CAB_SECOND.speed)).toBe(true);
+    expect(speeds.has(100)).toBe(true);
+    expect(lumps).toBeGreaterThanOrEqual(3);
     damageBoss(b, { x: cab.x, y: cab.y, r: cab.r, part: cab }, ZONE_HP);
     run(w, 4);
     expect(w.status).toBe('won');

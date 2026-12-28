@@ -1,10 +1,15 @@
 # Changelog
 
-## 0.13.3 – a stronger Storm Front
+## 0.13.3 – a stronger Storm Front, and bosses with a real finale
 
 - **Sturmfront / Storm Front:** +60 % damage everywhere (campaigns before +50 %, world tour and boss rush +30 %); the hitbox stays 25 % larger
   (owner, 2026-12-28; `STORM_FRONT_DAMAGE`, plan 16). In the damage pool it was worth no more than two levels of *Wucht*, which cost about the same and
   have no drawback. Bots in the boss rush, seconds per fight: pass 1 42 → 36, pass 2 72 → 64.
+- **Phase 3 of three bosses** (owner, 2026-12-28: harmless, also on *Schwer*). Their attacks fell away with their parts and nothing new came. In every mode, weaker on *Normal*:
+  - **Giant Combine:** its rings never aimed. Now fans of chaff at the cloud come in between (`DRUM_CHAFF`), and once the drum runs hot rows of bales with a marked gap.
+  - **Bucket-Wheel Excavator:** the cab fires sooner and sends a second, slower volley (`CAB_SECOND`); every second time the wrecked wheel throws coal lumps, with its warning lamp.
+  - **Light Eater:** the screen attacks sooner, and the torn cables take turns shooting three sparks at the cloud (`CABLE_GAP`), announced by a flash.
+  - Bots standing still, hits per minute on *Schwer*: 4 → 31, 14 → 27, 14 → 34; on *Normal* 5 → 22, 12 → 17, 13 → 27.
 
 ## 0.13.2 – mid-bosses that hold out longer, three stronger clouds, coins and enemies stay in view
 

@@ -59,11 +59,20 @@ export interface LightEaterState {
   gaps: [number, number];
   /** Seconds to the next spark fountain of each broken arm. */
   sparkCd: [number, number];
+  /** Phase 3: seconds to the next bundle of sparks from a torn cable, and whose turn it is. */
+  cable: { cd: number; side: 0 | 1 };
 }
 
 /** Seconds a preview is shown (shorter from phase 2 on), and between screen attacks per phase. */
 export const PREVIEW_TIME = [1, 0.8, 0.7];
-export const SCREEN_GAP = [4, 3, 1.8];
+export const SCREEN_GAP = [4, 3, 1.4];
+/**
+ * Phase 3 since 2026-12-28 (owner: too harmless; the screen was alone, every 1.8 s): the screen attacks sooner and the torn cables of the
+ * fallen arms take turns shooting a bundle of 3 sparks at the cloud, announced by a flash (`SPARK_WARN`).
+ */
+export const SCREEN_GAP_HARD = 1.1;
+export const CABLE_GAP = { normal: 2.6, hard: 1.5 };
+export const CABLE_SPEED = 95;
 export const WING_GAP = 2.2;
 
 export function createLightEater(): Boss {
@@ -75,7 +84,7 @@ export function createLightEater(): Boss {
   const core: BossPart = { x: FIELD_W / 2, y: SCREEN.y, r: SCREEN.r, hp: LIGHT_EATER_HP, maxHp: LIGHT_EATER_HP };
   return {
     kind: 'lighteater', x: FIELD_W / 2, t: 0, phase: 0, core, pipesOut: false, drones: [], fanCd: 0, pipeCd: 0, pipeTurn: 0, wallCd: 0, wallGap: 0, spiralCd: 0, spiralAngle: 0, round: 0, roundT: 0,
-    lite: { parts, cd: 2, preview: null, turn: 0, wingCd: [1.5, 2.6], gaps: [100, 260], sparkCd: [SPARK_GAP, SPARK_GAP * 1.5] },
+    lite: { parts, cd: 2, preview: null, turn: 0, wingCd: [1.5, 2.6], gaps: [100, 260], sparkCd: [SPARK_GAP, SPARK_GAP * 1.5], cable: { cd: 1.5, side: 0 } },
   };
 }
 
@@ -142,6 +151,16 @@ function sparks(w: World, x: number, y: number): void {
   }
 }
 
+/** Three sparks from a torn cable straight at the cloud. */
+function cableSparks(w: World, from: { x: number; y: number }): void {
+  const base = Math.atan2(w.player.y - from.y, w.player.x - from.x);
+  const v = CABLE_SPEED * w.stats.enemyShotSpeed;
+  for (let i = -1; i <= 1; i++) {
+    const a = base + i * 0.18;
+    w.enemyShots.push({ x: from.x, y: from.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 4 * ENEMY_SHOT_SCALE, shape: 'spark' });
+  }
+}
+
 function attack(w: World, b: Boss, a: Preview): void {
   const s = lightPart(b, 'screen');
   if (a === 'fan') fan(w, s.x, s.y - 34, Math.atan2(w.player.y - s.y, w.player.x - s.x), 5, 1.2, 95);
@@ -164,8 +183,8 @@ function attack(w: World, b: Boss, a: Preview): void {
 /**
  * Phase 1: the lit arms sweep their beams and fire aimed bursts of 3 while the cloud is seen; the screen fires a
  * simple fan every 4 s. A broken arm sprays a fan of sparks every 1.6 s instead. Phase 2 (both arms broken): the
- * screen's previews are quicker and fan, ring and curtain alternate. Phase 3 (both arms fallen): the screen alone,
- * every 1.8 s.
+ * screen's previews are quicker and fan, ring and curtain alternate. Phase 3 (both arms fallen): the screen attacks
+ * faster still, and the torn cables take turns shooting sparks at the cloud.
  */
 export function stepLightEater(w: World, b: Boss, dt: number): void {
   const l = b.lite!;
@@ -203,12 +222,16 @@ export function stepLightEater(w: World, b: Boss, dt: number): void {
       } else l.wingCd[i] = 0.3; // waits for the beam to find the cloud
     }
   });
+  if (b.phase === 2 && lightPart(b, 'screen').hp > 0 && (l.cable.cd -= dt) <= 0) {
+    cableSparks(w, cableEnd(l.cable.side === 0 ? 'wingL' : 'wingR'));
+    l.cable = { cd: w.hard ? CABLE_GAP.hard : CABLE_GAP.normal, side: l.cable.side === 0 ? 1 : 0 };
+  }
   if (l.preview) {
     l.preview.left -= dt;
     if (l.preview.left <= 0) {
       attack(w, b, l.preview.attack);
       l.preview = null;
-      l.cd = SCREEN_GAP[b.phase];
+      l.cd = b.phase === 2 && w.hard ? SCREEN_GAP_HARD : SCREEN_GAP[b.phase];
     }
     return;
   }

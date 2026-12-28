@@ -2540,6 +2540,7 @@ async function startField(): Promise<void> {
       bossLayer.alpha = 1 - 0.7 * k;
     } else if (boss && boss.kind === 'lighteater') {
       const le = boss.lite!;
+      const scrAlive = lightPart(boss, 'screen').hp > 0;
       lightLayer2.clear();
       (['wingL', 'wingR'] as const).forEach((id, i) => {
         const part = lightPart(boss, id);
@@ -2567,7 +2568,8 @@ async function startField(): Promise<void> {
           wr.rotation = side * -0.42 * (1 - k);
         } else armFellAt[i] = undefined;
         // the torn cable flashes white just before it sprays its sparks
-        if (part.hp > 0 && armBroken(part) && le.sparkCd[i] < SPARK_WARN) {
+        const fallenTurn = boss.phase === 2 && scrAlive && le.cable.side === i && le.cable.cd < SPARK_WARN;
+        if (fallenTurn || (part.hp > 0 && armBroken(part) && le.sparkCd[i] < SPARK_WARN)) {
           const c = cableEnd(id);
           const k = 0.6 + 0.4 * Math.sin(world.time * 40);
           lightLayer2.circle(c.x, c.y, 13).fill({ color: 0xfff2b0, alpha: 0.3 * k });
@@ -2655,10 +2657,15 @@ async function startField(): Promise<void> {
       combFlap.visible = phase < 2 && drum.hp > 0;
       combFx.clear();
       const k = 0.5 + 0.5 * Math.sin(world.time * 20);
-      // phase 1: the gap of the next row of bales, marked on the ground ahead of the throw
-      if (phase === 0 && c.gap !== null) {
+      // phase 1, and the hot drum: the gap of the next row of bales, marked on the ground ahead of the throw
+      if (phase !== 1 && c.gap !== null) {
         const slot = (FIELD_W - 40) / (BALE_SLOTS - 1);
         const gx = 20 + c.gap * slot;
+        // over the green body of the machine (the reel is gone then) the green mark needs a pale rim
+        if (phase === 2) {
+          combFx.moveTo(gx - 14, COMB_Y - 52).lineTo(gx, COMB_Y - 40).lineTo(gx + 14, COMB_Y - 52).stroke({ width: 7, color: 0xfff6dc, alpha: 0.9, cap: 'round', join: 'round' });
+          combFx.circle(gx, COMB_Y - 30, 16).stroke({ width: 5, color: 0xfff6dc, alpha: 0.9 });
+        }
         combFx.moveTo(gx - 14, COMB_Y - 52).lineTo(gx, COMB_Y - 40).lineTo(gx + 14, COMB_Y - 52).stroke({ width: 3, color: 0x2f7a3a, alpha: 0.6 + 0.4 * k, cap: 'round', join: 'round' });
         combFx.circle(gx, COMB_Y - 30, 16).stroke({ width: 2, color: 0x2f7a3a, alpha: 0.5 + 0.3 * k });
       }
@@ -2700,10 +2707,10 @@ async function startField(): Promise<void> {
       // warning lamps on the zone that attacks next, and the dust screen over the cab
       excLayer.clear();
       for (const part of e.parts) {
-        if (part.hp <= 0) {
-          excLayer.circle(part.x, part.y, part.r * 0.5).fill({ color: 0x3a322a, alpha: 0.7 });
-          continue;
-        }
+        const wreck = part.hp <= 0;
+        if (wreck) excLayer.circle(part.x, part.y, part.r * 0.5).fill({ color: 0x3a322a, alpha: 0.7 });
+        // in phase 3 the wrecked wheel attacks once more: its lamp warns as well
+        if (wreck && boss.phase < 2) continue;
         if (e.tele && e.tele.attacks.includes(part.id)) {
           const k = 0.5 + 0.5 * Math.sin(world.time * 22);
           excLayer.circle(part.x, part.y - part.r - 6, 5 + 2 * k).fill({ color: 0xff7a1a, alpha: 0.6 + 0.4 * k });

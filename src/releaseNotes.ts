@@ -17,8 +17,8 @@ export const releaseNotes: readonly ReleaseNote[] = [
   {
     version: '0.13.3',
     date: '2026-12-28',
-    en: ['The Storm Front card is stronger: +60 % damage everywhere, on the World Tour and in the Boss Rush twice as much as before.'],
-    de: ['Die Karte Sturmfront ist stärker: überall +60 % Schaden, auf der Weltreise und im Bosskampf doppelt so viel wie bisher.'],
+    en: ['The Storm Front card is stronger: +60 % damage everywhere, on the World Tour and in the Boss Rush twice as much as before.', 'Bosses: the Giant Combine, the Bucket-Wheel Excavator and the Light Eater fight back in their last phase, with new attacks aimed at you.'],
+    de: ['Die Karte Sturmfront ist stärker: überall +60 % Schaden, auf der Weltreise und im Bosskampf doppelt so viel wie bisher.', 'Bosse: Riesenmähdrescher, Schaufelradbagger und Lichtfresser wehren sich in ihrer letzten Phase, mit neuen Angriffen, die auf dich zielen.'],
   },
   {
     version: '0.13.2',

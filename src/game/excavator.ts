@@ -36,7 +36,13 @@ export interface ExcavatorState {
 }
 
 export const TELEGRAPH = 0.8;
-export const ATTACK_GAP = [2.6, 3.2, 1.8];
+export const ATTACK_GAP = [2.6, 3.2, 1.3];
+/**
+ * Phase 3 since 2026-12-28 (owner: too harmless; the cab was alone with 3 shots every 1.8 s): the cab fires sooner and sends a
+ * second, slower volley after the first, and every second time the wrecked wheel spits coal lumps once more.
+ */
+export const CAB_GAP_HARD = 1.1;
+export const CAB_SECOND = { normal: 2, hard: 4, turn: 0.26, speed: 78 };
 const PARTS = [
   { id: 'wheel', dx: -108, dy: 40, r: 30 },
   { id: 'boom', dx: 100, dy: 20, r: 26 },
@@ -127,6 +133,9 @@ function cabBurst(w: World, b: Boss): void {
   const p = excPart(b, 'cab');
   const base = aim(w, p.x, p.y);
   for (let i = -1; i <= 1; i++) shoot(w, p.x, p.y - 12, base + i * 0.2, 100);
+  if (b.phase < 2) return;
+  const n = w.hard ? CAB_SECOND.hard : CAB_SECOND.normal;
+  for (let i = 0; i < n; i++) shoot(w, p.x, p.y - 12, base + (i - (n - 1) / 2) * CAB_SECOND.turn, CAB_SECOND.speed);
 }
 
 function nextAttacks(b: Boss): Attack[] {
@@ -134,7 +143,7 @@ function nextAttacks(b: Boss): Attack[] {
   const down = armsDown(b);
   if (down === 0) return [(['wheel', 'boom', 'cab'] as Attack[])[e.turn % 3]];
   if (down === 1) return [excPart(b, 'wheel').hp > 0 ? 'wheel' : 'boom', 'cab'];
-  return ['cab'];
+  return e.turn % 2 ? ['cab', 'wheel'] : ['cab'];
 }
 
 /**
@@ -156,14 +165,14 @@ export function stepExcavator(w: World, b: Boss, dt: number): void {
   if (e.tele) {
     e.tele.left -= dt;
     if (e.tele.left <= 0) {
-      const attacks = e.tele.attacks.filter((a) => a === 'cab' || excPart(b, a).hp > 0);
+      const attacks = e.tele.attacks.filter((a) => a === 'cab' || excPart(b, a).hp > 0 || b.phase === 2);
       e.tele = null;
       for (const a of attacks) {
         if (a === 'wheel') wheelFountain(w, b);
         else if (a === 'boom') boomPour(w, b);
         else if (excPart(b, 'cab').hp > 0) cabBurst(w, b);
       }
-      e.cd = ATTACK_GAP[b.phase];
+      e.cd = b.phase === 2 && w.hard ? CAB_GAP_HARD : ATTACK_GAP[b.phase];
     }
     return;
   }
