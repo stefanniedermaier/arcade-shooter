@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import { FIELD_W } from './field';
-import { CRANE, FOX, WHEEL, foxAt, fuseAt, snowPath, wheelColour } from './midbosses2';
-import { CRAB, HORN, SPIDER, TOWER, VICE, bellAt, cageY, echoFrom, leapAt, slotAngles, strands, threadY } from './midbosses3';
+import { CRANE, FOX, WHEEL, foxAt, fuseAt, sparkGuarded, snowPath, wheelColour } from './midbosses2';
+import { CRAB, HORN, SPIDER, TOWER, VICE, bellAt, cageY, echoFrom, knotAt, leapAt, slotAngles, strands, threadY } from './midbosses3';
 import type { World } from './sim';
 
 /**
@@ -136,6 +136,11 @@ export function drawSecondMid(w: World, back: Graphics, ink: Graphics, warn: num
         }
         if (line.length < 2) continue;
         const from = f.laid >= 1 && !f.back ? fuseAt(f, f.at) : line[0];
+        // an iron ring round the spark: hits do nothing yet; it is gone with the first charge
+        if (sparkGuarded(f)) {
+          ink.circle(from.x, from.y, 17).stroke({ width: 6, color: 0x1c140e, alpha: 0.95 });
+          ink.circle(from.x, from.y, 17).stroke({ width: 2.6, color: 0xd8dce2 });
+        }
         const trace = () => {
           back.moveTo(from.x, from.y);
           for (const p of line) back.lineTo(p.x, p.y);
@@ -169,7 +174,38 @@ export function drawSecondMid(w: World, back: Graphics, ink: Graphics, warn: num
     case 'pitchSpider': {
       for (const t of m.x.threads) {
         const k = calm ? 1 : Math.min(1, t.age / 0.35);
-        back.moveTo(0, threadY(t, 0)).lineTo(FIELD_W * k, threadY(t, FIELD_W * k)).stroke({ width: t === m.x.on ? 3.4 : 2.4, color: 0x3a2a3a, alpha: 0.95 });
+        const shake = m.mode === 'pluck' && !calm ? 5 : 0;
+        for (let i = 0; i <= 36 * k; i++) {
+          const px = i * 10, py = threadY(t, px) + Math.sin(i * 0.52) * shake * Math.sin(w.time * 45);
+          if (i) back.lineTo(px, py); else back.moveTo(px, py);
+        }
+        back.stroke({ width: 3.4, color: 0x3a2a3a, alpha: 0.95 });
+        // the pluck shows its gap: two dashed green edges up to the top; pitch gathers everywhere else
+        if (m.mode === 'pluck') {
+          for (const q of [-1, 1]) dashes(back, [{ x: m.x.gap + q * SPIDER.gap, y: 30 }, { x: m.x.gap + q * SPIDER.gap, y: threadY(t, m.x.gap) }], 2, 0x2e7a3a, 0.85);
+          for (let i = 0; i < SPIDER.slots; i++) {
+            const px = ((i + 0.5) * FIELD_W) / SPIDER.slots;
+            if (Math.abs(px - m.x.gap) > SPIDER.gap) back.circle(px, threadY(t, px) + 4, 2 + 4 * (1 - m.modeT / SPIDER.pluckWarn));
+          }
+          back.fill({ color: warn, alpha: 0.9 });
+        }
+        const kn = knotAt(m, t);
+        if (!m.x.open) back.circle(kn.x, kn.y, 8).fill({ color: 0x3a2a3a }).circle(kn.x, kn.y, 13).stroke({ width: 3, color: 0x7a707a });
+        else {
+          back.circle(kn.x, kn.y, 20).fill({ color: 0xffb030, alpha: 0.35 * pulse }).circle(kn.x, kn.y, 18).stroke({ width: 3.4, color: warn });
+          // knocks left
+          for (let i = 0; i < (t.hit.taps ?? 0); i++) ink.circle(kn.x - 12 + i * 6, kn.y - 26, 2.2);
+          ink.fill({ color: warn });
+        }
+      }
+      if (m.x.line) {
+        const l = m.x.line;
+        if (m.mode === 'cast') dashes(back, [{ x: l.x0, y: l.y0 }, { x: l.x1, y: l.y1 }], 3, warn, pulse);
+        else back.moveTo(e.x, e.y).lineTo(l.x1, l.y1).stroke({ width: 3.4, color: 0x3a2a3a, alpha: 0.95 });
+        if (m.mode === 'hang') {
+          for (let i = 0; i < (e.taps ?? 0); i++) ink.circle(e.x - 14 + i * 7, e.y - 46, 2.6);
+          ink.fill({ color: warn });
+        }
       }
       if (m.mode === 'jump') dashes(back, Array.from({ length: 21 }, (_, i) => leapAt(m, i / 20)), 2, warn, 0.7);
       const web = m.x.web;
@@ -180,8 +216,6 @@ export function drawSecondMid(w: World, back: Graphics, ink: Graphics, warn: num
         const h = SPIDER.rings[2];
         for (const s of [-1, 1]) dashes(back, [{ x: web.x + web.slit + s * (SPIDER.slit - 6), y: web.y - h }, { x: web.x + web.slit + s * (SPIDER.slit - 6), y: web.y + h }], 2, 0x2e7a3a, 0.8);
       }
-      // held by a sticky thread: a ring round the cloud
-      if (m.stuck > 0) ink.ellipse(w.player.x, w.player.y, 34, 24).stroke({ width: 2.6, color: 0x3a2a3a, alpha: 0.9 });
       if (m.mode === 'back') stars(ink, e.x, e.y - 52, calm ? 0 : w.time);
       break;
     }
@@ -191,16 +225,22 @@ export function drawSecondMid(w: World, back: Graphics, ink: Graphics, warn: num
         const r = 34 + i * 16 + (0.35 - m.burst) * 40;
         back.moveTo(b.x + Math.cos(-1.35) * r, b.y + Math.sin(-1.35) * r).arc(b.x, b.y, r, -1.35, -0.35).stroke({ width: 2.6, color: 0x5a4a44, alpha: 0.8 - i * 0.2 });
       }
-      // how full the bell is; full, it drips
-      const wet = 1 - Math.max(0, m.parts[0]?.taps ?? 0) / HORN.taps;
-      if (wet > 0) ink.moveTo(b.x + Math.cos(Math.PI * 0.75) * 31, b.y + Math.sin(Math.PI * 0.75) * 31).arc(b.x, b.y, 31, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * wet)).stroke({ width: 4, color: 0x2a78c8, alpha: 0.95, cap: 'round' });
       for (const o of m.x.echoes) if (o.t <= HORN.show && o.a !== 0) {
-        const from = echoFrom(o.side);
-        for (const r of [16, 28]) back.circle(from.x, from.y, r).stroke({ width: 3, color: warn, alpha: Math.max(0.6, pulse) });
-        for (const a of slotAngles(o.a, o.slots, true)) {
-          for (const r of [48, 84, 120]) dashes(back, circle(from.x + Math.cos(a) * r, from.y + Math.sin(a) * r, 6.5, 10), 2.6, warn, 1 - r / 400);
-        }
+        const from = echoFrom(o);
+        const col = o.hit ? 0x2e7a3a : warn;
+        for (const r of [14, 24, 34]) back.circle(from.x, from.y, r).stroke({ width: 3, color: col, alpha: Math.max(0.7, pulse) });
+        // where the wave will fly: through the cloud and on; green once it ends in the bell
+        const len = o.hit ? Math.hypot(b.x - from.x, b.y - from.y) : 760;
+        dashes(back, [{ x: from.x, y: from.y }, { x: from.x + Math.cos(o.a) * len, y: from.y + Math.sin(o.a) * len }], o.t < HORN.lock ? 4.5 : 3, col, 0.95);
+        if (o.hit) back.circle(b.x, b.y, HORN.bellR + 4).stroke({ width: 4, color: col, alpha: 0.95 });
+        for (const a of slotAngles(o.a, o.slots, true)) for (const r of [56, 92]) dashes(back, circle(from.x + Math.cos(a) * r, from.y + Math.sin(a) * r, 6.5, 10), 2.2, warn, 0.8);
       }
+      // the wave: three bows, one behind the other
+      for (const o of m.x.waves) for (let i = 0; i < 3; i++) {
+        const cx = o.x - Math.cos(o.a) * (16 + i * 9), cy = o.y - Math.sin(o.a) * (16 + i * 9), r = 30 - i * 5;
+        for (const [width, color] of [[8, 0x2a1c3a], [4, 0xffe9b0]] as const) ink.moveTo(cx + Math.cos(o.a - 0.65) * r, cy + Math.sin(o.a - 0.65) * r).arc(cx, cy, r, o.a - 0.65, o.a + 0.65).stroke({ width, color, alpha: 0.95 - i * 0.2, cap: 'round' });
+      }
+      if (m.mode === 'stun') stars(ink, b.x, b.y - 40, calm ? 0 : w.time);
       break;
     }
     case 'canCrab':

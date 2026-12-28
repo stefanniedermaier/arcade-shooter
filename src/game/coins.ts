@@ -3,6 +3,7 @@ import type { Spawn } from './waves';
 import type { Enemy, World } from './sim';
 import { logCoins } from './runStats';
 import { EASY } from './difficulty';
+import { FIELD_H, FIELD_W } from './field';
 import { GOLD_LIFE, GOLD_VALUE, RUN_COINS } from './modes';
 
 /**
@@ -27,8 +28,15 @@ const RISE = 80;
 /** Coins stop rising this far below the cloud's height. */
 const HOVER = 10;
 const PULL = 520;
+/** Coins stay in view (owner, 2026-12-27): never closer to an edge of the field than this, so the whole coin shows. */
+export const COIN_EDGE = 10;
 /** A caught coin starts homing at least this fast (px/s). */
 const HOME_SPEED = 220;
+
+const inView = (c: { x: number; y: number }) => {
+  c.x = Math.min(FIELD_W - COIN_EDGE, Math.max(COIN_EDGE, c.x));
+  c.y = Math.min(FIELD_H - COIN_EDGE, Math.max(COIN_EDGE, c.y));
+};
 
 export interface Coin {
   x: number;
@@ -71,7 +79,9 @@ export function scatter(w: World, x: number, y: number, n: number, total: number
     const value = base + (i < total - base * n ? 1 : 0);
     const a = w.rand() * Math.PI * 2;
     const v = 30 + w.rand() * 50;
-    w.coinDrops.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, value, age: 0 });
+    const coin = { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, value, age: 0 };
+    inView(coin);
+    w.coinDrops.push(coin);
     if (w.log) logCoins(w, 'dropped', value);
   }
 }
@@ -135,7 +145,8 @@ export function stepCoins(w: World, dt: number): void {
     }
     c.x += c.vx * dt;
     c.y += c.vy * dt;
-    if (c.caught || (c.age < coinLife(w) && c.y > -10)) left.push(c);
+    if (!c.caught) inView(c); // the burst stops at the edge of the field
+    if (c.caught || c.age < coinLife(w)) left.push(c);
     else {
       w.lostCoins++;
       if (w.log) logCoins(w, 'expired', c.value);

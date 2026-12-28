@@ -21,8 +21,6 @@ export interface MidFx {
   look: 'laser' | 'line' | 'lane' | 'wall' | 'ring' | 'fire' | 'blast' | 'oil';
   /** Lanes and rings only announce: they never hurt themselves. */
   harmless?: boolean;
-  /** Live, it slows the cloud for a while instead of hurting it (the pitch spider's sticky thread). */
-  stick?: boolean;
   /** Snow comes down this lane once its warning is over (the grumble horn's avalanche). */
   snow?: boolean;
   /** One of the laser rig's turning beams: replaced every step. */
@@ -76,9 +74,8 @@ export interface MidState {
   /** Night: stars lit by dark gondolas, and the seconds until the wheel turns the other way. */
   stars: number;
   flip: number;
-  /** What only the third mid-bosses keep (midbosses3.ts), and seconds the cloud is slowed by a sticky thread. */
+  /** What only the third mid-bosses keep (midbosses3.ts). */
   x: MidExtra;
-  stuck: number;
 }
 
 /** An arm of the kraken: from which side, its height, how far it is in (0 to 1), hits left and its links. */

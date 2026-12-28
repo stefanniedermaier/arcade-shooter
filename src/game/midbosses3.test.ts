@@ -3,7 +3,7 @@ import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { FIELD_W } from './field';
 import { MID_THIRD } from './midboss';
 import { midHurt } from './midbosses2';
-import { CRAB, HORN, SEED, SNAKE, SPIDER, TOWER, VICE, bellAt, cageY, cellAt, echoFrom, slotAngles, strands } from './midbosses3';
+import { CRAB, HORN, SEED, SNAKE, SPIDER, TOWER, VICE, bellAt, cageY, cellAt, echoFrom, slotAngles, strands, thirdHits } from './midbosses3';
 import { createMidWorld, step, type World } from './sim';
 
 const still = { dx: 0, dy: 0 };
@@ -108,42 +108,107 @@ describe('the third mid-bosses (owner, 2026-12-26; plan 12)', () => {
     expect(volleys).toBeGreaterThan(0);
   });
 
-  it('Forest: the thread under the spider torn, she falls and takes double damage on her back', () => {
+  it('Forest: the row she plucks leaves the gap that was shown, away from the cloud but within reach', () => {
+    for (const x of [30, 100, 180, 260, 330]) {
+      const w = fight('forest');
+      const m = w.mid!;
+      w.player.x = x;
+      expect(run(w, 8, () => m.mode === 'pluck')).toBe(true);
+      const { gap } = m.x;
+      expect(Math.abs(gap - x)).toBeGreaterThan(SPIDER.gap + w.player.r);
+      expect(Math.abs(gap - x)).toBeLessThanOrEqual(120);
+      w.enemyShots = [];
+      expect(run(w, 2, () => m.mode === 'sit')).toBe(true);
+      const row = w.enemyShots.filter((s) => s.vx === 0 || Math.abs(s.vx) < 1e-6);
+      expect(row.length).toBeGreaterThanOrEqual(SPIDER.slots - 5);
+      // the cloud fits through the gap, and is hit where it was
+      expect(Math.min(...row.map((s) => Math.abs(s.x - gap) - s.r))).toBeGreaterThan(w.player.r + 6);
+      expect(Math.min(...row.map((s) => Math.abs(s.x - x) - s.r))).toBeLessThan(w.player.r);
+    }
+  });
+
+  it('Forest: the knot is a target only after the first pluck; torn, she falls and takes double damage on her back', () => {
     const w = fight('forest');
     const m = w.mid!;
-    expect(run(w, 6, () => m.mode === 'sit')).toBe(true);
+    expect(run(w, 6, () => m.mode === 'pluck')).toBe(true);
+    expect(part(w, 'spiderThread')).toHaveLength(0);
+    expect(run(w, 3, () => m.mode === 'sit')).toBe(true);
+    const [knot] = part(w, 'spiderThread');
+    // far from her: the cloud has to choose
+    expect(Math.abs(knot.x - m.e.x)).toBeGreaterThan(100);
     const hp = m.e.hp;
-    const t = m.x.on!;
-    hits(w, t.beads[3], SPIDER.taps);
-    expect(t.beads.every((b) => b.hp <= 0)).toBe(true);
+    // however fast the cloud fires, a knock counts once per `tap` seconds
+    for (let i = 0; i < 20; i++) midHurt(w, knot, 0.01);
+    expect(m.x.on!.hit.taps).toBe(SPIDER.taps - 1);
+    hits(w, knot, SPIDER.taps - 1);
+    expect(knot.hp).toBeLessThanOrEqual(0);
     expect(run(w, 3, () => m.mode === 'back')).toBe(true);
     expect(hp - m.e.hp).toBeGreaterThanOrEqual(Math.round(m.maxHp * SPIDER.fall));
     expect(midHurt(w, m.e, 10)).toBe(20);
-    expect(run(w, 4, () => m.mode === 'sit')).toBe(true);
+    expect(run(w, 5, () => m.mode === 'sit')).toBe(true);
     expect(midHurt(w, m.e, 10)).toBe(10);
   });
 
-  it('Forest: a hit that tears a thread ends its bead for good (the hit once brought it back)', () => {
-    const w = createMidWorld({}, 0, 0, 'rainCloud', 'forest', 0, false, false, 'pitchSpider');
-    let torn = 0;
-    const known = new Set<World['enemies'][number]>();
-    for (let i = 0; i < 60 * 25 && w.mid?.phase !== 2; i++) {
-      w.invulnerable = 9;
-      step(w, DT, still);
-      for (const e of w.enemies) if (e.kind === 'spiderThread') known.add(e);
-      for (const e of known) if (!w.mid?.x.threads.some((t) => t.beads.includes(e))) {
-        torn++;
-        expect(e.hp).toBeLessThanOrEqual(0);
-      }
+  it('Forest: after three plucks she takes a new thread with its knot on the other side', () => {
+    const w = fight('forest');
+    const m = w.mid!;
+    expect(run(w, 6, () => m.mode === 'sit')).toBe(true);
+    const first = m.x.on!, side = m.spin;
+    expect(run(w, 16, () => m.x.on !== first)).toBe(true);
+    expect(m.spin).toBe(-side);
+    expect(m.x.threads).toHaveLength(1);
+    expect(first.beads.every((b) => b.hp <= 0)).toBe(true);
+  });
+
+  it('Forest: she climbs the line that was shown; shaken off she falls, else she lets herself down', () => {
+    for (const shake of [true, false]) {
+      const w = fight('forest');
+      turnTo2(w);
+      const m = w.mid!;
+      expect(run(w, 8, () => m.mode === 'cast')).toBe(true);
+      const shown = { ...m.x.line! };
+      expect(shown.x1).toBeCloseTo(w.player.x);
+      w.player.x = 320;
+      let t = 0;
+      expect(run(w, 4, () => {
+        if (m.mode === 'cast') t += DT;
+        return m.mode === 'hang';
+      })).toBe(true);
+      expect(t).toBeGreaterThan(SPIDER.cast * 0.9);
+      const k = (m.e.y - shown.y0) / (shown.y1 - shown.y0);
+      expect(m.e.x).toBeCloseTo(shown.x0 + (shown.x1 - shown.x0) * k, 0);
+      const hp = m.e.hp;
+      if (shake) hits(w, m.e, SPIDER.shakes);
+      const modes = new Set<string>();
+      run(w, 5, () => {
+        modes.add(m.mode);
+        return m.mode === 'walk';
+      });
+      expect(modes.has('back')).toBe(shake);
+      expect(hp - m.e.hp > m.maxHp * SPIDER.fall * 0.9).toBe(shake);
+      expect(m.x.line).toBeNull();
     }
-    expect(torn).toBeGreaterThan(0);
+  });
+
+  it('Forest: the end of phase 1 only drops her, without free seconds on her back', () => {
+    const w = fight('forest');
+    turnTo2(w);
+    const hp = w.mid!.e.hp;
+    let back = false;
+    run(w, 1.6, () => {
+      back ||= w.mid!.mode === 'back';
+    });
+    expect(back).toBe(false);
+    expect(w.mid!.e.hp).toBe(hp);
   });
 
   it('Forest: the web has a slit wide enough to pass, its strands hurt, and knots shot away open it', () => {
     const w = fight('forest');
     turnTo2(w);
     const m = w.mid!;
-    expect(run(w, 9, () => !!m.x.web && m.x.web.k >= 1)).toBe(true);
+    expect(run(w, 40, () => !!m.x.web && m.x.web.k >= 1)).toBe(true);
+    expect(m.mode).toBe('walk');
+    expect(Math.abs(m.x.web!.x + m.x.web!.slit - w.player.x)).toBeGreaterThan(60);
     const web = m.x.web!;
     for (const [a, b] of strands(web)) expect((a.dx - web.slit) * (b.dx - web.slit)).toBeGreaterThan(0);
     for (const n of web.knots) expect(Math.abs(n.dx - web.slit)).toBeGreaterThanOrEqual(SPIDER.slit);
@@ -177,49 +242,106 @@ describe('the third mid-bosses (owner, 2026-12-26; plan 12)', () => {
     expect(strands(web).length).toBeLessThan(before);
   });
 
-  it('Forest: a sticky thread only slows the cloud', () => {
-    const w = fight('forest');
-    turnTo2(w);
-    const m = w.mid!;
-    expect(run(w, 12, () => m.stuck > 0)).toBe(true);
-    const x = w.player.x;
-    quiet(w, { dx: 2, dy: 0 });
-    const slow = w.player.x - x;
-    m.stuck = 0;
-    w.midFx = [];
-    quiet(w, { dx: 2, dy: 0 });
-    expect(slow).toBeCloseTo((w.player.x - x - slow) / 2, 5);
-  });
-
-  it('Mountains: the echo comes from the wall with the mirrored pattern; a full bell swallows it', () => {
+  it('Mountains: every blast has its echo, mirrored, however often the bell is hit', () => {
     const w = fight('mountains');
     const m = w.mid!;
-    expect(run(w, 5, () => m.x.echoes.length > 0)).toBe(true);
-    const { slots } = m.x.echoes[0];
-    expect(slots.length).toBeLessThanOrEqual(5);
-    let a = 0;
-    run(w, 3, () => {
-      if (m.x.echoes[0]) a = m.x.echoes[0].a;
-      w.enemyShots = m.x.echoes.length ? [] : w.enemyShots;
-      m.cd[0] = 9;
-      return m.x.echoes.length === 0;
-    });
-    const wall = echoFrom(1);
-    const mine = w.enemyShots.filter((s) => Math.hypot(s.x - wall.x, s.y - wall.y) < 12);
-    expect(mine).toHaveLength(slots.length);
-    const want = slotAngles(a, slots, true).map((v) => Math.cos(v)).sort();
-    mine.map((s) => s.vx / Math.hypot(s.vx, s.vy)).sort().forEach((v, i) => expect(v).toBeCloseTo(want[i], 5));
-    hits(w, m.parts[0], HORN.taps);
+    let echoes = 0;
+    for (let blast = 1; blast <= 4; blast++) {
+      expect(run(w, 6, () => {
+        hits(w, m.parts[0], 1);
+        return m.count === blast;
+      })).toBe(true);
+      echoes += m.x.echoes.length;
+    }
+    expect(echoes).toBe(4);
+    const o = m.x.echoes[0], wall = echoFrom(o);
+    expect(HORN.walls).toContain(wall.y);
     w.enemyShots = [];
-    m.cd[0] = 0;
-    quiet(w);
-    expect(w.enemyShots.length).toBeGreaterThan(0);
-    expect(m.x.echoes).toHaveLength(0);
-    expect(m.parts[0].taps).toBe(HORN.taps);
-    expect(m.parts[0].x).toBeCloseTo(bellAt(m).x);
+    m.cd[0] = 99;
+    expect(run(w, 4, () => m.x.echoes.length === 0)).toBe(true);
+    const back = w.enemyShots.filter((s) => Math.hypot(s.x - wall.x, s.y - wall.y) < 12);
+    expect(back).toHaveLength(o.slots.length);
+    const want = slotAngles(o.a, o.slots, true).map((v) => Math.cos(v)).sort();
+    back.map((s) => s.vx / Math.hypot(s.vx, s.vy)).sort().forEach((v, i) => expect(v).toBeCloseTo(want[i], 5));
+    expect(m.x.waves).toHaveLength(1);
   });
 
-  it('Mountains: every fourth blast of the second phase sends an avalanche down four marked lanes of six', () => {
+  it('Mountains: the sound wave hits who stands still, and misses who leaves its line in time', () => {
+    for (const leave of [false, true]) {
+      const w = fight('mountains');
+      const m = w.mid!;
+      w.player.x = 180;
+      w.player.y = 100;
+      expect(run(w, 6, () => m.x.waves.length > 0)).toBe(true);
+      // the line stood still before the wave left, so moving away now is in time
+      if (leave) w.player.y = 160;
+      m.cd[0] = 99;
+      let hit = false;
+      run(w, 3, () => {
+        w.enemyShots = [];
+        hit ||= thirdHits(w, (x, y, r) => Math.hypot(x - w.player.x, y - w.player.y) < r + w.player.r);
+      });
+      expect(hit).toBe(!leave);
+    }
+  });
+
+  it('Mountains: the wave lured into the bell chokes the horn; its brass protects it otherwise', () => {
+    for (const lure of [true, false]) {
+      const w = fight('mountains');
+      const m = w.mid!;
+      const b = bellAt(m);
+      expect(midHurt(w, m.e, 100)).toBeCloseTo(100 * HORN.through);
+      expect(run(w, 6, () => {
+        const o = m.x.echoes[0];
+        if (o) {
+          // half way between the wall and the bell, or up at the top
+          const f = echoFrom(o);
+          w.player.x = lure ? (f.x + b.x) / 2 : 120;
+          w.player.y = lure ? (f.y + b.y) / 2 : 60;
+        }
+        return !!o && o.t < HORN.lock;
+      })).toBe(true);
+      expect(m.x.echoes[0].hit).toBe(lure);
+      m.cd[0] = 99;
+      const hp = m.e.hp;
+      expect(run(w, 5, () => m.mode === 'stun')).toBe(lure);
+      expect(hp - m.e.hp).toBe(lure ? Math.round(m.maxHp * HORN.choke) : 0);
+      if (!lure) continue;
+      expect(midHurt(w, m.e, 100)).toBe(200);
+      // silent meanwhile, then it blows again
+      const n = m.count;
+      m.cd[0] = 0;
+      expect(run(w, HORN.stun - 0.2, () => m.count > n)).toBe(false);
+      expect(run(w, 3, () => m.count > n)).toBe(true);
+    }
+  });
+
+  it('Mountains: the line does not turn green for a wave that would reach a horn still stunned', () => {
+    const w = fight('mountains');
+    const m = w.mid!;
+    expect(run(w, 6, () => m.x.echoes.length > 0 && m.x.echoes[0].t < HORN.show)).toBe(true);
+    const f = echoFrom(m.x.echoes[0]), b = bellAt(m);
+    w.player.x = (f.x + b.x) / 2;
+    w.player.y = (f.y + b.y) / 2;
+    quiet(w);
+    expect(m.x.echoes[0].hit).toBe(true);
+    m.mode = 'stun';
+    m.modeT = 9;
+    quiet(w);
+    expect(m.x.echoes[0].hit).toBe(false);
+  });
+
+  it('Mountains: in the second phase both walls answer, one after the other', () => {
+    const w = fight('mountains');
+    turnTo2(w);
+    const m = w.mid!;
+    expect(run(w, 4, () => m.x.echoes.length > 0)).toBe(true);
+    const [first, second] = m.x.echoes;
+    expect(second.side).toBe(-first.side);
+    expect(second.t - first.t).toBeGreaterThan(1);
+  });
+
+  it('Mountains: every third blast of the second phase sends an avalanche down four marked lanes of six', () => {
     const w = fight('mountains');
     turnTo2(w);
     const lanes = () => w.midFx.filter((f) => f.snow);
@@ -250,6 +372,26 @@ describe('the third mid-bosses (owner, 2026-12-26; plan 12)', () => {
     turnTo2(w);
     expect(m.x.house).toBe(2);
     expect(run(w, 8, () => w.midFx.some((f) => f.look === 'oil' && f.tele > CRAB.film[0] - 0.05))).toBe(true);
+  });
+
+  it('Ocean: however fast the cloud fires, a can holds at least 1.6 s and the barrel 2.8 s (0.13.2)', () => {
+    const w = fight('ocean');
+    const m = w.mid!;
+    run(w, 2);
+    const holds = () => {
+      const t0 = w.time;
+      for (let i = 0; i < 600 && m.x.shell > 0; i++) {
+        midHurt(w, m.e, 0.01);
+        w.time += 1 / 60;
+      }
+      return w.time - t0;
+    };
+    m.x.shell = CRAB.can;
+    m.e.tapAt = undefined;
+    expect(holds()).toBeGreaterThan(CRAB.tap * (CRAB.can - 1) - 0.05);
+    m.x.shell = CRAB.barrel;
+    m.e.tapAt = undefined;
+    expect(holds()).toBeGreaterThan(2.75);
   });
 
   it('Mine: a cage that is hit sinks, the other rises; at the stop the tower takes damage and stands still', () => {

@@ -8,7 +8,8 @@ export { ROCK_TIME } from './sim';
 
 /**
  * Achievements (plan 17, owner 2026-12-22): 39 visible goals in six groups (*Wetterkundler* removed in 0.11.1; *Kein Taler
- * verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery added in 0.12.0; *Zwischen den Fronten* in 0.13.0). 23 of them follow from the save alone
+ * verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery added in 0.12.0; *Zwischen den Fronten* in 0.13.0; 42 with
+ * *Volles Blatt*, *Perfekter Sturm* and *Ruhe nach dem Sturm*, since 0.13.2 the second steps of three collections). 23 of them follow from the save alone
  * (`derived`) and count retroactively; the others need what happened in a run (`RunEnd`). Four of them, or a number of
  * achievements, unlock the four newer clouds. Everything here is a pure function of the save and a run's end, except
  * `checkAchievements` and the `note…` helpers, which store the result.
@@ -71,6 +72,18 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'afterStorm', group: 'collect' },
 ];
 export const ACH_IDS = ACHIEVEMENTS.map((a) => a.id);
+/**
+ * Collections that build on each other are one achievement with steps (owner, 2026-12-27, 0.13.2). Every step keeps its id and
+ * its date in the save and counts as one achievement towards the clouds; only the names and the overview put them together.
+ */
+export const ACH_STEPS: AchId[][] = [['cardExpert', 'fullDeck'], ['synergist', 'perfectStorm'], ['allMids', 'afterStorm']];
+/** The steps of the achievement `id` belongs to; an achievement without steps is its only one. */
+export const stepsOf = (id: AchId): AchId[] => ACH_STEPS.find((s) => s.includes(id)) ?? [id];
+/** The step to show: the first one still open, else the last. */
+export const currentStep = (id: AchId, d: SaveData): AchId => {
+  const steps = stepsOf(id);
+  return steps.find((s) => !d.achievements[s]) ?? steps[steps.length - 1];
+};
 export const isAchId = (v: unknown): v is AchId => typeof v === 'string' && (ACH_IDS as string[]).includes(v);
 
 /** Route C (owner): each new cloud opens with its key achievement or with this many achievements. */
@@ -305,7 +318,13 @@ export function dismissNotice(): void {
 }
 
 type Translate = (key: string, values?: Record<string, unknown>) => string;
-/** An achievement's name: a mastery names its cloud. */
-export const achName = (t: Translate, id: AchId) => (id.startsWith('master.') ? t('ach.masterName', { cloud: t(`avatars.${id.slice(7)}`) }) : t(`ach.names.${id}`));
+/** An achievement's name: a mastery names its cloud, a step its achievement and which step it is. */
+export function achName(t: Translate, id: AchId): string {
+  if (id.startsWith('master.')) return t('ach.masterName', { cloud: t(`avatars.${id.slice(7)}`) });
+  const steps = stepsOf(id);
+  return steps.length > 1 ? t('ach.stepName', { name: t(`ach.names.${steps[0]}`), n: steps.indexOf(id) + 1 }) : t(`ach.names.${id}`);
+}
+/** The name of the whole achievement, whatever the step. */
+export const achTitle = (t: Translate, id: AchId) => (stepsOf(id).length > 1 ? t(`ach.names.${stepsOf(id)[0]}`) : achName(t, id));
 /** Its condition. */
 export const achText = (t: Translate, id: AchId) => (id.startsWith('master.') ? t('ach.masterText', { cloud: t(`avatars.${id.slice(7)}`) }) : t(`ach.texts.${id}`));

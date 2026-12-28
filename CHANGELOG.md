@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.13.2 – mid-bosses that hold out longer, three stronger clouds, coins and enemies stay in view
+
+- **Settings → App:** *Was ist neu?* / *What's new?* below the update button opens the release notes of every version (owner, 2026-12-27). It is
+  the same dialog as on the About page: in the app's language and offline, unlike a link to this file.
+- **Coins and enemies stay in view** (owner, 2026-12-27; `keepInView`, `COIN_EDGE`). Outside the mine nothing held them at the sides: sway, the
+  ocean's current, whirlwinds and starting places near the edge took plastic bags, gulls and the small fast enemies out of the field, some for good,
+  and coins burst over the edge. Now an enemy keeps so far from the edge that its drawing and its whole sway fit, and coins stop 10 units before every edge.
+  Enemies still come from below and leave at the top; cable cars and planes still cross the field, locusts and the dust devil still fly off at the end.
+- **Achievements with steps** (`ACH_STEPS`; owner, 2026-12-27; plan 17): *Kartenkenner* and *Volles Blatt*, *Synergetiker* and *Perfekter Sturm*, *Zwischen den
+  Fronten* and *Ruhe nach dem Sturm* are now one achievement with two steps each. Ids, dates and saves stay; every step counts one towards the clouds as before.
+- **Dosenkrebs:** its shell loses one knock per 0.4 s at most (`CRAB.tap`, was 0.15; owner, 2026-12-27: the thundercell won in 19 s; plan 12). Fast
+  clouds broke the can in under a second, so the crab took double damage for 65 % of the fight; now for about a third.
+- **Sprengmeister:** the first charge of every fuse always goes off (`sparkGuarded`; owner, 2026-12-27: 18 s with the thundercell, and no charge ever
+  went off; plan 12). Bolts always found the spark, and sending it back seven times took 84 % of its health. An iron ring now shows that the spark cannot be sent back yet.
+- **Pechspinne, version 2** (owner, 2026-12-27; plan 22). Two threads across the whole field were torn by accident up to 36 times a minute. Now she plucks
+  one thread: a row of pitch with a marked gap flies up, then its knot at the far end can be hit (`SPIDER.tap`: one knock per 0.3 s) and she falls. In phase 2 she
+  climbs a marked line up to the cloud and hangs there until four knocks shake her off; every third time the wheel web rises. 4600 hit points (3800). The sticky threads are gone.
+- **Grollhorn, version 2** (owner, 2026-12-27: too easy, almost never an echo; plan 22). Six hits silenced the echo, which bolts did on their own: 14 blasts and
+  1 echo with the thundercell. Now every blast has an echo with a sound wave aimed at the cloud (`Wave`, no enemy shot, so nothing dissolves or slows it). Lured into the
+  bell it chokes the horn (7 %, 2.4 s of double damage); otherwise 65 % of the damage gets through (`HORN.through`). 4300 hit points (3900).
+- **Rainbow cloud stronger** (owner, 2026-12-27; plan 02 §8). Few enemies are wide enough for both beams, so it was one of the weakest clouds without a full build.
+  Each beam deals 65 % (55 %; `BEAM_TWIN_SHARE`) and goes on through the first enemy at half its damage to the next target (`BEAM_THROUGH`), drawn thinner and
+  paler; boss parts and lids stop it. *Prisma* and *Sprühbogen* go through too. Bots: waves 65 → 93, bosses 152 → 136 s with few cards.
+- **Säurewolke:** every kill now splashes the enemies within 60 from the start: a drop's damage and one stack of *Zersetzt* (`SPLASH_BASE`; owner, 2026-12-27;
+  plan 20). The card *Säurespritzer* makes it stronger: reach 75, 175 % and two stacks (`SPLASH_CARD`; was 70, 150 %, two), so it is worth as much as before.
+  The burst's rim takes the colour of the *Zersetzt* ring; on light paper it was hard to see. The pearls deal 5 % more (`BEAD_SHARE` 0.42,
+  was 0.4). Bots: waves without cards 68 → 81 (rain cloud 84).
+- **Aurora cloud:** the curtain shines brighter on a target the longer it stays inside, up to 30 % more damage after 2 s, and fades as slowly outside (`SHINE_BONUS`,
+  `SHINE_TIME`; the boss counts as one target; owner, 2026-12-28; plan 08 §8). It took longest against bosses, since its short curtain has to come close.
+  Rays and a halo on the target show it. Bots: bosses 141 → 116 s with few cards, waves 105 → 109.
+- **Prairie:** the aurora cloud's curtain shows its green and violet there too. It was still added to the paper as on dark ground, which made it nearly white.
+- **Plan 22:** a playbook with what the mid-bosses have taught so far.
+
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos
 
 - **World tour, lap 1 harder from world to world** (owner, 2026-12-27: it got too easy soon; plan 16). Only hit points used to rise,

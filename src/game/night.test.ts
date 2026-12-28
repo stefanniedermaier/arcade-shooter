@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARDS, offerCards } from './cards';
 import { CAMPAIGNS, CAMPAIGN_DEFS, playableAvatar } from './campaigns';
 import { CONSTELLATIONS, CONSTELLATION_CHARGE } from './night';
-import { SEEN_GRACE, SPOT_TIME, activateSpecial, aimPoint, beams, createBossWorld, createWorld, curtainRect, inBeam, step, type World } from './sim';
+import { SEEN_GRACE, SPOT_TIME, activateSpecial, aimPoint, beams, createBossWorld, createWorld, SHINE_BONUS, SHINE_TIME, curtainRect, curtainZones, inBeam, step, type World } from './sim';
 import { bossBeams, bossZones, damageBoss } from './boss';
 import { BREAK_HP, HANG, SPARK_GAP, SPARK_LIFE, STARS_PER_STAGE, WING_Y, ZONE_HP, lightPart, screenLocked } from './lighteater';
 import { ENEMY_DEFS } from './enemies';
@@ -267,6 +267,58 @@ describe('the aurora cloud (plan 08 §8)', () => {
     run(w, 0.6);
     expect(inside.hp).toBeLessThan(hp);
     expect(outside.hp).toBe(hp);
+  });
+
+  it('shines brighter on a target the longer it stays inside, and fades as slowly outside', () => {
+    const w = quiet('auroraCloud');
+    w.rand = () => 0.5;
+    const e = makeEnemy('skyLantern', 180, 0);
+    e.fireCd = 1e9;
+    w.enemies.push(e);
+    /** Damage over a second with the target held inside or outside the curtain. */
+    const second = (inside: boolean) => {
+      e.hp = 1e6;
+      for (let t = 0; t < 60; t++) {
+        w.curtain = { x: w.player.x, y: w.player.y };
+        e.x = e.baseX = inside ? w.player.x : w.player.x + 150;
+        e.y = curtainRect(w).y0 + 60;
+        step(w, 1 / 60, idle);
+      }
+      return 1e6 - e.hp;
+    };
+    const first = second(true);
+    second(true);
+    expect(e.shine).toBeCloseTo(SHINE_TIME);
+    const full = second(true);
+    expect(e.shine).toBe(SHINE_TIME);
+    expect(full / first).toBeGreaterThan(1.1);
+    expect(full / first).toBeLessThan(1 + SHINE_BONUS);
+    expect(second(false)).toBe(0);
+    expect(e.shine).toBeCloseTo(SHINE_TIME - 1);
+    second(false);
+    expect(e.shine).toBeCloseTo(0);
+  });
+
+  it('gathers on the boss as one target, and only while a part is inside', () => {
+    const w = createBossWorld({}, 0, 0, 'auroraCloud', 'night');
+    w.invulnerable = 999;
+    for (let t = 0; t < 12; t += 0.05) step(w, 0.05, idle);
+    const hold = (over: boolean, s: number) => {
+      for (let t = 0; t < s; t += 0.05) {
+        // right over the first part, or up at the top, out of reach
+        const z = bossZones(w.boss!)[0];
+        w.player.x = w.curtain.x = z.x;
+        w.player.y = w.curtain.y = over ? z.y - 120 : 40;
+        w.enemies = [];
+        step(w, 0.05, idle);
+      }
+    };
+    hold(false, 3);
+    expect(curtainZones(w)).toHaveLength(0);
+    expect(w.bossShine).toBe(0);
+    hold(true, 3);
+    expect(curtainZones(w).length).toBeGreaterThan(0);
+    expect(w.bossShine).toBe(SHINE_TIME);
   });
 
   it('widens and reaches the bottom with the Solar Storm', () => {

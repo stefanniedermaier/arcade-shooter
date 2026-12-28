@@ -66,7 +66,7 @@ The rules above hold for them too: phase 2 at half health with a golden flash, e
 | Forest | **Glutfuchs** – a fox made of embers in three tree stumps, its eyes give it away | an empty stump spits sparks when hit; it jumps along a marked arc and takes double damage in the air | two phantoms without eyes jump along; after every third jump three marked columns burn |
 | Mountains | **Lawinenkugel** – a sooty snowball rolling from edge to edge, the next stretch is marked | the smaller, the faster; it loses snowballs when it bounces | two in step; they grow again in snowdrifts, which the rain washes away |
 | Ocean | **Müllkrake** – arms reach in from the edges, bubbles and a line mark the height | five hits push an arm back and cost the kraken 5 % | ink blots hide shots but for their outline; rain washes them away |
-| Mine | **Sprengmeister** – a truck that lays a fuse to three blast charges, circles show their reach | three hits on the spark send it back: the blast goes off at the truck, 12 % | two fuses at once, the second one 120–180 beside the cloud on the roomier side; dynamite in arcs |
+| Mine | **Sprengmeister** – a truck that lays a fuse to three blast charges, circles show their reach | the first charge always goes off; after it three hits on the spark send it back: the blast goes off at the truck, 12 % | two fuses at once, the second one 120–180 beside the cloud on the roomier side; dynamite in arcs |
 | Night | **Riesenrad** – eight lit gondolas fire outwards, the hub can always be hit | three hits darken a gondola for 8 s: a gap that turns along | only the gondolas in the colour round the hub fire, but faster; an arrow announces a change of direction |
 | Prairie | **Vogelscheuche** – mirrors the cloud's way | below the cloud only near the middle, where it fires densest | straw crows race up marked lanes; every 10 s it stands still |
 
@@ -89,6 +89,11 @@ its shots come from the ground and spread, but it is the first one to look at if
 accident while dodging. Now a stump puffs at most every 1.8 s (was 0.9), the fox sits 2.4 / 2 s (1.7 / 1.25) and its tail loses an ember every
 0.5 / 0.8 s (0.32 / 0.5). A dodging bot in phase 2: shots per second 4.0 → 2.7, time on target 63 → 70 %, hits per minute 3.5 → 1.7.
 
+**Sprengmeister: the first charge always goes off** (owner, 2026-12-27, 0.13.2: 18 s with the thundercell, not one charge went off). Bolts never miss, so
+all sparks went back, seven times 12 %. Now an iron ring guards the spark until its first charge has gone off (`sparkGuarded`). Rush, pass 1, before → after:
+rain cloud 23 → 38 s, thundercell 15 → 29 s, rainbow 23 → 28, hail 25 → 44, gust 31 → 37, aurora 31 → 43, tornado 18 → 20, Blutschnee 20 → 38, Virga 20 → 21,
+Säurewolke 26 → 35, Rostwolke 22 → 26 s. The rules behind such changes are in plan 22.
+
 ## The third seven (0.13.0)
 
 Owner, 2026-12-26: seven more, one per campaign, and an achievement for all 21 (plan 17); built from the approved design sheet
@@ -98,8 +103,8 @@ in the tour and the rush the next two laps or passes bring the other two, then a
 | Campaign | Mid-boss | Phase 1 | Phase 2 |
 | -------- | -------- | ------- | ------- |
 | City | **Schraubstock** – two steel jaws push in from the edges, never past 45 % of free width | while the nut of a jaw is bright (from half way in), hits turn it back; a jaw opened all the way costs 10 % | the jaws jerk in by turns after a second of warning; the resting one fires bolts in marked rows, one height stays free |
-| Forest | **Pechspinne** – runs on threads across the field | five hits tear a thread; the one she sits on, and she falls: 6 %, then 2.5 s on her back with double damage | a wheel web with a marked slit rises, two hits on a knot make a hole; sticky threads slow the cloud for 1.5 s |
-| Mountains | **Grollhorn** – blows a pattern of shots | the rock face throws it back mirrored 1.6 s later, shown 0.9 s ahead; six hits into the bell and the next blast has no echo | both walls answer; every fourth blast an avalanche in four of six marked lanes |
+| Forest | **Pechspinne** – plucks her thread like a string (version 2, plan 22) | the thread trembles, a row of pitch with a marked gap flies up; then the knot at the far end glows: five hits tear the thread, she falls: 6 %, then 2.2 s on her back with double damage | a marked line through the cloud, she climbs it and hangs below; four hits shake her off. Every third time a wheel web with a marked slit rises, two hits on a knot make a hole |
+| Mountains | **Grollhorn** – its own echo is the danger (version 2, plan 22) | the rock face throws every blast back mirrored, with a sound wave aimed at the cloud along a marked line; lured into the bell it chokes the horn: 7 %, then 2.4 s silent with double damage. Otherwise 65 % of the damage gets through | both walls answer, one after the other; every third blast an avalanche in four of six marked lanes |
 | Ocean | **Dosenkrebs** – its can lets 30 % of the damage through | five hits break it (5 %); on its run to the next house it takes double damage; bucket and boot can be shot away first | an oil barrel (eight hits); marked oil films across the field |
 | Mine | **Förderturm** – two cages on one rope, each fires at its own height | a cage that is hit sinks, the other rises; at the stop the tower loses 12 % and stands still for 2 s | coal pulls the heavy cage up again |
 | Night | **Neonschlange** – crawls on a grid, its next cells are marked | lamps it eats make it longer, three hits put one out; close to the cloud it does not mind its body: a bite costs 10 % and 2 s | faster, and its links fire |
@@ -117,14 +122,28 @@ a bite it now takes care for 9 s (`SNAKE.wary`).
 | Mid-boss | Hit points (×10 scale) | Pressure | Rain cloud |
 | --- | --- | --- | --- |
 | Schraubstock | 3800 | 24 % | 37 s |
-| Pechspinne | 3800 | 22 % | 37 s |
-| Grollhorn | 3900 | 21 % | 37 s |
+| Pechspinne (version 1; now 4600, plan 22) | 3800 | 22 % | 37 s |
+| Grollhorn (version 1; now 4300, plan 22) | 3900 | 21 % | 37 s |
 | Dosenkrebs | 3200 | 24 % | 41 s |
 | Förderturm | 4600 | 29 % | 43 s |
 | Neonschlange | 4800 | 28 % | 52 s |
 | Sämaschine | 2600 | 27 % | 39 s |
 
 All twelve clouds beat every one of them, in 17–128 s.
+
+**Dosenkrebs: the can protects again** (owner, 2026-12-27, 0.13.2: 19 s with the thundercell in the rush, far too easy). Its can broke after
+five hits, one per 0.15 s at most: under a second for a fast cloud, and then it took double damage for 65 % of the fight. Now a shell loses one
+knock per 0.4 s at most, so the can holds at least 1.6 s and the barrel 2.8 s. Bots with *Wucht*, *Rückenwind*, *Nässe*, *Dauertief*:
+
+| Time to win, before → after | Rush, pass 1 | Rush, pass 2 | Tour, lap 1 | *Schwer* |
+| --- | --- | --- | --- | --- |
+| Thundercell | 16 → 24 s | 20 → 28 s | 27 → 35 s | 40 → 60 s |
+| Rain cloud | 28 → 34 s | 36 → 39 s | 41 → 51 s | 41 → 52 s |
+| Rainbow cloud (fastest) | 11 → 15 s | 13 → 21 s | 17 → 25 s | 20 → 32 s |
+| Swirl cloud (slowest; close to the crab) | 32 → 38 s | 43 → 47 s | not measured | 48 → 60 s |
+
+(*Schwer* with *Hochdruck* 1 and *Wucht* 1 only; pass 2 with *Hochdruck* 3, *Wucht* 3 and *Rückenwind* 2; the tour with *Hochdruck* 1 as well.)
+Rejected: more hit points or less damage without the can – the crab would stay bare most of the time.
 
 ## Code
 

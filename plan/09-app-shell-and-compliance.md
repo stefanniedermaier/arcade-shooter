@@ -217,6 +217,9 @@ download and import via file chooser on the built app.
   version); otherwise "newest version", "no connection" or, without a service worker (dev server), "only in the
   published app".
 
+Since 0.13.2 (owner, 2026-12-27) *What's new?* stands below the update button in the settings: the release notes of every version, as on the
+About page.
+
 ### 4.3 Install
 
 - Catch `beforeinstallprompt` (Chromium) and offer *Install app* in About and as a one-time

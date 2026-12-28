@@ -46,6 +46,27 @@ export function meadowSpot(i: number): { x: number; y: number } {
   return { x: 12 + Math.floor(slot / 2) * 23 + row * 11.5, y: 488 + row * 12 };
 }
 
+/** An enemy is drawn up to this much wider than it is hit (the smog puff's billows). */
+const DRAWN_WIDTH = 1.4;
+/**
+ * Enemies stay in view at the sides (owner, 2026-12-27): the range of `baseX` in which the whole enemy, its sway included,
+ * is inside the field. They still come from below and leave at the top; what crosses the field on a cable or a line, the
+ * hard-only enemies and the mid-bosses move by their own rules.
+ */
+export function roam(e: Enemy): { lo: number; hi: number } {
+  const m = e.r * DRAWN_WIDTH + ENEMY_DEFS[e.kind].swayAmp;
+  return { lo: m, hi: FIELD_W - m };
+}
+const roams = (e: Enemy) => !ENEMY_DEFS[e.kind].cable && !ENEMY_DEFS[e.kind].hard && e.endX === undefined;
+/** Moves an enemy's `baseX` back into its range; the side it had left (1 = left, -1 = right, 0 = none) points inwards. */
+export function keepInView(e: Enemy): -1 | 0 | 1 {
+  if (!roams(e)) return 0;
+  const { lo, hi } = roam(e);
+  const inward = e.baseX < lo ? 1 : e.baseX > hi ? -1 : 0;
+  if (inward) e.baseX = inward > 0 ? lo : hi;
+  return inward;
+}
+
 /** Room kept between a new enemy and the others, and how far it may move sideways to find a free place. */
 export const SPAWN_GAP = 10;
 export const SPAWN_SHIFT = 40;
@@ -68,13 +89,15 @@ export function placeFree(w: World, e: Enemy, fixed: boolean): void {
     e.baseX = bx;
     e.x = bx + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
   };
+  keepInView(e);
   const x0 = e.baseX;
+  const { lo, hi } = roams(e) ? roam(e) : { lo: e.r + 4, hi: FIELD_W - e.r - 4 };
   at(x0);
   if (!crowded(w, e, fixed)) return;
   const reach = fixed ? FIELD_W : SPAWN_SHIFT;
   for (let d = 6; d <= reach; d += 6) {
     for (const x of [x0 + d, x0 - d]) {
-      if (x < e.r + 4 || x > FIELD_W - e.r - 4) continue;
+      if (x < Math.max(lo, e.r + 4) || x > Math.min(hi, FIELD_W - e.r - 4)) continue;
       at(x);
       if (!crowded(w, e, fixed)) return;
     }

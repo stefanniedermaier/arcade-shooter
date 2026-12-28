@@ -30,7 +30,7 @@ import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
 import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, overMax, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
-import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, SPLASH_R, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, curtainZones, SHINE_TIME, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
@@ -301,6 +301,8 @@ const STORE_FILL = light ? 0x5c8a1e : 0xb4e04a;
 const COLD_MIST = light ? 0x86a9c8 : 0xb4d4ee;
 const COLD_FROST = light ? 0x3d6f9e : 0xffffff;
 const COLD_BURST = light ? 0x2f6ca3 : 0xd4ecff;
+/** Polarlichtwolke: the rays the curtain gathers on a target, green and violet like the curtain, dark on light paper. */
+const SHINE_RAYS = light ? [0x1b7a4e, 0x5f45b8] : [0x8cffc4, 0xc8b4ff];
 /** Säurewolke on light paper: darker pearls (bright green vanished there and looked like the prairie's spray). */
 const BEAD_TINT = light ? 0x8ea468 : 0xffffff;
 /** Zersetzt: the ring's green on this paper, with a contrasting line under it. */
@@ -1634,8 +1636,6 @@ async function startField(): Promise<void> {
         const k = Math.min(1, f.live / 0.3);
         const pts = Array.from({ length: 13 }, (_, i) => ({ x: i * 30, y: f.y0 + (calm ? 0 : Math.sin(i * 0.9 + w.time * 2) * 3) }));
         teleLayer.poly([...pts.map((p) => ({ x: p.x, y: p.y - f.w })), ...pts.reverse().map((p) => ({ x: p.x, y: p.y + f.w }))]).fill({ color: 0x0a0814, alpha: 0.9 * k }).stroke({ width: 2, color: 0xb8a8d8, alpha: k });
-      } else if (f.stick && f.live > 0) {
-        teleLayer.moveTo(f.x0, f.y0).lineTo(f.x1, f.y1).stroke({ width: 5, color: 0x3a2a3a, alpha: Math.min(1, f.live / 0.1), cap: 'round' });
       } else if (f.look === 'blast') {
         // a charge went off: a burst that swells and fades
         const k = Math.max(0, f.live / 0.35);
@@ -2075,10 +2075,10 @@ async function startField(): Promise<void> {
       const slowed = sh.slow !== undefined && sh.slow < 1;
       if (sh.r > 0 && (slowed || rustFog)) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.8, color: RUST_RIM, alpha: rustFog ? 0.9 : Math.min(0.95, 0.25 + (sh.rustT ?? 0)) });
     }
-    // Säurespritzer: a green burst that widens and fades
+    // the splash of a kill (Säurespritzer: larger): a green burst that widens and fades
     for (const p of w.splashes) {
       const k = 1 - p.life / SPLASH_LIFE;
-      markLayer.circle(p.x, p.y, (p.r ?? SPLASH_R) * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: 0xc8e870, alpha: 0.8 * (1 - k) });
+      markLayer.circle(p.x, p.y, p.r * (0.4 + 0.6 * k)).fill({ color: 0x9ed040, alpha: 0.18 * (1 - k) }).stroke({ width: 2, color: ROT_RING, alpha: 0.85 * (1 - k) });
     }
   }
   /** Points per piece of a Zersetzt ring. */
@@ -2139,13 +2139,15 @@ async function startField(): Promise<void> {
   // the aurora cloud's light curtain: a soft band that grows out of the cloud (see auroraCurtain.ts); additive on dark
   // paper, plain on light paper, where adding light would wash it out
   const curtain = avatar === 'auroraCloud' ? createAuroraCurtain() : null;
+  /** What it gathers on its targets, over the curtain, so its light does not cover the rays. */
+  const shineLayer = new Graphics();
   if (curtain) {
-    curtain.mesh.blendMode = forest || mountains ? 'normal' : 'add';
+    curtain.mesh.blendMode = light ? 'normal' : 'add';
     curtain.mesh.visible = false;
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -3133,6 +3135,17 @@ async function startField(): Promise<void> {
     }
     // rainbow cloud: the beam, six colour bands side by side with a bright core, ending where it hits; red runs on the
     // outside of both feet like the arc above the cloud, so the left beam's bands are mirrored
+    // behind the first enemy each goes on thinner and paler
+    for (const [[ax, ay], [bx, by]] of world.rtails) {
+      const mirror = ax < world.player.x - 1 ? -1 : 1;
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      RAINBOW.forEach((c, k) => {
+        const o = mirror * (k - 2.5) * 1.05 * BEAM_WIDTH;
+        const ox = (-(by - ay) / len) * o;
+        const oy = ((bx - ax) / len) * o;
+        beamLayer.moveTo(ax + ox, ay + oy).lineTo(bx + ox, by + oy).stroke({ width: 1.15 * BEAM_WIDTH, color: c, alpha: 0.6, cap: 'butt' });
+      });
+    }
     for (const pts of world.rbeams) {
       const mirror = pts[0][0] < world.player.x - 1 ? -1 : 1;
       for (let i = 1; i < pts.length; i++) {
@@ -3389,13 +3402,28 @@ async function startField(): Promise<void> {
     // the aurora cloud's light curtain, in every campaign (it was drawn only at night: elsewhere enemies burst for no
     // visible reason): it grows out of the cloud and fades out to the sides and the bottom, stronger on light paper
     if (curtain) {
+      shineLayer.clear();
       curtain.mesh.visible = world.status !== 'dead';
       if (curtain.mesh.visible) {
         const r = curtainRect(world);
         const k = cloudScale(world.player.r);
         curtain.update({ topX: world.player.x, topY: world.player.y + 6 * k, x0: r.x0, x1: r.x1, y1: r.y1, cloudW: CLOUD_WIDTH * k, time: world.time });
         const storm = world.special.active > 0;
-        curtain.mesh.alpha = (storm ? 0.75 : 0.55) * (forest || mountains ? 1.3 : 1) * (0.92 + 0.08 * Math.sin(world.time * 1.7));
+        curtain.mesh.alpha = (storm ? 0.75 : 0.55) * (light ? 1.3 : 1) * (0.92 + 0.08 * Math.sin(world.time * 1.7));
+        // the longer a target stays inside, the brighter it shines there: a halo and upright rays that grow, steady, no flicker
+        const shine = (x: number, y: number, rad: number, s: number) => {
+          const g = s / SHINE_TIME;
+          if (g < 0.15) return;
+          shineLayer.circle(x, y, rad + 16).fill({ color: SHINE_RAYS[0], alpha: 0.1 * g });
+          shineLayer.circle(x, y, rad + 8).fill({ color: SHINE_RAYS[0], alpha: 0.18 * g });
+          for (let i = -2; i <= 2; i++) {
+            const rx = x + (i * (rad + 4)) / 2;
+            const half = (rad + 24 - 5 * Math.abs(i)) * (0.5 + 0.5 * g);
+            shineLayer.moveTo(rx, y - half).lineTo(rx, y + half).stroke({ width: 2.4, color: SHINE_RAYS[Math.abs(i) % 2], alpha: 0.85 * g, cap: 'round' });
+          }
+        };
+        for (const e of world.enemies) if (e.shine && e.hp > 0) shine(e.x, e.y, e.r, e.shine);
+        if (world.bossShine > 0) for (const z of curtainZones(world)) shine(z.x, z.y, z.r, world.bossShine);
       }
     }
     // ocean: the cloud's soft shadow on the water (helps to judge its position)

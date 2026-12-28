@@ -246,7 +246,7 @@ Implemented in the game (campaign `forest`, chosen on the start screen next to t
   (`CAMPAIGN_DEFS.forest.excluded`); *Löschwasser* puts out sparks as it does soot balls. The forest only lets the rain cloud
   play: the avatar choice greys out the thundercell with *"Kein Blitz im trockenen Wald"* and the rainbow cloud with a note.
 - **Rainbow cloud** (unlocked by the boss, stored like the thundercell, playable in every other campaign): the base weapon is a
-  continuous beam straight down that stops at the first thing it touches (enemies, boss parts; the cab and the lid stop it). It hits
+  continuous beam straight down (since 2026-12-14 two; since 2026-12-27 they go on through the first enemy, plan 02 §8) that stops at the first thing it touches (enemies, boss parts; the cab and the lid stop it). It hits
   twice as often as the rain cloud's drops fall for half a drop, so one target takes the same damage per second; fat drops
   widen it. The special *Prisma* fans it out into 7 beams (each 40 % damage) for 4 s. Cards #35 *Lichtbrechung* (the beam bends on
   to another enemy within 110 units for 60 %; level 2 a third for 36 %), #36 *Spektrum* (9 beams) and #37 *Nachleuchten* (a trail that

@@ -146,10 +146,25 @@ No face.
 
 | | **Polarlichtwolke** |
 | - | ------------------- |
-| Base weapon | ***Lichtvorhang* / Light Curtain**: a waving curtain of light hangs below the cloud, about **1.5 cloud widths wide** (1.8 since 2026-12-11) and **40 % of the field long** (44 % since 2026-12-11); every enemy inside takes 1 damage every 0.25 s. It moves with the cloud and trails behind a little when the cloud moves fast |
+| Base weapon | ***Lichtvorhang* / Light Curtain**: a waving curtain of light hangs below the cloud, about **1.5 cloud widths wide** (1.8 since 2026-12-11) and **40 % of the field long** (44 % since 2026-12-11); every enemy inside takes 1 damage every 0.25 s. It moves with the cloud and trails behind a little when the cloud moves fast. Since 2026-12-28 it shines brighter on a target the longer it stays inside: up to **+30 % after 2 s**, fading as slowly outside (below) |
 | Special | ***Sonnensturm* / Solar Storm**: 4 s; the curtain reaches the bottom of the field and widens to 2.5 cloud widths; enemies in it are *dazzled*: their aim is thrown off (as *Verweht*, without the push) |
 | Cannot take as extra | – (first #3 *Sonne im Rücken*, a second beam of light; offered now, it completes *Sonnenwind*) |
 | Role | **close-range area denial**: constant damage to everything near the cloud, no reach – the opposite of the rainbow cloud's long single beam |
+
+**Brighter on what stays inside** (owner, 2026-12-28; `SHINE_BONUS`, `SHINE_TIME`). The cloud was good in waves but slow against bosses: the curtain is short, so it has
+to fly low. Bots, waves of seven campaigns without cards (damage a second) and bosses of five campaigns with a few cards and the special:
+
+| Variant | waves | boss |
+| --- | --- | --- |
+| before | 105 | 141 s |
+| 10 % more damage | 109 | 128 s |
+| curtain 52 % of the field long (44 %) | 111 | 137 s |
+| glows on for 0.5 s (a weak *Lichtschleier*) | 116 | 141 s |
+| **up to +30 % after 2 s on the same target (built)** | **109** | **116 s** |
+| rain cloud / hail cloud | 84 / 101 | 74 / 119 s |
+
+The boss counts as one target, so changing parts costs nothing. A halo and upright rays in the curtain's colours grow on the target, steady, without flicker;
+they lie over the curtain, so its light does not cover them. The index of plan 02 §8 goes to 1.17.
 
 ### Polarlichtwolke – avatar cards (numbering continues plan 07 §8)
 

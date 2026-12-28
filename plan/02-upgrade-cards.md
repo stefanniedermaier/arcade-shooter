@@ -301,6 +301,23 @@ pierce all count. No special, no extra projectiles, the cloud cannot be hit.
 | Polarlichtwolke | 47 / 47 / 0 | 31.1 | 103.6 | 0.98 |
 
 Rain and rainbow cloud are the single-target clouds; the others trade single-target damage for damage in waves.
+**Rainbow cloud stronger** (owner, 2026-12-27). The table measures a wide target right below the cloud, which takes both beams (74 a second; rain cloud 82
+with its two drops). Since the two beams of 2026-12-14 there is a gap of 50 units between the feet: a small enemy in the middle takes nothing, below one foot
+one beam. With unsteady aim and no cards the cloud was tenth of twelve in waves, and eleventh against bosses with a few cards. The owner chose A and D of four:
+
+| | waves, no cards | boss, few cards | boss, full build |
+| --- | --- | --- | --- |
+| before | 65 | 152 s | 66 s |
+| A: 65 % a beam (55 %) | 73 | 137 s | |
+| B: feet closer (15 instead of 25 units), 60 % | 70 | 106 s | |
+| C: a third beam in the middle, 45 % each | 76 | 109 s | 53 s |
+| D: on through the first enemy at 50 % | 83 | 152 s | |
+| **A and D (built)** | **93** | **136 s** | **61 s** |
+| rain cloud | 76 | 96 s | 62 s |
+
+Waves: damage a second at double hit points; bosses: seconds with the special, mean of six campaigns. The gap stays; if small enemies still slip through, C closes it.
+The index goes to 1.28 (`balance.test.ts`). `BEAM_TWIN_SHARE`, `BEAM_THROUGH`.
+
 Numbers changed for this: bolt 1.33 drops (was 2), every jump 50 % of the first hit (was −20 % per jump, compounding);
 hailstone 2.2 drops, pierces 1 (was 3 and 2); swirl ring 1.45 drops per tick (1.31 until 2026-12-08, raised because the playtest statistics showed a slow start; bots 1.05 of the rain cloud), lives 2.4 s, sinks at 35 % of a drop's speed;
 gust 1.5 drops; curtain 1.16 drops per tick. The fire rhythm keeps the fraction of a frame it overshot, so +20 % fire rate is
@@ -328,6 +345,10 @@ reset in every shop, offers can be locked.
   (at most 6 per enemy, bigger ones carry more); they drift up to the cloud's height and hover there, blink out after
   9 s. A coin that comes within **80 units** is caught: from then on it flies straight to the cloud, ever faster,
   follows it wherever it moves and is always collected (owner, 2026-12-07). A section only ends once its coins are collected or gone.
+  Since 0.13.2 (owner, 2026-12-27) coins stay in view: the burst stops 10 units before every edge of the field. Enemies do, too
+  (`keepInView`): at the sides they keep so far from the edge that their drawing and their whole sway fit. Measured over all campaigns
+  before: gulls spent 7 % of their time partly and 3.5 % wholly outside, plastic bags 7 / 0.7 %, jelly bags 3.9 / 1.5 %; now none.
+  Exceptions by design: cable cars and planes cross the field, locusts and the dust devil fly off at the end, mid-bosses keep their own moves.
   Since 2026-12-12 a section ends as soon as its last enemy is down (it no longer waits for its time to run out): every
   coin still out is caught at once and flies to the cloud, and the shop opens when the last one arrives.
 - **Shop** (`src/game/shop.ts`): 4 different cards. **Prices:** common 25, rare 40, epic 60. Any number can be bought;

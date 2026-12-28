@@ -14,7 +14,7 @@ import { EASY, HARD, hardBossHp, sectionTuning, type SectionTuning } from './dif
 import { ANIMALS, ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { onePerPart } from './zones';
-import { addEnemy, bloom, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
+import { addEnemy, bloom, keepInView, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { SECTION_COINS, coinRate, dropCoins, stepCoins, type Coin } from './coins';
 import { SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
@@ -146,6 +146,8 @@ export interface Enemy {
   star?: boolean;
   host?: Enemy;
   inCurtain?: boolean;
+  /** Aurora cloud: seconds the curtain has been gathering on it (`SHINE_TIME` at most). */
+  shine?: number;
   /** Pushed and not yet crashed into another enemy (Gale Warning, Hail Gale). */
   gale?: boolean;
   /** Tornado cloud: seconds it has been inside the funnel without a break (0 = outside). */
@@ -400,6 +402,8 @@ export interface World {
   meadow: number[];
   /** Rainbow cloud: the beams of this frame as polylines from the cloud to what they hit. */
   rbeams: [number, number][][];
+  /** The weaker beams behind the first enemy each of them hit. */
+  rtails: [number, number][][];
   /** Gondola cables being telegraphed: height, direction, seconds until the gondola appears and which kind. */
   cables: { y: number; dir: number; left: number; kind: EnemyKind; ice?: boolean }[];
   /** Ice shells that just broke, drawn briefly as flying splinters. */
@@ -451,7 +455,7 @@ export interface World {
   /** Virga: drops of the running salvo still to fall, seconds until the next one and between two. */
   salvo: { left: number; cd: number; gap: number };
   /** Säurewolke's Säurespritzer bursts, for the play field. */
-  splashes: { x: number; y: number; life: number; r?: number }[];
+  splashes: { x: number; y: number; life: number; r: number }[];
   /** Virga: bursts of evaporating drops (visual; the damage is done). */
   bursts: { x: number; y: number; r: number; life: number }[];
   /** Säurewolke: the boss's stacks of Zersetzt (all its parts share them) and the seconds they last. */
@@ -459,6 +463,8 @@ export interface World {
   bossRotT: number;
   /** Where a pearl last hit the boss: its ring of stacks is drawn round that spot. */
   bossRotAt: { x: number; y: number } | null;
+  /** Aurora cloud: how long the curtain has been gathering on the boss, in seconds. */
+  bossShine: number;
   /** Rostbad: a stage more for the next volley. */
   rustBonus: number;
   /** The coin magnet's reach relative to its normal one (Updraft). */
@@ -629,6 +635,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     bloomFx: [],
     meadow: [],
     rbeams: [],
+    rtails: [],
     cables: [],
     shatters: [],
     hitFx: [],
@@ -668,6 +675,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     bossRot: 0,
     bossRotT: 0,
     bossRotAt: null,
+    bossShine: 0,
     rustBonus: 0,
     magnet: 1,
     foes: newFoeWorld(),
@@ -772,6 +780,12 @@ export const CURTAIN_LAG = 5;
 export const MAGNET_SLOW = 0.85;
 /** Damage of a curtain tick, in drops (balanced against the rain cloud, plan 02 §8). */
 export const CURTAIN_DAMAGE = 1.16;
+/** The curtain grows brighter on a target the longer it stays inside: up to this much more damage after this many seconds; outside it
+ * fades as slowly as it grew. The boss counts as one target (owner, 2026-12-28: a little stronger; its bosses took longest). */
+export const SHINE_BONUS = 0.3;
+export const SHINE_TIME = 2;
+const shineStep = (shine: number, inside: boolean, dt: number) => Math.min(SHINE_TIME, Math.max(0, shine + (inside ? dt : -dt)));
+const shineFactor = (shine: number) => 1 + (SHINE_BONUS * shine) / SHINE_TIME;
 /** Corona: per level the curtain is this much wider and hurts this much more. */
 export const CORONA_WIDTH = 0.2;
 export const CORONA_DAMAGE = 0.2;
@@ -796,6 +810,12 @@ const inRect = (r: { x0: number; x1: number; y0: number; y1: number }, x: number
   return (cx - x) ** 2 + (cy - y) ** 2 <= rad * rad;
 };
 
+/** The boss parts inside the curtain, each once. */
+export function curtainZones(w: World): BossZone[] {
+  const rect = curtainRect(w);
+  return w.boss ? bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart()) : [];
+}
+
 function stepCurtain(w: World, dt: number): void {
   w.src = 'curtain';
   const k = 1 - Math.exp(-dt * CURTAIN_LAG);
@@ -806,9 +826,12 @@ function stepCurtain(w: World, dt: number): void {
   const veil = lv(w, 'lightVeil') > 0;
   for (const e of w.enemies) {
     e.inCurtain = e.hp > 0 && !ENEMY_DEFS[e.kind].moth && e.y - e.r < FIELD_H && inRect(rect, e.x, e.y, e.r);
+    if (e.inCurtain || e.shine) e.shine = shineStep(e.shine ?? 0, !!e.inCurtain, dt);
     // Light Veil: the curtain keeps glowing on an enemy for a second after it left
     if (veil) e.veil = e.inCurtain ? LIGHT_VEIL_TIME : Math.max(0, (e.veil ?? 0) - dt);
   }
+  const zones = curtainZones(w);
+  w.bossShine = shineStep(w.bossShine, zones.length > 0, dt);
   w.curtainTick -= dt;
   if (w.curtainTick > 0) return;
   w.curtainTick = Math.max(-dt, w.curtainTick) + CURTAIN_TICK * rateFactor(w);
@@ -820,9 +843,9 @@ function stepCurtain(w: World, dt: number): void {
     if (!e.inCurtain && !(veil && (e.veil ?? 0) > 0 && e.hp > 0)) continue;
     // Solar Storm: dazzled, the aim is thrown off (Verweht without the push)
     if (storm && e.inCurtain) e.gust = GUST_TIME;
-    hurt(w, e, dmg, false);
+    hurt(w, e, dmg * shineFactor(e.shine ?? 0), false);
   }
-  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
+  for (const z of zones) hitZone(w, z, rollDamage(dmg * shineFactor(w.bossShine), w.rand));
 }
 
 // ---- Tornado cloud (plan 10): a funnel below the cloud that grows in stages while the cloud stands still.
@@ -1573,7 +1596,7 @@ export const isAcid = (w: World) => w.avatar === 'acidCloud';
 /** Ätzperlen: seconds between volleys relative to the drop rhythm, damage of each in drops, radius, speed relative to a
  * drop, gap between pearls of a volley; Große Perlen: radius factor. */
 export const BEAD_INTERVAL_FACTOR = 0.5;
-export const BEAD_SHARE = 0.4;
+export const BEAD_SHARE = 0.42;
 export const BEAD_R = 3;
 export const BEAD_SPEED = 1.15;
 export const BEAD_SPACING = 8;
@@ -1589,10 +1612,10 @@ export const ROT_KEEP = 4;
 export const ROT_PASS = 0.5;
 export const ROT_PASS_COUNT = 2;
 export const ROT_REACH = 90;
-/** Säurespritzer: a kill splashes enemies within this reach with stacks and damage (in drops). */
-export const SPLASH_R = 70;
-export const SPLASH_STACKS = 2;
-export const SPLASH_DAMAGE = 1.5;
+/** A kill splashes the enemies within reach `r` with damage (in drops) and stacks: weakly from the start (owner, 2026-12-27), more
+ * with the card Säurespritzer. */
+export const SPLASH_BASE = { r: 60, damage: 1, stacks: 1 };
+export const SPLASH_CARD = { r: 75, damage: 1.75, stacks: 2 };
 
 /** Säurevorrat (owner, 2026-12-25: with a high fire rate the pearls wiped nearly every shot): how many enemy shots the
  * acid can dissolve at once, how many refill a second, and how much faster Zerfressen refills it. */
@@ -1668,7 +1691,7 @@ function acidFog(w: World): void {
   for (const e of w.enemies) if (e.y - e.r < FIELD_H) addRot(w, e, rotMax(w));
   if (w.boss) addBossRot(w, rotMax(w));
 }
-/** A dying enemy under Zersetzt passes half its stacks on; Säurespritzer: every kill splashes its neighbours. */
+/** A dying enemy under Zersetzt passes half its stacks on; every kill splashes its neighbours. */
 function acidKill(w: World, e: Enemy): void {
   const near = (reach: number) => w.enemies.filter((o) => o !== e && o.hp > 0 && o.y - o.r < FIELD_H && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= reach * reach);
   if (e.rot) {
@@ -1676,16 +1699,15 @@ function acidKill(w: World, e: Enemy): void {
     const list = near(ROT_REACH).sort((a, b) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 - ((b.x - e.x) ** 2 + (b.y - e.y) ** 2)).slice(0, ROT_PASS_COUNT);
     for (const o of list) addRot(w, o, pass);
   }
-  if (lv(w, 'acidSplash') > 0) {
-    w.splashes.push({ x: e.x, y: e.y, life: SPLASH_LIFE });
-    const was = w.src;
-    w.src = 'splash';
-    for (const o of near(SPLASH_R)) {
-      hurt(w, o, SPLASH_DAMAGE * w.stats.damage, false, false);
-      addRot(w, o, SPLASH_STACKS);
-    }
-    w.src = was;
+  const splash = lv(w, 'acidSplash') > 0 ? SPLASH_CARD : SPLASH_BASE;
+  w.splashes.push({ x: e.x, y: e.y, life: SPLASH_LIFE, r: splash.r });
+  const was = w.src;
+  w.src = 'splash';
+  for (const o of near(splash.r)) {
+    hurt(w, o, splash.damage * w.stats.damage, false, false);
+    addRot(w, o, splash.stacks);
   }
+  w.src = was;
 }
 // ---- Rostwolke (plan 21, the Säurewolke's first version): drops slow the enemy shots they pass through and gain stages.
 export const isRust = (w: World) => w.avatar === 'rustCloud';
@@ -2026,7 +2048,7 @@ function fireBolt(w: World, jumps: number, baseDmg: number): void {
 
 const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
 
-// ---- Rainbow cloud (plan 01 §5): a continuous beam straight down that stops at the first thing it touches.
+// ---- Rainbow cloud (plan 01 §5): a continuous beam straight down that hits the first thing it touches and, weaker, what stands behind an enemy.
 /** The beam hits twice as often as the rain cloud's drops fall, each time for half a drop, so a single target takes the same damage per second. */
 export const BEAM_INTERVAL_FACTOR = 0.5;
 export const BEAM_DAMAGE = 0.5;
@@ -2036,11 +2058,13 @@ export const BEAM_WIDTH = 1.5;
  * Two beams since 2026-12-14 (owner): the rainbow arcs over the cloud and casts a beam straight down from each of its
  * feet (they do not swing onto enemies: owner, the same day). In
  * cloud-sprite units (scaled with the cloud, a third at the start): the feet sit this far left and right of the
- * cloud's middle (the middle of the arc's bands, radius 96 to 54) and this far below it; each beam deals this share.
+ * cloud's middle (the middle of the arc's bands, radius 96 to 54) and this far below it; each beam deals this share (0.55 until 2026-12-27; owner: the cloud was too weak).
  */
 export const BEAM_TWIN_OFFSET = 75;
 export const BEAM_TWIN_DROP = 12;
-export const BEAM_TWIN_SHARE = 0.55;
+export const BEAM_TWIN_SHARE = 0.65;
+/** Behind the first enemy each beam goes on to the next target in its way, for this share of its damage (owner, 2026-12-27). */
+export const BEAM_THROUGH = 0.5;
 /** Where the rainbow's feet are: left (0) and right (1) of the cloud. */
 export function twinFoot(w: World, i: number): { x: number; y: number } {
   const scale = cloudScale(w.player.r);
@@ -2081,12 +2105,14 @@ interface Beam {
   /** From the cloud to what the beam touches; Refraction adds the next targets. */
   pts: [number, number][];
   hits: BeamHit[];
+  /** The weaker beam behind the first enemy, to the next target or the field's edge. */
+  tail?: [number, number][];
   /** A lid or shield stopped it. */
   blocked?: boolean;
 }
 
 /** Where the beams of this frame go: two straight down from the rainbow's feet, or a fan during Prisma and Spray Bow,
- * each stopping at the nearest target. */
+ * each at full strength up to the nearest target; an enemy lets it through weaker, a boss part or a lid stops it. */
 export function aimBeams(w: World, prism: boolean): Beam[] {
   const fan = !prism && w.fan > 0;
   // beams per foot: one, or a fan from straight down outwards (Prisma, Spray Bow)
@@ -2107,9 +2133,6 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
     const dx = Math.cos(a);
     const dy = Math.sin(a);
     // distance along the beam to the first thing it touches
-    let best = Infinity;
-    let hit: BeamHit | undefined;
-    let blocked = false;
     const touch = (x: number, y: number, r: number): number => {
       const along = (x - sx) * dx + (y - sy) * dy;
       if (along < -r) return Infinity;
@@ -2117,28 +2140,41 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
       const rr = (r + half) ** 2;
       return perp2 > rr ? Infinity : Math.max(0, along - Math.sqrt(rr - perp2));
     };
-    for (const e of w.enemies) {
-      if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
-      const t = touch(e.x, e.y, e.r);
-      if (t < best) { best = t; hit = { e, share: 1 }; }
-    }
-    for (const z of zones) {
-      const t = touch(z.x, z.y, z.r);
-      if (t < best) { best = t; hit = { zone: z, share: 1 }; }
-    }
-    // a lid or cab in front stops the beam without damage
-    if (shield) {
-      const t = touch(shield.x, shield.y, shield.r);
-      if (t < best) { best = t; hit = undefined; blocked = true; }
-    }
+    /** The nearest thing in the beam's way, `past` one enemy already hit. */
+    const first = (share: number, past?: Enemy): { t: number; hit?: BeamHit; blocked: boolean } => {
+      let t = Infinity;
+      let hit: BeamHit | undefined;
+      for (const e of w.enemies) {
+        if (e === past || e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
+        const d = touch(e.x, e.y, e.r);
+        if (d < t) { t = d; hit = { e, share }; }
+      }
+      for (const z of zones) {
+        const d = touch(z.x, z.y, z.r);
+        if (d < t) { t = d; hit = { zone: z, share }; }
+      }
+      // a lid or cab in front stops the beam without damage
+      const lid = shield ? touch(shield.x, shield.y, shield.r) : Infinity;
+      return lid < t ? { t: lid, blocked: true } : { t, hit, blocked: false };
+    };
+    const { t: best, hit, blocked } = first(1);
     const edge = Math.min(dy > 0 ? (FIELD_H - sy) / dy : Infinity, dx > 0 ? (FIELD_W - sx) / dx : dx < 0 ? -sx / dx : Infinity);
     const len = Math.min(best, edge);
     const pts: [number, number][] = [[sx, sy], [sx + dx * len, sy + dy * len]];
     const hits: BeamHit[] = hit ? [hit] : [];
+    // through the first enemy, on its far side, to the next target
+    let tail: [number, number][] | undefined;
+    if (hit?.e) {
+      const next = first(BEAM_THROUGH, hit.e);
+      if (next.hit) hits.push(next.hit);
+      const from = (hit.e.x - sx) * dx + (hit.e.y - sy) * dy + hit.e.r * 0.8;
+      const to = Math.min(next.t, edge);
+      if (to > from) tail = [[sx + dx * from, sy + dy * from], [sx + dx * to, sy + dy * to]];
+    }
     // Refraction: the beam bends on to the next enemy near its first target (a second, from level 2 a third)
     const bends = hit?.e ? lv(w, 'refraction') : 0;
     if (hit?.e && bends > 0) {
-      const done = new Set<Enemy>([hit.e]);
+      const done = new Set<Enemy>(hits.flatMap((h) => h.e ?? []));
       let from: { x: number; y: number } = hit.e;
       for (let k = 0; k < bends; k++) {
         let next: Enemy | undefined;
@@ -2155,7 +2191,7 @@ export function aimBeams(w: World, prism: boolean): Beam[] {
         from = next;
       }
     }
-    out.push({ pts, hits, blocked });
+    out.push({ pts, hits, tail, blocked });
   }
   return out;
 }
@@ -2812,10 +2848,8 @@ export function step(w: World, dt: number, input: Input): void {
 
   const px = w.player.x;
   const py = w.player.y;
-  // the pitch spider's sticky thread slows the cloud for a moment (plan 12)
-  const held = (w.mid?.stuck ?? 0) > 0 ? 0.5 : 1;
   // the hard-only enemies (plan 15): the cloud glides on frost and is pushed in a leaf blower's cone
-  const [mx, my] = foeMove(w, input.dx * w.stats.move * held, input.dy * w.stats.move * held, dt);
+  const [mx, my] = foeMove(w, input.dx * w.stats.move, input.dy * w.stats.move, dt);
   w.player.x = clamp(w.player.x + mx, PLAYER_ZONE.minX, PLAYER_ZONE.maxX);
   w.player.y = clamp(w.player.y + my, PLAYER_ZONE.minY, PLAYER_ZONE.maxY);
   const moved = dt > 0 ? Math.hypot(w.player.x - px, w.player.y - py) / dt : 0;
@@ -2873,7 +2907,13 @@ export function step(w: World, dt: number, input: Input): void {
   }
   if (isVirga(w)) stepSalvo(w, dt);
   w.rbeams = [];
-  if (w.avatar === 'rainbowCloud' && w.status === 'playing') for (const b of aimBeams(w, sp.active > 0)) w.rbeams.push(b.pts);
+  w.rtails = [];
+  if (w.avatar === 'rainbowCloud' && w.status === 'playing') {
+    for (const b of aimBeams(w, sp.active > 0)) {
+      w.rbeams.push(b.pts);
+      if (b.tail) w.rtails.push(b.tail);
+    }
+  }
   stepExtras(w, dt);
   if (isSwirl(w)) stepRings(w, dt);
   if (isGust(w)) stepGusts(w, dt);
@@ -3038,7 +3078,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (h && h.hp > 0 && h.y > -h.r - 5) {
         e.age += dt;
         const a = e.age * 3 + e.phase;
-        e.x = h.x + Math.cos(a) * 24;
+        e.x = clamp(h.x + Math.cos(a) * 24, 14, FIELD_W - 14);
         e.y = h.y + Math.sin(a) * 14;
         e.baseX = e.x;
       } else {
@@ -3072,6 +3112,7 @@ export function step(w: World, dt: number, input: Input): void {
     if (frozen) {
       // in its ice block: it only drifts up slowly and does not shoot, hover or spit (plan 05 §3)
       if (!def.ground) e.y -= FROZEN_DRIFT * slowF * dt;
+      keepInView(e);
       e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
       continue;
     }
@@ -3110,19 +3151,12 @@ export function step(w: World, dt: number, input: Input): void {
     }
     // gusts: light enemies drift with the wind
     if (def.light) e.baseX += windNow(w) * dt;
-    // the pit's walls (2026-12-13): wind and flung lumps no longer carry enemies out at the sides – a lump bounces off,
-    // a drifting plume stays at the edge; a lump still rolling on a belt comes in from the edge and is left alone
-    if ((def.light || def.ballistic) && e.endX === undefined) {
-      const lo = e.r + def.swayAmp;
-      const hi = FIELD_W - e.r - def.swayAmp;
-      if (e.baseX < lo || e.baseX > hi) {
-        const inward = e.baseX < lo ? 1 : -1;
-        e.baseX = clamp(e.baseX, lo, hi);
-        if ((e.bvx ?? 0) * inward < 0) e.bvx = -(e.bvx ?? 0) * PIT_WALL_BOUNCE;
-      }
-    }
     // the current turns (plan 06 §5): from section 4 on everything drifts in a gentle curve
     if (w.campaign === 'ocean' && w.section >= 4 && !def.cable && !def.ground) e.baseX += Math.sin(w.time * 0.4) * OCEAN_DRIFT * dt;
+    // nothing is carried out at the sides (in the pit since 2026-12-13, everywhere since 2026-12-27): a flung lump bounces
+    // off, everything else stays at the edge; a lump still rolling on a belt comes in from the edge and is left alone
+    const inward = keepInView(e);
+    if ((e.bvx ?? 0) * inward < 0) e.bvx = -(e.bvx ?? 0) * PIT_WALL_BOUNCE;
     e.x = e.baseX + Math.sin(e.age * def.swaySpeed + e.phase) * def.swayAmp;
     if (def.lifetime && e.age >= def.lifetime) e.hp = 0; // leaves on its own, not a kill
 

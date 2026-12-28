@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { type Levels } from './cards';
+import { BASE_DAMAGE, type Levels } from './cards';
 import { FIELD_H } from './field';
 import { bossZones } from './boss';
-import { ACID_STORE, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, EVAP_CHARGE, VIRGA_DROPS, VIRGA_GAP, VIRGA_PAUSE, VIRGA_STORM_DROPS, FLAKE_INTERVAL_FACTOR, VIRGA_INTERVAL_FACTOR, virgaLimit, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
+import { ACID_STORE, SPLASH_BASE, SPLASH_CARD, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, EVAP_CHARGE, VIRGA_DROPS, VIRGA_GAP, VIRGA_PAUSE, VIRGA_STORM_DROPS, FLAKE_INTERVAL_FACTOR, VIRGA_INTERVAL_FACTOR, virgaLimit, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
 
 const idle = { dx: 0, dy: 0 };
@@ -265,23 +265,34 @@ describe('Säurewolke (plan 20, Fassung 2)', () => {
     w.enemies.push(a, b);
     w.shots.push({ x: 200, y: 400, vx: 0, vy: 0, r: 3, dmg: 50, pierce: 0, hit: new Set(), bead: true });
     step(w, 1 / 60, idle);
-    expect(b.rot).toBe(3);
+    // half of five, rounded up, and the stack of the splash
+    expect(b.rot).toBe(3 + SPLASH_BASE.stacks);
     w.fireCooldown = 99;
     for (let t = 0; t < ROT_KEEP + 0.2; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
     expect(b.rot).toBe(0);
   });
 
-  it('Säurespritzer: a kill splashes stacks and damage on the neighbours', () => {
-    const w = quiet('acidCloud', { acidSplash: 1 });
-    w.fireCooldown = 99;
-    const a = enemy(200, 400, 1);
-    const b = enemy(240, 400);
-    w.enemies.push(a, b);
-    w.shots.push({ x: 200, y: 400, vx: 0, vy: 0, r: 3, dmg: 50, pierce: 0, hit: new Set(), bead: true });
-    step(w, 1 / 60, idle);
-    expect(b.rot).toBe(2);
-    expect(b.hp).toBeLessThan(100000);
-    expect(w.splashes).toHaveLength(1);
+  it('every kill splashes its neighbours, further and harder with Säurespritzer', () => {
+    const kill = (levels: Levels, dist: number) => {
+      const w = quiet('acidCloud', levels);
+      w.fireCooldown = 99;
+      const a = enemy(150, 400, 1);
+      const b = enemy(150 + dist, 400);
+      w.enemies.push(a, b);
+      w.shots.push({ x: 150, y: 400, vx: 0, vy: 0, r: 3, dmg: 50, pierce: 0, hit: new Set(), bead: true });
+      step(w, 1 / 60, idle);
+      expect(w.splashes).toHaveLength(1);
+      return { rot: b.rot ?? 0, lost: 100000 - b.hp };
+    };
+    const card = { acidSplash: 1 };
+    expect(kill({}, 40)).toEqual({ rot: SPLASH_BASE.stacks, lost: SPLASH_BASE.damage * BASE_DAMAGE });
+    const strong = kill(card, 40);
+    expect(strong.rot).toBe(SPLASH_CARD.stacks);
+    expect(Math.abs(strong.lost - SPLASH_CARD.damage * BASE_DAMAGE)).toBeLessThan(1);
+    // between the two reaches only the card gets there
+    const between = (SPLASH_BASE.r + SPLASH_CARD.r) / 2;
+    expect(kill({}, between).lost).toBe(0);
+    expect(kill(card, between).lost).toBeGreaterThan(0);
   });
 
   it('the boss keeps the spot a pearl hit last, for its ring of stacks', () => {
