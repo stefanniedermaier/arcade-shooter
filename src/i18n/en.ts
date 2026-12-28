@@ -594,7 +594,7 @@ export default {
       hail: 'two heavy hailstones a volley that pierce.',
       ring: 'swirl rings that pull small enemies in.',
       gust: 'a fan of gusts that pushes small enemies away.',
-      curtain: 'a curtain of light below the cloud.',
+      curtain: 'a curtain of light below the cloud. The longer a target stays inside, the brighter it burns: up to 30 % more damage after 2 s.',
       funnel: 'a funnel below the cloud that grows while it stands still.',
       bflake: 'blood flakes: three small, fast flakes in a narrow fan; hits lay scour, rage makes them faster and piercing.',
       streaks: 'fall streaks: every 1.1 s 3 big drops fall shortly one after another, pierce everything and shrink on their way. After 63 % of the field they evaporate in a small burst and leave cold air that slows enemies.',

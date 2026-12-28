@@ -596,7 +596,7 @@ const de: typeof en = {
       hail: 'zwei schwere Hagelkörner je Salve, die durchschlagen.',
       ring: 'Wirbelringe, die kleine Gegner anziehen.',
       gust: 'Böen im Fächer, die kleine Gegner wegstoßen.',
-      curtain: 'Lichtvorhang unter der Wolke.',
+      curtain: 'Lichtvorhang unter der Wolke. Je länger ein Ziel darin bleibt, desto heller trifft er es: bis zu 30 % mehr Schaden nach 2 s.',
       funnel: 'Rüssel unter der Wolke, der im Stillstand wächst.',
       bflake: 'Blutflocken: drei kleine, schnelle Flocken im engen Fächer; Treffer legen Schliff, Wut macht sie schneller und durchschlagend.',
       streaks: 'Fallstreifen: alle 1,1 s fallen 3 große Tropfen kurz nacheinander, die alles durchbohren und dabei kleiner werden. Nach 63 % der Feldhöhe verdunsten sie in einer kleinen Explosion und hinterlassen Kaltluft, die Gegner verlangsamt.',

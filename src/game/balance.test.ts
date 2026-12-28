@@ -27,9 +27,11 @@ describe('cloud balance', () => {
   // The hail cloud fires 10 % faster since 2026-12-23 (owner: a little stronger): about 8 % above the reference.
   // The rainbow cloud's two beams leave a gap the bots, still above wide targets, never fall into: measured even with the rain cloud,
   // it was one of the weakest in play. Owner, 2026-12-27: 65 % a beam and half of it through the first enemy (1.28, was 1).
+  // Owner, 2026-12-28: the aurora cloud's curtain grows up to 30 % brighter on a target that stays inside, for its long boss
+  // fights (1.17, was 1; the triple hit points here keep targets inside longer than in play).
   // Owner, 2026-12-27: the Säurewolke splashes on every kill and its pearls deal 5 % more (1.12, was 1).
   // Owner, 2026-12-27: Virga's damage 5 % lower (1.86, was 1.95).
-  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'hailCloud' ? 1.08 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.86 : a === 'rainbowCloud' ? 1.28 : a === 'acidCloud' ? 1.12 : 1);
+  const target = (a: AvatarId) => (a === 'thundercell' ? 0.75 : a === 'hailCloud' ? 1.08 : a === 'swirlCloud' ? 1.4 : a === 'tornadoCloud' ? 2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.86 : a === 'rainbowCloud' ? 1.28 : a === 'acidCloud' ? 1.12 : a === 'auroraCloud' ? 1.17 : 1);
   it.each(avatars)('%s stays within 8 % of the rain cloud', (a) => {
     expect(Math.abs(balanceIndex(cloudDps(a), rain) / target(a) - 1)).toBeLessThan(0.08);
   }, 30000);

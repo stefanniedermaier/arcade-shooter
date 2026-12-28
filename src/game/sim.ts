@@ -146,6 +146,8 @@ export interface Enemy {
   star?: boolean;
   host?: Enemy;
   inCurtain?: boolean;
+  /** Aurora cloud: seconds the curtain has been gathering on it (`SHINE_TIME` at most). */
+  shine?: number;
   /** Pushed and not yet crashed into another enemy (Gale Warning, Hail Gale). */
   gale?: boolean;
   /** Tornado cloud: seconds it has been inside the funnel without a break (0 = outside). */
@@ -461,6 +463,8 @@ export interface World {
   bossRotT: number;
   /** Where a pearl last hit the boss: its ring of stacks is drawn round that spot. */
   bossRotAt: { x: number; y: number } | null;
+  /** Aurora cloud: how long the curtain has been gathering on the boss, in seconds. */
+  bossShine: number;
   /** Rostbad: a stage more for the next volley. */
   rustBonus: number;
   /** The coin magnet's reach relative to its normal one (Updraft). */
@@ -671,6 +675,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     bossRot: 0,
     bossRotT: 0,
     bossRotAt: null,
+    bossShine: 0,
     rustBonus: 0,
     magnet: 1,
     foes: newFoeWorld(),
@@ -775,6 +780,12 @@ export const CURTAIN_LAG = 5;
 export const MAGNET_SLOW = 0.85;
 /** Damage of a curtain tick, in drops (balanced against the rain cloud, plan 02 §8). */
 export const CURTAIN_DAMAGE = 1.16;
+/** The curtain grows brighter on a target the longer it stays inside: up to this much more damage after this many seconds; outside it
+ * fades as slowly as it grew. The boss counts as one target (owner, 2026-12-28: a little stronger; its bosses took longest). */
+export const SHINE_BONUS = 0.3;
+export const SHINE_TIME = 2;
+const shineStep = (shine: number, inside: boolean, dt: number) => Math.min(SHINE_TIME, Math.max(0, shine + (inside ? dt : -dt)));
+const shineFactor = (shine: number) => 1 + (SHINE_BONUS * shine) / SHINE_TIME;
 /** Corona: per level the curtain is this much wider and hurts this much more. */
 export const CORONA_WIDTH = 0.2;
 export const CORONA_DAMAGE = 0.2;
@@ -799,6 +810,12 @@ const inRect = (r: { x0: number; x1: number; y0: number; y1: number }, x: number
   return (cx - x) ** 2 + (cy - y) ** 2 <= rad * rad;
 };
 
+/** The boss parts inside the curtain, each once. */
+export function curtainZones(w: World): BossZone[] {
+  const rect = curtainRect(w);
+  return w.boss ? bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart()) : [];
+}
+
 function stepCurtain(w: World, dt: number): void {
   w.src = 'curtain';
   const k = 1 - Math.exp(-dt * CURTAIN_LAG);
@@ -809,9 +826,12 @@ function stepCurtain(w: World, dt: number): void {
   const veil = lv(w, 'lightVeil') > 0;
   for (const e of w.enemies) {
     e.inCurtain = e.hp > 0 && !ENEMY_DEFS[e.kind].moth && e.y - e.r < FIELD_H && inRect(rect, e.x, e.y, e.r);
+    if (e.inCurtain || e.shine) e.shine = shineStep(e.shine ?? 0, !!e.inCurtain, dt);
     // Light Veil: the curtain keeps glowing on an enemy for a second after it left
     if (veil) e.veil = e.inCurtain ? LIGHT_VEIL_TIME : Math.max(0, (e.veil ?? 0) - dt);
   }
+  const zones = curtainZones(w);
+  w.bossShine = shineStep(w.bossShine, zones.length > 0, dt);
   w.curtainTick -= dt;
   if (w.curtainTick > 0) return;
   w.curtainTick = Math.max(-dt, w.curtainTick) + CURTAIN_TICK * rateFactor(w);
@@ -823,9 +843,9 @@ function stepCurtain(w: World, dt: number): void {
     if (!e.inCurtain && !(veil && (e.veil ?? 0) > 0 && e.hp > 0)) continue;
     // Solar Storm: dazzled, the aim is thrown off (Verweht without the push)
     if (storm && e.inCurtain) e.gust = GUST_TIME;
-    hurt(w, e, dmg, false);
+    hurt(w, e, dmg * shineFactor(e.shine ?? 0), false);
   }
-  if (w.boss) for (const z of bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).filter(onePerPart())) hitZone(w, z, rollDamage(dmg, w.rand));
+  for (const z of zones) hitZone(w, z, rollDamage(dmg * shineFactor(w.bossShine), w.rand));
 }
 
 // ---- Tornado cloud (plan 10): a funnel below the cloud that grows in stages while the cloud stands still.

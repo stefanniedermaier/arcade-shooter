@@ -27,6 +27,9 @@
   plan 20). The card *Säurespritzer* makes it stronger: reach 75, 175 % and two stacks (`SPLASH_CARD`; was 70, 150 %, two), so it is worth as much as before.
   The burst's rim takes the colour of the *Zersetzt* ring; on light paper it was hard to see. The pearls deal 5 % more (`BEAD_SHARE` 0.42,
   was 0.4). Bots: waves without cards 68 → 81 (rain cloud 84).
+- **Aurora cloud:** the curtain shines brighter on a target the longer it stays inside, up to 30 % more damage after 2 s, and fades as slowly outside (`SHINE_BONUS`,
+  `SHINE_TIME`; the boss counts as one target; owner, 2026-12-28; plan 08 §8). It took longest against bosses, since its short curtain has to come close.
+  Rays and a halo on the target show it. Bots: bosses 141 → 116 s with few cards, waves 105 → 109.
 - **Plan 22:** a playbook with what the mid-bosses have taught so far.
 
 ## 0.13.1 – a harder world tour, a shop that never runs dry, and Virga in clear salvos
