@@ -83,7 +83,7 @@ export interface Shot {
   /** Virga (plan 19): the height at which this drop evaporates into a cold layer; a big drop of a salvo: where it started
    * and its full damage. */
   virga?: number;
-  salvo?: { from: number; dmg: number };
+  salvo?: { from: number; dmg: number; hits?: number };
 }
 
 export interface Enemy {
@@ -1506,6 +1506,8 @@ export const VIRGA_MOIST = 0.15;
 export const VIRGA_FLOOR = 20;
 /** Each enemy a big drop hits leaves it this share of its way to the limit (owner, 2026-12-29); what `counts` leaves out costs nothing. */
 export const VIRGA_HIT_KEEP = 0.5;
+/** And its burst this share of its damage: bursting in the middle of the swarm made up for the lost way. */
+export const VIRGA_HIT_BURST = 0.5;
 /** Rückenwind: a salvo hits seldom but hard, so each step counts for this many and the momentum lasts longer (s). */
 export const VIRGA_MOMENTUM = 4;
 export const VIRGA_MOMENTUM_DECAY = 2.5;
@@ -1580,15 +1582,15 @@ function addCold(w: World, x: number, y: number, width: number, life: number): v
 function evaporate(w: World, sh: Shot): void {
   const y = sh.virga!;
   addCold(w, sh.x, y, coldWidth(w), lv(w, 'coldPool') > 0 ? COLD_POOL_LIFE : COLD_LIFE);
-  if (sh.salvo) virgaBurst(w, sh.x, y);
+  if (sh.salvo) virgaBurst(w, sh.x, y, VIRGA_HIT_BURST ** (sh.salvo.hits ?? 0));
   if (lv(w, 'evapCooling') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + (sh.salvo ? EVAP_CHARGE : EVAP_DRIZZLE));
   if (synergy(w, 'dampLayer') && w.enemies.some((e) => e.hp > 0 && (e.nass ?? 0) > 0 && e.y > y && Math.abs(e.x - sh.x) < e.r + sh.r)) sh.virga = undefined;
   else sh.r = -1;
 }
 /** The burst hurts every enemy within its reach and one boss part. */
-function virgaBurst(w: World, x: number, y: number): void {
+function virgaBurst(w: World, x: number, y: number, share: number): void {
   const r = VIRGA_BURST_R * moist(w) * (w.special.active > 0 ? VIRGA_STORM_BURST : 1);
-  const dmg = VIRGA_BURST_SHARE * w.stats.damage;
+  const dmg = share * VIRGA_BURST_SHARE * w.stats.damage;
   w.bursts.push({ x, y, r, life: VIRGA_BURST_LIFE });
   const was = w.src;
   w.src = 'virga';
@@ -1643,9 +1645,9 @@ export const ROT_PASS_COUNT = 2;
 export const ROT_REACH = 90;
 /** A kill splashes the enemies within reach `r` with damage (in drops) and stacks: weakly from the start (owner, 2026-12-27), more
  * with the card Säurespritzer; `most`: at most so many neighbours, the nearest (owner, 2026-12-29: with a crowd one kill set off the next);
- * half a drop since then too (was 1). */
+ * half a drop since then too (was 1), the card 0.875 (was 1.75). */
 export const SPLASH_BASE = { r: 60, damage: 0.5, stacks: 1, most: 2 };
-export const SPLASH_CARD = { r: 75, damage: 1.75, stacks: 2, most: 3 };
+export const SPLASH_CARD = { r: 75, damage: 0.875, stacks: 2, most: 3 };
 
 /** Säurevorrat (owner, 2026-12-25: with a high fire rate the pearls wiped nearly every shot): how many enemy shots the
  * acid can dissolve at once, how many refill a second, and how much faster Zerfressen refills it. */
@@ -3451,7 +3453,10 @@ export function step(w: World, dt: number, input: Input): void {
         // Squall: a drop that pushed an enemy back scatters into droplets towards its neighbours
         if (sh.kind === undefined && !sh.src && !wasGust && (e.gust ?? 0) > 0 && synergy(w, 'squall')) squall(w, sh, e);
         // Virga: every enemy passed costs a big drop part of the way it has left
-        if (sh.salvo && sh.virga !== undefined && counts(e)) sh.virga = sh.y + Math.max(0, sh.virga - sh.y) * VIRGA_HIT_KEEP;
+        if (sh.salvo && sh.virga !== undefined && counts(e)) {
+          sh.virga = sh.y + Math.max(0, sh.virga - sh.y) * VIRGA_HIT_KEEP;
+          sh.salvo.hits = (sh.salvo.hits ?? 0) + 1;
+        }
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);

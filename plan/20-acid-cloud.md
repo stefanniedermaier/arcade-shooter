@@ -52,7 +52,7 @@ The card ids of Fassung 1 stay, so saves, runs and statistics keep them.
 | 62 | Große Perlen / Big Beads | wideDrops | C | pearls 40 % bigger: they hit and catch shots more easily | 1 |
 | 63 | Konzentrat / Concentrate | concentrate | C | +2 most stacks. L2: +4 | 2 |
 | 64 | Zerfressen / Eat Through | corrode | R | a pearl that dissolves a shot flies on; the acid store refills 50 % faster (0.12.1) | 1 |
-| 65 | Säurespritzer / Acid Splash | acidSplash | R | the splash of every kill (§4) gets stronger: within 75, 1.75 drops of damage, 2 stacks, 3 neighbours (until 2026-12-27 the only splash: 70, 1.5 drops, 2 stacks) | 1 |
+| 65 | Säurespritzer / Acid Splash | acidSplash | R | the splash of every kill (§4) gets stronger: within 75, 0.875 drops of damage (1.75 until 2026-12-29), 2 stacks, 3 neighbours (until 2026-12-27 the only splash: 70, 1.5 drops, 2 stacks) | 1 |
 
 ## 6. Synergies
 

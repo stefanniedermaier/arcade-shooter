@@ -119,20 +119,20 @@ Damage 5 % lower on single targets, as wished (bots: without cards 107 → 102, 
 ## 6c. Every hit costs range (0.14.1)
 
 Owner, 2026-12-29: each hit shortens the way a big drop still falls, like the hailstones that only pass a limited number of enemies. Each enemy hit leaves a
-drop **half** of its way to the limit (`VIRGA_HIT_KEEP`); it shrinks and evaporates that much sooner. Harmless ones, mid-bosses and bosses cost nothing.
+drop **half** of its way to the limit (`VIRGA_HIT_KEEP`); it shrinks and evaporates that much sooner. Its burst loses **half** its damage per hit too (`VIRGA_HIT_BURST`). Harmless ones, mid-bosses and bosses cost nothing.
 
-It weakens the cloud hardly at all, whatever the share: the drop now bursts in the middle of the swarm instead of below it. Index of `balance.ts` (rain cloud = 1):
+The shorter way alone weakened the cloud hardly at all, whatever the share: the drop then bursts in the middle of the swarm instead of below it. Index of `balance.ts` (rain cloud = 1):
 
 | Way left after a hit | Burst as it is | Burst halved per hit |
 | --- | --- | --- |
 | 100 % (before) | 1.85 | – |
 | 70 % | 1.84 | – |
-| **50 %** | **1.84** | 1.67 |
+| 50 % | 1.84 | **1.67 (chosen)** |
 | 35 % | 1.86 | 1.66 |
 | 20 % | 1.94 | – |
 
-Dodging bots say the same, hits a minute in waves 1 / 2 / 4: *Extrem* 10.9 / 15.9 / 21.9 → 10.5 / 16.6 / 23.4, *Schwer* 9.7 / 14.5 / 17.4 → 6.9 / 13.4 / 19.6.
-If Virga stays too strong, the burst is the knob.
+Dodging bots, with both changes, hits a minute in waves 1 / 2 / 4: *Extrem* 10.9 / 15.9 / 21.9 → 12.4 / 16.8 / 23.8, *Schwer* 9.7 / 14.5 / 17.4 → 9.0 / 14.6 / 20.0;
+world tour, pass 1, waves 2 / 4: 18.6 / 20.8 → 18.8 / 24.1, and enemies live 6.0 instead of 4.4 s. Bosses last 0 to 18 % longer.
 
 ## 7. Unlock
 

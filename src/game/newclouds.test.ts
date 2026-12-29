@@ -168,6 +168,29 @@ describe('Virga (plan 19)', () => {
     expect(endsAt(2, (e) => { e.mid = true; })).toBeCloseTo(free);
   });
 
+  it('every enemy a drop hit halves its burst (owner, 2026-12-29)', () => {
+    const once = (n: number, roll: number) => {
+      const w = quiet('virgaCloud');
+      step(w, 1 / 60, idle);
+      const d = salvo(w)[0];
+      w.salvo.left = 0;
+      for (let i = 0; i < n; i++) w.enemies.push(enemy(w.player.x, w.player.y + 60 + i * 40, 1e6));
+      while (d.r > 0 && d.y < d.virga! - 15) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
+      // beside the drop, within its burst
+      const e = enemy(w.player.x + 40, d.virga!, 1e6);
+      w.enemies.push(e);
+      w.rand = () => roll;
+      for (let t = 0; t < 0.2; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
+      return 1e6 - e.hp;
+    };
+    // damage rolls in whole hits: the mean over evenly spread rolls
+    const burstAfter = (n: number) => Array.from({ length: 40 }, (_, i) => once(n, (i + 0.5) / 40)).reduce((a, b) => a + b, 0) / 40;
+    const full = burstAfter(0);
+    expect(full).toBeGreaterThan(13);
+    expect(Math.abs(burstAfter(1) - full / 2)).toBeLessThan(0.5);
+    expect(Math.abs(burstAfter(2) - full / 4)).toBeLessThan(0.5);
+  });
+
   it('a drop pierces a whole column, and the limit never lies below the field', () => {
     const w = quiet('virgaCloud', { moistBelow: 2 });
     const column = [200, 260, 320].map((y) => enemy(w.player.x, y, 1000));

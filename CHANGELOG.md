@@ -5,7 +5,8 @@
 - **Area clouds limited** (owner, 2026-12-29; plan 02 §8). On *Extrem* the swirl cloud took a fifth of the thundercell's hits. More than three enemies at once
   a ring hardly ever touched, but it lives for 2.5 s and hurt everything on its way. Now it hurts at most **2 different enemies** (`RING_TARGETS`), one more per level of
   *Strudel*. A kill of the acid cloud splashes the **2 nearest** neighbours, 3 with *Säurespritzer* (`most`), and deals half a drop instead of a whole one
-  (`SPLASH_BASE`; the card keeps its 1.75). Every enemy a big drop of Virga hits halves the way it still falls (`VIRGA_HIT_KEEP`; plan 19 §6c). Flowers, animals, moths, mid-bosses and bosses do
+  (`SPLASH_BASE`; the card 0.875 instead of 1.75). Every enemy a big drop of Virga hits halves the way it still falls (`VIRGA_HIT_KEEP`)
+  and its burst (`VIRGA_HIT_BURST`; plan 19 §6c). Flowers, animals, moths, mid-bosses and bosses do
   not count and are always hit. The curtain and the funnel stay: limits of 3 to 5 changed next to nothing for them.
 - **Thundercell:** bolts deal 20 % more (`BOLT_DAMAGE` 1.6, was 1.33), in every mode. One jump more was too much together with *Kettenblitz*.
 - ***Extrem*, waves 1 and 2:** only half of the additional small enemies (`EXTREME.early`; plan 23).
