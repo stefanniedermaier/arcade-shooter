@@ -4,6 +4,7 @@ import { FIELD_H } from './field';
 import { bossZones } from './boss';
 import { ACID_STORE, SPLASH_BASE, SPLASH_CARD, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, EVAP_CHARGE, VIRGA_DROPS, VIRGA_GAP, VIRGA_PAUSE, VIRGA_STORM_DROPS, FLAKE_INTERVAL_FACTOR, VIRGA_INTERVAL_FACTOR, virgaLimit, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
+import { makeEnemy } from './spawn';
 
 const idle = { dx: 0, dy: 0 };
 function quiet(avatar: AvatarId, levels: Levels = {}): World {
@@ -293,6 +294,22 @@ describe('Säurewolke (plan 20, Fassung 2)', () => {
     const between = (SPLASH_BASE.r + SPLASH_CARD.r) / 2;
     expect(kill({}, between).lost).toBe(0);
     expect(kill(card, between).lost).toBeGreaterThan(0);
+  });
+
+  it('a kill splashes the two nearest neighbours, three with Säurespritzer; harmless ones do not count (owner, 2026-12-29)', () => {
+    const kill = (levels: Levels) => {
+      const w = quiet('acidCloud', levels);
+      w.fireCooldown = 99;
+      const near = [50, 20, 40, 30].map((d) => enemy(150 + d, 400));
+      const flower = makeEnemy('bud', 140, 400);
+      flower.hp = 1e5;
+      w.enemies.push(enemy(150, 400, 1), ...near, flower);
+      w.shots.push({ x: 150, y: 400, vx: 0, vy: 0, r: 3, dmg: 50, pierce: 0, hit: new Set(), bead: true });
+      step(w, 1 / 60, idle);
+      return { near: near.map((e) => (e.rot ?? 0) > 0), flower: flower.hp < 1e5 };
+    };
+    expect(kill({})).toEqual({ near: [false, true, false, true], flower: true });
+    expect(kill({ acidSplash: 1 }).near).toEqual([false, true, true, true]);
   });
 
   it('the boss keeps the spot a pearl hit last, for its ring of stacks', () => {

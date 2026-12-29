@@ -120,12 +120,13 @@ export const HARD = { fire: 0.8, hp: 1.19, bossHp: 1.5, bossPace: 1.2, extraEver
 /**
  * What "Extrem" adds to "Schwer" (owner, 2026-12-28; plan 23): a crowd of small enemies that never fire. They soak up the
  * cloud's shots, so the shooters live longer and fire more on their own; hit points and pace stay those of "Schwer".
- * - `crowd`: extra small, harmless ones per such enemy of the wave (1: twice as many);
+ * - `crowd`: extra small, harmless ones per such enemy of the wave (1: twice as many), `early`: in waves 1 and 2, while a
+ *   build is still small (owner, 2026-12-29);
  * - `cap`: with this many enemies on the field the crowd waits, the others come on time (for weak phones);
  * - `first`, `every`, `group`: at a boss or mid-boss a group of `group` comes every `every` s, the first after `first` s;
  * - `firstMid`: hit points of the first of its two mid-bosses, after wave 2, when a build is still small.
  */
-export const EXTREME = { crowd: 1, cap: 45, first: 5, every: 2.5, group: 4, firstMid: 0.75 };
+export const EXTREME = { crowd: 1, early: 0.5, cap: 45, first: 5, every: 2.5, group: 4, firstMid: 0.75 };
 
 /**
  * A campaign's own factor on top of `HARD` (owner, 2026-12-27: the prairie on "Schwer" 5–10 % easier): hit points of its

@@ -31,7 +31,7 @@ link to each other, nothing more.
 | 20 | [Säurewolke](20-acid-cloud.md) | implemented (Fassung 2, 0.11.1) | Cloud 11: a narrow stream of *Ätzperlen* that lay *Zersetzt* (more damage from every source, slower fire) and dissolve enemy shots, *Säurenebel* special, cards incl. *Säurespritzer*, synergies |
 | 21 | [Rostwolke](21-rust-cloud.md) | implemented (0.12.0) | Cloud 12: the Säurewolke's first version as a cloud of its own – *Rosttropfen* that slow enemy shots and gain stages, *Rostnebel* special, cards, synergies |
 | 22 | [Mid-boss playbook](22-mid-boss-playbook.md) | in use; version 2 of Pechspinne and Grollhorn implemented (0.13.2) | Rules and target numbers for mid-bosses from feedback and measurements, steps for a new one, the reworked Pechspinne and Grollhorn |
-| 23 | [Extrem](23-extreme.md) | implemented (0.14.0) | Fourth difficulty after *Schwer*: two mid-bosses (after waves 2 and 4), twice as many small enemies that never fire, groups of them at bosses and mid-bosses, skull badge, second step of *Hart gesotten* |
+| 23 | [Extrem](23-extreme.md) | implemented (0.14.0, 0.14.1) | Fourth difficulty after *Schwer*: two mid-bosses (after waves 2 and 4), twice as many small enemies that never fire, groups of them at bosses and mid-bosses, skull badge, second step of *Hart gesotten* |
 
 ## Backlog
 

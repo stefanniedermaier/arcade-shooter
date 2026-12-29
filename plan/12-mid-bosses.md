@@ -131,7 +131,7 @@ a bite it now takes care for 9 s (`SNAKE.wary`).
 
 All twelve clouds beat every one of them, in 17–128 s.
 
-**Neonschlange, easier** (owner, 2026-12-29, 0.14.0: the hardest mid-boss). The dodging bot had it in the middle of the 21, but it reacts at once. What counts for a
+**Neonschlange, easier** (owner, 2026-12-29, 0.14.1: the hardest mid-boss). The dodging bot had it in the middle of the 21, but it reacts at once. What counts for a
 player: 8–29 shots a fight came with less than a second to dodge, since the head follows the cloud and fired from right below it. Now it holds its fire within 150 units,
 crawls a cell in 0.42 / 0.36 s (0.36 / 0.3), grows to 12 links (16), and its links fire less. And the lure works in phase 2 as well: `cd[2]` was both the
 links' pause and the time it takes care after a bite; now `wary` is its own. Hit points stay. Bots on *Schwer*, 8 fights each:

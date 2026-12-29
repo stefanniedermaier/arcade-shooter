@@ -450,3 +450,23 @@ Rebalanced (2026-12-04, rarity follows strength): measured as damage per second 
   nothing; a target not hit for 1 s loses it. The old +20 % damage and +30 % shot speed are gone.
 - *Fangring* / Catch Ring works like Quench's tank: rare, stackable (max 3), 1 / 2 / 2 shots, one back every 4 / 3 / 2 s.
   Each small enemy shot a ring catches takes a charge.
+
+### Balance pass of 2026-12-29 (0.14.1, owner: area clouds are easy on *Extrem*, thundercell and rain cloud overrun)
+
+- **Swirl rings** hurt at most 2 different enemies in their whole life (`RING_TARGETS`), *Strudel* +1 per level. **Acid splash:** the 2 nearest neighbours,
+  3 with *Säurespritzer*. Harmless ones (flowers, animals, moths), mid-bosses and bosses do not count and are always hit.
+- **Bolt** 1.6 drops (was 1.33). ***Extrem*, waves 1 and 2:** half of the extra small enemies ([plan 23](23-extreme.md)).
+- Left alone: limits of 3 to 5 for the curtain and the tornado's funnel, and less pierce for Virga, changed next to nothing.
+- Dodging bots in City, forest, ocean and mine, hits a minute before → after; wave 1 without cards, waves 2 and 4 with a small build of shared cards:
+
+  | | Extrem W1 | W2 | W4 | Schwer W1 | W2 | W4 |
+  | - | - | - | - | - | - | - |
+  | Wirbelwolke | 3.9 → 4.9 | 5.2 → 6.3 | 7.3 → 8.7 | 3.2 → 4.0 | 4.6 → 6.1 | 6.8 → 7.2 |
+  | Säurewolke | 5.1 → 5.5 | 4.9 → 7.8 | 8.3 → 9.6 | 4.6 → 2.2 | 6.0 → 7.4 | 7.7 → 8.4 |
+  | Gewitterzelle | 18.8 → 12.9 | 23.1 → 18.4 | 26.7 → 24.7 | 9.5 → 4.7 | 22.0 → 14.2 | 23.8 → 20.4 |
+  | Regenwolke | 11.0 → 8.9 | 18.5 → 14.7 | 19.6 → 20.4 | 8.0 → 8.0 | 11.3 → 11.3 | 11.5 → 13.0 |
+
+  Two seeds a figure (one for some), so a difference below about 2 means nothing; the rain cloud on *Schwer* did not change at all.
+- World tour, pass 1, waves 2 / 4: swirl cloud 10.2 / 13.9 → 13.3 / 17.2, thundercell 23.5 / 27.6 → 22.3 / 22.6.
+- **Watch:** with *Wucht* a jump of the bolt now kills the smallest enemies at once. Together with one level of *Kettenblitz* the thundercell drops from
+  21.5 to 5.0 hits a minute in wave 2 on *Extrem* (12.4 → 2.9 on *Schwer*). With a bolt of 1.5 it stays at 16.0, and 22.2 without the card.

@@ -38,7 +38,7 @@ targets.
 | - | -------------- |
 | Base weapon | ***Ätzperlen* / Etching Beads**: one pearl per volley in a narrow, fast stream (a volley every **half** drop rhythm, 15 % faster than a drop), **0.42** of a drop's damage each (0.4 until 2026-12-27). *Breite Front* and similar add pearls side by side, 8 apart. |
 | Status | ***Zersetzt* / Corroded**: +1 stack per hit, at most **5**. Each stack: **+8 % damage from every source** and **6 % slower fire** (at least half). **4 s** without a hit and all stacks are gone. A dying enemy passes **half** its stacks (rounded up) to its **two** nearest neighbours within 90. The boss keeps one stack count for all its parts. |
-| Splash | since 2026-12-27 every kill splashes the enemies within **60**: **1** drop of damage and **1** stack, on top of the stacks a corroded enemy passes on (`SPLASH_BASE`) |
+| Splash | since 2026-12-27 every kill splashes the enemies within **60**: **1** drop of damage and **1** stack, on top of the stacks a corroded enemy passes on (`SPLASH_BASE`); since 2026-12-29 only the **2** nearest (plan 02 §8) |
 | Defence | a pearl that meets an enemy shot **dissolves** it and is used up. Since 0.12.1 this takes acid from a **store**: 2 shots, refilled by 1 a second; when it is empty, pearls fly through shots. Two dots over the cloud show the store. |
 | Special | ***Säurenebel* / Acid Fog**: every enemy on screen and the boss at once at the most stacks; while the fog lasts (4 s) no stack wears off. The fire does not speed up. |
 | Role | bosses and elites; strong with element cards (sparks, chill, wetness), weaker against wide, weak waves. |
@@ -52,7 +52,7 @@ The card ids of Fassung 1 stay, so saves, runs and statistics keep them.
 | 62 | Große Perlen / Big Beads | wideDrops | C | pearls 40 % bigger: they hit and catch shots more easily | 1 |
 | 63 | Konzentrat / Concentrate | concentrate | C | +2 most stacks. L2: +4 | 2 |
 | 64 | Zerfressen / Eat Through | corrode | R | a pearl that dissolves a shot flies on; the acid store refills 50 % faster (0.12.1) | 1 |
-| 65 | Säurespritzer / Acid Splash | acidSplash | R | the splash of every kill (§4) gets stronger: within 75, 1.75 drops of damage, 2 stacks (until 2026-12-27 the only splash: 70, 1.5 drops, 2 stacks) | 1 |
+| 65 | Säurespritzer / Acid Splash | acidSplash | R | the splash of every kill (§4) gets stronger: within 75, 1.75 drops of damage, 2 stacks, 3 neighbours (until 2026-12-27 the only splash: 70, 1.5 drops, 2 stacks) | 1 |
 
 ## 6. Synergies
 

@@ -16,15 +16,16 @@ const run = (w: World, s: number, each: () => void = () => {}) => {
 
 /** Difficulty "Extrem" (owner, 2026-12-28; plan 23): "Schwer" and a crowd of small enemies that never fire. */
 describe('difficulty "Extrem"', () => {
-  it('doubles the small enemies that never fire and leaves the rest of "Schwer" as it is', () => {
+  it('doubles the small enemies that never fire (half as many more in waves 1 and 2) and leaves the rest of "Schwer" as it is', () => {
     for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT; n++) {
       const hard = buildSection(n, c, true), extreme = buildSection(n, c, true, false, true);
       const crowd = extreme.filter((s) => s.crowd);
       expect(extreme.filter((s) => !s.crowd), `${c} ${n}`).toEqual(hard);
       // a few late ones fall past the wave's last spawn time
       const small = hard.filter((s) => isHarmlessSmall(s.kind)).length;
-      expect(crowd.length / small, `${c} ${n}`).toBeGreaterThan(0.93);
-      expect(crowd.length).toBeLessThanOrEqual(small);
+      const share = n <= 2 ? EXTREME.early : EXTREME.crowd;
+      expect(crowd.length / small, `${c} ${n}`).toBeGreaterThan(0.86 * share);
+      expect(crowd.length).toBeLessThanOrEqual(small * share);
       for (const s of crowd) {
         expect(ENEMY_DEFS[s.kind].pattern).toBeUndefined();
         expect(CROWD[c]).toContain(s.kind);

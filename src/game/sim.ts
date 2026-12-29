@@ -418,7 +418,8 @@ export interface World {
   hailCount: number;
   /** Swirl cloud (plan 06 §8): the rings in the water (age in seconds, seconds to their next damage tick; a new ring hits at once),
    * the time to Wasserhose's next tick, and when each boss zone was last hit by a ring. */
-  rings: { x: number; y: number; age: number; tick?: number; py?: number }[];
+  /** `had`: the enemies a ring has hit (`ringTargets`). */
+  rings: { x: number; y: number; age: number; tick?: number; py?: number; had?: Set<Enemy> }[];
   ringTick: number;
   bossRingAt: number[];
   /** Open-pit mine (plan 07 §3): the gust that is announced (`tele` > 0) or blowing now, and the seconds to the next one. */
@@ -1168,6 +1169,14 @@ export const FUNNEL_THROW = 30;
 /** Eye of the Storm: the hitbox during Wasserhose. */
 export const EYE_SHRINK = 0.7;
 
+/**
+ * A ring hurts at most this many different enemies in its whole life, one more per level of Whirlpool (owner, 2026-12-29: far
+ * too easy on "Extrem"). It lives for 2.5 s and used to hurt everything on its way; more than three at once it hardly ever touched.
+ */
+export const RING_TARGETS = 2;
+export const ringTargets = (w: World) => RING_TARGETS + lv(w, 'whirlpool');
+/** What the limits of the area weapons count: not the harmless ones (flowers, animals, moths) nor a mid-boss and its parts, they are always hit. */
+const counts = (e: Enemy) => !anchored(e) && !ENEMY_DEFS[e.kind].flower && !ENEMY_DEFS[e.kind].moth && !ANIMALS.includes(e.kind);
 export const isSwirl = (w: World) => w.avatar === 'swirlCloud';
 export const swirlStorm = (w: World) => isSwirl(w) && w.special.active > 0;
 /** Radius of a ring of `age` seconds (Whirlpool makes it larger). */
@@ -1230,12 +1239,12 @@ function stepRings(w: World, dt: number): void {
   // 45 units before its first tick, so enemies right below the cloud were hardly hit (owner, 2026-12-14)
   const every = RING_TICK * rateFactor(w) ** 0.4;
   // a tick hurts along the whole way the ring sank since its last one (it sinks farther than it is wide, and would skip enemies)
-  const due: { x: number; y0: number; y1: number; rad: number }[] = [];
+  const due: { x: number; y0: number; y1: number; rad: number; had: Set<Enemy> }[] = [];
   for (const r of w.rings) {
     r.tick = (r.tick ?? 0) - dt;
     if (r.tick > 0) continue;
     r.tick = Math.max(-dt, r.tick) + every;
-    due.push({ x: r.x, y0: r.py ?? r.y, y1: r.y, rad: ringRadius(w, r.age) });
+    due.push({ x: r.x, y0: r.py ?? r.y, y1: r.y, rad: ringRadius(w, r.age), had: (r.had ??= new Set()) });
     r.py = r.y;
   }
   w.ringTick -= dt;
@@ -1245,12 +1254,27 @@ function stepRings(w: World, dt: number): void {
   // the rings wash holes into a dust front they touch
   for (const r of due) washRect(w, r.x - r.rad, r.x + r.rad, r.y1 - r.rad * 0.4, r.y1 + r.rad * 0.4, w.rand);
   // rings that overlap (a high fire rate, Whirlpool) still hurt an enemy at most once per tick
-  const inRing = (x: number, y: number, rad: number) => due.some((r) => (r.x - x) ** 2 + (Math.max(r.y0, Math.min(r.y1, y)) - y) ** 2 <= (r.rad + rad) ** 2);
+  type Due = (typeof due)[number];
+  const touches = (r: Due, x: number, y: number, rad: number) => (r.x - x) ** 2 + (Math.max(r.y0, Math.min(r.y1, y)) - y) ** 2 <= (r.rad + rad) ** 2;
+  const inRing = (x: number, y: number, rad: number) => due.some((r) => touches(r, x, y, rad));
   const inFunnel = (x: number, y: number, rad: number) => funnelDue && y >= w.player.y && Math.abs(x - w.player.x) <= FUNNEL_HALF + rad;
   const fresh = (at: number | undefined) => at === undefined || w.time - at >= every * 0.5;
+  // each ring takes the enemies nearest to its middle until it has its number; those it has it keeps hurting
+  const most = ringTargets(w);
+  const struck = new Set<Enemy>();
+  for (const r of due) {
+    const far = (e: Enemy) => (e.x - r.x) ** 2 + (e.y - r.y1) ** 2;
+    for (const e of w.enemies.filter((o) => o.hp > 0 && o.y - o.r < FIELD_H && fresh(o.ringAt) && touches(r, o.x, o.y, o.r)).sort((a, b) => far(a) - far(b))) {
+      if (counts(e) && !r.had.has(e)) {
+        if (r.had.size >= most) continue;
+        r.had.add(e);
+      }
+      struck.add(e);
+    }
+  }
   for (const e of w.enemies) {
     if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
-    const ring = fresh(e.ringAt) && inRing(e.x, e.y, e.r);
+    const ring = struck.has(e);
     const fun = inFunnel(e.x, e.y, e.r);
     if (!ring && !fun) continue;
     if (ring) e.ringAt = w.time;
@@ -1616,9 +1640,9 @@ export const ROT_PASS = 0.5;
 export const ROT_PASS_COUNT = 2;
 export const ROT_REACH = 90;
 /** A kill splashes the enemies within reach `r` with damage (in drops) and stacks: weakly from the start (owner, 2026-12-27), more
- * with the card Säurespritzer. */
-export const SPLASH_BASE = { r: 60, damage: 1, stacks: 1 };
-export const SPLASH_CARD = { r: 75, damage: 1.75, stacks: 2 };
+ * with the card Säurespritzer; `most`: at most so many neighbours, the nearest (owner, 2026-12-29: with a crowd one kill set off the next). */
+export const SPLASH_BASE = { r: 60, damage: 1, stacks: 1, most: 2 };
+export const SPLASH_CARD = { r: 75, damage: 1.75, stacks: 2, most: 3 };
 
 /** Säurevorrat (owner, 2026-12-25: with a high fire rate the pearls wiped nearly every shot): how many enemy shots the
  * acid can dissolve at once, how many refill a second, and how much faster Zerfressen refills it. */
@@ -1696,17 +1720,19 @@ function acidFog(w: World): void {
 }
 /** A dying enemy under Zersetzt passes half its stacks on; every kill splashes its neighbours. */
 function acidKill(w: World, e: Enemy): void {
-  const near = (reach: number) => w.enemies.filter((o) => o !== e && o.hp > 0 && o.y - o.r < FIELD_H && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= reach * reach);
+  const near = (reach: number) => w.enemies.filter((o) => o !== e && o.hp > 0 && o.y - o.r < FIELD_H && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= reach * reach).sort((a, b) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 - ((b.x - e.x) ** 2 + (b.y - e.y) ** 2));
   if (e.rot) {
     const pass = Math.ceil(e.rot * ROT_PASS);
-    const list = near(ROT_REACH).sort((a, b) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 - ((b.x - e.x) ** 2 + (b.y - e.y) ** 2)).slice(0, ROT_PASS_COUNT);
+    const list = near(ROT_REACH).slice(0, ROT_PASS_COUNT);
     for (const o of list) addRot(w, o, pass);
   }
   const splash = lv(w, 'acidSplash') > 0 ? SPLASH_CARD : SPLASH_BASE;
   w.splashes.push({ x: e.x, y: e.y, life: SPLASH_LIFE, r: splash.r });
   const was = w.src;
   w.src = 'splash';
+  let n = 0;
   for (const o of near(splash.r)) {
+    if (counts(o) && ++n > splash.most) continue;
     hurt(w, o, splash.damage * w.stats.damage, false, false);
     addRot(w, o, splash.stacks);
   }

@@ -8,7 +8,8 @@ come on their own, because the shooters that are there anyway live longer. The b
 - **Everything of *Schwer* holds** (`isHard`, `World.hard`): hit points, fire, pace, hard-only enemies.
 - **Two mid-bosses** instead of the one after wave 3: after wave 2 and after wave 4, each with its shop, never the same one twice, those never beaten first
   (`MID_AFTER`, `drawMids`; owner, 2026-12-28).
-- **Crowd:** every small enemy without a weapon (`isHarmlessSmall`) comes twice (`crowd: 1`), up to 1.3 s later and spread over the width.
+- **Crowd:** every small enemy without a weapon (`isHarmlessSmall`) comes twice (`crowd: 1`; in waves 1 and 2 only half as many
+  more, `early: 0.5`, since 0.14.1), up to 1.3 s later and spread over the width.
 - **Bosses and mid-bosses:** a group of 4 of the campaign's `CROWD` kinds every 2.5 s, the first after 5 s; none once the boss has fallen.
 - **Coins:** the budget of a wave stays and is spread over more enemies; companions of a boss drop none.
 - **Cap:** with 45 enemies on the field the crowd waits; the shooters come on time.
@@ -37,4 +38,5 @@ Rain cloud, all seven campaigns, from a prototype:
   With the same hit points the first one was the harder one, so it has **25 % fewer** (`firstMid: 0.75`; owner, 2026-12-28): 38 s (25–60), hits per fight
   8.6 → 6.4 (*Schwer* 4.9). The second keeps those of *Schwer*.
 
-Open: whether the thundercell needs help on *Extrem*, and whether bosses should get more than companions.
+Since 0.14.1 the area clouds are limited, the thundercell's bolt is stronger and waves 1 and 2 bring half of the extra crowd; figures in
+[plan 02](02-upgrade-cards.md), balance pass of 2026-12-29. Open: whether bosses should get more than companions.

@@ -15,10 +15,26 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.14.1',
+    date: '2026-12-29',
+    en: [
+      'The clouds are closer together. Swirl cloud: a ring now hits at most 2 different enemies, more with the Whirlpool card. Acid cloud: a falling enemy splashes its 2 nearest neighbours, 3 with Acid Splash.',
+      'The thundercell is stronger: its chain lightning deals 20 % more damage.',
+      'Extreme starts more gently: the full crowd of small enemies only comes from wave 3 on.',
+      'Mid-boss: the Neon Snake is easier. It crawls more slowly, no longer fires at you from close by, and can be lured into biting itself in its second phase too.',
+    ],
+    de: [
+      'Die Wolken liegen näher beieinander. Wirbelwolke: Ein Ring trifft jetzt höchstens 2 verschiedene Gegner, mit der Karte Strudel mehr. Säurewolke: Wer fällt, bespritzt die 2 nächsten Nachbarn, mit Säurespritzer 3.',
+      'Die Gewitterzelle ist stärker: Ihr Kettenblitz macht 20 % mehr Schaden.',
+      'Extrem beginnt sanfter: Alle zusätzlichen kleinen Gegner kommen erst ab Welle 3.',
+      'Zwischenboss: Die Neonschlange ist leichter. Sie kriecht langsamer, feuert nicht mehr aus nächster Nähe und lässt sich auch in der zweiten Phase dazu bringen, sich selbst zu beißen.',
+    ],
+  },
+  {
     version: '0.14.0',
     date: '2026-12-28',
-    en: ['New difficulty "Extreme", once every boss has fallen on Hard: two mid-bosses, after waves 2 and 4, and twice as many small enemies that never fire but soak up your shots. "Hard-Boiled" has a second step for it.', 'The Storm Front card is stronger: +60 % damage everywhere, on the World Tour and in the Boss Rush twice as much as before.', 'Bosses: the Giant Combine, the Bucket-Wheel Excavator and the Light Eater fight back in their last phase, with new attacks aimed at you.', 'The ocean on Hard is a little more demanding: more jelly bags, and toxic drums take aim at you.', 'Mid-boss: the Grumble Horn\'s echo now comes only from the right wall.', 'Mid-boss: the Neon Snake is easier. It crawls more slowly, no longer fires at you from close by, and can be lured into biting itself in its second phase too.'],
-    de: ['Neuer Schwierigkeitsgrad „Extrem“, sobald jeder Boss auf Schwer gefallen ist: zwei Zwischenbosse, nach Welle 2 und 4, und doppelt so viele kleine Gegner, die nicht schießen, aber deine Schüsse abfangen. „Hart gesotten“ hat dafür eine zweite Stufe.', 'Die Karte Sturmfront ist stärker: überall +60 % Schaden, auf der Weltreise und im Bosskampf doppelt so viel wie bisher.', 'Bosse: Riesenmähdrescher, Schaufelradbagger und Lichtfresser wehren sich in ihrer letzten Phase, mit neuen Angriffen, die auf dich zielen.', 'Das Meer ist auf Schwer etwas anspruchsvoller: mehr Quallentüten, und Giftfässer zielen auf dich.', 'Zwischenboss: Das Echo des Grollhorns kommt nur noch von der rechten Wand.', 'Zwischenboss: Die Neonschlange ist leichter. Sie kriecht langsamer, feuert nicht mehr aus nächster Nähe und lässt sich auch in der zweiten Phase dazu bringen, sich selbst zu beißen.'],
+    en: ['New difficulty "Extreme", once every boss has fallen on Hard: two mid-bosses, after waves 2 and 4, and twice as many small enemies that never fire but soak up your shots. "Hard-Boiled" has a second step for it.', 'The Storm Front card is stronger: +60 % damage everywhere, on the World Tour and in the Boss Rush twice as much as before.', 'Bosses: the Giant Combine, the Bucket-Wheel Excavator and the Light Eater fight back in their last phase, with new attacks aimed at you.', 'The ocean on Hard is a little more demanding: more jelly bags, and toxic drums take aim at you.', 'Mid-boss: the Grumble Horn\'s echo now comes only from the right wall.'],
+    de: ['Neuer Schwierigkeitsgrad „Extrem“, sobald jeder Boss auf Schwer gefallen ist: zwei Zwischenbosse, nach Welle 2 und 4, und doppelt so viele kleine Gegner, die nicht schießen, aber deine Schüsse abfangen. „Hart gesotten“ hat dafür eine zweite Stufe.', 'Die Karte Sturmfront ist stärker: überall +60 % Schaden, auf der Weltreise und im Bosskampf doppelt so viel wie bisher.', 'Bosse: Riesenmähdrescher, Schaufelradbagger und Lichtfresser wehren sich in ihrer letzten Phase, mit neuen Angriffen, die auf dich zielen.', 'Das Meer ist auf Schwer etwas anspruchsvoller: mehr Quallentüten, und Giftfässer zielen auf dich.', 'Zwischenboss: Das Echo des Grollhorns kommt nur noch von der rechten Wand.'],
   },
   {
     version: '0.13.2',

@@ -183,7 +183,7 @@ from its middle and sways. No face.
 
 | | **Wirbelwolke** |
 | - | --------------- |
-| Base weapon | ***Wirbelringe* / Swirl Rings**: every 0.6 s a spinning ring of water leaves the funnel, sinks at ≈ 0.5× drop speed and **grows** from a radius of 10 to 30 units over 1.4 s. Every enemy inside a ring takes 1 damage every 0.25 s, and **small enemies** (radius ≤ 14, like *Verweht*) are **pulled towards the ring's centre** – the rings herd swarms together |
+| Base weapon | ***Wirbelringe* / Swirl Rings**: every 0.6 s a spinning ring of water leaves the funnel, sinks at ≈ 0.5× drop speed and **grows** from a radius of 10 to 30 units over 1.4 s. Every enemy inside a ring takes 1 damage every 0.25 s, and **small enemies** (radius ≤ 14, like *Verweht*) are **pulled towards the ring's centre** – the rings herd swarms together. Since 2026-12-29 a ring hurts at most **2 different enemies** (plan 02 §8) |
 | Special | ***Wasserhose* / Waterspout**: 4 s; a wide funnel reaches from the cloud to the bottom of the field and follows the cloud sideways; everything in it takes 3 damage per second, small enemies are lifted and thrown out (*Verweht*), the rings keep firing at double rate |
 | Cannot take as extra | – (first #5 *Windhose*, a second vortex; offered now) |
 | Role | **area and control**: weak against a single tough target, strong against swarms and groups – next to the rain cloud (wide), thundercell (chains), hail cloud (pierce, ice) and rainbow cloud (beam) |
@@ -195,7 +195,7 @@ type blocks shots unless a card says so).
 
 | # | Name (DE / EN) | R | Effect | Max |
 | - | -------------- | - | ------ | --- |
-| 41 | Strudel / Whirlpool | C | rings grow 25 % larger and pull harder. L2: +50 % | 2 |
+| 41 | Strudel / Whirlpool | C | rings grow 25 % larger, hit one enemy more and pull harder. L2: +50 %, two more | 2 |
 | 42 | Gischt / Sea Spray | R | when a ring ends it bursts into 6 droplets (1.6 drops each) | 1 |
 | 43 | Auge des Sturms / Eye of the Storm | R | during *Wasserhose* the cloud's hitbox is 30 % smaller | 1 |
 
