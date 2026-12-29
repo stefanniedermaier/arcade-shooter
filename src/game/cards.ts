@@ -253,8 +253,8 @@ export const chargeSlowdown = (avatar: AvatarId) => SLOW_CHARGE[avatar] ?? 1;
  * (2.2 since 2026-12-09, before 2): its bolts never miss and need no aim; testers on several devices found it too strong.
  */
 export const BOLT_INTERVAL_FACTOR = 2.5;
-/** Bolt damage as a multiple of the drop damage. */
-export const BOLT_DAMAGE = 1.33;
+/** Bolt damage as a multiple of the drop damage; 1.6 since 2026-12-29 (was 1.33: on "Extrem" it was overrun in the first waves). */
+export const BOLT_DAMAGE = 1.6;
 /** 1 since 2026-12-11 (was 2): a bolt hit three targets from the start; testers found the thundercell too strong. */
 export const BASE_CHAIN_JUMPS = 1;
 /** Chain Reaction: extra jumps per level; 1 since 2026-12-10 (was 2: at level 3 a bolt hit nine targets). */

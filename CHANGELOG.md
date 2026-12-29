@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.1 – clouds closer together, a gentler start on Extreme, an easier Neon Snake
+
+- **Area clouds limited** (owner, 2026-12-29; plan 02 §8). On *Extrem* the swirl cloud took a fifth of the thundercell's hits. More than three enemies at once
+  a ring hardly ever touched, but it lives for 2.5 s and hurt everything on its way. Now it hurts at most **2 different enemies** (`RING_TARGETS`), one more per level of
+  *Strudel*. A kill of the acid cloud splashes the **2 nearest** neighbours, 3 with *Säurespritzer* (`most`), and deals half a drop instead of a whole one
+  (`SPLASH_BASE`; the card 0.875 instead of 1.75). Every enemy a big drop of Virga hits halves the way it still falls (`VIRGA_HIT_KEEP`)
+  and its burst (`VIRGA_HIT_BURST`; plan 19 §6c). Flowers, animals, moths, mid-bosses and bosses do
+  not count and are always hit. The curtain and the funnel stay: limits of 3 to 5 changed next to nothing for them.
+- **Thundercell:** bolts deal 20 % more (`BOLT_DAMAGE` 1.6, was 1.33), in every mode. One jump more was too much together with *Kettenblitz*.
+- ***Extrem*, waves 1 and 2:** only half of the additional small enemies (`EXTREME.early`; plan 23).
+- **Neonschlange easier** (owner, 2026-12-29: the hardest mid-boss; plan 12). It hunts the cloud and fired from right below it: about 20 shots a fight left less than a
+  second to dodge. Its head now holds its fire within 150 units (`SNAKE.hold`); it is about 15 % slower, grows to 12 links (16), and in phase 2 every 4th link fires every
+  3 s (every 3rd, 2.4 s). Fixed: the links' fire and its care for its body shared a timer, so in phase 2 it could hardly be lured into biting itself.
+
 ## 0.14.0 – the difficulty Extreme, a stronger Storm Front, and bosses with a real finale
 
 - **New difficulty *Extrem* / *Extreme*** (owner, 2026-12-28; plan 23), open once every boss has fallen on *Schwer*. It is *Schwer* plus a crowd: every small enemy that

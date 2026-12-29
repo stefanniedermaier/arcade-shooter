@@ -319,8 +319,8 @@ describe('thundercell', () => {
     // 1 + 1 jumps + the first target = 3 struck, all at the full damage of the first hit; 3 untouched
     const hurtHp = w.enemies.filter((e) => e.hp < 20).map((e) => e.hp);
     expect(hurtHp).toHaveLength(3);
-    // whole hits: 13.3 damage rolls 13 or 14 on every target
-    expect(hurtHp.every((hp) => hp === 6 || hp === 7)).toBe(true);
+    // 1.6 drops on every target (since 2026-12-29, was 1.33)
+    expect(hurtHp).toEqual([4, 4, 4]);
   });
 
   it('Thunderclap stuns enemies on screen when the special starts', () => {

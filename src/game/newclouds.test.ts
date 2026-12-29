@@ -4,6 +4,7 @@ import { FIELD_H } from './field';
 import { bossZones } from './boss';
 import { ACID_STORE, SPLASH_BASE, SPLASH_CARD, createBossWorld, ROT_BONUS, ROT_KEEP, ROT_MAX, rotFactor, COLD_LIFE, RAGE_KILL, RAGE_PIERCE, SCOUR_MAX, EVAP_CHARGE, VIRGA_DROPS, VIRGA_GAP, VIRGA_PAUSE, VIRGA_STORM_DROPS, FLAKE_INTERVAL_FACTOR, VIRGA_INTERVAL_FACTOR, virgaLimit, activateSpecial, createWorld, rageStage, step, virgaReach, type Enemy, type World, RUST_GAP, RUST_KEEP, RUST_MIN, RUST_SLOW, RUST_STAGE, type Shot } from './sim';
 import type { AvatarId } from './save';
+import { makeEnemy } from './spawn';
 
 const idle = { dx: 0, dy: 0 };
 function quiet(avatar: AvatarId, levels: Levels = {}): World {
@@ -143,6 +144,51 @@ describe('Virga (plan 19)', () => {
       // with room for the pause the gap stays as it is
       if (every > VIRGA_GAP * (n - 1 + VIRGA_PAUSE)) expect(Math.abs(gap - VIRGA_GAP)).toBeLessThan(0.01);
     }
+  });
+
+  it('every enemy a drop hits halves the way it has left; harmless ones and mid-bosses do not (owner, 2026-12-29)', () => {
+    const endsAt = (n: number, change: (e: Enemy) => void = () => {}) => {
+      const w = quiet('virgaCloud');
+      step(w, 1 / 60, idle);
+      const d = salvo(w)[0];
+      w.salvo.left = 0;
+      w.fireCooldown = 99;
+      for (let i = 0; i < n; i++) { const e = enemy(w.player.x, w.player.y + 60 + i * 40, 1e6); change(e); w.enemies.push(e); }
+      let y = 0;
+      for (let t = 0; t < 2 && d.r > 0; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); y = d.y - w.player.y; }
+      return y;
+    };
+    const free = endsAt(0);
+    const one = endsAt(1);
+    const two = endsAt(2);
+    expect(Math.abs(free - FIELD_H * 0.63)).toBeLessThan(12);
+    expect(one).toBeLessThan(free * 0.68);
+    expect(one).toBeGreaterThan(free * 0.5);
+    expect(two).toBeLessThan(one * 0.75);
+    expect(endsAt(2, (e) => { e.mid = true; })).toBeCloseTo(free);
+  });
+
+  it('every enemy a drop hit halves its burst (owner, 2026-12-29)', () => {
+    const once = (n: number, roll: number) => {
+      const w = quiet('virgaCloud');
+      step(w, 1 / 60, idle);
+      const d = salvo(w)[0];
+      w.salvo.left = 0;
+      for (let i = 0; i < n; i++) w.enemies.push(enemy(w.player.x, w.player.y + 60 + i * 40, 1e6));
+      while (d.r > 0 && d.y < d.virga! - 15) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
+      // beside the drop, within its burst
+      const e = enemy(w.player.x + 40, d.virga!, 1e6);
+      w.enemies.push(e);
+      w.rand = () => roll;
+      for (let t = 0; t < 0.2; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); }
+      return 1e6 - e.hp;
+    };
+    // damage rolls in whole hits: the mean over evenly spread rolls
+    const burstAfter = (n: number) => Array.from({ length: 40 }, (_, i) => once(n, (i + 0.5) / 40)).reduce((a, b) => a + b, 0) / 40;
+    const full = burstAfter(0);
+    expect(full).toBeGreaterThan(13);
+    expect(Math.abs(burstAfter(1) - full / 2)).toBeLessThan(0.5);
+    expect(Math.abs(burstAfter(2) - full / 4)).toBeLessThan(0.5);
   });
 
   it('a drop pierces a whole column, and the limit never lies below the field', () => {
@@ -293,6 +339,22 @@ describe('Säurewolke (plan 20, Fassung 2)', () => {
     const between = (SPLASH_BASE.r + SPLASH_CARD.r) / 2;
     expect(kill({}, between).lost).toBe(0);
     expect(kill(card, between).lost).toBeGreaterThan(0);
+  });
+
+  it('a kill splashes the two nearest neighbours, three with Säurespritzer; harmless ones do not count (owner, 2026-12-29)', () => {
+    const kill = (levels: Levels) => {
+      const w = quiet('acidCloud', levels);
+      w.fireCooldown = 99;
+      const near = [50, 20, 40, 30].map((d) => enemy(150 + d, 400));
+      const flower = makeEnemy('bud', 140, 400);
+      flower.hp = 1e5;
+      w.enemies.push(enemy(150, 400, 1), ...near, flower);
+      w.shots.push({ x: 150, y: 400, vx: 0, vy: 0, r: 3, dmg: 50, pierce: 0, hit: new Set(), bead: true });
+      step(w, 1 / 60, idle);
+      return { near: near.map((e) => (e.rot ?? 0) > 0), flower: flower.hp < 1e5 };
+    };
+    expect(kill({})).toEqual({ near: [false, true, false, true], flower: true });
+    expect(kill({ acidSplash: 1 }).near).toEqual([false, true, true, true]);
   });
 
   it('the boss keeps the spot a pearl hit last, for its ring of stacks', () => {

@@ -107,7 +107,7 @@ in the tour and the rush the next two laps or passes bring the other two, then a
 | Mountains | **Grollhorn** – its own echo is the danger (version 2, plan 22) | the rock face throws every blast back mirrored, with a sound wave aimed at the cloud along a marked line; lured into the bell it chokes the horn: 7 %, then 2.4 s silent with double damage. Otherwise 65 % of the damage gets through | every third blast an avalanche in four of six marked lanes (until 0.13.2 the left wall answered too) |
 | Ocean | **Dosenkrebs** – its can lets 30 % of the damage through | five hits break it (5 %); on its run to the next house it takes double damage; bucket and boot can be shot away first | an oil barrel (eight hits); marked oil films across the field |
 | Mine | **Förderturm** – two cages on one rope, each fires at its own height | a cage that is hit sinks, the other rises; at the stop the tower loses 12 % and stands still for 2 s | coal pulls the heavy cage up again |
-| Night | **Neonschlange** – crawls on a grid, its next cells are marked | lamps it eats make it longer, three hits put one out; close to the cloud it does not mind its body: a bite costs 10 % and 2 s | faster, and its links fire |
+| Night | **Neonschlange** – crawls on a grid, its next cells are marked | lamps it eats make it longer, three hits put one out; near the cloud its head does not fire, very close it does not mind its body: a bite costs 10 % and 2 s | faster, and its links fire |
 | Prairie | **Sämaschine** – sows as it drives | three hits water a seed: a sunflower that catches shots; dry after 4 s it is a thistle that fires | weedkiller down a marked strip; flowers in it wilt |
 
 **Schraubstock, phase 1** (owner, 2026-12-27, 0.13.1: standing still wins). Its pairs of shots passed left and right of the middle, 0 hits per
@@ -130,6 +130,17 @@ a bite it now takes care for 9 s (`SNAKE.wary`).
 | Sämaschine | 2600 | 27 % | 39 s |
 
 All twelve clouds beat every one of them, in 17–128 s.
+
+**Neonschlange, easier** (owner, 2026-12-29, 0.14.1: the hardest mid-boss). The dodging bot had it in the middle of the 21, but it reacts at once. What counts for a
+player: 8–29 shots a fight came with less than a second to dodge, since the head follows the cloud and fired from right below it. Now it holds its fire within 150 units,
+crawls a cell in 0.42 / 0.36 s (0.36 / 0.3), grows to 12 links (16), and its links fire less. And the lure works in phase 2 as well: `cd[2]` was both the
+links' pause and the time it takes care after a bite; now `wary` is its own. Hit points stay. Bots on *Schwer*, 8 fights each:
+
+| Before → after | Hits per fight, dodging | Shots with under 1 s | Time |
+| --- | --- | --- | --- |
+| Rain cloud | 4.8 → 2.6 | 20 → 1 | 33 → 30 s |
+| Hail cloud | 5.2 → 3.0 | 18 → 1 | 32 → 31 s |
+| Thundercell | 6.6 → 4.6 | 29 → 1 | 53 → 53 s |
 
 **Dosenkrebs: the can protects again** (owner, 2026-12-27, 0.13.2: 19 s with the thundercell in the rush, far too easy). Its can broke after
 five hits, one per 0.15 s at most: under a second for a fast cloud, and then it took double damage for 65 % of the fight. Now a shell loses one

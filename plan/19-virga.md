@@ -29,7 +29,7 @@ Enemies in it get the known *Unterkühlt* mark.
 
 | | **Virga** |
 | - | --------- |
-| Base weapon | ***Fallstreifen* / Fall Streaks**: every **1.1 s** a salvo of **3 big drops** that pierce everything, **one after another**, 0.13 s apart, each from where the cloud is then (side by side, 17 apart, in 0.12.1). A higher fire rate shortens the pause between salvos, not the gap between drops (owner, 2026-12-26): but the pause always stays at least three gaps long (`VIRGA_PAUSE`, owner, 2026-12-27, §6b); from there on both shrink together, and no drop is lost. Each carries **4.18** drops (4.4 until 0.13.0) of damage under the cloud and shrinks to 35 % of its size and 60 % of its damage. |
+| Base weapon | ***Fallstreifen* / Fall Streaks**: every **1.1 s** a salvo of **3 big drops** that pierce everything (each hit halves the way left, §6c), **one after another**, 0.13 s apart, each from where the cloud is then (side by side, 17 apart, in 0.12.1). A higher fire rate shortens the pause between salvos, not the gap between drops (owner, 2026-12-26): but the pause always stays at least three gaps long (`VIRGA_PAUSE`, owner, 2026-12-27, §6b); from there on both shrink together, and no drop is lost. Each carries **4.18** drops (4.4 until 0.13.0) of damage under the cloud and shrinks to 35 % of its size and 60 % of its damage. |
 | Burst | at **63 %** of the field height below the cloud (72 % in boss and mid-boss fights, never below the field) a drop **evaporates**: 1.425 drops of damage (1.5 until 0.13.0) within 45. |
 | Cold air | stays there for **2 s**; enemies crossing it are chilled (*Unterkühlt*: slower). |
 | Special | ***Trockene Fallböe* / Dry Downburst**: **stops every enemy in the lower half for 1 s** and lays cold air **across the full width**; for 4 s a salvo has **2 drops more**, bursts are **60 % wider** and the reach is 72 %. |
@@ -115,6 +115,24 @@ Owner, 2026-12-27, with a video: at a high fire rate the salvos could not be tol
 
 Damage 5 % lower on single targets, as wished (bots: without cards 107 → 102, *Hochdruck* 3 and *Wucht* 2 256 → 242; the rain cloud 66 and
 159); waves lose under 1 %, as the drops pierce. `balance.test.ts` expects 1.86 (was 1.95).
+
+## 6c. Every hit costs range (0.14.1)
+
+Owner, 2026-12-29: each hit shortens the way a big drop still falls, like the hailstones that only pass a limited number of enemies. Each enemy hit leaves a
+drop **half** of its way to the limit (`VIRGA_HIT_KEEP`); it shrinks and evaporates that much sooner. Its burst loses **half** its damage per hit too (`VIRGA_HIT_BURST`). Harmless ones, mid-bosses and bosses cost nothing.
+
+The shorter way alone weakened the cloud hardly at all, whatever the share: the drop then bursts in the middle of the swarm instead of below it. Index of `balance.ts` (rain cloud = 1):
+
+| Way left after a hit | Burst as it is | Burst halved per hit |
+| --- | --- | --- |
+| 100 % (before) | 1.85 | – |
+| 70 % | 1.84 | – |
+| 50 % | 1.84 | **1.67 (chosen)** |
+| 35 % | 1.86 | 1.66 |
+| 20 % | 1.94 | – |
+
+Dodging bots, with both changes, hits a minute in waves 1 / 2 / 4: *Extrem* 10.9 / 15.9 / 21.9 → 12.4 / 16.8 / 23.8, *Schwer* 9.7 / 14.5 / 17.4 → 9.0 / 14.6 / 20.0;
+world tour, pass 1, waves 2 / 4: 18.6 / 20.8 → 18.8 / 24.1, and enemies live 6.0 instead of 4.4 s. Bosses last 0 to 18 % longer.
 
 ## 7. Unlock
 

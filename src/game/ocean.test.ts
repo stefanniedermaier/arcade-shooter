@@ -449,6 +449,35 @@ describe('Wirbelwolke (plan 06 §8)', () => {
     return w;
   };
 
+  it('a ring hurts at most two different enemies, one more per level of Strudel; a mid-boss always (owner, 2026-12-29)', () => {
+    const hurtBy = (levels: Levels, mid = false) => {
+      const w = swirl(levels);
+      w.fireCooldown = 99;
+      w.rings.push({ x: 180, y: 200, age: 1 });
+      const foes = [0, 1, 2, 3, 4].map((i) => {
+        const e = makeEnemy('oilDrop', 180 + (i - 2) * 6, 230 + i * 12);
+        e.hp = 1e6;
+        e.fireCd = 1e6;
+        if (mid && i === 4) e.mid = true;
+        return e;
+      });
+      w.enemies.push(...foes);
+      const at = foes.map((e) => ({ x: e.x, y: e.y }));
+      for (let t = 0; t < 1.4; t += 1 / 60) {
+        w.fireCooldown = 99;
+        foes.forEach((e, i) => { e.x = e.baseX = at[i].x; e.y = at[i].y; });
+        step(w, 1 / 60, { dx: 0, dy: 0 });
+      }
+      return foes.map((e) => e.hp < 1e6);
+    };
+    expect(hurtBy({}).filter(Boolean)).toHaveLength(2);
+    expect(hurtBy({ whirlpool: 1 }).filter(Boolean)).toHaveLength(3);
+    expect(hurtBy({ whirlpool: 2 }).filter(Boolean)).toHaveLength(4);
+    const mid = hurtBy({}, true);
+    expect(mid[4]).toBe(true);
+    expect(mid.filter(Boolean)).toHaveLength(3);
+  });
+
   it('fires no drops but a ring every 0.27 s (0.54 before 2026-12-11, 0.6 before 2026-12-09) that grows from 10 to 30 and sinks', () => {
     const w = swirl();
     run(w, 1.3);

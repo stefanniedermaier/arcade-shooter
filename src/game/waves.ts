@@ -827,13 +827,13 @@ export const CROWD: Record<CampaignId, EnemyKind[]> = {
   prairie: ['chaffSwirl'],
 };
 
-/** "Extrem": `EXTREME.crowd` more of every small enemy that never fires, a little later and spread over the whole width. */
-export function withCrowd(spawns: Spawn[]): Spawn[] {
+/** "Extrem": `EXTREME.crowd` (in waves 1 and 2 `early`) more of every small enemy that never fires, a little later and spread over the whole width. */
+export function withCrowd(spawns: Spawn[], n = 3): Spawn[] {
   const out = [...spawns];
   let due = 0, k = 0;
   for (const s of spawns) {
     if (!isHarmlessSmall(s.kind)) continue;
-    for (due += EXTREME.crowd; due >= 1; due--) {
+    for (due += n <= 2 ? EXTREME.early : EXTREME.crowd; due >= 1; due--) {
       k++;
       out.push({ t: s.t + 0.3 + (k % 5) * 0.25, kind: s.kind, x: 24 + ((s.x + 97 * k) % (FIELD_W - 48)), crowd: true });
     }
@@ -848,7 +848,7 @@ export function buildSection(n: number, campaign: CampaignId = 'city', hard = fa
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
   const all = withHardFoes(withExtras(spawns), n, campaign);
   const own = tour && HARD_SWAP[campaign]?.hardOnly ? all : swapShooters(all, n, campaign);
-  return (extreme ? withCrowd(own) : own).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
+  return (extreme ? withCrowd(own, n) : own).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }
 
 function scriptOf(n: number, campaign: CampaignId): Spawn[] {

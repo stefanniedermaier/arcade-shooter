@@ -83,7 +83,7 @@ export interface Shot {
   /** Virga (plan 19): the height at which this drop evaporates into a cold layer; a big drop of a salvo: where it started
    * and its full damage. */
   virga?: number;
-  salvo?: { from: number; dmg: number };
+  salvo?: { from: number; dmg: number; hits?: number };
 }
 
 export interface Enemy {
@@ -418,7 +418,8 @@ export interface World {
   hailCount: number;
   /** Swirl cloud (plan 06 §8): the rings in the water (age in seconds, seconds to their next damage tick; a new ring hits at once),
    * the time to Wasserhose's next tick, and when each boss zone was last hit by a ring. */
-  rings: { x: number; y: number; age: number; tick?: number; py?: number }[];
+  /** `had`: the enemies a ring has hit (`ringTargets`). */
+  rings: { x: number; y: number; age: number; tick?: number; py?: number; had?: Set<Enemy> }[];
   ringTick: number;
   bossRingAt: number[];
   /** Open-pit mine (plan 07 §3): the gust that is announced (`tele` > 0) or blowing now, and the seconds to the next one. */
@@ -1168,6 +1169,14 @@ export const FUNNEL_THROW = 30;
 /** Eye of the Storm: the hitbox during Wasserhose. */
 export const EYE_SHRINK = 0.7;
 
+/**
+ * A ring hurts at most this many different enemies in its whole life, one more per level of Whirlpool (owner, 2026-12-29: far
+ * too easy on "Extrem"). It lives for 2.5 s and used to hurt everything on its way; more than three at once it hardly ever touched.
+ */
+export const RING_TARGETS = 2;
+export const ringTargets = (w: World) => RING_TARGETS + lv(w, 'whirlpool');
+/** What the limits of the area weapons count: not the harmless ones (flowers, animals, moths) nor a mid-boss and its parts, they are always hit. */
+const counts = (e: Enemy) => !anchored(e) && !ENEMY_DEFS[e.kind].flower && !ENEMY_DEFS[e.kind].moth && !ANIMALS.includes(e.kind);
 export const isSwirl = (w: World) => w.avatar === 'swirlCloud';
 export const swirlStorm = (w: World) => isSwirl(w) && w.special.active > 0;
 /** Radius of a ring of `age` seconds (Whirlpool makes it larger). */
@@ -1230,12 +1239,12 @@ function stepRings(w: World, dt: number): void {
   // 45 units before its first tick, so enemies right below the cloud were hardly hit (owner, 2026-12-14)
   const every = RING_TICK * rateFactor(w) ** 0.4;
   // a tick hurts along the whole way the ring sank since its last one (it sinks farther than it is wide, and would skip enemies)
-  const due: { x: number; y0: number; y1: number; rad: number }[] = [];
+  const due: { x: number; y0: number; y1: number; rad: number; had: Set<Enemy> }[] = [];
   for (const r of w.rings) {
     r.tick = (r.tick ?? 0) - dt;
     if (r.tick > 0) continue;
     r.tick = Math.max(-dt, r.tick) + every;
-    due.push({ x: r.x, y0: r.py ?? r.y, y1: r.y, rad: ringRadius(w, r.age) });
+    due.push({ x: r.x, y0: r.py ?? r.y, y1: r.y, rad: ringRadius(w, r.age), had: (r.had ??= new Set()) });
     r.py = r.y;
   }
   w.ringTick -= dt;
@@ -1245,12 +1254,27 @@ function stepRings(w: World, dt: number): void {
   // the rings wash holes into a dust front they touch
   for (const r of due) washRect(w, r.x - r.rad, r.x + r.rad, r.y1 - r.rad * 0.4, r.y1 + r.rad * 0.4, w.rand);
   // rings that overlap (a high fire rate, Whirlpool) still hurt an enemy at most once per tick
-  const inRing = (x: number, y: number, rad: number) => due.some((r) => (r.x - x) ** 2 + (Math.max(r.y0, Math.min(r.y1, y)) - y) ** 2 <= (r.rad + rad) ** 2);
+  type Due = (typeof due)[number];
+  const touches = (r: Due, x: number, y: number, rad: number) => (r.x - x) ** 2 + (Math.max(r.y0, Math.min(r.y1, y)) - y) ** 2 <= (r.rad + rad) ** 2;
+  const inRing = (x: number, y: number, rad: number) => due.some((r) => touches(r, x, y, rad));
   const inFunnel = (x: number, y: number, rad: number) => funnelDue && y >= w.player.y && Math.abs(x - w.player.x) <= FUNNEL_HALF + rad;
   const fresh = (at: number | undefined) => at === undefined || w.time - at >= every * 0.5;
+  // each ring takes the enemies nearest to its middle until it has its number; those it has it keeps hurting
+  const most = ringTargets(w);
+  const struck = new Set<Enemy>();
+  for (const r of due) {
+    const far = (e: Enemy) => (e.x - r.x) ** 2 + (e.y - r.y1) ** 2;
+    for (const e of w.enemies.filter((o) => o.hp > 0 && o.y - o.r < FIELD_H && fresh(o.ringAt) && touches(r, o.x, o.y, o.r)).sort((a, b) => far(a) - far(b))) {
+      if (counts(e) && !r.had.has(e)) {
+        if (r.had.size >= most) continue;
+        r.had.add(e);
+      }
+      struck.add(e);
+    }
+  }
   for (const e of w.enemies) {
     if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
-    const ring = fresh(e.ringAt) && inRing(e.x, e.y, e.r);
+    const ring = struck.has(e);
     const fun = inFunnel(e.x, e.y, e.r);
     if (!ring && !fun) continue;
     if (ring) e.ringAt = w.time;
@@ -1480,6 +1504,10 @@ export const VIRGA_BOSS_RANGE = 0.72;
 export const VIRGA_STORM_RANGE = 0.72;
 export const VIRGA_MOIST = 0.15;
 export const VIRGA_FLOOR = 20;
+/** Each enemy a big drop hits leaves it this share of its way to the limit (owner, 2026-12-29); what `counts` leaves out costs nothing. */
+export const VIRGA_HIT_KEEP = 0.5;
+/** And its burst this share of its damage: bursting in the middle of the swarm made up for the lost way. */
+export const VIRGA_HIT_BURST = 0.5;
 /** Rückenwind: a salvo hits seldom but hard, so each step counts for this many and the momentum lasts longer (s). */
 export const VIRGA_MOMENTUM = 4;
 export const VIRGA_MOMENTUM_DECAY = 2.5;
@@ -1554,15 +1582,15 @@ function addCold(w: World, x: number, y: number, width: number, life: number): v
 function evaporate(w: World, sh: Shot): void {
   const y = sh.virga!;
   addCold(w, sh.x, y, coldWidth(w), lv(w, 'coldPool') > 0 ? COLD_POOL_LIFE : COLD_LIFE);
-  if (sh.salvo) virgaBurst(w, sh.x, y);
+  if (sh.salvo) virgaBurst(w, sh.x, y, VIRGA_HIT_BURST ** (sh.salvo.hits ?? 0));
   if (lv(w, 'evapCooling') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + (sh.salvo ? EVAP_CHARGE : EVAP_DRIZZLE));
   if (synergy(w, 'dampLayer') && w.enemies.some((e) => e.hp > 0 && (e.nass ?? 0) > 0 && e.y > y && Math.abs(e.x - sh.x) < e.r + sh.r)) sh.virga = undefined;
   else sh.r = -1;
 }
 /** The burst hurts every enemy within its reach and one boss part. */
-function virgaBurst(w: World, x: number, y: number): void {
+function virgaBurst(w: World, x: number, y: number, share: number): void {
   const r = VIRGA_BURST_R * moist(w) * (w.special.active > 0 ? VIRGA_STORM_BURST : 1);
-  const dmg = VIRGA_BURST_SHARE * w.stats.damage;
+  const dmg = share * VIRGA_BURST_SHARE * w.stats.damage;
   w.bursts.push({ x, y, r, life: VIRGA_BURST_LIFE });
   const was = w.src;
   w.src = 'virga';
@@ -1616,9 +1644,10 @@ export const ROT_PASS = 0.5;
 export const ROT_PASS_COUNT = 2;
 export const ROT_REACH = 90;
 /** A kill splashes the enemies within reach `r` with damage (in drops) and stacks: weakly from the start (owner, 2026-12-27), more
- * with the card Säurespritzer. */
-export const SPLASH_BASE = { r: 60, damage: 1, stacks: 1 };
-export const SPLASH_CARD = { r: 75, damage: 1.75, stacks: 2 };
+ * with the card Säurespritzer; `most`: at most so many neighbours, the nearest (owner, 2026-12-29: with a crowd one kill set off the next);
+ * half a drop since then too (was 1), the card 0.875 (was 1.75). */
+export const SPLASH_BASE = { r: 60, damage: 0.5, stacks: 1, most: 2 };
+export const SPLASH_CARD = { r: 75, damage: 0.875, stacks: 2, most: 3 };
 
 /** Säurevorrat (owner, 2026-12-25: with a high fire rate the pearls wiped nearly every shot): how many enemy shots the
  * acid can dissolve at once, how many refill a second, and how much faster Zerfressen refills it. */
@@ -1696,17 +1725,19 @@ function acidFog(w: World): void {
 }
 /** A dying enemy under Zersetzt passes half its stacks on; every kill splashes its neighbours. */
 function acidKill(w: World, e: Enemy): void {
-  const near = (reach: number) => w.enemies.filter((o) => o !== e && o.hp > 0 && o.y - o.r < FIELD_H && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= reach * reach);
+  const near = (reach: number) => w.enemies.filter((o) => o !== e && o.hp > 0 && o.y - o.r < FIELD_H && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= reach * reach).sort((a, b) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 - ((b.x - e.x) ** 2 + (b.y - e.y) ** 2));
   if (e.rot) {
     const pass = Math.ceil(e.rot * ROT_PASS);
-    const list = near(ROT_REACH).sort((a, b) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 - ((b.x - e.x) ** 2 + (b.y - e.y) ** 2)).slice(0, ROT_PASS_COUNT);
+    const list = near(ROT_REACH).slice(0, ROT_PASS_COUNT);
     for (const o of list) addRot(w, o, pass);
   }
   const splash = lv(w, 'acidSplash') > 0 ? SPLASH_CARD : SPLASH_BASE;
   w.splashes.push({ x: e.x, y: e.y, life: SPLASH_LIFE, r: splash.r });
   const was = w.src;
   w.src = 'splash';
+  let n = 0;
   for (const o of near(splash.r)) {
+    if (counts(o) && ++n > splash.most) continue;
     hurt(w, o, splash.damage * w.stats.damage, false, false);
     addRot(w, o, splash.stacks);
   }
@@ -3421,6 +3452,11 @@ export function step(w: World, dt: number, input: Input): void {
         if (sh.kind === 'hail' && e.hp > 0 && !wasGust && (e.gust ?? 0) > 0 && synergy(w, 'hailGale')) e.gale = true;
         // Squall: a drop that pushed an enemy back scatters into droplets towards its neighbours
         if (sh.kind === undefined && !sh.src && !wasGust && (e.gust ?? 0) > 0 && synergy(w, 'squall')) squall(w, sh, e);
+        // Virga: every enemy passed costs a big drop part of the way it has left
+        if (sh.salvo && sh.virga !== undefined && counts(e)) {
+          sh.virga = sh.y + Math.max(0, sh.virga - sh.y) * VIRGA_HIT_KEEP;
+          sh.salvo.hits = (sh.salvo.hits ?? 0) + 1;
+        }
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);
