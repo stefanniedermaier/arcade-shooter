@@ -235,7 +235,18 @@ describe('the Light Eater (plan 08 §7)', () => {
     expect(b.phase).toBe(2);
     expect(screenLocked(b)).toBe(false);
     expect(w.lit).toBe(lit + 4 * STARS_PER_STAGE);
+    // the torn cables take turns shooting three sparks at the cloud (owner, 2026-12-28)
+    w.enemyShots = [];
     expect(screenFires()).toBe(true);
+    const sparks = w.enemyShots.filter((s) => s.shape === 'spark');
+    expect(sparks.length).toBeGreaterThanOrEqual(3);
+    const sides = new Set<number>();
+    for (let t = 0; t < 7; t += 0.05) {
+      const side = b.lite!.cable.side;
+      step(w, 0.05, idle);
+      if (b.lite!.cable.side !== side) sides.add(side);
+    }
+    expect(sides.size).toBe(2);
   });
 
   it('announces its attacks on the screen before they come', () => {

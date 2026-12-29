@@ -13,7 +13,7 @@ import en from '../i18n/en';
 
 beforeEach(() => localStorage.clear());
 
-const winAll = (d: SaveData, avatar: AvatarId, key: 'cleared' | 'clearedHard' | 'clearedEasy' = 'cleared') => {
+const winAll = (d: SaveData, avatar: AvatarId, key: 'cleared' | 'clearedHard' | 'clearedExtreme' | 'clearedEasy' = 'cleared') => {
   for (const c of CAMPAIGNS) (d[key][c] ??= {})[avatar] = '2026-12-01';
 };
 
@@ -44,9 +44,9 @@ describe('collections in the shop detail', () => {
 });
 
 describe('achievements (plan 17)', () => {
-  it('lists 42 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(42);
-    expect(new Set(ACH_IDS).size).toBe(42);
+  it('lists 43 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(43);
+    expect(new Set(ACH_IDS).size).toBe(43);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -62,12 +62,13 @@ describe('achievements (plan 17)', () => {
     // one entry in the overview per achievement, whatever its steps
     expect(ACH_IDS.filter((id) => stepsOf(id)[0] === id)).toHaveLength(39);
     expect(stepsOf('fullDeck')).toEqual(['cardExpert', 'fullDeck']);
+    expect(stepsOf('hardBoiled')).toEqual(['hardBoiled', 'extremeAll']);
     expect(stepsOf('blitz')).toEqual(['blitz']);
     const d = emptySave();
     expect(currentStep('allMids', d)).toBe('allMids');
     d.seen.mids = MID_KINDS.slice(0, 14);
     expect(evaluate(d).earned).toEqual(['allMids']);
-    expect(achievementCount(d)).toEqual({ done: 1, total: 42 });
+    expect(achievementCount(d)).toEqual({ done: 1, total: 43 });
     expect(currentStep('allMids', d)).toBe('afterStorm');
     d.seen.mids = [...MID_KINDS];
     // eleven steps and achievements so far; the second step is the twelfth and opens the first cloud
@@ -98,6 +99,10 @@ describe('achievements (plan 17)', () => {
     expect(derived(d)).toEqual(expect.arrayContaining(['sevenLands', 'master.rainCloud']));
     winAll(d, 'thundercell', 'clearedHard');
     expect(derived(d)).toEqual(expect.arrayContaining(['firstHard', 'hardBoiled']));
+    // the second step asks for "Extrem" (plan 23)
+    expect(derived(d)).not.toContain('extremeAll');
+    winAll(d, 'thundercell', 'clearedExtreme');
+    expect(derived(d)).toContain('extremeAll');
     expect(progress('cloudVariety', d)).toEqual([1, 8]);
   });
 
@@ -203,7 +208,7 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 42 });
+    expect(achievementCount()).toEqual({ done: 2, total: 43 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {

@@ -36,6 +36,10 @@ export interface ShotPattern {
   burst?: number;
   /** Each shot of the burst turns by this much (radians): the snow cannon's sweeping arc. */
   sweep?: number;
+  /** One shot of a ring flies straight at the cloud (the ring turns with it) instead of the ring pointing anywhere. */
+  ringAim?: boolean;
+  /** What "Schwer" changes about the volley. */
+  hard?: { count?: number; ringAim?: boolean };
 }
 
 export interface EnemyDef {
@@ -205,7 +209,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   oilSlick: { hp: 30, r: 20, speed: 40, swayAmp: 12, swaySpeed: 0.9, fireInterval: 0 },
   jellyBag: { hp: 20, r: 15, speed: 46, swayAmp: 14, swaySpeed: 1.2, fireInterval: 1.6, pattern: { count: 3, arc: 0.45, aimed: true, speed: 100 }, hover: { y: 400, time: 1.2 } },
   // the lid pops (0.8 s), then a ring of 6 embers
-  toxicDrum: { hp: 60, r: 15, speed: 42, swayAmp: 8, swaySpeed: 0.8, fireInterval: 3, telegraph: 0.8, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70 } },
+  toxicDrum: { hp: 60, r: 15, speed: 42, swayAmp: 8, swaySpeed: 0.8, fireInterval: 3, telegraph: 0.8, pattern: { count: 6, arc: Math.PI * 2, aimed: false, speed: 70, hard: { count: 8, ringAim: true } } },
   oilRig: { hp: 120, r: 22, speed: 0, swayAmp: 0, swaySpeed: 0, fireInterval: 3, pattern: { count: 3, arc: 0.5, aimed: true, speed: 90 }, ground: true, lifetime: 16, spawnInterval: 4, spawns: 'oilSlick' },
   plasticIslet: { hp: 300, r: 26, speed: 28, swayAmp: 16, swaySpeed: 0.7, fireInterval: 3, pattern: { count: 8, arc: Math.PI * 2, aimed: false, speed: 50 }, elite: true, sprouts: 3, sproutKind: 'fish' },
   // ---- Open-pit mine (plan 07 §5)

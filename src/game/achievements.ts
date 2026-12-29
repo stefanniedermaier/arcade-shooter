@@ -2,7 +2,7 @@ import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS, synergyRecipes, type CardId, type Levels, type SynergyId } from './cards';
 import { MID_KINDS, type MidKind } from './midboss';
 import { FIGHTS, MODS, RUSH_PAR, TOUR_WAVES, WORLDS, passesFinished, rushRank, tourRank, type ModId, type RunMode } from './modes';
-import { ALL_AVATARS, load, today, write, type AvatarId, type SaveData } from './save';
+import { ALL_AVATARS, beatenOnHard, load, today, write, type AvatarId, type SaveData } from './save';
 import type { Difficulty } from './difficulty';
 export { ROCK_TIME } from './sim';
 
@@ -21,7 +21,7 @@ export const ACH_GROUPS: AchGroup[] = ['campaign', 'master', 'tour', 'rush', 'sk
 export const OLD_CLOUDS: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud'];
 export type MasterId = `master.${AvatarId}`;
 export type AchId =
-  | 'firstLight' | 'sevenLands' | 'firstHard' | 'hardBoiled' | 'cloudVariety' | 'gentle' | 'rustProof'
+  | 'firstLight' | 'sevenLands' | 'firstHard' | 'hardBoiled' | 'extremeAll' | 'cloudVariety' | 'gentle' | 'rustProof'
   | MasterId
   | 'halfWorld' | 'onTheRoad' | 'secondLap' | 'travelLight'
   | 'halftime' | 'inTheBlood' | 'againstClock' | 'secondPass'
@@ -43,6 +43,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'sevenLands', group: 'campaign' },
   { id: 'firstHard', group: 'campaign' },
   { id: 'hardBoiled', group: 'campaign', key: 'acidCloud' },
+  { id: 'extremeAll', group: 'campaign' },
   { id: 'cloudVariety', group: 'campaign' },
   { id: 'gentle', group: 'campaign' },
   { id: 'rustProof', group: 'campaign', key: 'rustCloud' },
@@ -76,7 +77,7 @@ export const ACH_IDS = ACHIEVEMENTS.map((a) => a.id);
  * Collections that build on each other are one achievement with steps (owner, 2026-12-27, 0.13.2). Every step keeps its id and
  * its date in the save and counts as one achievement towards the clouds; only the names and the overview put them together.
  */
-export const ACH_STEPS: AchId[][] = [['cardExpert', 'fullDeck'], ['synergist', 'perfectStorm'], ['allMids', 'afterStorm']];
+export const ACH_STEPS: AchId[][] = [['hardBoiled', 'extremeAll'], ['cardExpert', 'fullDeck'], ['synergist', 'perfectStorm'], ['allMids', 'afterStorm']];
 /** The steps of the achievement `id` belongs to; an achievement without steps is its only one. */
 export const stepsOf = (id: AchId): AchId[] => ACH_STEPS.find((s) => s.includes(id)) ?? [id];
 /** The step to show: the first one still open, else the last. */
@@ -112,7 +113,8 @@ export const RUST_PROOF = 3;
 const lapDone = (d: SaveData, lap: number) => Object.values(d.tour).some((r) => r && (tourRank(r) >= tourRank({ lap, world: WORLDS, wave: TOUR_WAVES + 1 }) || (lap === 1 && !!r.done)));
 const passDone = (d: SaveData, pass: number) => Object.values(d.rush).some((r) => r && passesFinished(r) >= pass);
 const won = (d: SaveData, a?: AvatarId) => CAMPAIGNS.filter((c) => Object.keys(d.cleared[c] ?? {}).some((x) => !a || x === a)).length;
-const wonHard = (d: SaveData) => CAMPAIGNS.filter((c) => Object.keys(d.clearedHard[c] ?? {}).length > 0).length;
+const wonHard = beatenOnHard;
+const wonExtreme = (d: SaveData) => CAMPAIGNS.filter((c) => Object.keys(d.clearedExtreme[c] ?? {}).length > 0).length;
 
 /**
  * *Kartenkenner* and *Synergetiker* ask only for what the start cloud and the seven campaign clouds can get (owner, 2026-12-27);
@@ -132,6 +134,7 @@ export function progress(id: AchId, d: SaveData): [number, number] | null {
   switch (id) {
     case 'sevenLands': return [won(d), CAMPAIGNS.length];
     case 'hardBoiled': return [wonHard(d), CAMPAIGNS.length];
+    case 'extremeAll': return [wonExtreme(d), CAMPAIGNS.length];
     case 'cloudVariety': return [OLD_CLOUDS.filter((a) => won(d, a) > 0).length, OLD_CLOUDS.length];
     case 'rustProof': return [Math.min(RUST_PROOF, won(d, 'acidCloud')), RUST_PROOF];
     case 'halfWorld': return [Math.min(4, Math.max(0, ...Object.values(d.tour).map((r) => (r ? (r.lap > 1 ? 4 : r.world) : 0)))), 4];
@@ -168,6 +171,7 @@ export function derived(d: SaveData): AchId[] {
   add('sevenLands', won(d) >= CAMPAIGNS.length);
   add('firstHard', wonHard(d) > 0);
   add('hardBoiled', wonHard(d) >= CAMPAIGNS.length);
+  add('extremeAll', wonExtreme(d) >= CAMPAIGNS.length);
   add('cloudVariety', OLD_CLOUDS.every((a) => won(d, a) > 0));
   add('gentle', CAMPAIGNS.some((c) => Object.keys(d.clearedEasy[c] ?? {}).length > 0));
   add('rustProof', won(d, 'acidCloud') >= RUST_PROOF);

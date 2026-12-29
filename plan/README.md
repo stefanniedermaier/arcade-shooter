@@ -25,12 +25,13 @@ link to each other, nothing more.
 | 14 | [Boss rush](14-boss-rush.md) | implemented | All mid-bosses, then all bosses; a start in the shop with 120 coins and two free rerolls, shops between fights, par times and a time bonus, harder passes with the build kept, checkpoint, records |
 | 15 | [Hard-only enemies](15-hard-foes.md) | implemented | Two enemies of its own per campaign, only on *Schwer* and in the world tour from world 4: new mechanics (frozen shots, vines, reflections, frost, quakes, rails, motion sensor, swallowed shots …), no coins, not pushed, tips and guide entries |
 | 16 | [Run balance](16-run-balance.md) | implemented | World tour and boss rush only: card places (tour 5 + 1 per boss, rush 4 + 1 per fight), selling for half, dearer levels, additive bonus pools, weaker sparks, Überladung capped at 5, fewer coins, coins left count as points, gentler tour health curve |
-| 17 | [Achievements](17-achievements.md) | implemented | 42 achievements in six groups, 23 retroactive from the save, reported at the end of a run, an album of campaigns × clouds; key achievements or a number of achievements unlock the four newer clouds |
+| 17 | [Achievements](17-achievements.md) | implemented | 43 achievements in six groups, 23 retroactive from the save, reported at the end of a run, an album of campaigns × clouds; key achievements or a number of achievements unlock the four newer clouds |
 | 18 | [Blutschnee](18-blood-snow.md) | implemented | Cloud 9: *Blutflocken* in a narrow fan, rage from kills and boss phases (faster and piercing, weaker per hit), *Schliff* stacks, *Rote Lawine* special, cards, synergies |
 | 19 | [Virga](19-virga.md) | implemented | Cloud 10: salvos of three big piercing drops that shrink and burst at 70 % of the field, leaving cold air (Fassung 2, 0.12.1), *Trockene Fallböe* special, cards, synergies |
 | 20 | [Säurewolke](20-acid-cloud.md) | implemented (Fassung 2, 0.11.1) | Cloud 11: a narrow stream of *Ätzperlen* that lay *Zersetzt* (more damage from every source, slower fire) and dissolve enemy shots, *Säurenebel* special, cards incl. *Säurespritzer*, synergies |
 | 21 | [Rostwolke](21-rust-cloud.md) | implemented (0.12.0) | Cloud 12: the Säurewolke's first version as a cloud of its own – *Rosttropfen* that slow enemy shots and gain stages, *Rostnebel* special, cards, synergies |
 | 22 | [Mid-boss playbook](22-mid-boss-playbook.md) | in use; version 2 of Pechspinne and Grollhorn implemented (0.13.2) | Rules and target numbers for mid-bosses from feedback and measurements, steps for a new one, the reworked Pechspinne and Grollhorn |
+| 23 | [Extrem](23-extreme.md) | implemented (0.14.0) | Fourth difficulty after *Schwer*: two mid-bosses (after waves 2 and 4), twice as many small enemies that never fire, groups of them at bosses and mid-bosses, skull badge, second step of *Hart gesotten* |
 
 ## Backlog
 

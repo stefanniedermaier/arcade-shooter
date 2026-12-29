@@ -122,6 +122,10 @@ and 1/3 of the health bar.
   11; the cloud is 26 wide and 18 high. A search over all paths found none that stays in the upper half longer than 5 to 6 s,
   only diving to the spout. With a stop after every second a path always exists, on Schwer, in the boss rush up to pass 3 and
   with crop dusters. Typical free space (normal / Schwer): stop 0.3 s 53 / 53, **0.4 s 68 / 67**, 0.5 s 90 / 84.
+- **Phase 3 fights back** (owner, 2026-12-28, 0.14.0: harmless, also on *Schwer*). The rings turn and never aim, so a bot that dodged was never hit. Between
+  them the drum throws fans of chaff at the cloud: 3 every 2.8 s (hot 2.2 s), on *Schwer* 5 every 2.2 s (1.6 s) (`DRUM_CHAFF`). Once hot (1/6 health),
+  the header throws rows of bales with a marked gap again, every 5 s, through the dust. Hits per minute on a cloud that stands still: *Normal* 5 → 22,
+  *Schwer* 4 → 31; a bot that looks 1.6 s ahead takes 2 and 4.5. Rejected: faster rings only (4 → 5, they still miss).
 - **Telegraph:** the next bale row shows its gap 0.5 s before it is thrown (straw flies up there first); the auger
   flashes its tip before it starts a sweep; the chute puffs once before a dust front.
 - **Why these three:** a wall with gaps to read (phase 1), a hazard that moves and must be timed (phase 2), and the

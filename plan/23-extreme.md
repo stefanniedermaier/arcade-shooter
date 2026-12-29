@@ -1,0 +1,40 @@
+# 23 – Difficulty *Extrem*
+
+Owner, 2026-12-28: a further difficulty, harder than *Schwer*, **mainly by more enemies: small, simple ones that do not fire**. The additional shots
+come on their own, because the shooters that are there anyway live longer. The badge is a **skull**.
+
+## Rules (`EXTREME` in `src/game/difficulty.ts`)
+
+- **Everything of *Schwer* holds** (`isHard`, `World.hard`): hit points, fire, pace, hard-only enemies.
+- **Two mid-bosses** instead of the one after wave 3: after wave 2 and after wave 4, each with its shop, never the same one twice, those never beaten first
+  (`MID_AFTER`, `drawMids`; owner, 2026-12-28).
+- **Crowd:** every small enemy without a weapon (`isHarmlessSmall`) comes twice (`crowd: 1`), up to 1.3 s later and spread over the width.
+- **Bosses and mid-bosses:** a group of 4 of the campaign's `CROWD` kinds every 2.5 s, the first after 5 s; none once the boss has fallen.
+- **Coins:** the budget of a wave stays and is spread over more enemies; companions of a boss drop none.
+- **Cap:** with 45 enemies on the field the crowd waits; the shooters come on time.
+- **Open** once every boss has fallen on *Schwer*. A win counts on *Schwer* and *Normal* too.
+- **Not in the world tour and the boss rush.**
+
+## Measured
+
+Hits per minute, waves 1–5, bots (one that only aims, one that dodges). Bots show a direction only; the owner's feel decides.
+
+Rain cloud, all seven campaigns, from a prototype:
+
+| | Hits/min | Shots/s | Shooters live |
+| --- | --- | --- | --- |
+| Normal | 5.3 | 1.3 | 1.9 s |
+| Schwer | 8.8 | 2.3 | 2.1 s |
+| +50 % crowd | 9.8 | 2.4 | 2.3 s |
+| **+100 %** (built: 10.6) | 10.8 | 2.5 | 2.3 s |
+| +150 % | 11.4 | 2.7 | 2.5 s |
+
+- 20 % more hit points instead changed nothing for the rain cloud.
+- **By cloud** (built, Schwer → Extrem): hail 9.8 → 12.8; **thundercell 11.5 → 24.8**: its shooters live 5.5 s instead of 2.5 s. The bot's build has none of its own cards.
+- **Bosses:** companions hardly change them. Mid-bosses about 20 % more hits and 5 % longer, bosses 6 % more and no longer. Groups of 5 every 2 s were no harder.
+
+- **Mid-bosses by place** (all 21, rain cloud, dodging bot, growing build): *Schwer* after wave 3 31 s; *Extrem* after wave 2 48 s (28–85) and after wave 4 28 s.
+  With the same hit points the first one was the harder one, so it has **25 % fewer** (`firstMid: 0.75`; owner, 2026-12-28): 38 s (25–60), hits per fight
+  8.6 → 6.4 (*Schwer* 4.9). The second keeps those of *Schwer*.
+
+Open: whether the thundercell needs help on *Extrem*, and whether bosses should get more than companions.

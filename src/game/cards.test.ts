@@ -28,7 +28,7 @@ describe('computeStats', () => {
 
   it('storm front trades a bigger hitbox for damage', () => {
     const s = computeStats({ stormFront: 1 });
-    expect(s.damage).toBeCloseTo(15);
+    expect(s.damage).toBeCloseTo(BASE_DAMAGE * 1.6);
     expect(s.hitbox).toBeCloseTo(BASE_HITBOX * 1.25);
   });
 });

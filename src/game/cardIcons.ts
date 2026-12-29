@@ -244,11 +244,19 @@ export const EXTRA_SIGNS: Glyph[] = EXTRA;
 /**
  * The difficulty badges (owner, 2026-12-16: in the game's coloured-pencil hatching): a disc hatched in the level's
  * colour with a graphite outline, and its sign drawn over it in graphite – a dot for Einfach, one chevron for Normal,
- * two for Schwer. Two drawings: `small` for the badges of 14 to 20 px (coarser hatching, thicker lines, so it does not
+ * two for Schwer, a skull for Extrem (owner, 2026-12-28). Two drawings: `small` for the badges of 14 to 20 px (coarser hatching, thicker lines, so it does not
  * turn to mush), `large` for the slider's thumb and the cloud cards (30 px and more).
  */
-export type DifficultyLevel = 'easy' | 'normal' | 'hard';
-export const DIFFICULTY_COLOUR: Record<DifficultyLevel, string> = { easy: 'var(--band-rare)', normal: 'var(--success)', hard: 'var(--danger)' };
+export type DifficultyLevel = 'easy' | 'normal' | 'hard' | 'extreme';
+export const DIFFICULTY_COLOUR: Record<DifficultyLevel, string> = { easy: 'var(--band-rare)', normal: 'var(--success)', hard: 'var(--danger)', extreme: 'var(--band-epic)' };
+/** The skull in paper colour with graphite eyes; small it has bigger eyes and a single gap between the teeth. */
+const skull = (small: boolean) => {
+  const e = small ? 9 : 8;
+  return `<g filter="url(#${ROUGH})" stroke-linecap="round" stroke-linejoin="round"><rect width="100" height="100" fill="none"/>`
+    + `<path d="M50 17C30 17 19 30 19 45C19 55 24 62 32 65V76Q32 81 37 81H63Q68 81 68 76V65C76 62 81 55 81 45C81 30 70 17 50 17Z" style="fill:var(--surface);stroke:var(--ink)" stroke-width="${small ? 6 : 4}"/>`
+    + `<g style="fill:var(--ink)"><circle cx="37" cy="46" r="${e}"/><circle cx="63" cy="46" r="${e}"/><path d="M50 55L45.5 64H54.5Z"/></g>`
+    + `<path d="${small ? 'M50 72V80' : 'M44 71V80M50 71V80M56 71V80'}" fill="none" style="stroke:var(--ink)" stroke-width="${small ? 5 : 3}"/></g>`;
+};
 export function difficultyIcon(level: DifficultyLevel, size: 'small' | 'large'): string {
   return once(`difficulty ${level} ${size}`, () => {
     const small = size === 'small';
@@ -263,7 +271,9 @@ export function difficultyIcon(level: DifficultyLevel, size: 'small' | 'large'):
     const mark = (d: string, sw: number) => `<g filter="url(#${ROUGH})" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="100" height="100" stroke="none"/><path d="${d}" style="stroke:var(--ink)" stroke-width="${sw + (small ? 7 : 5)}" stroke-opacity=".9"/><path d="${d}" style="stroke:var(--surface)" stroke-width="${sw}"/></g>`;
     const sign = level === 'easy'
       ? `<circle cx="50" cy="50" r="${small ? 17 : 15}" style="fill:var(--ink)" filter="url(#${ROUGH})"/><circle cx="50" cy="50" r="${small ? 12 : 11}" style="fill:var(--surface)" filter="url(#${ROUGH})"/>`
-      : level === 'normal'
+      : level === 'extreme'
+        ? skull(small)
+        : level === 'normal'
         ? mark('M29 60L50 39L71 60', w)
         : small
           // the small badge: the two chevrons further apart, so they do not merge

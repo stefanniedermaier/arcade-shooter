@@ -1,6 +1,6 @@
 import type { CampaignId } from './campaigns';
 import { scatter } from './coins';
-import { HARD, hardBossHp } from './difficulty';
+import { EXTREME, HARD, hardBossHp, type Difficulty } from './difficulty';
 import { ENEMY_DEFS } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y } from './field';
 import { addEnemy, bloom, makeEnemy } from './spawn';
@@ -12,7 +12,7 @@ import type { Enemy, World } from './sim';
 export type { MidFx, MidKind, MidState } from './midkit';
 
 /**
- * Mid-bosses (owner, 2026-12-19; plan 12): every campaign has three, one of them in a wave of its own between waves 3 and 4 (after
+ * Mid-bosses (owner, 2026-12-19; plan 12): every campaign has three, one of them in a wave of its own between waves 3 and 4, on "Extrem" two, after waves 2 and 4 (after
  * wave 3's shop, with a shop after it), only on "Schwer". The wave ends when it is beaten. Each has its own look,
  * attacks and mechanic and one or two phases:
  *
@@ -84,7 +84,7 @@ export function drawMid(c: CampaignId, beaten: readonly MidKind[] = [], random: 
   return from[Math.min(from.length - 1, Math.floor(random() * from.length))];
 }
 export const MID_KINDS: MidKind[] = [...Object.values(MID_OF), ...Object.values(MID_SECOND), ...Object.values(MID_THIRD)];
-/** The mid-boss wave comes after this wave (and counts as this wave for its tuning). */
+/** The mid-boss wave comes after this wave on "Schwer" (and counts as the wave before it for its tuning). */
 export const MID_SECTION = 3;
 /** Share of its hit points at which a mid-boss with two phases turns to the second. */
 export const MID_PHASE_AT = 0.5;
@@ -93,9 +93,17 @@ export const MID_INTRO = 2.5;
 /** Coins of the extra pile it leaves (on top of an elite's). */
 export const MID_COINS = 30;
 
-/** A run has the mid-boss wave after wave 3 only on "Schwer" (owner, 2026-12-19: its own wave, only on "Schwer"). */
-export function midDue(hard: boolean): boolean {
-  return hard;
+/**
+ * After which waves a campaign's mid-boss waves come: one after wave 3 on "Schwer" (owner, 2026-12-19), on "Extrem" two
+ * different ones instead, after waves 2 and 4 (owner, 2026-12-28; plan 23).
+ */
+export const MID_AFTER: Record<Difficulty, number[]> = { easy: [], normal: [], hard: [MID_SECTION], extreme: [2, 4] };
+export const midDue = (difficulty: Difficulty, section: number): boolean => MID_AFTER[difficulty].includes(section);
+/** The mid-bosses of a new run by the wave they follow, all different, those never beaten first. */
+export function drawMids(c: CampaignId, difficulty: Difficulty, beaten: readonly MidKind[] = [], random: () => number = Math.random): Partial<Record<number, MidKind>> {
+  const out: Partial<Record<number, MidKind>> = {};
+  for (const n of MID_AFTER[difficulty]) out[n] = drawMid(c, beaten, random, Object.values(out) as MidKind[]);
+  return out;
 }
 
 /**
@@ -109,7 +117,7 @@ export function stepMidArrival(w: World): boolean {
   const kind = w.midKind ?? MID_OF[w.campaign];
   const def = ENEMY_DEFS[kind];
   const e = makeEnemy(kind, FIELD_W / 2, FIELD_H + def.r + 10);
-  e.hp = Math.round(def.hp * (w.hard ? hardBossHp(w.campaign) : 1) * (w.run?.bossHp ?? 1));
+  e.hp = Math.round(def.hp * (w.hard ? hardBossHp(w.campaign) : 1) * (w.run?.bossHp ?? 1) * (w.extreme && w.section < MID_SECTION ? EXTREME.firstMid : 1));
   e.mid = true;
   w.enemies.push(e);
   w.mid = {

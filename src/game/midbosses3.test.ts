@@ -331,14 +331,16 @@ describe('the third mid-bosses (owner, 2026-12-26; plan 12)', () => {
     expect(m.x.echoes[0].hit).toBe(false);
   });
 
-  it('Mountains: in the second phase both walls answer, one after the other', () => {
+  it('Mountains: in the second phase, too, only the right wall answers, once per blast (owner, 2026-12-28)', () => {
     const w = fight('mountains');
     turnTo2(w);
     const m = w.mid!;
-    expect(run(w, 4, () => m.x.echoes.length > 0)).toBe(true);
-    const [first, second] = m.x.echoes;
-    expect(second.side).toBe(-first.side);
-    expect(second.t - first.t).toBeGreaterThan(1);
+    for (let blast = 0; blast < 4; blast++) {
+      const n = m.count;
+      expect(run(w, 6, () => m.count > n)).toBe(true);
+      expect(m.x.echoes).toHaveLength(1);
+      expect(echoFrom(m.x.echoes[0]).x).toBeGreaterThan(300);
+    }
   });
 
   it('Mountains: every third blast of the second phase sends an avalanche down four marked lanes of six', () => {

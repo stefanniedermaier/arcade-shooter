@@ -5,7 +5,7 @@ import { difficultyIcon } from '../game/cardIcons';
 
 /**
  * The highest difficulty a cloud has beaten a campaign on (2026-12-13), and the slider's thumb: a dot for Einfach
- * (2026-12-14), one chevron for Normal, two for Schwer. Drawn in the game's coloured-pencil hatching (2026-12-16);
+ * (2026-12-14), one chevron for Normal, two for Schwer, a skull for Extrem. Drawn in the game's coloured-pencil hatching (2026-12-16);
  * below 24 px the coarser drawing, so the hatching still reads. IconDefs.vue (in App.vue) holds the filters.
  */
 const props = defineProps<{ level: Difficulty; size?: number }>();

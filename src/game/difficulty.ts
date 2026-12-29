@@ -95,10 +95,12 @@ export const SECTION_TUNING: Record<CampaignId, SectionTuning[]> = {
 
 /**
  * The difficulty levels (2026-12-13; "Einfach" since 2026-12-14): "Schwer" opens once every campaign's boss has been
- * beaten on "Normal" or "Schwer", "Einfach" is always open.
+ * beaten on "Normal" or "Schwer", "Einfach" is always open. "Extrem" (owner, 2026-12-28; plan 23) opens the same way after "Schwer".
  */
-export type Difficulty = 'easy' | 'normal' | 'hard';
-export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
+export type Difficulty = 'easy' | 'normal' | 'hard' | 'extreme';
+export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard', 'extreme'];
+/** "Extrem" is "Schwer" and more: whatever "Schwer" changes holds on both. */
+export const isHard = (d: Difficulty): boolean => d === 'hard' || d === 'extreme';
 
 /**
  * What "Schwer" changes (owner, 2026-12-13: more enemy fire, more boss hit points, more small enemies):
@@ -116,10 +118,21 @@ export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 export const HARD = { fire: 0.8, hp: 1.19, bossHp: 1.5, bossPace: 1.2, extraEvery: 3, extraDelay: 0.5, normalExtra: 0.15 };
 
 /**
+ * What "Extrem" adds to "Schwer" (owner, 2026-12-28; plan 23): a crowd of small enemies that never fire. They soak up the
+ * cloud's shots, so the shooters live longer and fire more on their own; hit points and pace stay those of "Schwer".
+ * - `crowd`: extra small, harmless ones per such enemy of the wave (1: twice as many);
+ * - `cap`: with this many enemies on the field the crowd waits, the others come on time (for weak phones);
+ * - `first`, `every`, `group`: at a boss or mid-boss a group of `group` comes every `every` s, the first after `first` s;
+ * - `firstMid`: hit points of the first of its two mid-bosses, after wave 2, when a build is still small.
+ */
+export const EXTREME = { crowd: 1, cap: 45, first: 5, every: 2.5, group: 4, firstMid: 0.75 };
+
+/**
  * A campaign's own factor on top of `HARD` (owner, 2026-12-27: the prairie on "Schwer" 5–10 % easier): hit points of its
  * enemies, time between their volleys, and what its boss and mid-bosses take. "Normal" and the run modes keep theirs.
+ * The ocean's enemies fire 11 % more often instead (owner, 2026-12-28: a little harder on "Schwer").
  */
-export const HARD_EASE: Partial<Record<CampaignId, { hp: number; fire: number; bossHp: number }>> = { prairie: { hp: 0.93, fire: 1.08, bossHp: 0.92 } };
+export const HARD_EASE: Partial<Record<CampaignId, { hp: number; fire: number; bossHp: number }>> = { prairie: { hp: 0.93, fire: 1.08, bossHp: 0.92 }, ocean: { hp: 1, fire: 0.9, bossHp: 1 } };
 /** How many times the damage a boss or mid-boss of a campaign takes on "Schwer". */
 export const hardBossHp = (campaign: CampaignId) => HARD.bossHp * (HARD_EASE[campaign]?.bossHp ?? 1);
 
@@ -129,9 +142,11 @@ export const hardBossHp = (campaign: CampaignId) => HARD.bossHp * (HARD_EASE[cam
  * so wave 5 had twice the City's shots. Every extra `from` comes as `extraTo` instead, and of the script's own every
  * `every`th turns into the wave's kinds of `to` in turn. The number of enemies stays the same. With every 2nd one the forest
  * would hardly fire more than on "Normal". The prairie's spray cans, 45 % of the shots in its wave 5, give way to chaff swirls
- * the same way.
+ * the same way. The ocean goes the other way (owner, 2026-12-28: a little harder): its oil slicks never fire, and four fifths of
+ * the hits came from the jelly bags alone, so every extra slick and every 4th other one comes as a jelly bag; only on
+ * "Schwer", not in the world tour (`hardOnly`), which borrows the waves of "Schwer".
  */
-export interface HardSwap { from: EnemyKind; extraTo: EnemyKind; every: number; to: EnemyKind[][] }
+export interface HardSwap { from: EnemyKind; extraTo: EnemyKind; every: number; to: EnemyKind[][]; hardOnly?: boolean }
 export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
   forest: {
     from: 'emberSprite',
@@ -139,6 +154,13 @@ export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
     every: 3,
     // glass shards only from wave 3 on, where the forest brings them in
     to: [['barkBeetle'], ['barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle'], ['glassShard', 'barkBeetle']],
+  },
+  ocean: {
+    from: 'oilSlick',
+    extraTo: 'jellyBag',
+    every: 4,
+    to: [['jellyBag'], ['jellyBag'], ['jellyBag'], ['jellyBag'], ['jellyBag']],
+    hardOnly: true,
   },
   prairie: {
     from: 'sprayCan',

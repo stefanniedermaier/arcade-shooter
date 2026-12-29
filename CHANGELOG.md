@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.14.0 – the difficulty Extreme, a stronger Storm Front, and bosses with a real finale
+
+- **New difficulty *Extrem* / *Extreme*** (owner, 2026-12-28; plan 23), open once every boss has fallen on *Schwer*. It is *Schwer* plus a crowd: every small enemy that
+  never fires comes twice (`EXTREME`, `withCrowd`), and groups of four join bosses and mid-bosses every 2.5 s (`stepCompanions`). They soak up shots, so the
+  shooters live longer and fire more. The coins of a wave stay the same. With 45 enemies on the field the crowd waits, for weak phones.
+  - **Two mid-bosses** instead of one: after waves 2 and 4, never the same one twice (`MID_AFTER`, `drawMids`; owner, 2026-12-28). *Schwer* keeps its one after wave 3.
+    The first has 25 % fewer hit points (`EXTREME.firstMid`; owner, 2026-12-28), as a build is still small after wave 2: 48 → 38 s with the rain cloud.
+  - The slider has a fourth stop in violet, and its badge is a skull (`difficultyIcon`). On phones the names under the slider are smaller, so all four fit.
+  - Save: `clearedExtreme`; a win counts on *Schwer* and *Normal* too. *Hart gesotten* has a second step, *Totgesagte leben länger* (`extremeAll`): 43 achievements.
+- **Sturmfront / Storm Front:** +60 % damage everywhere (campaigns before +50 %, world tour and boss rush +30 %); the hitbox stays 25 % larger
+  (owner, 2026-12-28; `STORM_FRONT_DAMAGE`, plan 16). In the damage pool it was worth no more than two levels of *Wucht*, which cost about the same and
+  have no drawback. Bots in the boss rush, seconds per fight: pass 1 42 → 36, pass 2 72 → 64.
+- **Ocean on *Schwer*, a little harder** (owner, 2026-12-28; plan 06 §6.2). Its animals charge the special almost twice as often as the City's kills, and four fifths of
+  the hits came from jelly bags alone. Now toxic drums throw rings of 8 (6) with one shot at the cloud (`ringAim`), every extra oil slick and every 4th other one comes as
+  a jelly bag (`HARD_SWAP`), and all fire 11 % more often (`HARD_EASE`). *Normal*, world tour and boss rush stay.
+- **Grollhorn:** the left wall no longer answers in phase 2 (owner, 2026-12-28; plan 22). One echo per blast in both phases, always from the right wall.
+- **Phase 3 of three bosses** (owner, 2026-12-28: harmless, also on *Schwer*). Their attacks fell away with their parts and nothing new came. In every mode, weaker on *Normal*:
+  - **Giant Combine:** its rings never aimed. Now fans of chaff at the cloud come in between (`DRUM_CHAFF`), and once the drum runs hot rows of bales with a marked gap.
+  - **Bucket-Wheel Excavator:** the cab fires sooner and sends a second, slower volley (`CAB_SECOND`); every second time the wrecked wheel throws coal lumps, with its warning lamp.
+  - **Light Eater:** the screen attacks sooner, and the torn cables take turns shooting three sparks at the cloud (`CABLE_GAP`), announced by a flash.
+  - Bots standing still, hits per minute on *Schwer*: 4 → 31, 14 → 27, 14 → 34; on *Normal* 5 → 22, 12 → 17, 13 → 27.
+
 ## 0.13.2 – mid-bosses that hold out longer, three stronger clouds, coins and enemies stay in view
 
 - **Settings → App:** *Was ist neu?* / *What's new?* below the update button opens the release notes of every version (owner, 2026-12-27). It is

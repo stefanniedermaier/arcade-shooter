@@ -265,6 +265,8 @@ export const COVER_TIME = 30;
 export const COVER_GRACE = 1;
 /** Wucht: damage per level; a pure damage card since 2026-12-11 (was +20 % damage and 10 % larger shots). */
 export const FAT_DROPS_DAMAGE = 0.25;
+/** Sturmfront: damage, the same in the campaigns (a factor) and the run modes (in the pool); 0.6 since 2026-12-28 (was 0.5, runs 0.3). */
+export const STORM_FRONT_DAMAGE = 0.6;
 /** Quench's tank per level: soot balls it holds and seconds to refill one (2026-12-11). */
 /**
  * Rückenwind (Schwung, 2026-12-12): every hit on the same target adds `MOMENTUM_STEP` damage to the next hits on it,
@@ -311,7 +313,7 @@ export const baseDrops = (avatar: AvatarId) => (avatar === 'rainCloud' ? RAIN_BA
  */
 export const RUN_POOL = {
   /** Wucht per level, Sturmfront, Überladung: Wucht per level. */
-  damage: { fatDrops: 0.15, stormFront: 0.3, overDamage: 0.04 },
+  damage: { fatDrops: 0.15, stormFront: STORM_FRONT_DAMAGE, overDamage: 0.04 },
   /** Hochdruck per level, Dauertief, Überladung: Takt per level. */
   rate: { heavyRain: 0.15, endlessRain: 0.6, overRate: 0.03 },
   /** Schwüle per level, Überladung: Spannung per level. */
@@ -333,7 +335,7 @@ export function computeStats(levels: Levels, base = 1, run = false): Stats {
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
   return {
     fireInterval: run ? BASE_FIRE_INTERVAL / pool(levels, RUN_POOL.rate) : BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? ENDLESS_LOW_RATE : 1) / (1 + OVER.rate) ** L('overRate'),
-    damage: BASE_DAMAGE * dropShare(drops) * (run ? pool(levels, RUN_POOL.damage) : (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + 0.5 * L('stormFront')) * (1 + OVER.damage) ** L('overDamage')),
+    damage: BASE_DAMAGE * dropShare(drops) * (run ? pool(levels, RUN_POOL.damage) : (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + STORM_FRONT_DAMAGE * L('stormFront')) * (1 + OVER.damage) ** L('overDamage')),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED,
     pierce: L('soakedThrough'),

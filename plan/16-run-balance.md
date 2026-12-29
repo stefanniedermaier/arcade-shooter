@@ -24,7 +24,7 @@ stay as they are; the run modes get rules of their own.
    cost (at run prices) and frees the place. *Überladung* cannot be sold.
 3. **Dearer levels** (`LEVEL_PRICE` [1, 1.5, 2]): level 2 costs ×1.5, level 3 ×2 of the card's price.
 4. **Bonus pools** (`RUN_POOL`): cards that multiplied add up within their pool instead – damage: *Dicke Tropfen* +15 %
-   per level, *Sturmfront* +30 %, *Überladung* +4 % per level; rate: *Starkregen* +15 % per level, *Dauerregen* +60 %,
+   per level, *Sturmfront* +60 % (+30 % until 0.14.0, see the end), *Überladung* +4 % per level; rate: *Starkregen* +15 % per level, *Dauerregen* +60 %,
    *Überladung* +3 % per level; special charge: *Schwüle Luft* +15 % per level, *Überladung* +5 % per level. The pools
    then multiply with each other and with the other cards.
 5. **Rückenwind** caps at +30 % / +50 % (`RUN_MOMENTUM_CAP` [0, 6, 10]); **Überschlag** keeps 75 % per jump
@@ -98,3 +98,26 @@ limit of 200 s, as the bot aims badly at some bosses).
   which card goes; it is sold as in rule 2, so the build changes but does not grow. Only cards are listed that really make room (for a new
   projectile type with full projectile slots: the projectile cards), and only if the coins reach with what comes back. Also in the rush.
 - An empty place that was not bought says so (`Shop.sold`).
+
+## Sturmfront +60 % (0.14.0)
+
+Owner, 2026-12-28: *Sturmfront* is too weak, above all in the world tour and the boss rush. In the damage pool its +30 % were worth exactly two
+levels of *Wucht* (63 coins against 60), which have no drawback, and half of *Dauertief* (+60 % rate). Now it adds +60 % everywhere, in
+the campaigns as a factor (before +50 %); the hitbox stays 25 % larger (`STORM_FRONT_DAMAGE`).
+
+Dodging bot, rain cloud, all fights of the rush (without the city's and the prairie's boss), seconds and hits taken per fight:
+
+| | Pass 1 | Pass 2, *Wucht* 3, *Hochdruck* 3, *Überladung* 3 |
+| --- | --- | --- |
+| without *Sturmfront* | 51 s, 5.6 | 82 s, 11.8 |
+| +30 % (before) | 42 s, 5.3 | 72 s, 11.8 |
+| +45 % | 38 s, 4.6 | – |
+| **+60 %** | 36 s, 4.2 | 64 s, 10.4 |
+| *Dauertief* instead | 35 s, 3.6 | – |
+
+The bot build's boss damage per boss hit point, against world 1, peaks at 2.05 in world 5 of lap 1 (with *Dauertief* as well); the test's limit went
+from 2 to 2.1 for it.
+
+Campaigns, first card on the rain cloud: one target +47 → +58 %, waves +31 → +36 % (*Dauertief* +99 / +66 %).
+
+Rejected: a factor ×1.4 of its own (about the same late, but damage cards add up in runs) and a hitbox only 15 % larger (hardly any difference).

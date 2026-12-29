@@ -5,6 +5,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch 
 import { useI18n } from 'vue-i18n';
 import { playableAvatar, type CampaignId } from './game/campaigns';
 import { load, loadCampaign, loadDifficulty, loadResume, loadSelected, loadUnlocked, saveCampaign, saveSelected, type AvatarId } from './game/save';
+import { isHard } from './game/difficulty';
 import { newRun, runCampaign, runFactors, runMid, runStep, type RunMode, type RunState } from './game/modes';
 import { loadInputMode, type InputMode } from './game/settings';
 /** The renderer (PixiJS) is loaded only when a run starts, so the start screen paints first (plan 09 §1.2). */
@@ -279,7 +280,7 @@ function exit() {
       :section="startSection"
       :mid="run && runStep(run).kind === 'mid' ? runMid(run, runCampaign(run)) : undefined"
       :mods="run?.mods"
-      :hard="run ? runFactors(run).extras : loadDifficulty() === 'hard'"
+      :hard="run ? runFactors(run).extras : isHard(loadDifficulty())"
       :progress="loader.progress"
       :ready="loader.ready"
       @start="loader = null"

@@ -6,7 +6,7 @@ also come in the world tour from lap 2, and all fourteen ship in one release (0.
 
 ## Rules
 
-- **When:** only on *Schwer* (and in the world tour as extras: from lap 2, since 0.13.1 from world 4 of lap 1, plan 16). They replace one of the wave's extra
+- **When:** only on *Schwer* and *Extrem* (plan 23) (and in the world tour as extras: from lap 2, since 0.13.1 from world 4 of lap 1, plan 16). They replace one of the wave's extra
   enemies (`withExtras` marks them `extra`), never a scripted one. Per wave (`HARD_FOE_AT`, a share of the wave's length):
   wave 1 none, waves 2 and 3 foe A at 35 %, wave 4 A at 30 % and B at 58 %, wave 5 A at 22 % and 72 % and B at 48 %.
   Never two of a kind alive at once (a spawn is skipped while one is).
@@ -15,7 +15,7 @@ also come in the world tour from lap 2, and all fourteen ship in one release (0.
   their mechanics need their place.
 - **Warnings:** every attack that is not a plain shot is announced (a dashed line, a ring, a glow) before it hurts.
 - **Tips and guide:** each has a loading-screen tip (only shown on *Schwer* / where the tour sends them) and the guide lists them per
-  campaign under *Nur auf „Schwer“*.
+  campaign under *Nur auf „Schwer“ und „Extrem“*.
 
 ## The fourteen
 

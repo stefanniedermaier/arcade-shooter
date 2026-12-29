@@ -81,6 +81,16 @@ export const CHUTE_TELE = 0.6;
 export const DRUM_DUST_SPEED = 28;
 export const RING_EVERY = 2.2;
 export const RING_EVERY_HOT = 1.6;
+/**
+ * Phase 3 since 2026-12-28 (owner: harmless, also on "Schwer" – the rings never aim): the drum also throws fans of chaff
+ * at the cloud, and once it runs hot the header throws rows of bales with a gap again, right through the dust.
+ */
+export const DRUM_CHAFF = {
+  normal: { every: 2.8, everyHot: 2.2, n: 3, arc: 0.4 },
+  hard: { every: 2.2, everyHot: 1.6, n: 5, arc: 0.7 },
+};
+export const CHAFF_SPEED = 105;
+export const BALE_EVERY_HOT = 5;
 
 export function createCombine(): Boss {
   const x = FIELD_W / 2;
@@ -170,11 +180,22 @@ function baleRow(w: World, gap: number): void {
   }
 }
 
+/** Rows of bales in a steady rhythm; the gap of the next one is set (and shown) BALE_TELE s before it. */
+function stepBales(w: World, c: CombineState, dt: number, every: number): void {
+  c.baleCd -= dt;
+  if (c.gap === null && c.baleCd <= BALE_TELE) c.gap = Math.floor(w.rand() * BALE_SLOTS) % BALE_SLOTS;
+  if (c.baleCd <= 0 && c.gap !== null) {
+    baleRow(w, c.gap);
+    c.gap = null;
+    c.baleCd = every;
+  }
+}
+
 /**
  * Phase 1: the reel turns and throws a row of straw bales with one gap every 2.5 s (the gap is shown first), the cutter
  * bar flings chaff in between. Phase 2: the auger swings out and sweeps a stream of grain across the field, pausing at
  * each end and stopping briefly after every second; a crop duster crosses every 8 s. Phase 3: the flap opens; the drum blows a dust front in front of itself
- * every 6 s and rings of chaff from its chute, faster once it runs hot.
+ * every 6 s, rings of chaff from its chute and fans of chaff at the cloud, faster once it runs hot; then rows of bales come too.
  */
 export function stepCombine(w: World, b: Boss, dt: number): void {
   const c = b.comb!;
@@ -195,13 +216,7 @@ export function stepCombine(w: World, b: Boss, dt: number): void {
   const v = w.stats.enemyShotSpeed;
 
   if (b.phase === 0) {
-    c.baleCd -= dt;
-    if (c.gap === null && c.baleCd <= BALE_TELE) c.gap = Math.floor(w.rand() * BALE_SLOTS) % BALE_SLOTS;
-    if (c.baleCd <= 0 && c.gap !== null) {
-      baleRow(w, c.gap);
-      c.gap = null;
-      c.baleCd = BALE_EVERY;
-    }
+    stepBales(w, c, dt, BALE_EVERY);
     c.chaffCd -= dt;
     if (c.chaffCd <= 0) {
       c.chaffCd = BALE_EVERY;
@@ -258,6 +273,18 @@ export function stepCombine(w: World, b: Boss, dt: number): void {
       c.dustCd = hot ? DUST_EVERY_HOT : DUST_EVERY;
       c.puff = CHUTE_TELE;
     }
+  }
+  c.chaffCd -= dt;
+  if (c.chaffCd <= 0) {
+    const chaff = w.hard ? DRUM_CHAFF.hard : DRUM_CHAFF.normal;
+    c.chaffCd = hot ? chaff.everyHot : chaff.every;
+    fan(w, drum.x, drum.y - drum.r, Math.atan2(w.player.y - drum.y, w.player.x - drum.x), chaff.n, chaff.arc, CHAFF_SPEED);
+  }
+  if (hot) stepBales(w, c, dt, BALE_EVERY_HOT);
+  else {
+    // a gap still shown when the reel fell is void
+    c.gap = null;
+    c.baleCd = 1.5;
   }
   c.ringCd -= dt;
   if (c.ringCd <= 0) {

@@ -15,6 +15,12 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.14.0',
+    date: '2026-12-28',
+    en: ['New difficulty "Extreme", once every boss has fallen on Hard: two mid-bosses, after waves 2 and 4, and twice as many small enemies that never fire but soak up your shots. "Hard-Boiled" has a second step for it.', 'The Storm Front card is stronger: +60 % damage everywhere, on the World Tour and in the Boss Rush twice as much as before.', 'Bosses: the Giant Combine, the Bucket-Wheel Excavator and the Light Eater fight back in their last phase, with new attacks aimed at you.', 'The ocean on Hard is a little more demanding: more jelly bags, and toxic drums take aim at you.', 'Mid-boss: the Grumble Horn\'s echo now comes only from the right wall.'],
+    de: ['Neuer Schwierigkeitsgrad „Extrem“, sobald jeder Boss auf Schwer gefallen ist: zwei Zwischenbosse, nach Welle 2 und 4, und doppelt so viele kleine Gegner, die nicht schießen, aber deine Schüsse abfangen. „Hart gesotten“ hat dafür eine zweite Stufe.', 'Die Karte Sturmfront ist stärker: überall +60 % Schaden, auf der Weltreise und im Bosskampf doppelt so viel wie bisher.', 'Bosse: Riesenmähdrescher, Schaufelradbagger und Lichtfresser wehren sich in ihrer letzten Phase, mit neuen Angriffen, die auf dich zielen.', 'Das Meer ist auf Schwer etwas anspruchsvoller: mehr Quallentüten, und Giftfässer zielen auf dich.', 'Zwischenboss: Das Echo des Grollhorns kommt nur noch von der rechten Wand.'],
+  },
+  {
     version: '0.13.2',
     date: '2026-12-28',
     en: [

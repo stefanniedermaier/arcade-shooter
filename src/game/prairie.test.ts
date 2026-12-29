@@ -5,7 +5,7 @@ import { DUST_GAP, DUST_H, DUST_TELE, wash, addDustFront, catchShots, dustAt, du
 import { SUPERCELL_WIDTH, TWISTER_LEN, TWISTER_LOSE, TWISTER_STAGE_AT, activateSpecial, twisterHold, twisterLevel, createBossWorld, createWorld, step, twisterRect, twisterStage, type Shot, type World } from './sim';
 import { bossZones, damageBoss } from './boss';
 import { onePerPart } from './zones';
-import { AUGER_FOLDED, AUGER_FOOT, AUGER_ZONE, REEL_HALF, REEL_THICK, BALE_EVERY, BALE_SLOTS, COMB_HP, type CombPart, augerLocked, combPart, combPhase, combineLid, drumLocked } from './combine';
+import { AUGER_FOLDED, AUGER_FOOT, AUGER_ZONE, BALE_EVERY, BALE_SLOTS, CHAFF_SPEED, COMB_HP, DRUM_CHAFF, REEL_HALF, REEL_THICK, augerLocked, combPart, combPhase, combineLid, drumLocked, type CombPart } from './combine';
 import { ENEMY_DEFS } from './enemies';
 import { FIELD_H, FIELD_W } from './field';
 import { loadUnlocked, unlock } from './save';
@@ -297,6 +297,34 @@ describe('the Giant Combine (plan 11 §7)', () => {
     expect(w.dust.length).toBeGreaterThan(0);
     expect(w.dust[0].y).toBeLessThan(combPart(b, 'drum').y);
     expect(w.enemyShots.length).toBeGreaterThan(0);
+  });
+
+  it('phase 3: fans of chaff aim at the cloud, wider on Schwer, and rows of bales come only once the drum runs hot (owner, 2026-12-28)', () => {
+    for (const hard of [false, true]) {
+      const w = createBossWorld({}, 0, 0, 'rainCloud', 'prairie', 0, hard);
+      const b = w.boss!;
+      w.invulnerable = 999;
+      w.fireCooldown = 999;
+      for (const id of ['reelL', 'reelR', 'auger'] as const) damageBoss(b, { x: 0, y: 0, r: 1, part: combPart(b, id) }, 99999);
+      const fans = new Set<object>();
+      const bales = () => w.enemies.filter((e) => e.kind === 'bale').length;
+      const watch = (time: number) => {
+        for (let t = 0; t < time; t += 0.05) {
+          step(w, 0.05, idle);
+          for (const s of w.enemyShots) if (Math.hypot(s.vx, s.vy) > CHAFF_SPEED - 5) fans.add(s);
+        }
+      };
+      w.enemies = [];
+      watch(6);
+      const n = (hard ? DRUM_CHAFF.hard : DRUM_CHAFF.normal).n;
+      expect(fans.size).toBeGreaterThanOrEqual(2 * n);
+      expect(fans.size % n).toBe(0);
+      expect(bales()).toBe(0);
+      const drum = combPart(b, 'drum');
+      drum.hp = drum.maxHp * 0.4;
+      watch(3);
+      expect(bales()).toBe(BALE_SLOTS - 1);
+    }
   });
 
   it('brings no campaign dust fronts during the fight, and clears them when it falls', () => {

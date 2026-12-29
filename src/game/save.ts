@@ -1,5 +1,5 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
-import type { Difficulty } from './difficulty';
+import { isHard, type Difficulty } from './difficulty';
 import { CATALOGUE, SYNERGY_IDS, type CardId, type SynergyId } from './cards';
 import { MID_KINDS, MID_OF, type MidKind } from './midboss';
 import { MODS, RUN_MODES, TOUR_ORDER, TOUR_STAGE, passesFinished, rushRank, tourRank, validateRun, type ModId, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
@@ -41,6 +41,8 @@ export interface SaveData {
   cleared: Partial<Record<CampaignId, Partial<Record<AvatarId, string>>>>;
   /** The same for wins on "Schwer" (2026-12-13); a hard win counts in `cleared` too. The high-score lists were dropped then. */
   clearedHard: Partial<Record<CampaignId, Partial<Record<AvatarId, string>>>>;
+  /** The same for wins on "Extrem" (2026-12-28, plan 23); they count in `clearedHard` and `cleared` too. */
+  clearedExtreme: Partial<Record<CampaignId, Partial<Record<AvatarId, string>>>>;
   /** The same for wins on "Einfach" (2026-12-14); they are kept apart, so they do not open "Schwer". */
   clearedEasy: Partial<Record<CampaignId, Partial<Record<AvatarId, string>>>>;
   totals: { runs: number; bossesDefeated: number; points: number };
@@ -79,6 +81,7 @@ export function emptySave(): SaveData {
     settings: { input: 'touchpad', locale: null, a11y: defaultA11y(), theme: 'system', controls: defaultControls() },
     cleared: {},
     clearedHard: {},
+    clearedExtreme: {},
     clearedEasy: {},
     totals: { runs: 0, bossesDefeated: 0, points: 0 },
     tour: {},
@@ -120,7 +123,7 @@ export function validate(raw: unknown): SaveData {
   }
   if (isObj(raw.selected)) {
     const { avatar, campaign, difficulty } = raw.selected;
-    if (difficulty === 'hard' || difficulty === 'easy') out.selected.difficulty = difficulty;
+    if (difficulty === 'extreme' || difficulty === 'hard' || difficulty === 'easy') out.selected.difficulty = difficulty;
     if (CAMPAIGNS.includes(campaign as CampaignId)) out.selected.campaign = campaign as CampaignId;
     if (avatar === 'rainCloud' || (UNLOCKABLE.includes(avatar as AvatarId) && (avatar as AvatarId) in out.unlocked)) out.selected.avatar = avatar as AvatarId;
   }
@@ -145,7 +148,9 @@ export function validate(raw: unknown): SaveData {
   };
   readCleared(raw.cleared, out.cleared);
   readCleared(raw.clearedHard, out.clearedHard);
+  readCleared(raw.clearedExtreme, out.clearedExtreme);
   readCleared(raw.clearedEasy, out.clearedEasy);
+  for (const c of CAMPAIGNS) for (const a of ALL_AVATARS) if (out.clearedExtreme[c]?.[a] && !out.clearedHard[c]?.[a]) (out.clearedHard[c] ??= {})[a] = out.clearedExtreme[c]![a]!;
   for (const c of CAMPAIGNS) for (const a of ALL_AVATARS) if (out.clearedHard[c]?.[a] && !out.cleared[c]?.[a]) (out.cleared[c] ??= {})[a] = out.clearedHard[c]![a]!;
   // saves from before 2026-12-10 kept only their high-score lists: a run there that reached the boss was a win
   if (isObj(raw.highscores)) {
@@ -288,7 +293,7 @@ export const saveControls = (c: Controls): void => { update((d) => { d.settings.
 
 // ---- Runs, wins and difficulty (plan 09 §2; the high-score lists were dropped on 2026-12-13)
 
-/** Count a finished run; a win marks the campaign as beaten with this cloud, on "Schwer" also as beaten on hard; a win on "Einfach" only as beaten on easy. */
+/** Count a finished run; a win marks the campaign as beaten with this cloud, on "Schwer" also as beaten on hard, on "Extrem" on both; a win on "Einfach" only as beaten on easy. */
 export function recordRun(campaign: CampaignId, avatar: AvatarId, points: number, won: boolean, difficulty: Difficulty = 'normal'): void {
   update((d) => {
     d.totals.runs++;
@@ -300,7 +305,8 @@ export function recordRun(campaign: CampaignId, avatar: AvatarId, points: number
       return;
     }
     (d.cleared[campaign] ??= {})[avatar] ??= today();
-    if (difficulty === 'hard') (d.clearedHard[campaign] ??= {})[avatar] ??= today();
+    if (isHard(difficulty)) (d.clearedHard[campaign] ??= {})[avatar] ??= today();
+    if (difficulty === 'extreme') (d.clearedExtreme[campaign] ??= {})[avatar] ??= today();
   });
 }
 
@@ -311,6 +317,7 @@ export const clearedWith = (campaign: CampaignId): AvatarId[] => { const d = loa
 export const clearedBy = (avatar: AvatarId): CampaignId[] => { const d = load(); return CAMPAIGNS.filter((c) => beatenAny(d, c, avatar)); };
 /** The highest difficulty a cloud has beaten a campaign on, or null. */
 export function clearedLevel(campaign: CampaignId, avatar: AvatarId, d: SaveData = load()): Difficulty | null {
+  if (d.clearedExtreme[campaign]?.[avatar]) return 'extreme';
   if (d.clearedHard[campaign]?.[avatar]) return 'hard';
   if (d.cleared[campaign]?.[avatar]) return 'normal';
   return d.clearedEasy[campaign]?.[avatar] ? 'easy' : null;
@@ -332,11 +339,15 @@ export function hardUnlocked(d: SaveData = load()): boolean {
 }
 /** The campaigns whose boss has been beaten on "Normal" or "Schwer" (what opens "Schwer"). */
 export const beatenOnNormal = (d: SaveData = load()): number => CAMPAIGNS.filter((c) => Object.keys(d.cleared[c] ?? {}).length > 0).length;
-/** The difficulty of the next run: the one last chosen, "Schwer" only while it is open. */
+/** The campaigns whose boss has been beaten on "Schwer" (or "Extrem"), with any cloud; all of them open "Extrem". */
+export const beatenOnHard = (d: SaveData = load()): number => CAMPAIGNS.filter((c) => Object.keys(d.clearedHard[c] ?? {}).length > 0).length;
+export const extremeUnlocked = (d: SaveData = load()): boolean => beatenOnHard(d) === CAMPAIGNS.length;
+/** The difficulty of the next run: the one last chosen, "Schwer" and "Extrem" only while they are open. */
 export function loadDifficulty(): Difficulty {
   const d = load();
   if (d.selected.difficulty === 'easy') return 'easy';
-  return d.selected.difficulty === 'hard' && hardUnlocked(d) ? 'hard' : 'normal';
+  if (d.selected.difficulty === 'extreme' && extremeUnlocked(d)) return 'extreme';
+  return isHard(d.selected.difficulty) && hardUnlocked(d) ? 'hard' : 'normal';
 }
 export const saveDifficulty = (v: Difficulty): void => { update((d) => { d.selected.difficulty = v; }); };
 
