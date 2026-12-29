@@ -4,8 +4,9 @@
 
 - **Area clouds limited** (owner, 2026-12-29; plan 02 §8). On *Extrem* the swirl cloud took a fifth of the thundercell's hits. More than three enemies at once
   a ring hardly ever touched, but it lives for 2.5 s and hurt everything on its way. Now it hurts at most **2 different enemies** (`RING_TARGETS`), one more per level of
-  *Strudel*. A kill of the acid cloud splashes the **2 nearest** neighbours, 3 with *Säurespritzer* (`most`). Flowers, animals, moths, mid-bosses and bosses do
-  not count and are always hit. The curtain, the funnel and Virga stay: limits of 3 to 5 changed next to nothing for them.
+  *Strudel*. A kill of the acid cloud splashes the **2 nearest** neighbours, 3 with *Säurespritzer* (`most`), and deals half a drop instead of a whole one
+  (`SPLASH_BASE`; the card keeps its 1.75). Every enemy a big drop of Virga hits halves the way it still falls (`VIRGA_HIT_KEEP`; plan 19 §6c). Flowers, animals, moths, mid-bosses and bosses do
+  not count and are always hit. The curtain and the funnel stay: limits of 3 to 5 changed next to nothing for them.
 - **Thundercell:** bolts deal 20 % more (`BOLT_DAMAGE` 1.6, was 1.33), in every mode. One jump more was too much together with *Kettenblitz*.
 - ***Extrem*, waves 1 and 2:** only half of the additional small enemies (`EXTREME.early`; plan 23).
 - **Neonschlange easier** (owner, 2026-12-29: the hardest mid-boss; plan 12). It hunts the cloud and fired from right below it: about 20 shots a fight left less than a

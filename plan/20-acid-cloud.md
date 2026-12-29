@@ -38,7 +38,7 @@ targets.
 | - | -------------- |
 | Base weapon | ***Ätzperlen* / Etching Beads**: one pearl per volley in a narrow, fast stream (a volley every **half** drop rhythm, 15 % faster than a drop), **0.42** of a drop's damage each (0.4 until 2026-12-27). *Breite Front* and similar add pearls side by side, 8 apart. |
 | Status | ***Zersetzt* / Corroded**: +1 stack per hit, at most **5**. Each stack: **+8 % damage from every source** and **6 % slower fire** (at least half). **4 s** without a hit and all stacks are gone. A dying enemy passes **half** its stacks (rounded up) to its **two** nearest neighbours within 90. The boss keeps one stack count for all its parts. |
-| Splash | since 2026-12-27 every kill splashes the enemies within **60**: **1** drop of damage and **1** stack, on top of the stacks a corroded enemy passes on (`SPLASH_BASE`); since 2026-12-29 only the **2** nearest (plan 02 §8) |
+| Splash | since 2026-12-27 every kill splashes the enemies within **60**: **1** drop of damage and **1** stack, on top of the stacks a corroded enemy passes on (`SPLASH_BASE`); since 2026-12-29 only the **2** nearest and **0.5** drops (plan 02 §8) |
 | Defence | a pearl that meets an enemy shot **dissolves** it and is used up. Since 0.12.1 this takes acid from a **store**: 2 shots, refilled by 1 a second; when it is empty, pearls fly through shots. Two dots over the cloud show the store. |
 | Special | ***Säurenebel* / Acid Fog**: every enemy on screen and the boss at once at the most stacks; while the fog lasts (4 s) no stack wears off. The fire does not speed up. |
 | Role | bosses and elites; strong with element cards (sparks, chill, wetness), weaker against wide, weak waves. |

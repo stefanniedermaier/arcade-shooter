@@ -1504,6 +1504,8 @@ export const VIRGA_BOSS_RANGE = 0.72;
 export const VIRGA_STORM_RANGE = 0.72;
 export const VIRGA_MOIST = 0.15;
 export const VIRGA_FLOOR = 20;
+/** Each enemy a big drop hits leaves it this share of its way to the limit (owner, 2026-12-29); what `counts` leaves out costs nothing. */
+export const VIRGA_HIT_KEEP = 0.5;
 /** Rückenwind: a salvo hits seldom but hard, so each step counts for this many and the momentum lasts longer (s). */
 export const VIRGA_MOMENTUM = 4;
 export const VIRGA_MOMENTUM_DECAY = 2.5;
@@ -1640,8 +1642,9 @@ export const ROT_PASS = 0.5;
 export const ROT_PASS_COUNT = 2;
 export const ROT_REACH = 90;
 /** A kill splashes the enemies within reach `r` with damage (in drops) and stacks: weakly from the start (owner, 2026-12-27), more
- * with the card Säurespritzer; `most`: at most so many neighbours, the nearest (owner, 2026-12-29: with a crowd one kill set off the next). */
-export const SPLASH_BASE = { r: 60, damage: 1, stacks: 1, most: 2 };
+ * with the card Säurespritzer; `most`: at most so many neighbours, the nearest (owner, 2026-12-29: with a crowd one kill set off the next);
+ * half a drop since then too (was 1). */
+export const SPLASH_BASE = { r: 60, damage: 0.5, stacks: 1, most: 2 };
 export const SPLASH_CARD = { r: 75, damage: 1.75, stacks: 2, most: 3 };
 
 /** Säurevorrat (owner, 2026-12-25: with a high fire rate the pearls wiped nearly every shot): how many enemy shots the
@@ -3447,6 +3450,8 @@ export function step(w: World, dt: number, input: Input): void {
         if (sh.kind === 'hail' && e.hp > 0 && !wasGust && (e.gust ?? 0) > 0 && synergy(w, 'hailGale')) e.gale = true;
         // Squall: a drop that pushed an enemy back scatters into droplets towards its neighbours
         if (sh.kind === undefined && !sh.src && !wasGust && (e.gust ?? 0) > 0 && synergy(w, 'squall')) squall(w, sh, e);
+        // Virga: every enemy passed costs a big drop part of the way it has left
+        if (sh.salvo && sh.virga !== undefined && counts(e)) sh.virga = sh.y + Math.max(0, sh.virga - sh.y) * VIRGA_HIT_KEEP;
         if ((sh.pierce ?? 0) > 0) {
           sh.pierce!--;
           sh.hit?.add(e);

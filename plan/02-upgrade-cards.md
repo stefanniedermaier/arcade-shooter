@@ -454,19 +454,21 @@ Rebalanced (2026-12-04, rarity follows strength): measured as damage per second 
 ### Balance pass of 2026-12-29 (0.14.1, owner: area clouds are easy on *Extrem*, thundercell and rain cloud overrun)
 
 - **Swirl rings** hurt at most 2 different enemies in their whole life (`RING_TARGETS`), *Strudel* +1 per level. **Acid splash:** the 2 nearest neighbours,
-  3 with *Säurespritzer*. Harmless ones (flowers, animals, moths), mid-bosses and bosses do not count and are always hit.
+  3 with *Säurespritzer*, half a drop of damage (was one; the card stays at 1.75). **Virga:** every hit halves a drop's way
+  ([plan 19](19-virga.md) §6c). Harmless ones (flowers, animals, moths), mid-bosses and bosses do not count and are always hit.
 - **Bolt** 1.6 drops (was 1.33). ***Extrem*, waves 1 and 2:** half of the extra small enemies ([plan 23](23-extreme.md)).
-- Left alone: limits of 3 to 5 for the curtain and the tornado's funnel, and less pierce for Virga, changed next to nothing.
+- Left alone: limits of 3 to 5 for the curtain and the tornado's funnel, and less pierce for Virga (first try), changed next to nothing.
 - Dodging bots in City, forest, ocean and mine, hits a minute before → after; wave 1 without cards, waves 2 and 4 with a small build of shared cards:
 
   | | Extrem W1 | W2 | W4 | Schwer W1 | W2 | W4 |
   | - | - | - | - | - | - | - |
   | Wirbelwolke | 3.9 → 4.9 | 5.2 → 6.3 | 7.3 → 8.7 | 3.2 → 4.0 | 4.6 → 6.1 | 6.8 → 7.2 |
-  | Säurewolke | 5.1 → 5.5 | 4.9 → 7.8 | 8.3 → 9.6 | 4.6 → 2.2 | 6.0 → 7.4 | 7.7 → 8.4 |
+  | Säurewolke | 5.1 → 9.4 | 4.9 → 14.6 | 8.3 → 14.3 | 4.6 → 6.8 | 6.0 → 12.8 | 7.7 → 12.8 |
   | Gewitterzelle | 18.8 → 12.9 | 23.1 → 18.4 | 26.7 → 24.7 | 9.5 → 4.7 | 22.0 → 14.2 | 23.8 → 20.4 |
   | Regenwolke | 11.0 → 8.9 | 18.5 → 14.7 | 19.6 → 20.4 | 8.0 → 8.0 | 11.3 → 11.3 | 11.5 → 13.0 |
 
   Two seeds a figure (one for some), so a difference below about 2 means nothing; the rain cloud on *Schwer* did not change at all.
+- The acid cloud with *Säurespritzer* on *Extrem*, waves 2 / 4: 2.9 / 3.9 with 1.75 drops, 5.0 / 7.0 with 0.875. So the card undoes the limit.
 - World tour, pass 1, waves 2 / 4: swirl cloud 10.2 / 13.9 → 13.3 / 17.2, thundercell 23.5 / 27.6 → 22.3 / 22.6.
 - **Watch:** with *Wucht* a jump of the bolt now kills the smallest enemies at once. Together with one level of *Kettenblitz* the thundercell drops from
   21.5 to 5.0 hits a minute in wave 2 on *Extrem* (12.4 → 2.9 on *Schwer*). With a bolt of 1.5 it stays at 16.0, and 22.2 without the card.

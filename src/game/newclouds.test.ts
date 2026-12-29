@@ -146,6 +146,28 @@ describe('Virga (plan 19)', () => {
     }
   });
 
+  it('every enemy a drop hits halves the way it has left; harmless ones and mid-bosses do not (owner, 2026-12-29)', () => {
+    const endsAt = (n: number, change: (e: Enemy) => void = () => {}) => {
+      const w = quiet('virgaCloud');
+      step(w, 1 / 60, idle);
+      const d = salvo(w)[0];
+      w.salvo.left = 0;
+      w.fireCooldown = 99;
+      for (let i = 0; i < n; i++) { const e = enemy(w.player.x, w.player.y + 60 + i * 40, 1e6); change(e); w.enemies.push(e); }
+      let y = 0;
+      for (let t = 0; t < 2 && d.r > 0; t += 1 / 60) { w.fireCooldown = 99; step(w, 1 / 60, idle); y = d.y - w.player.y; }
+      return y;
+    };
+    const free = endsAt(0);
+    const one = endsAt(1);
+    const two = endsAt(2);
+    expect(Math.abs(free - FIELD_H * 0.63)).toBeLessThan(12);
+    expect(one).toBeLessThan(free * 0.68);
+    expect(one).toBeGreaterThan(free * 0.5);
+    expect(two).toBeLessThan(one * 0.75);
+    expect(endsAt(2, (e) => { e.mid = true; })).toBeCloseTo(free);
+  });
+
   it('a drop pierces a whole column, and the limit never lies below the field', () => {
     const w = quiet('virgaCloud', { moistBelow: 2 });
     const column = [200, 260, 320].map((y) => enemy(w.player.x, y, 1000));
