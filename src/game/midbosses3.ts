@@ -55,6 +55,8 @@ export interface MidExtra {
   plan: Cell[];
   go: number;
   len: number;
+  /** Seconds the snake still minds its own body near the cloud, after a bite. */
+  wary: number;
   blooms: Bloom[];
   spray: { x: number; tele: number; left: number } | null;
   /** Forest: the knot of her thread (glows once she has plucked it), the gap of the next pluck, and the line she climbs. */
@@ -62,7 +64,7 @@ export interface MidExtra {
   gap: number;
   line: { x0: number; y0: number; x1: number; y1: number } | null;
 }
-export const newExtra = (): MidExtra => ({ jaws: [], turn: 0, threads: [], on: null, web: null, echoes: [], waves: [], shell: 0, house: 0, tilt: 0, cells: [], plan: [], go: 0, len: 0, blooms: [], spray: null, open: false, gap: 0, line: null });
+export const newExtra = (): MidExtra => ({ jaws: [], turn: 0, threads: [], on: null, web: null, echoes: [], waves: [], shell: 0, house: 0, tilt: 0, cells: [], plan: [], go: 0, len: 0, wary: 0, blooms: [], spray: null, open: false, gap: 0, line: null });
 
 const marked = (w: World, x0: number, y0: number, x1: number, y1: number, tele: number) => w.midFx.push({ x0, y0, x1, y1, w: 6, tele, live: 0, look: 'line', harmless: true });
 /** Gone without counting as a kill (threads, knots). */
@@ -91,7 +93,9 @@ export const CRAB = { y: 516, can: 5, barrel: 8, tap: 0.4, crack: 0.05, through:
 // ---- Mine: the winding tower
 export const TOWER = { y: 285, mid: 350, reach: 150, x: 44, tap: 0.075, cost: 0.12, stun: 2 };
 // ---- Night: the neon snake
-export const SNAKE = { cell: 36, cols: 10, rows: 10, top: 204, step: [0.36, 0.3], start: 7, most: 16, after: 5, cost: 0.1, dizzy: 2, wary: 9, near: 3, lamps: 3, taps: 3 };
+/** `step`: seconds per cell by phase; `hold`: closer to the cloud than this its head does not fire (owner, 2026-12-29: the hardest mid-boss – a third of its
+ *  shots left less than a second to dodge); `links`, `volley`: in phase 2 every so many links fire, every so many seconds. */
+export const SNAKE = { cell: 36, cols: 10, rows: 10, top: 204, step: [0.42, 0.36], start: 7, most: 12, after: 5, cost: 0.1, dizzy: 2, wary: 9, near: 3, hold: 150, links: 4, volley: 3, lamps: 3, taps: 3 };
 // ---- Prairie: the seed drill
 export const SEED = { y: 496, ground: 528, taps: 3, dry: 4, grow: 2, stand: 6, top: 330, catch: 30, most: 5, strip: 34, warn: 1.2, spray: 1.8 };
 
@@ -321,7 +325,7 @@ function nextCell(w: World, m: MidState): Cell {
   const lamps = m.parts.filter((p) => p.kind === 'snakeLamp' && p.hp > 0).map((p) => ({ c: Math.floor(p.x / SNAKE.cell), r: Math.round((p.y - SNAKE.top) / SNAKE.cell) }));
   const lamp = lamps.sort((a, b) => far(a, head) - far(b, head))[0];
   const target = lamp && far(lamp, head) < Math.min(6, far(cloud, head)) ? lamp : cloud;
-  const greedy = m.cd[2] <= 0 && target === cloud && Math.hypot(real.c - head.c, real.r - head.r) <= SNAKE.near;
+  const greedy = m.x.wary <= 0 && target === cloud && Math.hypot(real.c - head.c, real.r - head.r) <= SNAKE.near;
   const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([c, r]) => ({ c: head.c + c, r: head.r + r })).filter((n) => n.c >= 0 && n.c < SNAKE.cols && n.r >= 0 && n.r < SNAKE.rows && !same(n, neck));
   const body = line.slice(1, m.x.len);
   const free = ways.filter((n) => !body.some((b) => same(b, n)));
@@ -776,6 +780,7 @@ export const THIRD_STEP: Record<ThirdKind, Step> = {
       if (m.modeT <= 0) m.mode = 'idle';
       return;
     }
+    x.wary -= d;
     x.go += d / SNAKE.step[m.phase - 1];
     while (x.go >= 1 && x.plan.length) {
       x.go -= 1;
@@ -795,7 +800,9 @@ export const THIRD_STEP: Record<ThirdKind, Step> = {
         x.go = 0;
         m.mode = 'dizzy';
         m.modeT = SNAKE.dizzy;
-        m.cd[2] = SNAKE.wary;
+        x.wary = SNAKE.wary;
+        // its links rest for a while too
+        m.cd[2] = 5;
         m.flash = Math.max(m.flash, 0.25);
         break;
       }
@@ -806,13 +813,13 @@ export const THIRD_STEP: Record<ThirdKind, Step> = {
       if (m.parts.filter((p) => p.kind === 'snakeLamp' && p.hp > 0).length < SNAKE.lamps) lamp(w, m);
       m.cd[1] = 2.6;
     }
-    if (m.cd[0] <= 0) {
+    if (m.cd[0] <= 0 && Math.hypot(e.x - w.player.x, e.y - w.player.y) > SNAKE.hold) {
       fan(w, e, e.x, e.y, 3, 0.7, 112);
       m.cd[0] = m.phase === 1 ? 1.9 : 2.8;
     }
     if (m.phase === 2 && m.cd[2] <= 0) {
-      for (const p of m.parts) if (p.kind === 'snakeBody' && p.hp > 0 && (p.look ?? 0) % 3 === 1) for (const s of [-1, 1]) shot(w, e, p.x, p.y, -Math.PI / 2 + s * 0.6, 84);
-      m.cd[2] = 2.4;
+      for (const p of m.parts) if (p.kind === 'snakeBody' && p.hp > 0 && (p.look ?? 0) % SNAKE.links === 1) for (const s of [-1, 1]) shot(w, e, p.x, p.y, -Math.PI / 2 + s * 0.6, 84);
+      m.cd[2] = SNAKE.volley;
     }
   },
 

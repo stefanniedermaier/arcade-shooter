@@ -450,6 +450,44 @@ describe('the third mid-bosses (owner, 2026-12-26; plan 12)', () => {
     expect(m.x.len).toBe(SNAKE.after);
   });
 
+  it('Night: the snake holds its fire close to the cloud, and in phase 2 it can still be lured (owner, 2026-12-29)', () => {
+    const w = fight('night');
+    const m = w.mid!;
+    const at = (y: number) => {
+      m.mode = 'idle';
+      m.x.cells = [[4, 4], [4, 5], [5, 5], [5, 4], [5, 3], [4, 3], [3, 3]].map(([c, r]) => ({ c, r }));
+      m.x.plan = [];
+      m.x.go = 0;
+      m.cd = [0, 9, 9];
+      w.enemyShots = [];
+      const head = cellAt({ c: 4, r: 4 });
+      Object.assign(w.player, { x: head.x, y: head.y - y });
+      step(w, 1 / 60, { dx: 0, dy: 0 });
+      return w.enemyShots.length;
+    };
+    expect(at(SNAKE.hold - 10)).toBe(0);
+    expect(at(SNAKE.hold + 10)).toBe(3);
+    // the pause of its links no longer keeps it careful: the way through its body is the short one to the cloud
+    m.phase = 2;
+    m.x.wary = 0;
+    const target = cellAt({ c: 6, r: 4 });
+    const lured = () => {
+      m.mode = 'idle';
+      m.x.cells = [[4, 4], [3, 4], [3, 3], [4, 3], [5, 3], [5, 4], [5, 5]].map(([c, r]) => ({ c, r }));
+      m.x.len = 7;
+      m.x.plan = [{ c: 4, r: 4 }];
+      m.x.go = 0.999;
+      m.cd = [9, 9, 9];
+      for (const l of part(w, 'snakeLamp')) l.hp = 0;
+      Object.assign(w.player, target);
+      step(w, 1 / 60, { dx: 0, dy: 0 });
+      return m.x.plan[0];
+    };
+    expect(lured()).toEqual({ c: 5, r: 4 });
+    m.x.wary = SNAKE.wary;
+    expect(lured()).not.toEqual({ c: 5, r: 4 });
+  });
+
   it('Night: a lamp put out feeds nobody and lights a star', () => {
     const w = fight('night');
     const m = w.mid!;

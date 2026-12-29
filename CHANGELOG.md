@@ -16,6 +16,9 @@
   the hits came from jelly bags alone. Now toxic drums throw rings of 8 (6) with one shot at the cloud (`ringAim`), every extra oil slick and every 4th other one comes as
   a jelly bag (`HARD_SWAP`), and all fire 11 % more often (`HARD_EASE`). *Normal*, world tour and boss rush stay.
 - **Grollhorn:** the left wall no longer answers in phase 2 (owner, 2026-12-28; plan 22). One echo per blast in both phases, always from the right wall.
+- **Neonschlange easier** (owner, 2026-12-29: the hardest mid-boss; plan 12). It hunts the cloud and fired from right below it: about 20 shots a fight left less than a
+  second to dodge. Its head now holds its fire within 150 units (`SNAKE.hold`); it is about 15 % slower, grows to 12 links (16), and in phase 2 every 4th link fires every
+  3 s (every 3rd, 2.4 s). Fixed: the links' fire and its care for its body shared a timer, so in phase 2 it could hardly be lured into biting itself.
 - **Phase 3 of three bosses** (owner, 2026-12-28: harmless, also on *Schwer*). Their attacks fell away with their parts and nothing new came. In every mode, weaker on *Normal*:
   - **Giant Combine:** its rings never aimed. Now fans of chaff at the cloud come in between (`DRUM_CHAFF`), and once the drum runs hot rows of bales with a marked gap.
   - **Bucket-Wheel Excavator:** the cab fires sooner and sends a second, slower volley (`CAB_SECOND`); every second time the wrecked wheel throws coal lumps, with its warning lamp.
