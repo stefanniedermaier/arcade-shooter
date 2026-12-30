@@ -15,6 +15,20 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.15.0',
+    date: '2026-12-30',
+    en: [
+      'New cloud: the mammatus cloud. It never fires on its own. Three pouches fill below it, and your special bursts every full one at once: a small shower now, or a wide downpour later? Shots that just miss you fill the pouches faster.',
+      'It opens with the achievement “No Special” or with 36 achievements, and brings four cards and four synergies of its own.',
+      'If you like, the pouches burst on their own: Settings, Controls, once the cloud is unlocked.',
+    ],
+    de: [
+      'Neue Wolke: die Mammatuswolke. Sie schießt nie von allein. Unter ihr füllen sich drei Beutel, und dein Spezial lässt alle vollen auf einmal platzen: jetzt ein kleiner Schauer oder später ein breiter Guss? Schüsse, die dich knapp verfehlen, füllen die Beutel schneller.',
+      'Sie öffnet sich mit dem Erfolg „Ohne Spezial“ oder mit 36 Erfolgen und bringt vier eigene Karten und vier Synergien mit.',
+      'Auf Wunsch platzen die Beutel von selbst: Einstellungen, Steuerung, sobald die Wolke freigeschaltet ist.',
+    ],
+  },
+  {
     version: '0.14.1',
     date: '2026-12-29',
     en: [

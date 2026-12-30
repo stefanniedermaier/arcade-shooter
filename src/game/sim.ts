@@ -80,6 +80,8 @@ export interface Shot {
   rustT?: number;
   /** When a rust drop's hit last counted towards dissolving it (world time). */
   rustAt?: number;
+  /** Mammatuswolke (plan 24): this enemy shot already filled the pouches by a near miss. */
+  grazed?: boolean;
   /** Virga (plan 19): the height at which this drop evaporates into a cold layer; a big drop of a salvo: where it started
    * and its full damage. */
   virga?: number;
@@ -264,7 +266,7 @@ export type Status = 'playing' | 'dead' | 'cleared' | 'won';
 
 /** A mark of hit feedback; `r` is the boss zone's radius. */
 export interface HitFx {
-  kind: 'hit' | 'ice' | 'block' | 'zone';
+  kind: 'hit' | 'ice' | 'block' | 'zone' | 'graze';
   x: number;
   y: number;
   r: number;
@@ -356,6 +358,8 @@ export interface World {
    * still runs (0 = not active) and the seconds of Afterglow left after it.
    */
   special: { charge: number; active: number; afterglow: number };
+  /** Mammatuswolke (plan 24): the attack under way or the last one – pouches emptied, time to the next tick, what kills filled, who was hit. */
+  pour: { n: number; tick: number; kills: number; hit: Set<Enemy> };
   /** Base volleys fired so far (every 5th splits with Aftershower). */
   volleys: number;
   /** Heat Storm explosions, drawn briefly: centre, radius and seconds left. */
@@ -608,6 +612,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     mid: null,
     midFx: [],
     special: { charge, active: 0, afterglow: 0 },
+    pour: { n: 1, tick: 0, kills: 0, hit: new Set() },
     volleys: 0,
     blasts: [],
     avatar,
@@ -762,7 +767,7 @@ export function lightStars(w: World, n: number): void {
     if (w.stars.every((x) => x.lit)) {
       w.constellations++;
       w.score += points(w, CONSTELLATION_POINTS);
-      if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + CONSTELLATION_CHARGE);
+      if (w.special.active <= 0) w.special.charge = Math.min(maxCharge(w), w.special.charge + CONSTELLATION_CHARGE);
     }
   }
 }
@@ -1583,7 +1588,7 @@ function evaporate(w: World, sh: Shot): void {
   const y = sh.virga!;
   addCold(w, sh.x, y, coldWidth(w), lv(w, 'coldPool') > 0 ? COLD_POOL_LIFE : COLD_LIFE);
   if (sh.salvo) virgaBurst(w, sh.x, y, VIRGA_HIT_BURST ** (sh.salvo.hits ?? 0));
-  if (lv(w, 'evapCooling') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + (sh.salvo ? EVAP_CHARGE : EVAP_DRIZZLE));
+  if (lv(w, 'evapCooling') > 0 && w.special.active <= 0) w.special.charge = Math.min(maxCharge(w), w.special.charge + (sh.salvo ? EVAP_CHARGE : EVAP_DRIZZLE));
   if (synergy(w, 'dampLayer') && w.enemies.some((e) => e.hp > 0 && (e.nass ?? 0) > 0 && e.y > y && Math.abs(e.x - sh.x) < e.r + sh.r)) sh.virga = undefined;
   else sh.r = -1;
 }
@@ -1840,6 +1845,131 @@ function rustHit(w: World, sh: Shot, e: Enemy, dmg: number): void {
   if (synergy(w, 'galvanic') && e.hp > 0) spark(w, e, dmg, e);
 }
 
+// ---- Mammatuswolke (plan 24): no attack of its own; pouches fill below the cloud and burst together (*Sackregen*).
+export const isMammatus = (w: World) => w.avatar === 'mammatusCloud';
+/** Pouches the cloud carries (Zweite Zelle: one more) and seconds to fill one; a run starts with one (`startCharge`). */
+export const POUCHES = 3;
+export const POUCH_FILL = 3;
+/** What `special.charge` holds at most: pouches, or the special's charges. */
+export const maxCharge = (w: World) => (isMammatus(w) && w.stats.specialCharges > 0 ? POUCHES - 1 + w.stats.specialCharges : w.stats.specialCharges);
+/** Sackregen by the number of pouches emptied (1 to 4): the column's width, how long it falls (s), its damage per second in drops. */
+export const POUR_WIDTH = [60, 110, 180, 240];
+export const POUR_TIME = [0.8, 1.1, 1.5, 1.9];
+export const POUR_DPS = [25, 33, 41, 46];
+export const POUR_TICK = 0.1;
+/** Schwere Säcke: the column is this much wider per level; Prall gefüllt: three pouches or more hurt this much more. */
+export const POUR_WIDER = 0.2;
+export const POUR_FULL = 3;
+export const POUR_FULL_BONUS = 1.2;
+/** A near miss: an enemy shot this close to the cloud's edge fills this share of a pouch, once per shot (Sog: 50 % more per level). */
+export const GRAZE_REACH = 26;
+export const GRAZE_FILL = 0.06;
+export const GRAZE_MORE = 0.5;
+/** Aufladung: a kill fills this share of a pouch per level, at most this much per attack. */
+export const KILL_FILL = 0.1;
+export const KILL_FILL_MAX = 0.5;
+/** Rückenwind: the attacks come seldom, so the momentum lasts longer (s), as with Virga. */
+export const POUR_MOMENTUM_DECAY = 5;
+/** Auswaschen: enemy shots up to this radius are washed away, never a boss's. */
+export const WASH_R = 9;
+/** Sturzflut: a wet small enemy is washed down this far per tick; Fallwinde: enemies this close beside the column are blown away by this much per tick. */
+export const FLOOD_PUSH = 7;
+export const FALL_WIND_REACH = 60;
+export const FALL_WIND_PUSH = 9;
+/** Eissäcke: seconds small enemies stand frozen after three pouches. */
+export const ICE_POUCH_FREEZE = 1;
+
+/** Schwüle works on top of Hochdruck here, like more fire rate: 15 % per level instead of 25 % (the runs' value anyway). */
+export const POUCH_HUMID = 0.6;
+/** How much of a pouch fills in `dt`: Hochdruck, Nachhall (rateFactor) and Schwüle all speed it up. */
+const pouchFill = (w: World, dt: number) => (dt / POUCH_FILL / rateFactor(w)) * (w.run ? w.stats.chargeRate : 1 + (w.stats.chargeRate - 1) * POUCH_HUMID);
+/** Aufladung: kills fill the pouches, also while they empty, up to half a pouch per attack. */
+function killFill(w: World): void {
+  const add = Math.min(KILL_FILL * lv(w, 'staticBuildup'), KILL_FILL_MAX - w.pour.kills);
+  if (add <= 0) return;
+  w.pour.kills += add;
+  w.special.charge = Math.min(maxCharge(w), w.special.charge + add);
+}
+/** Empty every full pouch at once; what the next one holds already stays. */
+function startPour(w: World): void {
+  const n = Math.min(POUR_TIME.length, Math.floor(w.special.charge + 1e-6));
+  w.special.charge = Math.max(0, w.special.charge - n);
+  w.special.active = POUR_TIME[n - 1];
+  w.pour = { n, tick: 0, kills: 0, hit: new Set() };
+}
+/** The column that `n` pouches pour: it follows the cloud, from below it to the ground. */
+export function pourRect(w: World, n = w.pour.n): { x0: number; x1: number; y0: number; y1: number } {
+  const half = ((POUR_WIDTH[Math.max(1, Math.min(POUR_WIDTH.length, n)) - 1] ?? 0) * (1 + POUR_WIDER * lv(w, 'heavyPouches'))) / 2;
+  return { x0: w.player.x - half, x1: w.player.x + half, y0: w.player.y + 10, y1: FIELD_H };
+}
+/** Whether `n` pouches are full and would hit something that fights back (the option to empty them on their own). */
+export function pourReady(w: World, n: number): boolean {
+  if (n < 1 || w.special.active > 0 || w.special.charge < Math.min(n, maxCharge(w))) return false;
+  const rect = pourRect(w, Math.floor(w.special.charge));
+  return w.enemies.some((e) => e.hp > 0 && !ENEMY_DEFS[e.kind].moth && !ENEMY_DEFS[e.kind].flower && e.y + e.r < FIELD_H && inRect(rect, e.x, e.y, e.r))
+    || (!!w.boss && bossZones(w.boss).some((z) => inRect(rect, z.x, z.y, z.r)));
+}
+
+/** Near misses fill the pouches; while they empty the column hurts, and the extra projectiles fire what 3 s per pouch would have brought. */
+function stepMammatus(w: World, dt: number): void {
+  if (w.special.active <= 0) {
+    w.beam = null;
+    stepWhirl(w, dt, false);
+    const reach = w.player.r + GRAZE_REACH;
+    for (const es of w.enemyShots) {
+      if (es.grazed || es.r <= 0 || (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 > (reach + es.r) ** 2) continue;
+      es.grazed = true;
+      w.special.charge = Math.min(maxCharge(w), w.special.charge + GRAZE_FILL * (1 + GRAZE_MORE * lv(w, 'suction')));
+      if (w.hitFx.length < MAX_HIT_FX) w.hitFx.push({ kind: 'graze', x: es.x, y: es.y, r: es.r, life: HIT_FX_LIFE });
+    }
+    return;
+  }
+  const n = w.pour.n;
+  const pace = (n * POUCH_FILL) / POUR_TIME[n - 1];
+  for (let i = 0, k = Math.ceil(pace); i < k; i++) stepExtras(w, (dt * pace) / k);
+  const rect = pourRect(w);
+  if (n >= POUR_FULL && lv(w, 'washout') > 0 && !w.midWave) for (const es of w.enemyShots) {
+    if (es.r <= 0 || es.r > WASH_R || !es.from || es.shape || !inRect(rect, es.x, es.y, es.r)) continue;
+    es.r = -1;
+    markBlock(w, es.x, es.y);
+  }
+  w.pour.tick -= dt;
+  if (w.pour.tick > 0) return;
+  w.pour.tick += POUR_TICK;
+  w.src = 'pour';
+  washRect(w, rect.x0, rect.x1, rect.y0, rect.y1, w.rand);
+  const dmg = POUR_DPS[n - 1] * POUR_TICK * (n >= POUR_FULL && lv(w, 'bulging') > 0 ? POUR_FULL_BONUS : 1) * w.stats.damage;
+  const flood = synergy(w, 'flashFlood');
+  const ice = n >= POUR_FULL && synergy(w, 'icePouches');
+  const zap = synergy(w, 'discharge');
+  const wind = synergy(w, 'fallWinds');
+  for (const e of w.enemies) {
+    if (e.hp <= 0 || e.y - e.r >= FIELD_H || ENEMY_DEFS[e.kind].moth) continue;
+    const small = e.r <= RING_SMALL && !anchored(e) && !ENEMY_DEFS[e.kind].hard && !ENEMY_DEFS[e.kind].ground;
+    if (!inRect(rect, e.x, e.y, e.r)) {
+      // Fallwinde: what stands beside the column is blown away from it
+      const beside = Math.max(rect.x0 - e.x, e.x - rect.x1);
+      if (wind && small && e.y > rect.y0 && beside < FALL_WIND_REACH + e.r) {
+        e.baseX = clamp(e.baseX + Math.sign(e.x - w.player.x) * FALL_WIND_PUSH, e.r, FIELD_W - e.r);
+        e.gust = GUST_TIME;
+      }
+      continue;
+    }
+    const first = !w.pour.hit.has(e);
+    w.pour.hit.add(e);
+    hurt(w, e, dmg, false);
+    if (e.hp <= 0) continue;
+    if (first && zap) sparkFrom(w, e, dmg);
+    if (first && ice && small) e.stun = Math.max(e.stun ?? 0, ICE_POUCH_FREEZE);
+    if (flood && small && (e.nass ?? 0) > 0) e.y += FLOOD_PUSH;
+  }
+  // a boss counts as one target: the part nearest to the column's middle takes the rain
+  if (w.boss) {
+    const zone = bossZones(w.boss).filter((z) => inRect(rect, z.x, z.y, z.r)).sort((a, b) => Math.abs(a.x - w.player.x) - Math.abs(b.x - w.player.x))[0];
+    if (zone) hitZone(w, zone, rollDamage(dmg, w.rand));
+  }
+}
+
 /** Seconds a Säurespritzer stays on screen. */
 export const SPLASH_LIFE = 0.35;
 
@@ -2005,8 +2135,11 @@ export const WHITEOUT_STUN = 1;
 /** Trigger Wolkenbruch if it is fully charged; returns whether it started. */
 export function activateSpecial(w: World): boolean {
   if (w.status !== 'playing' || w.stats.specialCharges === 0 || w.special.active > 0 || w.special.charge < 1) return false;
-  w.special.charge -= 1;
-  w.special.active = w.stats.specialDuration;
+  if (isMammatus(w)) startPour(w);
+  else {
+    w.special.charge -= 1;
+    w.special.active = w.stats.specialDuration;
+  }
   // Rote Lawine: instant frenzy; the rage comes back to where it was afterwards
   if (isBlood(w)) {
     w.rageBefore = w.rage;
@@ -2633,8 +2766,15 @@ function stepExtras(w: World, dt: number): void {
     w.beam = null;
   }
 
-  // Whirlwind: contact damage and Verweht, but it does not stop own shots; enemy shots that touch it are blown away
-  // (2026-12-09: enemies rarely came close enough for the contact damage, so it is a shield against shots as well)
+  stepWhirl(w, dt);
+}
+
+/**
+ * Whirlwind: contact damage and Verweht, but it does not stop own shots; enemy shots that touch it are blown away
+ * (2026-12-09: enemies rarely came close enough for the contact damage, so it is a shield against shots as well). The Mammatuswolke's
+ * is that shield all the time, but hurts only while the pouches empty (`hurts`).
+ */
+function stepWhirl(w: World, dt: number, hurts = true): void {
   const wp = whirlPositions(w);
   if (wp.length > 0) {
     for (const es of w.enemyShots) {
@@ -2643,15 +2783,16 @@ function stepExtras(w: World, dt: number): void {
       es.r = -1;
       markBlock(w, es.x, es.y);
     }
+    if (!hurts) return;
     w.whirlTick -= dt;
     if (w.whirlTick <= 0) {
-      w.whirlTick = (0.25 * rhythm) / st.extraRate;
+      w.whirlTick = (0.25 * w.stats.fireInterval) / BASE_FIRE_INTERVAL / w.stats.extraRate;
       w.src = 'whirlwind';
       for (const e of w.enemies) {
         if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
         if (wp.some(([x, y]) => (x - e.x) ** 2 + (y - e.y) ** 2 <= (WHIRL_REACH + e.r) ** 2)) {
           e.gust = GUST_TIME;
-          hurt(w, e, 0.5 * st.damage, false);
+          hurt(w, e, 0.5 * w.stats.damage, false);
         }
       }
     }
@@ -2667,7 +2808,7 @@ function stepExtras(w: World, dt: number): void {
 function momentum(w: World, t: { mom?: number; momHit?: number; momStep?: number }, dmg: number): number {
   const cap = w.stats.momentum;
   if (cap <= 0 || dmg <= 0) return dmg;
-  if (w.time - (t.momHit ?? -Infinity) > (isVirga(w) ? VIRGA_MOMENTUM_DECAY : MOMENTUM_DECAY)) t.mom = 0;
+  if (w.time - (t.momHit ?? -Infinity) > (isVirga(w) ? VIRGA_MOMENTUM_DECAY : isMammatus(w) ? POUR_MOMENTUM_DECAY : MOMENTUM_DECAY)) t.mom = 0;
   const out = dmg * (1 + MOMENTUM_STEP * (t.mom ?? 0));
   t.momHit = w.time;
   if (w.time - (t.momStep ?? -Infinity) >= MOMENTUM_EVERY) {
@@ -2781,11 +2922,12 @@ function addKill(w: World, e: Enemy): void {
   // a marked lamp lights a star, the mirror ball three at once (plan 08 §3)
   if (def.lamp) lightStars(w, (e.star ? 1 : 0) + (def.stars ?? 0));
   // Stardust: a kill inside the curtain adds a little special charge
-  if (e.inCurtain && lv(w, 'stardust') > 0 && w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + 0.02);
+  if (e.inCurtain && lv(w, 'stardust') > 0 && w.special.active <= 0) w.special.charge = Math.min(maxCharge(w), w.special.charge + 0.02);
   if (def.sprouts) sprout(w, e, def.sprouts, def.sproutKind);
   // a big soot snowball splits into two small ones (plan 05 §5); a piece that would land in the cloud is left out
   if (def.splits) for (let i = 0; i < def.splits.n; i++) addEnemy(w, makeEnemy(def.splits.kind, e.x + (i - (def.splits.n - 1) / 2) * 28, e.y));
-  if (w.special.active <= 0) w.special.charge = Math.min(w.stats.specialCharges, w.special.charge + w.stats.killCharge / chargeSlowdown(w.avatar));
+  if (isMammatus(w)) killFill(w);
+  else if (w.special.active <= 0) w.special.charge = Math.min(maxCharge(w), w.special.charge + w.stats.killCharge / chargeSlowdown(w.avatar));
   dropCoins(w, e);
   if (w.stats.explode) {
     const was = w.src;
@@ -2924,11 +3066,14 @@ export function step(w: World, dt: number, input: Input): void {
       sp.afterglow = w.stats.afterglow; // Afterglow: faster fire after the special
       if (isBlood(w)) avalancheEnd(w);
     }
-  } else sp.charge = Math.min(w.stats.specialCharges, sp.charge + (dt / (SPECIAL_CHARGE_TIME * chargeSlowdown(w.avatar))) * w.stats.chargeRate);
+  } else {
+    sp.charge = Math.min(maxCharge(w), sp.charge + (isMammatus(w) ? pouchFill(w, dt) : (dt / (SPECIAL_CHARGE_TIME * chargeSlowdown(w.avatar))) * w.stats.chargeRate));
+  }
 
   // The cloud fires continuously, no button or finger needed.
+  // (the Mammatuswolke alone never does: it only empties its pouches)
   w.fireCooldown -= dt;
-  if (w.fireCooldown <= 0) {
+  if (w.fireCooldown <= 0 && !isMammatus(w)) {
     const st = w.stats;
     const storm = sp.active > 0;
     const glow = sp.afterglow > 0 ? 1.5 : 1;
@@ -2974,7 +3119,8 @@ export function step(w: World, dt: number, input: Input): void {
       if (b.tail) w.rtails.push(b.tail);
     }
   }
-  stepExtras(w, dt);
+  if (isMammatus(w)) stepMammatus(w, dt);
+  else stepExtras(w, dt);
   if (isSwirl(w)) stepRings(w, dt);
   if (isGust(w)) stepGusts(w, dt);
   stepGale(w);

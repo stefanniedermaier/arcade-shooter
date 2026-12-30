@@ -29,7 +29,7 @@ export interface FallingAttack {
   reach?: number;
   thread?: boolean;
 }
-export type Attack = FallingAttack | { kind: 'bolt' | 'beam' | 'rings' | 'curtain' | 'funnel' };
+export type Attack = FallingAttack | { kind: 'bolt' | 'beam' | 'rings' | 'curtain' | 'funnel' | 'pour' };
 
 export const ATTACKS: Record<AvatarId, Attack> = {
   rainCloud: { kind: 'shots', sprite: 'drop', light: 'dropF', scale: 1.5, lanes: [{ x: -13 }, { x: 13, lag: 0.04 }], volleys: 3, time: 1.1 },
@@ -44,6 +44,7 @@ export const ATTACKS: Record<AvatarId, Attack> = {
   virgaCloud: { kind: 'shots', sprite: 'drop', light: 'dropF', scale: 1.7, lanes: [{ x: 0 }], volleys: 3, time: 1.1, reach: 0.62 },
   acidCloud: { kind: 'shots', sprite: 'acidBead', scale: 1.5, tint: { light: 0x8ea468 }, lanes: [{ x: 0 }], volleys: 4, time: 0.9, thread: true },
   rustCloud: { kind: 'shots', sprite: 'rustDrop', scale: 1.8, tint: { dark: 0xf0a468, light: 0xa85a28 }, lanes: [{ x: 0 }], volleys: 2, time: 1.1 },
+  mammatusCloud: { kind: 'pour' },
 };
 
 /** The colour of Virga's cold air on dark and on light paper. */

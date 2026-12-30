@@ -104,6 +104,8 @@
   --hud-button-ready: #34333b;
   --hud-ring: rgba(41, 40, 47, .55);
   --hud-active: #ffcf4a;
+  /* a pouch of the Mammatuswolke that fills (special button) */
+  --hud-pouch: #7fb6ff;
   --joy: rgba(241, 236, 223, .5);
   --joy-fill: rgba(241, 236, 223, .08);
   --joy-knob: rgba(241, 236, 223, .6);
@@ -132,6 +134,8 @@
   --fx-ring: #e8fbff;
   --fx-ring-paper: #3f8f9a;
   --fx-acid: #7fae30;
+  --fx-pour: #a9d4ff;
+  --fx-pour-paper: #346cb2;
   --fx-aurora-1: #4fd8b0;
   --fx-aurora-2: #5cc0d0;
   --fx-aurora-3: #9a86e0;

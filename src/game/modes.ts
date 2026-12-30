@@ -1,5 +1,5 @@
 import { CAMPAIGNS, type CampaignId } from './campaigns';
-import { CARDS, OVER_MAX, type CardId, type Levels } from './cards';
+import { CARDS, OVER_MAX, startCharge, type CardId, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
 import { priceOf } from './shop';
 import { MID_OF, drawMid, midsOf, type MidKind } from './midboss';
@@ -235,7 +235,7 @@ export const runMid = (r: Pick<RunState, 'mids'>, campaign: CampaignId): MidKind
 
 /** A new run: the tour starts with wave A of the City, the rush in the shop with its start coins. */
 export function newRun(mode: RunMode, avatar: AvatarId, beaten: readonly MidKind[] = [], random: () => number = Math.random): RunState {
-  return { mode, avatar, round: 1, at: 0, step: 0, levels: {}, coins: mode === 'rush' ? RUSH_COINS.start : 0, score: 0, kills: 0, charge: 0, kept: [], mods: [], mids: drawMids(random, beaten), pastMids: [], time: 0, opening: mode === 'rush' ? 'shop' : 'none' };
+  return { mode, avatar, round: 1, at: 0, step: 0, levels: {}, coins: mode === 'rush' ? RUSH_COINS.start : 0, score: 0, kills: 0, charge: startCharge(avatar), kept: [], mods: [], mids: drawMids(random, beaten), pastMids: [], time: 0, opening: mode === 'rush' ? 'shop' : 'none' };
 }
 
 /**
@@ -345,7 +345,7 @@ export function validateRun(raw: unknown): RunState | null {
     coins: int(raw.coins, 1e6) + refund,
     score: int(raw.score, 1e10),
     kills: int(raw.kills, 1e7),
-    charge: typeof raw.charge === 'number' && raw.charge >= 0 ? Math.min(2, raw.charge) : 0,
+    charge: typeof raw.charge === 'number' && raw.charge >= 0 ? Math.min(4, raw.charge) : 0,
     kept,
     mods,
     // a run saved before 0.13.0 keeps the first mid-bosses

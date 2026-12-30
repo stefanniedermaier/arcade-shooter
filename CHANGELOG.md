@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.15.0 – the mammatus cloud
+
+- **New cloud *Mammatuswolke* / *Mammatus cloud*** (a tester's wish, owner 2026-12-30; plan 24). It has no attack of its own: three pouches fill in 3 s each, and its special
+  *Sackregen* / *Pouch Burst* empties every full one at once – the more, the wider, longer and harder it rains (`startPour`, `stepMammatus`). Shots that just miss the cloud fill
+  the pouches (`GRAZE_FILL`). Extra projectiles fire only while it rains. A run starts with one full pouch (`startCharge`). Four cards (#70–73), four synergies, damage source `pour`.
+  - Drawn from sprites of their own for body and pouches; the rain cloud's flat layer below shows how wide it would rain (`mammatusView.ts`). The special button has a segment per
+    pouch (`pouchRing.ts`), the loading screen shows the attack.
+  - Unlock: *Ohne Spezial* / *No Special* or 36 achievements. 44 achievements with its mastery, 80 cards, 50 synergies: *Volles Blatt* and *Perfekter Sturm* ask for the new ones too, unless already earned.
+  - Setting: burst on its own at 1, 2 or 3 full pouches, off by default (`controls.autoPour`); shown once the cloud is unlocked.
+- **Card texts per cloud** (`cloudCards`, `cardText.ts`): *Hochdruck*, *Schwüle*, *Aufladung*, *Nachhall*, *Zweite Zelle* and *Rückenwind* say what they do with the Mammatuswolke, in the
+  shop, the upgrades panel, the Weather Guide and its static pages. *Dauertief* is not offered to it.
+- Balance (dodging bots on *Schwer*): level with the rain cloud, bosses 148–158 s (154 s). *Schwüle* gives it 15 % per level instead of 25 %: with *Hochdruck* it was by far its best card.
+- Settings: a group no longer grows wider than the screen at 320 px (`min-width` of the fieldsets).
+
 ## 0.14.1 – clouds closer together, a gentler start on Extreme, an easier Neon Snake
 
 - **Area clouds limited** (owner, 2026-12-29; plan 02 §8). On *Extrem* the swirl cloud took a fifth of the thundercell's hits. More than three enemies at once

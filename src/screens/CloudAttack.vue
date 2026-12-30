@@ -40,6 +40,8 @@ const BOLTS = [
   { main: 'M110 66L98 92L112 100L94 134L106 142L92 172', jump: 'M92 172L120 160L132 172L162 158' },
   { main: 'M112 66L126 90L112 100L132 128L122 138L136 166', jump: 'M136 166L108 178L98 166L64 176' },
 ];
+/** Mammatuswolke: streaks of rain, scattered, in a tile 96 high that repeats. */
+const STREAKS = Array.from({ length: 46 }, (_, i) => `M${2 + i * 3} ${((i * i * 13 + i * 29) % 96).toFixed()}v${10 + ((i * 7) % 16)}`).join('');
 </script>
 
 <template>
@@ -147,6 +149,18 @@ const BOLTS = [
         <i class="veil" />
         <i class="veil second" />
       </template>
+      <template v-else-if="attack.kind === 'pour'">
+        <i class="flat" />
+        <svg
+          class="rain"
+          viewBox="0 0 140 140"
+        ><g class="falling"><path
+          v-for="o in [0, -96]"
+          :key="o"
+          :d="STREAKS"
+          :transform="`translate(0 ${o})`"
+        /></g></svg>
+      </template>
       <img
         v-else
         class="funnel"
@@ -229,6 +243,16 @@ const BOLTS = [
 .veil.second { width: 60px; margin-left: -30px; opacity: .5; animation-duration: 2.3s; animation-direction: alternate-reverse; }
 @keyframes sway { from { transform: skewX(-7deg) scaleX(.88); } to { transform: skewX(7deg) scaleX(1.08); } }
 
+/* Mammatuswolke: the flat layer grows with the pouches, then they empty at once */
+.flat { position: absolute; left: 50%; top: 84px; width: 150px; height: 10px; margin-left: -75px; border-radius: 50%; background: var(--fx-pour); opacity: .45; animation: gather 3.6s linear infinite; }
+.light .flat { background: var(--fx-pour-paper); }
+.field > svg.rain { position: absolute; left: 50%; top: 88px; width: 140px; height: 140px; margin-left: -70px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, black 24%, black 76%, transparent); animation: pour 3.6s linear infinite; }
+.falling { fill: none; stroke: var(--fx-pour); stroke-width: 1.8; stroke-linecap: round; animation: rainfall .32s linear infinite; }
+.light .falling { stroke: var(--fx-pour-paper); }
+@keyframes gather { 0%, 8% { transform: scaleX(.27); } 60%, 88% { transform: scaleX(1); } 100% { transform: scaleX(.27); } }
+@keyframes pour { 0%, 58% { opacity: 0; } 63%, 86% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes rainfall { to { transform: translateY(96px); } }
+
 /* the funnel grows as it does while the cloud stands still, holds, and starts again */
 .funnel { position: absolute; left: 50%; top: 52px; width: 76px; height: calc(var(--fall) + 26px); margin-left: -38px; transform-origin: 50% 0; opacity: .9; animation: grow 4.2s ease-in-out infinite; }
 .light .funnel { filter: brightness(.62); }
@@ -242,6 +266,6 @@ const BOLTS = [
 }
 
 /* reduced motion: the same picture, still */
-.calm * { animation: none; }
+.calm *, .calm .field > svg.rain { animation: none; }
 .calm .strike.s0 { opacity: var(--peak, 1); }
 </style>

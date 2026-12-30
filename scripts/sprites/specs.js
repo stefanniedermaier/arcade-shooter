@@ -474,4 +474,9 @@ window.SPECS = [
   { name: 'seedling', seed: 283, variants: 2, build: (A) => A.MID3.sprout() },
   { name: 'coverFlower', seed: 285, variants: 2, build: (A) => A.FOREST.F.sunflower(0, 0, 1.2, true) },
   { name: 'thistle', seed: 284, variants: 2, build: (A) => A.MID3.thistle() },
+  // ---- Mammatuswolke (plan 24): whole for the menus; body and pouches apart for the play field
+  { name: 'mammatusCloud', seed: 286, variants: 2, box: [-70, -58, 140, 116], build: (A) => `<g transform="scale(.9)">${A.NEW.mammatusFull()}</g>` },
+  { name: 'mammatusBody', seed: 287, variants: 2, build: (A) => `<g transform="scale(.9)">${A.NEW.mammatus()}</g>` },
+  { name: 'pouchEmpty', seed: 288, variants: 2, build: (A) => `<g transform="scale(.9)">${A.NEW.pouch(false)}</g>` },
+  { name: 'pouchFull', seed: 289, variants: 2, build: (A) => `<g transform="scale(.9)">${A.NEW.pouch(true)}</g>` },
 ];

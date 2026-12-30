@@ -3,7 +3,7 @@ import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { MID_KINDS, MID_OF, MID_SECOND, MID_THIRD, drawMid, midsOf, type MidKind } from './midboss';
 import { CRANE, CROW, FOX, FUSE, KRAKEN, SNOW, WHEEL, midHurt, snowPath, wheelColour } from './midbosses2';
 import { TOUR_ORDER, advance, newRun, runMid, validateRun, type RunState } from './modes';
-import { createMidWorld, step, type World } from './sim';
+import { activateSpecial, createMidWorld, step, type World } from './sim';
 import { ALL_AVATARS } from './save';
 
 const still = { dx: 0, dy: 0 };
@@ -117,6 +117,8 @@ describe('the second mid-bosses (owner, 2026-12-26; plan 12)', () => {
       let dir = 1;
       for (; t < 200 && w.status === 'playing' && w.midState !== 'done'; t += DT) {
         w.invulnerable = 9;
+        // its special is its only attack (plan 24)
+        if (avatar === 'mammatusCloud') activateSpecial(w);
         const e = w.mid?.e;
         let tx = e?.x ?? 180;
         // ahead of the scarecrow: to and fro across the middle

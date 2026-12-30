@@ -990,7 +990,16 @@ const clot=(x,y,s)=>{const P=[[-2.4,-8.4],[2.2,-9],[3.4,-5.4],[6.4,-3.8],[5,.2],
 const rustDrop=(x,y,s=1)=>glow(x,y+2*s,9*s,'#ffffff',.35)+pencil(clot(x,y,s),{c:'#f4f4ec',d:'#77705f',ol:'#ffffff',gap:1.5,w:1.2,sh:[2.5*s,2.5*s],bg:'#d0ccba'})+pencil(circ([[x-2.4*s,y+3.4*s,2*s],[x+2.4*s,y-1.6*s,1.5*s],[x+2.2*s,y+4.8*s,1.2*s]]),{c:'#5c5648',gap:1,w:1,base:[.7,1],over:0})+[[-2,-15,1.5],[2.4,-18,1.2],[-.6,-22,1]].map(([a,b,r])=>`<path d="M${f(x+(a-r)*s)} ${f(y+b*s)}L${f(x+a*s)} ${f(y+(b-r*1.5)*s)}L${f(x+(a+r)*s)} ${f(y+b*s)}L${f(x+a*s)} ${f(y+(b+r*1.5)*s)}Z" fill="#f4f4ec" opacity=".8"/>`).join('');
 /* a hatched puff of fog without an outline, soft at its rim, in pale tones: tinted green (Säurenebel) or brown (Rostnebel) */
 const fogPuff=()=>{const P=[[-46,8,30],[-18,-12,36],[20,-8,38],[48,10,28],[2,14,40]];const m='fm'+Math.floor(rnd()*1e6);return `<defs><filter id="${m}b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="11"/></filter><mask id="${m}" maskUnits="userSpaceOnUse" x="-120" y="-90" width="240" height="180"><g fill="#fff" filter="url(#${m}b)">${circ(P.map(([a,b,r])=>[a,b,r-10]))}</g></mask></defs><g mask="url(#${m})"><rect x="-110" y="-80" width="220" height="160" fill="#fff" opacity=".45"/>${pencil('<rect x="-110" y="-80" width="220" height="160"/>',{c:'#ffffff',gap:3.4,w:1.7,ang:-14,base:[.35,.85],over:0})}</g>`};
-return {blood,flake5,virga,acid,acidBead,rust,rustDrop,fogPuff};
+/* Mammatuswolke (plan 24): a grey-blue body; its pouches are sprites of their own, so the game can fill them one by one */
+const MAMMATUS=[[-33,-6,13],[-16,-15,17],[6,-18,19],[26,-10,16],[41,-3,10],[-43,-1,9],[0,-3,19],[-22,1,13],[24,2,13]];
+const mammatus=()=>glow(0,0,46,'#9fb4e8',.16)+pencil(circ(MAMMATUS),{c:'#93a4c6',d:'#434f70',ol:'#dbe5f7',bg:'#232a3e',gap:1.5,sh:[6,7],base:[.6,1]});
+// a pouch hangs from (0, 0); w: half its width, h: how far it sags
+const sack=(w,h)=>`<path d="M${f(-w)} -4C${f(-w*1.12)} ${f(h*.45)} ${f(-w*.8)} ${f(h)} 0 ${f(h)}C${f(w*.8)} ${f(h)} ${f(w*1.12)} ${f(h*.45)} ${f(w)} -4Z"/>`;
+const pouch=(full)=>full?glow(0,12,18,'#6fb4ff',.5)+pencil(sack(14.5,24),{c:'#6ea6f0',d:'#22407f',ol:'#e4f2ff',bg:'#1d3566',gap:1.4,w:1.3,sh:[4,5]})+`<path d="M-8.5 7q-.5 7 4.5 10.5" stroke="#f2f9ff" stroke-width="2.2" fill="none" opacity=".9" stroke-linecap="round"/><circle cx="-8.3" cy="3" r="1.3" fill="#f2f9ff" opacity=".9"/>`
+ :pencil(sack(10.5,11),{c:'#7c8cb0',d:'#3c4766',ol:'#c3d0ea',bg:'#262d42',gap:1.6,w:1.2,sh:[3,3]})+`<path d="M-4.5 1q1 4 0 7M3.5 1q-1 4 .5 6" stroke="#dbe5f7" stroke-width="1" fill="none" opacity=".55" stroke-linecap="round"/>`;
+// the whole cloud for the menus: every pouch full
+const mammatusFull=()=>[[-27,8],[0,11],[27,8]].map(([x,y])=>`<g transform="translate(${x} ${y})">${pouch(true)}</g>`).join('')+mammatus();
+return {blood,flake5,virga,acid,acidBead,rust,rustDrop,fogPuff,mammatus,pouch,mammatusFull};
 })();
 return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, MID2, MID3, HARD, NEW, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };

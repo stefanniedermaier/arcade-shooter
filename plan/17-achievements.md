@@ -8,7 +8,7 @@ it together with the three new clouds of plans 18–20 in one release). Numbers 
 The seven campaign bosses unlock seven clouds; there is no boss left for a further cloud. The world tour and the boss
 rush open only once every boss has fallen, so long-term goals were missing for players who have seen everything. The
 backlog item *Rewards for beaten bosses* (plan/README) asked for a sticker album of campaigns × clouds. Achievements
-answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in; 42 since 0.13.0: *Zwischen den Fronten*, *Ruhe nach dem Sturm*, *Volles Blatt*, *Perfekter Sturm*), four of which unlock clouds.
+answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in; 42 since 0.13.0: *Zwischen den Fronten*, *Ruhe nach dem Sturm*, *Volles Blatt*, *Perfekter Sturm*; 44 since 0.15.0: the Mammatuswolke's mastery), five of which unlock clouds.
 
 ## Rules
 
@@ -26,9 +26,9 @@ answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *K
 - **Steps** (owner, 2026-12-27, 0.13.2): collections that build on each other are one achievement with two steps (`ACH_STEPS`): *Kartenkenner*
   (step 2 *Volles Blatt*), *Synergetiker* (*Perfekter Sturm*), *Zwischen den Fronten* (*Ruhe nach dem Sturm*). In the overview one badge with a dot per
   step and the progress of the next one; the details list both. Ids and dates in the save are unchanged, and **every step counts one** towards the
-  clouds and in the counter, so 39 achievements make 43. The group *Sammeln*, and since 0.14.0 *Hart gesotten* with a second step for *Extrem* (plan 23); the other milestones of campaign, tour and rush stay apart.
+  clouds and in the counter, so 40 achievements make 44. The group *Sammeln*, and since 0.14.0 *Hart gesotten* with a second step for *Extrem* (plan 23); the other milestones of campaign, tour and rush stay apart.
 
-## The list (43 since 0.14.0; 42 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
+## The list (44 since 0.15.0; 43 since 0.14.0; 42 since 0.13.0; 38 since 0.12.0; 35 in 0.11.0)
 
 Gold: key achievements (they unlock a cloud; marked in the overview only until that cloud is unlocked). *R*: retroactive.
 
@@ -52,7 +52,7 @@ Gold: key achievements (they unlock a cloud; marked in the overview only until t
 | | `againstClock` | Gegen die Uhr / Against the Clock | pass 1 in at most 18:05 of fighting time: the sum of the par times (7 × 45 s + 7 × 110 s, the same as for the time bonus); time in the shop does not count | R |
 | | `secondPass` | Zweiter Durchgang / Second Pass | finish pass 2 | R |
 | Können | `blitz` | Blitzsieg / Blitz | beat a boss in under 60 s (campaign, any difficulty but Einfach) | |
-| | `noSpecial` | Ohne Special / No Special | beat a campaign boss without firing the special and without *Dauertief* (which takes the special away) | |
+| | `noSpecial` | **Ohne Special / No Special** | beat a campaign boss without firing the special and without *Dauertief* (which takes the special away) – key of the **Mammatuswolke** (0.15.0) | |
 | | `thrifty` | Sparfuchs / Penny Pincher | win a campaign buying at most 3 cards | |
 | | `rock` | Fels in der Brandung / Rock in the Surf | with the Tornadowolke, end a wave with the funnel at stage 3, having held it for at least 20 s without losing a stage | |
 | | `trio` | Dreiklang / Triad | three synergies active in one run | |
@@ -60,9 +60,9 @@ Gold: key achievements (they unlock a cloud; marked in the overview only until t
 | | `everyCoin` | Kein Taler verloren / Every Penny | win a campaign from wave 1 without losing a coin (not on *Einfach*); added 0.12.0, owner 2026-12-24 | |
 | | `cleanSweep` | Reine Luft / Clean Sweep | win a campaign from wave 1 without letting an enemy of its waves get away (not on *Einfach*; flowers, animals, moths, hard-only enemies, charges and fires that go off on their own (`fuse`) and thrown lumps (`ballistic`) do not count, nor the boss and mid-boss fights; bot runs found these nearly impossible to catch all); added 0.12.0, owner 2026-12-24 | |
 | Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every card the rain cloud and the seven campaign clouds can get at least once: 60 (all 76 before 2026-12-27) | |
-| | `fullDeck` | Volles Blatt / Full Deck | buy all 76 cards at least once, the own cards of the four clouds from achievements included; added 0.13.0, owner 2026-12-27 | |
+| | `fullDeck` | Volles Blatt / Full Deck | buy all 80 cards (76 before 0.15.0) at least once, the own cards of the five clouds from achievements included; added 0.13.0, owner 2026-12-27 | |
 | | `synergist` | Synergetiker / Synergist | have every synergy of those eight clouds active once: 30 (all 46 before 2026-12-27) | |
-| | `perfectStorm` | Perfekter Sturm / Perfect Storm | have all 46 synergies active once; added 0.13.0, owner 2026-12-27 | |
+| | `perfectStorm` | Perfekter Sturm / Perfect Storm | have all 50 synergies (46 before 0.15.0) active once; added 0.13.0, owner 2026-12-27 | |
 | | `weatherproof` | Wetterfest / Weatherproof | meet every weather modifier of the world tour once | |
 | | `allMids` | Zwischen den Fronten / Between the Fronts | beat 14 different mid-bosses (plan 12), no matter which, on Schwer, in the tour or the rush; added 0.13.0, owner 2026-12-26 | R (first 7) |
 | | `afterStorm` | Ruhe nach dem Sturm / Calm After the Storm | beat each of the 21 mid-bosses at least once; added 0.13.0, owner 2026-12-26 (*Großwetterlage* was the first idea, but a shop card has that name) | R (first 7) |
@@ -78,6 +78,7 @@ Key achievement **or** a number of achievements, whichever comes first:
 | Virga (plan 19) | *Unterwegs* | 18 achievements (was 20) |
 | Säurewolke (plan 20) | *Hart gesotten* | 24 achievements (was 26) |
 | Rostwolke (plan 21) | *Rostschutz* | 30 achievements |
+| Mammatuswolke (plan 24) | *Ohne Spezial* | 36 achievements |
 
 The clouds go into `unlocked` as every other cloud. The cloud choice shows a locked new cloud as a dark silhouette with
 a lock and both ways with their progress (*Im Blut: Kampf 8/14* · *12 Erfolge: 10/12*), the nearer one highlighted.

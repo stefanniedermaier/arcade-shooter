@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'acidShower' | 'dryShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
+export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'acidShower' | 'dryShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'heavyPouches' | 'suction' | 'washout' | 'bulging' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
@@ -78,7 +78,8 @@ export const CARDS: CardDef[] = [
   // Weather Front only once both slots are taken (2026-12-11): before, it was offered when it could not help yet
   { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1, requires: (levels) => projectileSlots(levels).used >= 2 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
-  { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1 },
+  // not for the Mammatuswolke: its special is its only attack (plan 24)
+  { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1, requires: (_levels, avatar) => avatar !== 'mammatusCloud' },
   { id: 'heatStorm', category: 'risk', rarity: 'rare', max: 1 },
   // Rainbow cloud (plan 04 §7): the avatar cards #35 to #37
   { id: 'refraction', category: 'weapon', rarity: 'common', max: 2, avatar: 'rainbowCloud' },
@@ -131,6 +132,11 @@ export const CARDS: CardDef[] = [
   { id: 'deepRust', category: 'weapon', rarity: 'common', max: 2, avatar: 'rustCloud' },
   { id: 'rustThrough', category: 'control', rarity: 'rare', max: 1, avatar: 'rustCloud' },
   { id: 'rustSplash', category: 'weapon', rarity: 'rare', max: 1, avatar: 'rustCloud' },
+  // Mammatuswolke (plan 24 §5): #70 to #73
+  { id: 'heavyPouches', category: 'weapon', rarity: 'common', max: 2, avatar: 'mammatusCloud' },
+  { id: 'suction', category: 'control', rarity: 'common', max: 2, avatar: 'mammatusCloud' },
+  { id: 'washout', category: 'control', rarity: 'rare', max: 1, avatar: 'mammatusCloud' },
+  { id: 'bulging', category: 'weapon', rarity: 'rare', max: 1, avatar: 'mammatusCloud' },
   // Überladung (plan 13, world tour): once every card the shop could offer is at its last level; no cap, 25 % dearer each
   { id: 'overDamage', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
   { id: 'overRate', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
@@ -247,6 +253,8 @@ export const SPECIAL_CHARGE_TIME = 25;
  * Gust cloud 1.125 since 2026-12-10: testers found its Hurricane ready too often.
  */
 export const SLOW_CHARGE: Partial<Record<AvatarId, number>> = { gustCloud: 1.125 };
+/** The special's charge a new run starts with: the Mammatuswolke has no other attack, so one pouch is full (plan 24). */
+export const startCharge = (avatar: AvatarId) => (avatar === 'mammatusCloud' ? 1 : 0);
 export const chargeSlowdown = (avatar: AvatarId) => SLOW_CHARGE[avatar] ?? 1;
 /**
  * Thundercell's bolt: seconds between bolts relative to the drop rhythm, damage, and base jumps. 2.5 since 2026-12-10
@@ -457,6 +465,10 @@ export const SYNERGY_DEFS = {
   rustChill: [['rustCloud', 'chilled']],
   galvanic: [['rustCloud', 'charged']],
   rustBath: [['rustCloud', 'wetness']],
+  flashFlood: [['mammatusCloud', 'wetness']],
+  icePouches: [['mammatusCloud', 'chilled']],
+  discharge: [['mammatusCloud', 'charged']],
+  fallWinds: [['mammatusCloud', 'gusts']],
 } satisfies Record<string, [AvatarId, CardId][]>;
 
 export type SynergyId = keyof typeof SYNERGY_DEFS;
