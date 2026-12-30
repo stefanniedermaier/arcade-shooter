@@ -23,18 +23,19 @@ function enemy(x: number, y: number, hp = 1000, r = 17): Enemy {
 }
 
 describe('synergies: base weapon + one card (2026-12-10)', () => {
-  it('every cloud has four, and their cards are offered to it', () => {
+  it('every cloud has five, one of them with a risk card, and their cards are offered to it', () => {
     for (const a of ALL_AVATARS) {
       const own = synergiesOf(a);
-      expect(own).toHaveLength(4);
+      expect(own).toHaveLength(5);
+      expect(own.filter(({ card }) => CARDS.find((c) => c.id === card)!.category === 'risk')).toHaveLength(1);
       for (const { card } of own) {
         const def = CARDS.find((c) => c.id === card)!;
         expect(!def.avatar || [def.avatar].flat().includes(a)).toBe(true);
       }
     }
-    expect(SYNERGY_IDS.filter((id) => !isPair(id))).toHaveLength(50);
-    expect(SYNERGY_IDS).toHaveLength(64);
-    expect(SYNERGY_IDS.flatMap((id) => synergyRecipes(id))).toHaveLength(52);
+    expect(SYNERGY_IDS.filter((id) => !isPair(id))).toHaveLength(63);
+    expect(SYNERGY_IDS).toHaveLength(77);
+    expect(SYNERGY_IDS.flatMap((id) => synergyRecipes(id))).toHaveLength(65);
   });
 
   it('needs the base weapon: the same card on another cloud completes nothing', () => {
@@ -42,6 +43,10 @@ describe('synergies: base weapon + one card (2026-12-10)', () => {
     expect(SYNERGIES.halo({ chilled: 1 }, 'rainCloud')).toBe(false);
     expect(newSynergies({}, 'chilled', 'rainCloud')).toEqual(['freezingRain']);
     expect(newSynergies({}, 'drizzleVeil', 'thundercell')).toEqual(['thundershower']);
+  });
+
+  it('no two synergies share a name', () => {
+    for (const lang of [de, en]) expect(new Set(SYNERGY_IDS.map((id) => lang.synergies[id].name)).size).toBe(SYNERGY_IDS.length);
   });
 
   it('every synergy has a name and an explanation in both languages', () => {

@@ -111,7 +111,7 @@ export function createMammatusView(textures: Sprites, light: boolean, calm: bool
     const n = w.pour.n;
     const max = maxCharge(w);
     // while they empty, the pouches run out visibly
-    const q = Math.min(max, w.special.charge + (on ? (n * w.special.active) / POUR_TIME[n - 1] : 0));
+    const q = Math.min(max, w.special.charge + (on ? n * Math.min(1, w.special.active / POUR_TIME[n - 1]) : 0));
     const k = cloudScale(w.player.r);
     const hang = HANG[max] ?? HANG[3];
     pouches.position.set(w.player.x, w.player.y);
@@ -145,7 +145,7 @@ export function createMammatusView(textures: Sprites, light: boolean, calm: bool
       column.position.set(w.player.x, r.y0);
       column.setSize(full, Math.max(1, FIELD_H - r.y0));
       column.tilePosition.set(0, calm ? 0 : (w.time * FALL) % TILE_H);
-      const gone = POUR_TIME[n - 1] - w.special.active;
+      const gone = POUR_TIME[n - 1] + w.pour.more - w.special.active;
       column.alpha = 0.8 * Math.min(1, w.special.active * 6, 0.3 + gone * 7);
       // small splashes on the ground
       for (let i = 0; i < width / 14; i++) {

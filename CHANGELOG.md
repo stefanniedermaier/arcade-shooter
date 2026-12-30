@@ -10,6 +10,8 @@
   - An extra whose partner is in the build is offered three times as often within its rarity while a slot is free (`PARTNER_WEIGHT`): by chance two extras match in only 15 % of runs.
   - The shop's detail card names the partners; detail card, upgrades panel, swap list, Weather Guide and its static pages show recipes of two cards (`recipesFor`).
   - The swap list names only synergies that really end with the card (before: also ones another card still kept, or that were not active).
+- **13 synergies with a risk card**, a fifth for every cloud (plan 25 §5): *Landregen*, *Wärmegewitter*, *Farbenspiel*, *Steinschlag*, *Sogtrichter*, *Grundböe*, *Protuberanz*,
+  *Feuersturm*, *Blutrausch*, *Wolkenbank*, *Ätzdampf*, *Thermit*, *Unterdruck*. 77 synergies in all; *Synergetiker* still asks for its 30, *Perfekter Sturm* for all.
 
 ## 0.15.0 – the mammatus cloud
 

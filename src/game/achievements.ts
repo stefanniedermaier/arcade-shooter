@@ -124,7 +124,9 @@ const wonExtreme = (d: SaveData) => CAMPAIGNS.filter((c) => Object.keys(d.cleare
 /** Cards made after *Kartenkenner* was settled: only *Volles Blatt* asks for them, so no cloud gets harder to unlock (plan 25). */
 const LATE_CARDS: CardId[] = ['closeCall', 'lowPass', 'overvoltage', 'bounty', 'swirlRing', 'windGust', 'lightCurtain', 'bloodFlakes', 'rustShower', 'pouchPour'];
 export const CAMPAIGN_CARDS: CardId[] = CATALOGUE.filter((c) => !LATE_CARDS.includes(c.id)).filter((c) => !c.avatar || [c.avatar].flat().some((a) => OLD_CLOUDS.includes(a))).map((c) => c.id);
-export const CAMPAIGN_SYNERGIES: SynergyId[] = SYNERGY_IDS.filter((s) => synergyRecipes(s).some(([a]) => OLD_CLOUDS.includes(a)));
+/** Likewise the synergies with a risk card (plan 25 §5): only *Perfekter Sturm* asks for them. */
+const RISK = new Set(CATALOGUE.filter((c) => c.category === 'risk').map((c) => c.id));
+export const CAMPAIGN_SYNERGIES: SynergyId[] = SYNERGY_IDS.filter((s) => synergyRecipes(s).some(([a, c]) => OLD_CLOUDS.includes(a) && !RISK.has(c)));
 const ALL_CARDS: CardId[] = CATALOGUE.map((c) => c.id);
 const have = <T>(all: readonly T[], seen: readonly T[]) => all.filter((x) => seen.includes(x)).length;
 

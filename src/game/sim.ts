@@ -92,6 +92,8 @@ export interface Shot {
   cold?: boolean;
   slows?: number;
   scours?: number;
+  /** Steinschlag: the stone has its extra pass-through already. */
+  near?: boolean;
   /** Virga (plan 19): the height at which this drop evaporates into a cold layer; a big drop of a salvo: where it started
    * and its full damage. */
   virga?: number;
@@ -195,6 +197,10 @@ export interface Enemy {
   burn?: { cd: number; spread: number; hits: number };
   /** Blutschnee (plan 18): stacks of Schliff, seconds until they are lost, damage gathered for the next tick. */
   scour?: number;
+  /** Grundböe: aims badly until this time; Wolkenbank: shoots slower until this time; Thermit: the hit was a coloured rust drop. */
+  wildTill?: number;
+  bankTill?: number;
+  tinted?: boolean;
   scourT?: number;
   scourAcc?: number;
   /** Säurewolke: stacks of Zersetzt and the seconds they last. */
@@ -341,8 +347,42 @@ function stepClose(w: World, dt: number): void {
     w.close.n = Math.min(CLOSE_CALL.max, w.close.n + 1);
     w.close.left = CLOSE_CALL.time;
     mark(w, 'close', es.x, es.y, es.r);
+    if (synergy(w, 'colourPlay')) colouredLight(w);
+    if (isMammatus(w) && w.special.active > 0 && synergy(w, 'lowPressure')) {
+      const more = Math.min(LOW_PRESSURE.each, LOW_PRESSURE.most - w.pour.more);
+      w.pour.more += more;
+      w.special.active += more;
+    }
   }
 }
+
+/** Synergies with a risk card (plan 25 §5). Landregen: a cloudburst this long, this often. */
+export const STEADY_RAIN = { every: 12, time: 1 };
+/** Farbenspiel: speed and damage (drops) of the light a near miss sends out. */
+export const COLOUR_PLAY = { speed: 460, damage: 2 };
+/** Grundböe: seconds; Protuberanz: seconds after full, and how much longer; Feuersturm: seconds. */
+export const GROUND_GUST = 1;
+export const PROMINENCE = { within: 2, longer: 1.3 };
+export const FIRE_STORM = 1;
+/** Wolkenbank: share of its pace an enemy in the cold air fires at. Thermit: how much larger the explosion. */
+export const CLOUD_BANK = 0.8;
+export const THERMITE = 1.5;
+/** Unterdruck: seconds per near miss, and at most per pour. */
+export const LOW_PRESSURE = { each: 0.1, most: 0.5 };
+/** Landregen: whether it pours right now. */
+export const steadyBurst = (w: World) => synergy(w, 'steadyRain') && w.time % STEADY_RAIN.every >= STEADY_RAIN.every - STEADY_RAIN.time;
+
+/** Farbenspiel: a coloured light flies from the cloud at the nearest enemy or boss part. */
+function colouredLight(w: World): void {
+  const { x, y } = w.player;
+  const targets = [...w.enemies.filter((e) => e.hp > 0 && e.y - e.r < FIELD_H && !ENEMY_DEFS[e.kind].flower && !ENEMY_DEFS[e.kind].moth), ...(w.boss ? bossZones(w.boss) : [])];
+  const far = (t: { x: number; y: number }) => (t.x - x) ** 2 + (t.y - y) ** 2;
+  const to = targets.reduce<{ x: number; y: number } | null>((p, t) => (!p || far(t) < far(p) ? t : p), null);
+  if (!to) return;
+  const d = Math.max(1, Math.sqrt(far(to)));
+  w.shots.push({ x, y, vx: ((to.x - x) / d) * COLOUR_PLAY.speed, vy: ((to.y - y) / d) * COLOUR_PLAY.speed, r: 5, dmg: COLOUR_PLAY.damage * w.stats.damage, pierce: 0, hit: new Set(), kind: 'mist', life: 1.5, src: 'colourPlay', prism: true, color: PLAY_COLOURS[w.close.n % PLAY_COLOURS.length] });
+}
+const PLAY_COLOURS = [0xe0524a, 0xe8cf48, 0x5fb46a, 0x4a8fd8];
 
 /** Overvoltage: a special that stays full and unused blows. The clock stands while there is nothing to use it on. */
 function stepOver(w: World, dt: number): void {
@@ -416,7 +456,7 @@ export interface World {
    */
   special: { charge: number; active: number; afterglow: number };
   /** Mammatuswolke (plan 24): the attack under way or the last one – pouches emptied, time to the next tick, what kills filled, who was hit. */
-  pour: { n: number; tick: number; kills: number; hit: Set<Enemy> };
+  pour: { n: number; tick: number; kills: number; hit: Set<Enemy>; /** Unterdruck: seconds near misses added. */ more: number };
   /** Base volleys fired so far (every 5th splits with Aftershower). */
   volleys: number;
   /** Heat Storm explosions, drawn briefly: centre, radius and seconds left. */
@@ -505,7 +545,7 @@ export interface World {
   curtainTick: number;
   /** Tornado cloud (plan 10): the funnel's stage, seconds stood still and moved, the next damage tick, Fire Whirl's
    * seconds left and Wall Cloud's time to its next swallowed shot. */
-  twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number; speed: number };
+  twister: { stage: number; still: number; move: number; tick: number; fire: number; swallow: number; speed: number; /** Feuersturm: seconds the stage holds on the move. */ hold: number };
   /** *Fels in der Brandung* (plan 17): seconds the funnel has held stage 3 without losing a stage; set once a wave ends so. */
   rockTime: number;
   rock: boolean;
@@ -671,7 +711,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     mid: null,
     midFx: [],
     special: { charge, active: 0, afterglow: 0 },
-    pour: { n: 1, tick: 0, kills: 0, hit: new Set() },
+    pour: { n: 1, tick: 0, kills: 0, hit: new Set(), more: 0 },
     close: { n: 0, left: 0 },
     over: { full: 0, short: 0 },
     volleys: 0,
@@ -731,7 +771,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     curtainTick: 0,
     dust: [],
     dustCd: DUST_FIRST,
-    twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0, speed: 0 },
+    twister: { stage: 0, still: 0, move: 0, tick: 0, fire: 0, swallow: 0, speed: 0, hold: 0 },
     rockTime: 0,
     rock: false,
     rage: 0,
@@ -1033,7 +1073,7 @@ function stepTwister(w: World, dt: number, speed: number): void {
     t.move = 0;
     t.still += dt;
     while (t.stage < 3 && t.still >= twisterStageTime(w, t.stage + 1)) t.stage++;
-  } else {
+  } else if (t.hold <= 0) {
     t.move += dt;
     const lose = inertia ? INERTIA_LOSE : TWISTER_LOSE;
     if (t.move >= lose) {
@@ -1044,6 +1084,7 @@ function stepTwister(w: World, dt: number, speed: number): void {
     t.still = twisterStageTime(w, t.stage);
   }
   t.fire = Math.max(0, t.fire - dt);
+  t.hold = Math.max(0, t.hold - dt);
   const stage = twisterStage(w);
   const rect = twisterRect(w);
   // Updraft: a stronger coin magnet per stage, and coins that touch the funnel fly to the cloud
@@ -1503,7 +1544,7 @@ function fireFlakes(w: World): void {
 function stepBlood(w: World, dt: number): void {
   const bp = Math.min(2, lv(w, 'boilingPoint'));
   w.rageIdle += dt;
-  if (w.special.active <= 0 && w.rageIdle > (bp > 0 ? BOILING_WAIT : RAGE_WAIT)) w.rage = Math.max(0, w.rage - RAGE_DECAY * BOILING_DECAY[bp] * dt);
+  if (w.special.active <= 0 && w.rageIdle > (bp > 0 ? BOILING_WAIT : RAGE_WAIT) && !(w.close.n > 0 && synergy(w, 'bloodRush'))) w.rage = Math.max(0, w.rage - RAGE_DECAY * BOILING_DECAY[bp] * dt);
   if (w.boss) {
     const h = bossHealth(w.boss);
     for (const m of bossMarks(w.boss)) if (w.rageBoss > m && h <= m) gainRage(w, RAGE_PHASE);
@@ -1683,12 +1724,14 @@ function stepVirga(w: World, dt: number): void {
   if (w.colds.length === 0) return;
   const front = synergy(w, 'coldFront');
   const kata = synergy(w, 'katabatic');
+  const bank = synergy(w, 'cloudBank');
   for (const e of w.enemies) {
     if (e.hp <= 0 || anchored(e) || e.y - e.r >= FIELD_H) continue;
     const inside = w.colds.some((c) => Math.abs(e.x - c.x) <= c.w / 2 + e.r && Math.abs(e.y - c.y) <= COLD_H / 2 + e.r);
     if (!inside) continue;
     e.chill = Math.max(e.chill ?? 0, CHILL_TIME * (front ? 2 : 1));
     if (front) e.deepChill = true;
+    if (bank) e.bankTill = w.time + 0.2;
     if (kata && !ENEMY_DEFS[e.kind].hard && !ENEMY_DEFS[e.kind].ground) e.y += KATABATIC_PUSH * dt;
   }
 }
@@ -1738,8 +1781,8 @@ export const rotMax = (w: World) => ROT_MAX + 2 * lv(w, 'concentrate');
 /** The extra damage factor of Zersetzt on an enemy (or the boss, with its own stacks). */
 const rotBonus = (w: World, stacks: number, wet: boolean) => 1 + stacks * (wet && synergy(w, 'acidBath') ? ROT_BATH_BONUS : ROT_BONUS);
 export const rotFactor = (w: World, e: Enemy) => (e.rot ? rotBonus(w, e.rot, (e.nass ?? 0) > 0) : 1);
-/** How fast an enemy's fire clock runs under Zersetzt. */
-const rotFire = (e: Enemy) => (e.rot ? Math.max(0.5, 1 - ROT_FIRE * e.rot) : 1);
+/** How fast an enemy's fire clock runs under Zersetzt and in a Wolkenbank. */
+const rotFire = (w: World, e: Enemy) => (e.rot ? Math.max(0.5, 1 - ROT_FIRE * e.rot) : 1) * ((e.bankTill ?? 0) > w.time ? CLOUD_BANK : 1);
 export function addRot(w: World, e: Enemy, n: number): void {
   if (e.hp <= 0 || n <= 0) return;
   e.rot = Math.min(rotMax(w), (e.rot ?? 0) + n);
@@ -1969,7 +2012,7 @@ function startPour(w: World): void {
   const n = Math.min(POUR_TIME.length, Math.floor(w.special.charge + 1e-6));
   w.special.charge = Math.max(0, w.special.charge - n);
   w.special.active = POUR_TIME[n - 1];
-  w.pour = { n, tick: 0, kills: 0, hit: new Set() };
+  w.pour = { n, tick: 0, kills: 0, hit: new Set(), more: 0 };
 }
 /** The column that `n` pouches pour: it follows the cloud, from below it to the ground. */
 export function pourRect(w: World, n = w.pour.n): { x0: number; x1: number; y0: number; y1: number } {
@@ -2213,7 +2256,8 @@ export function activateSpecial(w: World): boolean {
   if (isMammatus(w)) startPour(w);
   else {
     w.special.charge -= 1;
-    w.special.active = w.stats.specialDuration;
+    // Protuberanz: fired right after it filled up, it lasts longer
+    w.special.active = w.stats.specialDuration * (synergy(w, 'prominence') && w.over.full <= PROMINENCE.within ? PROMINENCE.longer : 1);
   }
   // Rote Lawine: instant frenzy; the rage comes back to where it was afterwards
   if (isBlood(w)) {
@@ -3023,14 +3067,22 @@ function addKill(w: World, e: Enemy): void {
   if (isMammatus(w)) killFill(w);
   else if (w.special.active <= 0) w.special.charge = Math.min(maxCharge(w), w.special.charge + w.stats.killCharge / chargeSlowdown(w.avatar));
   dropCoins(w, e);
+  if (isTornado(w) && synergy(w, 'fireStorm') && inRect(twisterRect(w), e.x, e.y, e.r)) w.twister.hold = FIRE_STORM;
   if (w.stats.explode) {
     const was = w.src;
+    const r = (BLAST_R + e.r) * (e.tinted && synergy(w, 'thermite') ? THERMITE : 1);
+    const vapour = synergy(w, 'acidVapour');
     w.src = 'blast';
-    w.blasts.push({ x: e.x, y: e.y, r: BLAST_R + e.r, life: 0.3 });
+    w.blasts.push({ x: e.x, y: e.y, r, life: 0.3 });
     for (const o of w.enemies) {
       if (o === e || o.hp <= 0 || o.y - o.r >= FIELD_H) continue;
-      if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= (BLAST_R + e.r + o.r) ** 2) hurt(w, o, BLAST_DAMAGE * w.stats.damageCards, false, false);
+      if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= (r + o.r) ** 2) {
+        hurt(w, o, BLAST_DAMAGE * w.stats.damageCards, false, false);
+        if (vapour) addRot(w, o, 1);
+      }
     }
+    // Wärmegewitter: the explosion throws a spark on
+    if (synergy(w, 'heatThunder')) spark(w, e, BLAST_DAMAGE * w.stats.damageCards, e);
     w.src = was;
   }
 }
@@ -3038,7 +3090,7 @@ function addKill(w: World, e: Enemy): void {
 function fireVolley(w: World, e: Enemy, pattern: ShotPattern): void {
   const p = w.hard && pattern.hard ? { ...pattern, ...pattern.hard } : pattern;
   const slow = ((e.chill ?? 0) > 0 ? CHILL_SLOW : 1) * w.stats.enemyShotSpeed;
-  const wild = (e.gust ?? 0) > 0 ? (Math.random() - 0.5) * 1.2 : 0; // Verweht: the aim is thrown off
+  const wild = (e.gust ?? 0) > 0 || (e.wildTill ?? 0) > w.time ? (Math.random() - 0.5) * 1.2 : 0; // Verweht: the aim is thrown off
   const def = ENEMY_DEFS[e.kind];
   e.volleys = (e.volleys ?? 0) + 1;
   // the soot yeti throws a snowball upward with every second volley
@@ -3173,7 +3225,7 @@ export function step(w: World, dt: number, input: Input): void {
   if (short) w.fireCooldown = Math.max(0, w.fireCooldown);
   else if (w.fireCooldown <= 0 && !isMammatus(w)) {
     const st = w.stats;
-    const storm = sp.active > 0;
+    const storm = sp.active > 0 || steadyBurst(w);
     const glow = sp.afterglow > 0 ? 1.5 : 1;
     const hail = w.avatar === 'hailCloud';
     const swirl = isSwirl(w);
@@ -3223,6 +3275,12 @@ export function step(w: World, dt: number, input: Input): void {
   stepNewExtras(w, dt, (id) => extraFrom(w, id));
   stepClose(w, dt);
   if (isSwirl(w)) stepRings(w, dt);
+  // Sogtrichter: the waterspout swallows small shots, never those of a boss
+  if (swirlStorm(w) && !w.midWave && synergy(w, 'suctionSpout')) for (const es of w.enemyShots) {
+    if (es.r <= 0 || es.r > WASH_R || !es.from || es.shape || es.y < w.player.y || Math.abs(es.x - w.player.x) > FUNNEL_HALF + es.r) continue;
+    es.r = -1;
+    markBlock(w, es.x, es.y);
+  }
   if (isGust(w)) stepGusts(w, dt);
   stepGale(w);
   if (isAurora(w)) stepCurtain(w, dt);
@@ -3483,7 +3541,7 @@ export function step(w: World, dt: number, input: Input): void {
 
     // searchlight: every few seconds 3 embers fly along its beam
     if (def.beam && e.hp > 0 && e.y < FIELD_H - 40) {
-      e.fireCd -= dt * slowF * rotFire(e);
+      e.fireCd -= dt * slowF * rotFire(w, e);
       if (e.fireCd <= 0) {
         e.fireCd = def.beam.every * w.tune.fire;
         const a = -Math.PI / 2 + Math.sin(e.age * def.beam.sweep + e.phase) * BEAM_SWEEP;
@@ -3508,7 +3566,7 @@ export function step(w: World, dt: number, input: Input): void {
     }
     // the dump truck tips its load: a volley of lumps
     if (def.lobs && e.hp > 0 && e.y < FIELD_H) {
-      e.fireCd -= dt * slowF * rotFire(e);
+      e.fireCd -= dt * slowF * rotFire(w, e);
       if (e.fireCd <= 0) {
         e.fireCd = fireGap(def, w.tune.fire);
         for (let i = 0; i < def.lobs.n; i++) {
@@ -3520,7 +3578,7 @@ export function step(w: World, dt: number, input: Input): void {
     }
     // a crop duster leaves a trail of poison mist that rises slowly and fades
     if (def.mist && e.hp > 0 && e.x > 8 && e.x < FIELD_W - 8) {
-      e.fireCd -= dt * slowF * rotFire(e);
+      e.fireCd -= dt * slowF * rotFire(w, e);
       if (e.fireCd <= 0) {
         e.fireCd = def.mist.every * w.tune.fire;
         w.enemyShots.push({ x: e.x - (e.dir ?? 1) * e.r, y: e.y + 4, vx: 0, vy: -def.mist.speed * w.stats.enemyShotSpeed, r: shotRadius(w.campaign), life: def.mist.life, mist: true, from: e.kind });
@@ -3536,7 +3594,7 @@ export function step(w: World, dt: number, input: Input): void {
           fireVolley(w, e, def.pattern);
         }
       } else {
-        e.fireCd -= dt * slowF * rotFire(e);
+        e.fireCd -= dt * slowF * rotFire(w, e);
         if (e.fireCd <= 0) {
           const gap = fireGap(def, w.tune.fire);
           e.fireCd = gap;
@@ -3675,6 +3733,14 @@ export function step(w: World, dt: number, input: Input): void {
           break;
         }
         dmg *= share;
+        const close = Math.hypot(e.x - w.player.x, e.y - w.player.y) - e.r <= LOW_PASS.reach;
+        // Steinschlag: a stone that hits nearby passes one enemy more; Grundböe: who is hit nearby aims badly
+        if (close && sh.kind === 'hail' && !sh.near && synergy(w, 'rockfall')) {
+          sh.near = true;
+          sh.pierce = (sh.pierce ?? 0) + 1;
+        }
+        if (close && sh.kind === 'gust' && synergy(w, 'groundGust')) e.wildTill = w.time + GROUND_GUST;
+        e.tinted = isRust(w) && (sh.rust ?? 0) > 0;
         // Black Ice: chilled enemies take more from hail; Diamond Dust: flakes in the curtain hit twice as hard
         if (sh.kind === 'hail' && (e.chill ?? 0) > 0 && synergy(w, 'blackIce')) dmg *= CHILL_BONUS;
         if (sh.kind === 'flake' && e.inCurtain && synergy(w, 'diamondDust')) dmg *= DIAMOND_DUST_BONUS;

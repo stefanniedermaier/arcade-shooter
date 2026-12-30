@@ -1,6 +1,6 @@
 # 25 – Risk cards / Risiko-Karten
 
-Status: **four cards and the stronger Heat Storm implemented** in 0.15.0 (owner, 2026-12-30). The 13 synergies of §5 are a **concept**: they wait for the owner's playtest of the cards.
+Status: **four cards and the stronger Heat Storm implemented** in 0.15.0 (owner, 2026-12-30). The 13 synergies of §5 are **implemented** for 0.16.0 (owner, 2026-12-30).
 
 ## 1. Why
 
@@ -46,13 +46,13 @@ Dodging bots, *Schwer*, a build of five to six cards; mean time of five bosses. 
   lower** if it is too good (usual pile: about 125).
 - The bots do not seek risk; the owner's playtest decides.
 
-## 5. Synergies (concept, not built)
+## 5. Synergies (built 2026-12-30)
 
 A fifth synergy per cloud, always with a risk card, so the rule "base weapon + one card" stays. Swirl, gust and virga cloud get control instead of damage (area clouds were limited in 0.14.1).
 
 | Cloud | Card | Synergy | Effect |
 | --- | --- | --- | --- |
-| Regenwolke | *Dauertief* | Landregen | 1 s of cloudburst every 8 s |
+| Regenwolke | *Dauertief* | Landregen | 1 s of cloudburst every 12 s |
 | Gewitterzelle | *Hitzegewitter* | Wärmegewitter | explosions throw a spark on |
 | Regenbogenwolke | *Tuchfühlung* | Farbenspiel | near misses send a coloured light to the nearest enemy |
 | Hagelwolke | *Tiefflug* | Steinschlag | stones pierce one enemy more nearby |
@@ -65,6 +65,11 @@ A fifth synergy per cloud, always with a risk card, so the rule "base weapon + o
 | Säurewolke | *Hitzegewitter* | Ätzdampf | explosions lay one stack of Zersetzt |
 | Rostwolke | *Hitzegewitter* | Thermit | enemies killed by coloured drops explode 50 % larger |
 | Mammatuswolke | *Tuchfühlung* | Unterdruck | near misses lengthen the pour, by 0.5 s at most |
+
+Built in `sim.ts` (`steadyBurst` and what follows it, tests in `riskSynergies.test.ts`). Balance index of card + synergy against the plain cloud (bots that do not dodge, no special), in brackets the
+same card on the rain cloud: *Farbenspiel* 1.37 (1.13), *Feuersturm* 1.24 (1.04), *Steinschlag* 1.24 (1.20), *Thermit* 1.08 (1.04), *Wärmegewitter* and *Ätzdampf* 1.07 (1.04); the others only change
+control, the special or the pour. *Landregen* at every 8 s added 45 % to *Dauertief* (2.65 instead of 1.83), so it comes every 12 s: about half of the special the card takes away.
+*Synergetiker* does not ask for them, *Perfekter Sturm* does.
 
 ## 6. Achievements
 

@@ -494,6 +494,20 @@ export const SYNERGY_DEFS = {
   icePouches: [['mammatusCloud', 'chilled']],
   discharge: [['mammatusCloud', 'charged']],
   fallWinds: [['mammatusCloud', 'gusts']],
+  // With a risk card, a fifth for every cloud (owner, 2026-12-30; plan 25 §5)
+  steadyRain: [['rainCloud', 'endlessRain']],
+  heatThunder: [['thundercell', 'heatStorm']],
+  colourPlay: [['rainbowCloud', 'closeCall']],
+  rockfall: [['hailCloud', 'lowPass']],
+  suctionSpout: [['swirlCloud', 'overvoltage']],
+  groundGust: [['gustCloud', 'lowPass']],
+  prominence: [['auroraCloud', 'overvoltage']],
+  fireStorm: [['tornadoCloud', 'heatStorm']],
+  bloodRush: [['bloodSnowCloud', 'closeCall']],
+  cloudBank: [['virgaCloud', 'stormFront']],
+  acidVapour: [['acidCloud', 'heatStorm']],
+  thermite: [['rustCloud', 'heatStorm']],
+  lowPressure: [['mammatusCloud', 'closeCall']],
 } satisfies Record<string, [AvatarId, CardId][]>;
 
 /**
