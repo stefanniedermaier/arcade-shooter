@@ -14,7 +14,7 @@ import type { Enemy, Shot, World } from './sim';
 export type DamageSource =
   | 'drop' | 'hail' | 'flake' | 'mist' | 'gust'
   | 'bolt' | 'beam' | 'ring' | 'curtain' | 'spark' | 'sunBeam' | 'whirlwind' | 'gale' | 'blast' | 'trail'
-  | 'sunshower' | 'aftershower' | 'graupel' | 'seaSpray' | 'squall' | 'funnel' | 'snowDevil' | 'bflake' | 'scour' | 'avalanche' | 'splash' | 'pellets' | 'bead' | 'rustSplash' | 'virga' | 'acid' | 'dry' | 'pour' | 'other';
+  | 'sunshower' | 'aftershower' | 'graupel' | 'seaSpray' | 'squall' | 'funnel' | 'snowDevil' | 'bflake' | 'scour' | 'avalanche' | 'splash' | 'pellets' | 'bead' | 'rustSplash' | 'virga' | 'acid' | 'dry' | 'pour' | 'swirlRing' | 'windGust' | 'lightCurtain' | 'bloodFlakes' | 'rustShower' | 'pouchPour' | 'rust' | 'other';
 
 export interface SourceStats {
   /** Damage that came off hit points (overkill not counted). */
@@ -291,6 +291,7 @@ const CARD_SOURCES: Partial<Record<DamageSource, CardId>> = {
   sunBeam: 'sunBehind', blast: 'heatStorm', spark: 'charged', flake: 'snowFlurry', whirlwind: 'whirlwind', trail: 'afterimage',
   gale: 'galeWarning', aftershower: 'aftershower', graupel: 'graupel', seaSpray: 'seaSpray', mist: 'drizzleVeil', hail: 'hailShower', pellets: 'icePellets',
   bolt: 'heatLightning', acid: 'acidShower', dry: 'dryShower',
+  swirlRing: 'swirlRing', windGust: 'windGust', lightCurtain: 'lightCurtain', bloodFlakes: 'bloodFlakes', rustShower: 'rustShower', pouchPour: 'pouchPour',
 };
 const OWN_WEAPON: Partial<Record<DamageSource, AvatarId>> = { hail: 'hailCloud', bolt: 'thundercell' };
 

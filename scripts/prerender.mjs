@@ -13,7 +13,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'cumulo-prerender-'));
 const out = join(tmp, 'texts.mjs');
 await build({
   stdin: { contents: "export { default as en } from './src/i18n/en'; export { default as de } from './src/i18n/de'; export { LEGAL } from './src/legal';"
-    + " export { CATALOGUE as CARDS, cardsFor, synergiesOf } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save'; export { campaignRoster } from './src/game/tips'; export { cardTextKey } from './src/game/cardText';"
+    + " export { CATALOGUE as CARDS, cardsFor, recipesFor } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save'; export { campaignRoster } from './src/game/tips'; export { cardTextKey } from './src/game/cardText';"
     + " export { BASE_GLYPH, EXTRA_SIGNS, ICON_DEFS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from './src/game/cardIcons';", resolveDir: root, loader: 'ts' },
   bundle: true, format: 'esm', outfile: out, logLevel: 'silent',
 });
@@ -247,7 +247,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
     const body = [
       `<div class="hero"><img src="/guide/img/${a}.svg" alt="" width="96" height="96"><p>${esc(fill(G.cloudIntro, { cloud }))} ${esc(G.cloudSpecial.replace('{name}', t.specials[a]))}${a === 'rainCloud' ? '' : ` · ${esc(t.locked[a])}`}</p></div>`,
       `<section><h2>${esc(fill(g.weaponOf, { cloud }))}</h2><p>${esc(weapon[0].toUpperCase() + weapon.slice(1))}</p><h2>${esc(special)}</h2><p>${esc(t.specialText[a])}</p></section>`,
-      `<section><h2>${esc(fill(g.synergies, { cloud }))}</h2><p class="muted">${esc(g.synergiesIntro)}</p><ul>${T.synergiesOf(a).map((r) => `<li>${icon(T.baseIcon(a))}<span class="plus" aria-hidden="true">+</span>${icon(T.cardIcon(r.card, cat(r.card), a))}<p><b>${esc(t.synergies[r.id].name)}</b> <small>(${esc(cloud)} + ${esc(t.cards[r.card].name)})</small><br>${esc(t.synergies[r.id].desc)}</p></li>`).join('')}</ul></section>`,
+      `<section><h2>${esc(fill(g.synergies, { cloud }))}</h2><p class="muted">${esc(g.synergiesIntro)}</p><ul>${T.recipesFor(a).map((r) => `<li>${icon(r.left ? T.cardIcon(r.left, cat(r.left), a) : T.baseIcon(a))}<span class="plus" aria-hidden="true">+</span>${icon(T.cardIcon(r.card, cat(r.card), a))}<p><b>${esc(t.synergies[r.id].name)}</b> <small>(${esc(r.left ? t.cards[r.left].name : cloud)} + ${esc(t.cards[r.card].name)})</small><br>${esc(t.synergies[r.id].desc)}</p></li>`).join('')}</ul></section>`,
       `<section><h2>${esc(g.allCards)}</h2>${CATS.map((c) => {
         const list = own.filter((d) => d.category === c);
         return list.length ? `<h3>${esc(g.cat[c].name)}</h3><ul>${list.map((d) => row(icon(T.cardIcon(d.id, d.category, a)), `<b>${esc(t.cards[d.id].name)}</b> <small>${esc(t.rarity[d.rarity])} · ${esc(fill(g.max, { n: d.max }))}</small><br>${esc(cardText(t, a, d.id, 'more'))}<br><small>${esc(G.levels)}: ${esc(cardText(t, a, d.id, 'levels'))}</small>`)).join('')}</ul>` : '';

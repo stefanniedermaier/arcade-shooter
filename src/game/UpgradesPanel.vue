@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CARDS, synergiesOf, type CardId, type Levels } from './cards';
+import { CARDS, recipesFor, SYNERGIES, type CardId, type Levels } from './cards';
 import { sellValue } from './shop';
 import { baseIcon, cardIcon } from './cardIcons';
 import { cardTextKey, type CardField } from './cardText';
@@ -24,15 +24,13 @@ const owned = computed(() =>
   }),
 );
 const weaponIcon = computed(() => baseIcon(props.avatar));
-/** The active synergies: base weapon + the card that completes it on this cloud. */
+/** The active synergies: base weapon + the card that completes it on this cloud, or two extras. */
 const synergies = computed(() => {
   const seen = new Set<string>();
-  return synergiesOf(props.avatar)
-    .filter((s) => (props.levels[s.card] ?? 0) > 0 && !seen.has(s.id) && seen.add(s.id))
-    .map((s) => {
-      const card = CARDS.find((c) => c.id === s.card)!;
-      return { id: s.id, icon: cardIcon(card.id, card.category, props.avatar) };
-    });
+  const icon = (id: CardId) => cardIcon(id, CARDS.find((c) => c.id === id)!.category, props.avatar);
+  return recipesFor(props.avatar)
+    .filter((s) => SYNERGIES[s.id](props.levels, props.avatar) && (props.levels[s.card] ?? 0) > 0 && !seen.has(s.id) && seen.add(s.id))
+    .map((s) => ({ id: s.id, left: s.left ? icon(s.left) : weaponIcon.value, icon: icon(s.card) }));
 });
 
 onMounted(async () => {
@@ -114,7 +112,7 @@ onMounted(async () => {
             v-for="s in synergies"
             :key="s.id"
           >
-            <span class="recipe"><span class="r-icon"><CardIcon :markup="weaponIcon" /></span><span aria-hidden="true">+</span><span class="r-icon"><CardIcon :markup="s.icon" /></span></span>
+            <span class="recipe"><span class="r-icon"><CardIcon :markup="s.left" /></span><span aria-hidden="true">+</span><span class="r-icon"><CardIcon :markup="s.icon" /></span></span>
             <div>
               <strong>{{ t(`synergies.${s.id}.name`) }}</strong>
               <span class="line">{{ t(`synergies.${s.id}.desc`) }}</span>

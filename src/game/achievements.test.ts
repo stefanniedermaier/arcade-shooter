@@ -167,7 +167,7 @@ describe('achievements (plan 17)', () => {
     d.seen.cards = [...CAMPAIGN_CARDS];
     d.seen.synergies = [...CAMPAIGN_SYNERGIES];
     expect(derived(d)).toEqual(['cardExpert', 'synergist']);
-    expect(progress('fullDeck', d)).toEqual([60, 84]);
+    expect(progress('fullDeck', d)).toEqual([60, 90]);
     // cards of the other clouds do not make up for a missing one
     d.seen.cards = [...CAMPAIGN_CARDS.slice(1), 'concentrate'];
     expect(progress('cardExpert', d)).toEqual([59, 60]);

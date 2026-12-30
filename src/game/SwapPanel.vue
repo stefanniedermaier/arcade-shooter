@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { synergiesOf, type CardDef, type CardId, type Levels } from './cards';
+import { SYNERGIES, SYNERGY_IDS, type CardDef, type CardId, type Levels } from './cards';
 import { sellValue } from './shop';
 import { cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
@@ -12,8 +12,8 @@ const props = defineProps<{ card: CardDef; price: number; choices: CardDef[]; le
 const emit = defineEmits<{ (e: 'close'): void; (e: 'swap', id: CardId): void }>();
 const { t } = useI18n();
 const panel = ref<HTMLElement | null>(null);
-/** The synergy that ends with a card. */
-const synergyOf = (id: CardId) => synergiesOf(props.avatar).find((s) => s.card === id)?.id;
+/** The active synergies that end with a card. */
+const synergiesOf = (id: CardId) => SYNERGY_IDS.filter((s) => SYNERGIES[s](props.levels, props.avatar) && !SYNERGIES[s]({ ...props.levels, [id]: 0 }, props.avatar));
 
 onMounted(async () => {
   await nextTick();
@@ -50,9 +50,10 @@ onMounted(async () => {
             <strong>{{ t(`cards.${c.id}.name`) }}</strong>
             <span class="line">{{ t('level', { n: levels[c.id] ?? 0, max: c.max }) }}</span>
             <span
-              v-if="synergyOf(c.id)"
+              v-for="s in synergiesOf(c.id)"
+              :key="s"
               class="line"
-            >{{ t('swap.synergy', { name: t(`synergies.${synergyOf(c.id)}.name`) }) }}</span>
+            >{{ t('swap.synergy', { name: t(`synergies.${s}.name`) }) }}</span>
           </div>
           <button
             type="button"

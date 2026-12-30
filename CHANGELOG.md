@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0 – every attack as an extra, synergies between extras, the flock cloud
+
+- **Six new extra projectiles** (owner, 2026-12-30; plan 26 §2), so every cloud's attack exists as an extra: *Wirbelring* / *Swirl Ring*, *Windstoß* / *Blast of Wind*, *Lichtvorhang* /
+  *Light Curtain*, *Blutflocken* / *Blood Flakes*, *Rostschauer* / *Rust Shower* and *Beutelguss* / *Pouch Pour*. Rare, three levels, one slot each; a cloud is not offered its own attack.
+  - Rules in `extras.ts`, drawing in `extrasView.ts`. *Schliff* and rusted shots now work on every cloud that owns the card (`stepScour`, `stepRust`). Six damage sources of their own.
+  - *Kartenkenner* does not ask for them (`LATE_CARDS`), *Volles Blatt* does.
+- **14 synergies between two extras** (plan 26 §3a): the 14 types form a ring, each goes with exactly two others, on every cloud (`PAIR_DEFS`; *Eisregen* stands in for *Hagelschauer*).
+  - An extra whose partner is in the build is offered three times as often within its rarity while a slot is free (`PARTNER_WEIGHT`): by chance two extras match in only 15 % of runs.
+  - The shop's detail card names the partners; detail card, upgrades panel, swap list, Weather Guide and its static pages show recipes of two cards (`recipesFor`).
+  - The swap list names only synergies that really end with the card (before: also ones another card still kept, or that were not active).
+
 ## 0.15.0 – the mammatus cloud
 
 - **New cloud *Mammatuswolke* / *Mammatus cloud*** (a tester's wish, owner 2026-12-30; plan 24). It has no attack of its own: three pouches fill in 3 s each, and its special

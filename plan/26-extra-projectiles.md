@@ -36,10 +36,25 @@ to be tuned to the gain of the present extras (level 1 about +25 to 50 % for the
 | --- | --- | --- |
 | *Wirbelring* / Swirl Ring `swirlRing` | a small ring sinks slowly, pulls small enemies in and hurts 2 different ones at most | every 2.6 s · 2.1 s · 3 enemies |
 | *Windstoß* / Blast of Wind `windGust` | three short gusts in a fan (1 drop each), push small enemies back; bosses only take the damage | every 2 s · longer reach · 5 gusts |
-| *Lichtschleier* / Light Veil `lightVeil` | a narrow curtain, 60 wide, hangs below the cloud and glows for 2 s in every 4 s; hurts all in it | 60 wide · 90 wide · glows 3 s |
+| *Lichtvorhang* / Light Curtain `lightCurtain` | a narrow curtain, 60 wide, hangs below the cloud and glows for 2 s in every 4 s; hurts all in it | 60 wide · 90 wide · glows 3 s |
 | *Blutflocken* / Blood Flakes `bloodFlakes` | two fast, straight, aimed red flakes that lay one stack of *Schliff* each | every 1.4 s · 3 flakes · 2 stacks |
 | *Rostschauer* / Rust Shower `rustShower` | a wide drop slows the first small enemy shots it meets to 65 % and hurts the first enemy | every 1.5 s, 1 shot · every 1.2 s · 2 shots |
 | *Beutelguss* / Pouch Pour `pouchPour` | one small pouch fills in 5 s and bursts on its own once an enemy is below: a column 50 wide for 0.7 s | 5 s · 4 s · 70 wide |
+
+**Built 2026-12-30** (`extras.ts`, `extrasView.ts`). *Lichtvorhang* was called *Lichtschleier* here first; the aurora cloud has a card of that name. Balance index against the plain
+rain cloud (single target and wave, bots) at level 1 and level 3; the present eight for comparison:
+
+| New | 1 | 3 | Present | 1 | 3 |
+| --- | --- | --- | --- | --- | --- |
+| *Beutelguss* (9 drops/s, was 11) | 1.37 | – | *Sonne im Rücken* | 1.62 | 1.74 |
+| *Lichtvorhang* | 1.34 | 1.55 | *Hagelschauer* | 1.52 | 1.80 |
+| *Blutflocken* | 1.18 | 1.26 | *Trockenschauer* | 1.36 | 1.49 |
+| *Rostschauer* (2 drops, was 1.8) | 1.16 | – | *Säureschauer* | 1.34 | 1.45 |
+| *Wirbelring* | 1.15 | 1.22 | *Nieselschleier*, *Wetterleuchten* | 1.19, 1.18 | 1.29, 1.28 |
+| *Windstoß* (2 drops, was 1.6) | 1.14 at 1.6 | – | *Schneegestöber*, *Windhose* | 1.06, 1.02 | 1.13, 1.05 |
+
+*Wirbelring*, *Windstoß* and *Rostschauer* stay below the +25 % aimed for on purpose: they also hold, push or slow, which the index does not see. On the other clouds an extra adds 4 to 42 %, least
+on the tornado, Virga and mammatus clouds, whose own attacks are areas.
 
 - ***Blutflocken* reverses a decision:** it was rejected on 2026-12-27 because it looked like *Schneegestöber*. The wish for *every* attack outranks that; the new version is aimed, fast
   and straight, has five red arms and lays *Schliff*, while the snow drifts in a wide cone and makes wet.
@@ -63,14 +78,18 @@ to be tuned to the gain of the present extras (level 1 about +25 to 50 % for the
 | 4 | *Säureschauer* + *Hagelschauer* | Splitterhagel / Splinter Hail | a stone breaks into 2 splinters on a corroded enemy |
 | 5 | *Hagelschauer* + *Windstoß* | Hagelböe / Hail Gust | gusts speed up stones in their way: they pierce one enemy more |
 | 6 | *Windstoß* + *Schneegestöber* | Schneetreiben / Driving Snow | gusts carry the flakes on; each can hit twice |
-| 7 | *Schneegestöber* + *Lichtschleier* | Polarschnee / Polar Snow | flakes that cross the veil chill |
-| 8 | *Lichtschleier* + *Sonne im Rücken* | Nebensonne / Sun Dog | while the sun beam crosses the veil, both deal 20 % more |
+| 7 | *Schneegestöber* + *Lichtvorhang* | Polarschnee / Polar Snow | flakes that cross the curtain chill |
+| 8 | *Lichtvorhang* + *Sonne im Rücken* | Nebensonne / Sun Dog | while the sun beam crosses the curtain, both deal 20 % more |
 | 9 | *Sonne im Rücken* + *Beutelguss* | Regenbogenguss / Rainbow Pour | a pour in the beam sprays 4 coloured droplets sideways |
 | 10 | *Beutelguss* + *Wirbelring* | Strudelguss / Whirl Pour | a pour pulls small enemies beside it into its column |
 | 11 | *Wirbelring* + *Windhose* | Doppelwirbel / Twin Whirl | every ring swallows one small enemy shot |
 | 12 | *Windhose* + *Trockenschauer* | Staubteufel / Dust Devil | the burst leaves a whirl for 1 s that blows small shots away |
 | 13 | *Trockenschauer* + *Blutflocken* | Staubsturm / Dust Storm | the burst lays 2 stacks of *Schliff* |
 | 14 | *Blutflocken* + *Nieselschleier* | Blutregen / Blood Rain | *Schliff* ticks 50 % faster on wet enemies |
+
+**Built 2026-12-30** (`PAIR_DEFS`, partner bonus `PARTNER_WEIGHT` 3; index of the pair at level 1, both cards alone multiplied in brackets): *Nebensonne* 1.89 (2.17), *Splitterhagel* 1.92 (2.04),
+*Regenbogenguss* 1.87 (2.22), *Hagelböe* 1.69 (1.73), *Korrosion* 1.57 (1.55), *Strudelguss* 1.56 (1.58), *Staubsturm* 1.56 (1.60), *Schauerblitz* 1.41 (1.42), *Polarschnee* 1.41 (1.42),
+*Blutregen* 1.38 (1.42), *Staubteufel* 1.38 (1.39), *Funkenflug* 1.35 (1.37), *Schneetreiben* 1.22 (1.21), *Doppelwirbel* 1.18 (1.17). No pair runs away: areas overlap on the same enemies.
 
 - Six of them control instead of hurting (2, 6, 7, 10, 11, 12), so a second synergy is not just more damage. None touches a boss's own shots.
 - **How often without help** (random types): 2 types 15 %, 3 types 42 %, 4 types 71 %, 5 types 90 %. For the usual 2 slots 15 % is too rare. So once a run owns an extra,

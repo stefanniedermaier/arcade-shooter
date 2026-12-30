@@ -6,7 +6,7 @@ import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { CLOSE_CALL, LOW_PASS, OVERVOLTAGE, SYNERGIES, SYNERGY_IDS, BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, startCharge, newSynergies, usedSlots, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { CLOSE_CALL, LOW_PASS, OVERVOLTAGE, SYNERGIES, SYNERGY_IDS, BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, startCharge, newSynergies, usedSlots, offerCards, partnersOf, recipesWith, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import DifficultyBadge from '../screens/DifficultyBadge.vue';
@@ -38,6 +38,7 @@ import { buy, keptCards, openShop, priceOf, reroll, rerollPrice, sell, swap, swa
 import { coinLife } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
 import { createMammatusView } from './mammatusView';
+import { createExtrasView } from './extrasView';
 import { segments } from './pouchRing';
 import { cardTextKey, type CardField } from './cardText';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
@@ -213,8 +214,11 @@ const hasSpecial = ref(true);
 const synergiesFor = (card: CardDef) => newSynergies(world.levels, card.id, world.avatar);
 /** Every card shows its pictogram (cardIcons.ts): a base sign for what it affects, small discs for how. */
 const iconOf = (card: CardDef) => cardIcon(card.id, card.category, world.avatar);
-/** The detail card explains the synergies the card takes part in on this cloud, as a recipe: base weapon + card. */
-const recipesOf = (card: CardDef) => synergiesOf(world.avatar).filter((s) => s.card === card.id).map((s) => ({ id: s.id, fresh: newSynergies(world.levels, card.id, world.avatar).includes(s.id) }));
+/** The detail card explains the synergies the card takes part in on this cloud, as a recipe: base weapon or another extra + card. */
+const partnerIcon = (id: CardId) => cardIcon(id, CARDS.find((c) => c.id === id)!.category, world.avatar);
+/** "Goes with X and Y": the extras that make a synergy with this one. */
+const goesWith = (card: CardDef) => (card.projectile ? partnersOf(card.id, world.avatar).map((p) => t(`cards.${p.card}.name`)) : []);
+const recipesOf = (card: CardDef) => recipesWith(card.id, world.avatar).map((s) => ({ id: s.id, left: s.left ? partnerIcon(s.left) : weaponIcon.value, fresh: newSynergies(world.levels, card.id, world.avatar).includes(s.id) }));
 const weaponIcon = computed(() => baseIcon(world.avatar));
 /** The level lines of a card ("a · b · c"), with the level it would reach. */
 const levelLines = (card: CardDef) => cardText(card, 'levels').split(' · ');
@@ -1570,6 +1574,7 @@ async function startField(): Promise<void> {
   const cloudTextures = textures[avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'mammatusCloud' ? 'mammatusBody' : avatar !== 'rainCloud' ? avatar : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
   /** Blutschnee: one look per rage stage, redder and darker with steam curls. */
   const rageTextures = avatar === 'bloodSnowCloud' ? [textures.bloodSnowCloud, textures.bloodSnowCloud1, textures.bloodSnowCloud2, textures.bloodSnowCloud3] : null;
+  const extrasView = createExtrasView(textures, light, calm);
   const mammatus = avatar === 'mammatusCloud' ? createMammatusView(textures, light, calm) : null;
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
@@ -2156,7 +2161,7 @@ async function startField(): Promise<void> {
       if (any) markLayer.stroke({ width: 1.4, color: MINE_RIM, alpha: 0.9 });
     }
     if (isAcid(w) && w.special.active > 0) for (const sh of w.enemyShots) if (sh.r > 0) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.6, color: ACID_RIM, alpha: 0.85 });
-    if (isRust(w)) for (const sh of w.enemyShots) {
+    if (isRust(w) || w.levels.rustShower) for (const sh of w.enemyShots) {
       const slowed = sh.slow !== undefined && sh.slow < 1;
       if (sh.r > 0 && (slowed || rustFog)) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.8, color: RUST_RIM, alpha: rustFog ? 0.9 : Math.min(0.95, 0.25 + (sh.rustT ?? 0)) });
     }
@@ -2232,7 +2237,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, reachLayer, ...(mammatus ? [mammatus.rain] : []), beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, ...(mammatus ? [mammatus.pouches] : []), cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, reachLayer, ...(mammatus ? [mammatus.rain] : []), extrasView.back, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, extrasView.front, ...(mammatus ? [mammatus.pouches] : []), cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -3159,9 +3164,10 @@ async function startField(): Promise<void> {
       s.scale.set(sh.bead || sh.kind === 'acid' ? ((sh.r / 3.4) * 4.95 + 1.3) / 10 : ((DROP_DRAW_SCALE * sh.r) / BASE_DROP_RADIUS) * (1.05 + 0.08 * (sh.rust ?? 0)));
     });
     drawNewClouds(world, dt);
+    extrasView.update(world, dt, boil, cloudSprite.alpha);
     // Whirlwind: smaller and see-through (2026-12-09: drawn as big and bright as the cloud, it drew the eye away from it);
     // the drawn funnel now matches its reach (14 units plus the enemy)
-    whirls.sync(whirlPositions(world), (s, p) => {
+    whirls.sync([...whirlPositions(world), ...world.extra.devils.map((d): [number, number] => [d.x, d.y])], (s, p) => {
       s.position.set(p[0], p[1]);
       s.rotation = Math.sin(world.time * 6) * 0.15;
       s.scale.set(WHIRL_DRAW_SCALE);
@@ -3194,7 +3200,7 @@ async function startField(): Promise<void> {
       }
     }
     if (world.beam) {
-      const { angle, len } = world.beam;
+      const { angle, len, x: beamX, y: beamY } = world.beam;
       const dx = Math.cos(angle);
       const dy = Math.sin(angle);
       const colors = [0xe0524a, 0xe8963a, 0xe8cf48, 0x5fb46a, 0x4a8fd8, 0x7a62d0];
@@ -3209,7 +3215,7 @@ async function startField(): Promise<void> {
           const t1 = (k + 1) / SEGS;
           // it stays strong for most of its reach, so one sees what it hits (owner, 2026-12-27: it is longer now)
           const fade = 1 - ((t0 + t1) / 2) ** 2;
-          beamLayer.moveTo(world.player.x + dx * len * t0 + ox, world.player.y + dy * len * t0 + oy).lineTo(world.player.x + dx * len * t1 + ox, world.player.y + dy * len * t1 + oy);
+          beamLayer.moveTo(beamX + dx * len * t0 + ox, beamY + dy * len * t0 + oy).lineTo(beamX + dx * len * t1 + ox, beamY + dy * len * t1 + oy);
           beamLayer.stroke({ width: 2.8, color: c, alpha: 0.72 * fade, cap: 'butt' });
         }
       });
@@ -4324,13 +4330,19 @@ screen.orientation?.addEventListener('change', onBlur);
           >
             {{ c.text }}
           </p>
+          <p
+            v-if="goesWith(detail).length"
+            class="partners"
+          >
+            {{ goesWith(detail).length > 1 ? t('shop.goesWith2', { a: goesWith(detail)[0], b: goesWith(detail)[1] }) : t('shop.goesWith', { a: goesWith(detail)[0] }) }}
+          </p>
           <div
             v-for="r in recipesOf(detail)"
             :key="r.id"
             class="recipe"
             :class="{ fresh: r.fresh }"
           >
-            <span class="r-icon"><CardIcon :markup="weaponIcon" /></span>
+            <span class="r-icon"><CardIcon :markup="r.left" /></span>
             <span aria-hidden="true">+</span>
             <span class="r-icon"><CardIcon :markup="iconOf(detail)" /></span>
             <p>
@@ -4659,6 +4671,7 @@ button:has(> .menu-ic), .share-btn { display: inline-flex; align-items: center; 
 .card .levels { margin: 0; padding-left: 0; list-style: none; font-size: var(--fs-small); color: var(--mute); }
 .card .levels .owned { color: var(--ink); }
 .card .levels .next { color: var(--ink); font-weight: 700; }
+.card .partners { margin: 0; font-size: var(--fs-small); color: var(--muted); }
 .card .recipe { display: grid; grid-template-columns: 36px auto 36px minmax(0, 1fr); align-items: center; gap: 4px; padding-top: var(--sp-1); border-top: 1px solid var(--line); font-size: var(--fs-small); }
 .card .recipe .r-icon { width: 36px; height: 36px; }
 .card .recipe p { margin: 0 0 0 4px; }

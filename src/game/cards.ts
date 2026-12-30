@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'closeCall' | 'lowPass' | 'overvoltage' | 'bounty' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'acidShower' | 'dryShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'heavyPouches' | 'suction' | 'washout' | 'bulging' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
+export type CardId = 'heavyRain' | 'closeCall' | 'lowPass' | 'overvoltage' | 'bounty' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'acidShower' | 'dryShower' | 'swirlRing' | 'windGust' | 'lightCurtain' | 'bloodFlakes' | 'rustShower' | 'pouchPour' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'heavyPouches' | 'suction' | 'washout' | 'bulging' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
@@ -74,6 +74,13 @@ export const CARDS: CardDef[] = [
   // The newer clouds' attacks as extras (owner, 2026-12-27; plan 02 §4): not for the cloud that has the attack itself
   { id: 'acidShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'acidCloud' },
   { id: 'dryShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'virgaCloud' },
+  // Every base attack as an extra (owner, 2026-12-30; plan 26 §2)
+  { id: 'swirlRing', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'swirlCloud' },
+  { id: 'windGust', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'gustCloud' },
+  { id: 'lightCurtain', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'auroraCloud' },
+  { id: 'bloodFlakes', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'bloodSnowCloud' },
+  { id: 'rustShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'rustCloud' },
+  { id: 'pouchPour', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'mammatusCloud' },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true },
   // Weather Front only once both slots are taken (2026-12-11): before, it was offered when it could not help yet
   { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1, requires: (levels) => projectileSlots(levels).used >= 2 },
@@ -489,21 +496,73 @@ export const SYNERGY_DEFS = {
   fallWinds: [['mammatusCloud', 'gusts']],
 } satisfies Record<string, [AvatarId, CardId][]>;
 
-export type SynergyId = keyof typeof SYNERGY_DEFS;
-export const SYNERGY_IDS = Object.keys(SYNERGY_DEFS) as SynergyId[];
+/**
+ * Synergies between two extra projectiles (owner, 2026-12-30; plan 26 §3a): the 14 types form one ring, each has exactly two partners, on
+ * every cloud. On the hail cloud Eisregen stands in for Hail Shower.
+ */
+export const PAIR_DEFS = {
+  showerBolt: ['drizzleVeil', 'heatLightning'],
+  flyingSparks: ['heatLightning', 'rustShower'],
+  corrosion: ['rustShower', 'acidShower'],
+  splinterHail: ['acidShower', 'hailShower'],
+  hailGust: ['hailShower', 'windGust'],
+  drivingSnow: ['windGust', 'snowFlurry'],
+  polarSnow: ['snowFlurry', 'lightCurtain'],
+  sunDog: ['lightCurtain', 'sunBehind'],
+  rainbowPour: ['sunBehind', 'pouchPour'],
+  whirlPour: ['pouchPour', 'swirlRing'],
+  twinWhirl: ['swirlRing', 'whirlwind'],
+  dustDevil: ['whirlwind', 'dryShower'],
+  dustStorm: ['dryShower', 'bloodFlakes'],
+  bloodRain: ['bloodFlakes', 'drizzleVeil'],
+} satisfies Record<string, [CardId, CardId]>;
 
-/** The base-weapon / card pairs of a synergy. */
-export const synergyRecipes = (id: SynergyId): readonly (readonly [AvatarId, CardId])[] => SYNERGY_DEFS[id];
+export type PairId = keyof typeof PAIR_DEFS;
+export type SynergyId = keyof typeof SYNERGY_DEFS | PairId;
+export const PAIR_IDS = Object.keys(PAIR_DEFS) as PairId[];
+export const SYNERGY_IDS = [...Object.keys(SYNERGY_DEFS), ...PAIR_IDS] as SynergyId[];
+export const isPair = (id: SynergyId): id is PairId => id in PAIR_DEFS;
 
-/** The named bonus is active as soon as the cloud with that base weapon owns the card. */
+/** The base-weapon / card pairs of a synergy (none for one between two extras). */
+export const synergyRecipes = (id: SynergyId): readonly (readonly [AvatarId, CardId])[] => (isPair(id) ? [] : SYNERGY_DEFS[id]);
+
+const owns = (levels: Levels, id: CardId) => (levels[id] ?? 0) > 0 || (id === 'hailShower' && (levels.icePellets ?? 0) > 0);
+/** The named bonus is active as soon as the cloud with that base weapon owns the card, or a build owns both extras. */
 export const SYNERGIES = Object.fromEntries(
-  SYNERGY_IDS.map((id) => [id, (levels: Levels, avatar: AvatarId) => synergyRecipes(id).some(([a, c]) => a === avatar && (levels[c] ?? 0) > 0)]),
+  SYNERGY_IDS.map((id) => [id, isPair(id)
+    ? (levels: Levels) => PAIR_DEFS[id].every((c) => owns(levels, c))
+    : (levels: Levels, avatar: AvatarId) => synergyRecipes(id).some(([a, c]) => a === avatar && (levels[c] ?? 0) > 0)]),
 ) as Record<SynergyId, (levels: Levels, avatar: AvatarId) => boolean>;
 
-/** The synergies a cloud can reach, with the card each needs. */
+/** The synergies of a cloud's base weapon, with the card each needs. */
 export function synergiesOf(avatar: AvatarId): { id: SynergyId; card: CardId }[] {
   return SYNERGY_IDS.flatMap((id) => synergyRecipes(id).filter(([a]) => a === avatar).map(([, card]) => ({ id, card })));
 }
+
+/** Whether a cloud can ever be offered the card (its own attack never comes as an extra). */
+const reaches = (id: CardId, avatar: AvatarId) => cardsFor(avatar).some((c) => c.id === id);
+/** The synergies between two extras a cloud can reach, with the two cards as it gets them. */
+const pairCache = new Map<AvatarId, { id: PairId; cards: [CardId, CardId] }[]>();
+export function pairsOf(avatar: AvatarId): { id: PairId; cards: [CardId, CardId] }[] {
+  const known = pairCache.get(avatar);
+  if (known) return known;
+  const pairs = PAIR_IDS.map((id) => ({ id, cards: PAIR_DEFS[id].map((c) => (c === 'hailShower' && avatar === 'hailCloud' ? 'icePellets' : c)) as [CardId, CardId] }))
+    .filter(({ cards }) => cards.every((c) => reaches(c, avatar)));
+  pairCache.set(avatar, pairs);
+  return pairs;
+}
+/** Everything a cloud's build can combine, as recipes: its base weapon (null) or an extra on the left, a card on the right. */
+export interface Recipe { id: SynergyId; left: CardId | null; card: CardId }
+export const recipesFor = (avatar: AvatarId): Recipe[] => [
+  ...synergiesOf(avatar).map((s) => ({ ...s, left: null })),
+  ...pairsOf(avatar).map(({ id, cards }) => ({ id, left: cards[0], card: cards[1] })),
+];
+/** The recipes a card takes part in on this cloud, with that card on the right. */
+export const recipesWith = (id: CardId, avatar: AvatarId): Recipe[] =>
+  recipesFor(avatar).filter((r) => r.card === id || r.left === id).map((r) => (r.card === id ? r : { ...r, left: r.card, card: id }));
+/** The two partners of an extra projectile, each with the synergy it makes (fewer where the cloud cannot get one). */
+export const partnersOf = (id: CardId, avatar: AvatarId): { id: PairId; card: CardId }[] =>
+  pairsOf(avatar).filter((p) => p.cards.includes(id)).map((p) => ({ id: p.id, card: p.cards[0] === id ? p.cards[1] : p.cards[0] }));
 
 /** The synergies that taking card `id` would newly complete (the offer marks them, plan 02 §1). */
 export function newSynergies(levels: Levels, id: CardId, avatar: AvatarId): SynergyId[] {
@@ -529,6 +588,9 @@ const OPEN_BUILD: Levels = { drizzleVeil: 1, snowFlurry: 1 };
 export const cardsFor = (avatar: AvatarId): CardDef[] =>
   CATALOGUE.filter((c) => (!c.avatar || [c.avatar].flat().includes(avatar)) && (!c.requires || c.requires(OPEN_BUILD, avatar)));
 
+/** A partner of an owned extra is this many times as likely as any other card of its rarity. */
+export const PARTNER_WEIGHT = 3;
+
 /**
  * Offer `count` different cards, weighted by rarity (see rarityWeights), never cards at their maximum.
  * `guarantee`: at least one offered card has this rarity or better (rare after an elite, epic
@@ -546,6 +608,7 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
   // Überladung joins them, so no tile stays empty (owner, 2026-12-20; before, only once every card was at its last level)
   if (overcharge && pool.length < count) pool = [...pool, ...CARDS.filter((c) => c.overcharge && fits(c))];
   if (overcharge && guarantee && pool.every((c) => c.overcharge)) guarantee = undefined;
+  const wanted = new Set(CARDS.filter((c) => c.projectile && (levels[c.id] ?? 0) > 0).flatMap((c) => partnersOf(c.id, avatar)).map((p) => p.card).filter((c) => !(levels[c] ?? 0)));
   const picked: CardDef[] = [];
   while (picked.length < count && pool.length > 0) {
     // roll the rarity first (only among rarities the pool still has), then a card of that rarity
@@ -553,7 +616,10 @@ export function offerCards(levels: Levels, random: () => number = Math.random, c
     let roll = random() * rarities.reduce((sum, r) => sum + WEIGHTS[r], 0);
     const rarity = rarities.find((r) => (roll -= WEIGHTS[r]) < 0) ?? rarities[rarities.length - 1];
     const same = pool.filter((c) => c.rarity === rarity);
-    const card = same[Math.min(same.length - 1, Math.floor(random() * same.length))];
+    // an extra whose partner is in the build comes more often, while a slot is free for it (plan 26 §3a)
+    const weights = same.map((c) => (wanted.has(c.id) ? PARTNER_WEIGHT : 1));
+    let at = random() * weights.reduce((a, b) => a + b, 0);
+    const card = same[Math.max(0, weights.findIndex((v) => (at -= v) < 0))] ?? same[same.length - 1];
     pool.splice(pool.indexOf(card), 1);
     picked.push(card);
   }

@@ -18,12 +18,12 @@ const HANG: Record<number, [number, number][]> = {
 const LAYER_EMPTY = 40;
 const LAYER_MARGIN = 14;
 /** The rain's edges fade over this far; the damage ends in the fade's middle. */
-const FADE = 18;
+export const FADE = 18;
 /** Height of the rain's repeating tile and how fast it falls (units, units per second). */
-const TILE_H = 256;
-const FALL = 620;
+export const TILE_H = 256;
+export const FALL = 620;
 /** Drawn at this many pixels per unit. */
-const RES = 2;
+export const RES = 2;
 
 const PAPER = {
   dark: { wash: 'rgba(140,196,255,.2)', drop: '169,212,255', shine: '255,255,255', splash: 0xe4f2ff },
@@ -35,7 +35,7 @@ function seeded(s: number) {
 }
 
 /** A tile of falling rain, repeating from top to bottom, soft at both sides. */
-function rainTile(width: number, light: boolean): Texture {
+export function rainTile(width: number, light: boolean): Texture {
   const paper = light ? PAPER.light : PAPER.dark;
   const w = width + 2 * FADE;
   const cv = document.createElement('canvas');

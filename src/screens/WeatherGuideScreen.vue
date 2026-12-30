@@ -6,7 +6,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CARDS, cardsFor, synergiesOf, type Category } from '../game/cards';
+import { CARDS, cardsFor, recipesFor, type Category } from '../game/cards';
 import { MODS as RUN_MODS } from '../game/modes';
 import { BASE_GLYPH, EXTRA_SIGNS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from '../game/cardIcons';
 import { cardTextKey } from '../game/cardText';
@@ -26,7 +26,7 @@ const cloud = ref<AvatarId>(unlocked.includes(props.avatar) ? props.avatar : 'ra
 const cards = computed(() =>
   CATEGORIES.map((c) => ({ c, list: cardsFor(cloud.value).filter((d) => d.category === c) })),
 );
-const recipes = computed(() => synergiesOf(cloud.value));
+const recipes = computed(() => recipesFor(cloud.value));
 const specialIcon = computed(() => spriteUrl(cloudSprite(cloud.value, 'city')));
 const categoryOf = (id: string) => CARDS.find((c) => c.id === id)!.category;
 /** The HUD items; the funnel gauge only once the tornado cloud is unlocked. */
@@ -405,10 +405,10 @@ function track() {
           :key="r.id + r.card"
           class="recipe"
         >
-          <span class="ic"><CardIcon :markup="baseIcon(cloud)" /></span>
+          <span class="ic"><CardIcon :markup="r.left ? cardIcon(r.left, categoryOf(r.left), cloud) : baseIcon(cloud)" /></span>
           <span aria-hidden="true">+</span>
           <span class="ic"><CardIcon :markup="cardIcon(r.card, categoryOf(r.card), cloud)" /></span>
-          <span><b>{{ t(`synergies.${r.id}.name`) }}</b> <small class="muted">({{ t(`avatars.${cloud}`) }} + {{ t(`cards.${r.card}.name`) }})</small><br>{{ t(`synergies.${r.id}.desc`) }}</span>
+          <span><b>{{ t(`synergies.${r.id}.name`) }}</b> <small class="muted">({{ t(r.left ? `cards.${r.left}.name` : `avatars.${cloud}`) }} + {{ t(`cards.${r.card}.name`) }})</small><br>{{ t(`synergies.${r.id}.desc`) }}</span>
         </li>
       </ul>
     </section>

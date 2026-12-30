@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS, SPECIAL_BASE_DURATION, SYNERGIES, SYNERGY_IDS, computeStats, newSynergies, synergiesOf, synergyRecipes, type Levels } from './cards';
+import { CARDS, SPECIAL_BASE_DURATION, SYNERGIES, SYNERGY_IDS, computeStats, isPair, newSynergies, synergiesOf, synergyRecipes, type Levels } from './cards';
 import { ALL_AVATARS, type AvatarId } from './save';
 import { FIELD_H } from './field';
 import { createWorld, step, twinFoot, type Enemy, type World } from './sim';
@@ -32,7 +32,8 @@ describe('synergies: base weapon + one card (2026-12-10)', () => {
         expect(!def.avatar || [def.avatar].flat().includes(a)).toBe(true);
       }
     }
-    expect(SYNERGY_IDS).toHaveLength(50);
+    expect(SYNERGY_IDS.filter((id) => !isPair(id))).toHaveLength(50);
+    expect(SYNERGY_IDS).toHaveLength(64);
     expect(SYNERGY_IDS.flatMap((id) => synergyRecipes(id))).toHaveLength(52);
   });
 
