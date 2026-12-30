@@ -121,7 +121,9 @@ const wonExtreme = (d: SaveData) => CAMPAIGNS.filter((c) => Object.keys(d.cleare
  * *Kartenkenner* and *Synergetiker* ask only for what the start cloud and the seven campaign clouds can get (owner, 2026-12-27);
  * *Volles Blatt* and *Perfekter Sturm* for everything, the five clouds that achievements unlock included.
  */
-export const CAMPAIGN_CARDS: CardId[] = CATALOGUE.filter((c) => !c.avatar || [c.avatar].flat().some((a) => OLD_CLOUDS.includes(a))).map((c) => c.id);
+/** Cards made after *Kartenkenner* was settled: only *Volles Blatt* asks for them, so no cloud gets harder to unlock (plan 25). */
+const LATE_CARDS: CardId[] = ['closeCall', 'lowPass', 'overvoltage', 'bounty'];
+export const CAMPAIGN_CARDS: CardId[] = CATALOGUE.filter((c) => !LATE_CARDS.includes(c.id)).filter((c) => !c.avatar || [c.avatar].flat().some((a) => OLD_CLOUDS.includes(a))).map((c) => c.id);
 export const CAMPAIGN_SYNERGIES: SynergyId[] = SYNERGY_IDS.filter((s) => synergyRecipes(s).some(([a]) => OLD_CLOUDS.includes(a)));
 const ALL_CARDS: CardId[] = CATALOGUE.map((c) => c.id);
 const have = <T>(all: readonly T[], seen: readonly T[]) => all.filter((x) => seen.includes(x)).length;

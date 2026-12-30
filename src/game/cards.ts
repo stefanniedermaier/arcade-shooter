@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'acidShower' | 'dryShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'heavyPouches' | 'suction' | 'washout' | 'bulging' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
+export type CardId = 'heavyRain' | 'closeCall' | 'lowPass' | 'overvoltage' | 'bounty' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'acidShower' | 'dryShower' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'heavyPouches' | 'suction' | 'washout' | 'bulging' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
@@ -79,8 +79,13 @@ export const CARDS: CardDef[] = [
   { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1, requires: (levels) => projectileSlots(levels).used >= 2 },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
   // not for the Mammatuswolke: its special is its only attack (plan 24)
-  { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1, requires: (_levels, avatar) => avatar !== 'mammatusCloud' },
+  { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1, requires: (levels, avatar) => avatar !== 'mammatusCloud' && !levels.overvoltage },
   { id: 'heatStorm', category: 'risk', rarity: 'rare', max: 1 },
+  // Risk that lies in how one plays (plan 25): #74 to #77. Bounty is left out where no waves follow (ShopContext.barred)
+  { id: 'closeCall', category: 'risk', rarity: 'epic', max: 1 },
+  { id: 'lowPass', category: 'risk', rarity: 'epic', max: 1 },
+  { id: 'overvoltage', category: 'risk', rarity: 'rare', max: 1, requires: (levels, avatar) => avatar !== 'mammatusCloud' && hasSpecial(levels) },
+  { id: 'bounty', category: 'risk', rarity: 'rare', max: 1 },
   // Rainbow cloud (plan 04 §7): the avatar cards #35 to #37
   { id: 'refraction', category: 'weapon', rarity: 'common', max: 2, avatar: 'rainbowCloud' },
   { id: 'spectrum', category: 'special', rarity: 'rare', max: 1, avatar: 'rainbowCloud', requires: hasSpecial },
@@ -233,6 +238,10 @@ export interface Stats {
   /** Enemies explode on death (Heat Storm), and the speed factor of enemy shots. */
   explode: boolean;
   enemyShotSpeed: number;
+  /** The factor of the pool the risk cards' damage adds to (plan 25): Storm Front, in the run modes every damage card. */
+  damagePool: number;
+  /** The factor of the damage cards alone, without the volley's share per drop (Heat Storm's explosion grows with it). */
+  damageCards: number;
   /** Überladung: coins are worth this much (×). */
   coinValue: number;
   /** Element cards: statuses the hits cause, and the chance per hit that a spark jumps on (Charged). */
@@ -275,6 +284,12 @@ export const COVER_GRACE = 1;
 export const FAT_DROPS_DAMAGE = 0.25;
 /** Sturmfront: damage, the same in the campaigns (a factor) and the run modes (in the pool); 0.6 since 2026-12-28 (was 0.5, runs 0.3). */
 export const STORM_FRONT_DAMAGE = 0.6;
+/** Close Call (plan 25): damage per near miss, how many add up, the seconds they last after the last one, and the reach. */
+export const CLOSE_CALL = { step: 0.05, max: 10, time: 3, reach: 26 };
+/** Low Pass (plan 25): more damage to what the circle around the cloud touches, less to everything beyond it. */
+export const LOW_PASS = { reach: 170, near: 0.6, far: -0.1 };
+/** Overvoltage (plan 25): charge rate; a full special left unused for `hold` s blows, and the cloud cannot attack for `short` s. */
+export const OVERVOLTAGE = { charge: 0.6, hold: 6, short: 2 };
 /** Quench's tank per level: soot balls it holds and seconds to refill one (2026-12-11). */
 /**
  * Rückenwind (Schwung, 2026-12-12): every hit on the same target adds `MOMENTUM_STEP` damage to the next hits on it,
@@ -325,7 +340,7 @@ export const RUN_POOL = {
   /** Hochdruck per level, Dauertief, Überladung: Takt per level. */
   rate: { heavyRain: 0.15, endlessRain: 0.6, overRate: 0.03 },
   /** Schwüle per level, Überladung: Spannung per level. */
-  charge: { humidAir: 0.15, overCharge: 0.05 },
+  charge: { humidAir: 0.15, overvoltage: OVERVOLTAGE.charge, overCharge: 0.05 },
 };
 /** Run modes: Rückenwind's momentum cap (+30 % / +50 %), Überschlag's share kept per jump, a spark's share of its hit. */
 export const RUN_MOMENTUM_CAP = [0, 6, 10];
@@ -341,9 +356,12 @@ export function computeStats(levels: Levels, base = 1, run = false): Stats {
   const drops = base + L('broadFront') + 2 * L('spray');
   const dropSpacing = drops > 1 ? DROP_SPACING : 0;
   const front = (drops - 1) * dropSpacing + 2 * dropRadius;
+  const damageCards = run ? pool(levels, RUN_POOL.damage) : (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + STORM_FRONT_DAMAGE * L('stormFront')) * (1 + OVER.damage) ** L('overDamage');
   return {
     fireInterval: run ? BASE_FIRE_INTERVAL / pool(levels, RUN_POOL.rate) : BASE_FIRE_INTERVAL / (1 + 0.2 * L('heavyRain')) / (L('endlessRain') > 0 ? ENDLESS_LOW_RATE : 1) / (1 + OVER.rate) ** L('overRate'),
-    damage: BASE_DAMAGE * dropShare(drops) * (run ? pool(levels, RUN_POOL.damage) : (1 + FAT_DROPS_DAMAGE * L('fatDrops')) * (1 + STORM_FRONT_DAMAGE * L('stormFront')) * (1 + OVER.damage) ** L('overDamage')),
+    damage: BASE_DAMAGE * dropShare(drops) * damageCards,
+    damageCards,
+    damagePool: run ? damageCards : 1 + STORM_FRONT_DAMAGE * L('stormFront'),
     dropRadius,
     dropSpeed: BASE_DROP_SPEED,
     pierce: L('soakedThrough'),
@@ -353,7 +371,7 @@ export function computeStats(levels: Levels, base = 1, run = false): Stats {
     drops,
     dropSpacing,
     shelfWidth: Math.max(CLOUD_WIDTH * cloudScale(hitbox) * SHELF_MIN_FACTOR, front + 2 * SHELF_MARGIN),
-    chargeRate: run ? pool(levels, RUN_POOL.charge) : (1 + 0.25 * L('humidAir')) * (1 + OVER.charge) ** L('overCharge'),
+    chargeRate: run ? pool(levels, RUN_POOL.charge) : (1 + 0.25 * L('humidAir')) * (1 + OVERVOLTAGE.charge * L('overvoltage')) * (1 + OVER.charge) ** L('overCharge'),
     killCharge: 0.03 * L('staticBuildup'),
     chainJumps: BASE_CHAIN_JUMPS + CHAIN_REACTION_JUMPS * L('chainReaction'),
     jumpKeep: L('flashover') > 0 ? (run ? RUN_FLASHOVER : 1) : 0.5,

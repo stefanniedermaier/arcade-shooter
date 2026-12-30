@@ -7,11 +7,17 @@
   the pouches (`GRAZE_FILL`). Extra projectiles fire only while it rains. A run starts with one full pouch (`startCharge`). Four cards (#70–73), four synergies, damage source `pour`.
   - Drawn from sprites of their own for body and pouches; the rain cloud's flat layer below shows how wide it would rain (`mammatusView.ts`). The special button has a segment per
     pouch (`pouchRing.ts`), the loading screen shows the attack.
-  - Unlock: *Ohne Spezial* / *No Special* or 36 achievements. 44 achievements with its mastery, 80 cards, 50 synergies: *Volles Blatt* and *Perfekter Sturm* ask for the new ones too, unless already earned.
+  - Unlock: *Ohne Spezial* / *No Special* or 36 achievements. 44 achievements with its mastery, 84 cards with the risk cards below, 50 synergies: *Volles Blatt* and *Perfekter Sturm* ask for the new ones too, unless already earned.
   - Setting: burst on its own at 1, 2 or 3 full pouches, off by default (`controls.autoPour`); shown once the cloud is unlocked.
 - **Card texts per cloud** (`cloudCards`, `cardText.ts`): *Hochdruck*, *Schwüle*, *Aufladung*, *Nachhall*, *Zweite Zelle* and *Rückenwind* say what they do with the Mammatuswolke, in the
   shop, the upgrades panel, the Weather Guide and its static pages. *Dauertief* is not offered to it.
 - Balance (dodging bots on *Schwer*): level with the rain cloud, bosses 148–158 s (154 s). *Schwüle* gives it 15 % per level instead of 25 %: with *Hochdruck* it was by far its best card.
+- **Four risk cards** (owner, 2026-12-30; plan 25) whose risk lies in how one plays: *Tuchfühlung* / *Close Call* (near misses add damage), *Tiefflug* / *Low Pass* (more damage nearby,
+  less beyond), *Überspannung* / *Overvoltage* (faster special that blows when left full for 6 s) and *Kopfgeld* / *Bounty* (two more elites per wave with twice the coins).
+  - The damage of the first two adds to *Sturmfront*'s in one pool (`riskFactor`, `damagePool`), so the three together give ×2.7, not ×3.8.
+  - The shop can bar cards that would do nothing (`ShopContext.barred`): *Kopfgeld* before a campaign's boss and in the boss rush. *Überspannung* and *Dauertief* exclude each other.
+  - Only two epic cards existed before, so each came up in 68 % of the campaigns; now about 39 %. *Kartenkenner* does not ask for the new cards (`LATE_CARDS`), *Volles Blatt* does.
+- *Hitzegewitter*: its explosion grows with the damage cards; the fixed 10 damage was not worth 15 % faster enemy shots.
 - Settings: a group no longer grows wider than the screen at 320 px (`min-width` of the fieldsets).
 
 ## 0.14.1 – clouds closer together, a gentler start on Extreme, an easier Neon Snake

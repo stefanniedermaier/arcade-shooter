@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { CLOSE_CALL, LOW_PASS, OVERVOLTAGE, BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossHealth, bossLid, bossMarks, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import { SWEEP_PAD, inFlame, type CutterState } from './cutter';
@@ -15,7 +15,7 @@ import { ANIMALS, ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { onePerPart } from './zones';
 import { addEnemy, bloom, keepInView, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
-import { SECTION_COINS, coinRate, dropCoins, stepCoins, type Coin } from './coins';
+import { SECTION_COINS, coinRate, dropCoins, stepCoins, withBounty, type Coin } from './coins';
 import { CROWD, SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidKind, type MidState } from './midboss';
@@ -82,6 +82,8 @@ export interface Shot {
   rustAt?: number;
   /** Mammatuswolke (plan 24): this enemy shot already filled the pouches by a near miss. */
   grazed?: boolean;
+  /** Counted by Close Call already. */
+  close?: boolean;
   /** Virga (plan 19): the height at which this drop evaporates into a cold layer; a big drop of a salvo: where it started
    * and its full damage. */
   virga?: number;
@@ -146,6 +148,8 @@ export interface Enemy {
   endX?: number;
   /** A marked enemy with a star glint (plan 08 §3), the lamp a moth circles, and whether it is inside the aurora cloud's curtain this frame. */
   star?: boolean;
+  /** One of Bounty's elites (plan 25). */
+  bounty?: boolean;
   host?: Enemy;
   inCurtain?: boolean;
   /** Aurora cloud: seconds the curtain has been gathering on it (`SHINE_TIME` at most). */
@@ -266,7 +270,7 @@ export type Status = 'playing' | 'dead' | 'cleared' | 'won';
 
 /** A mark of hit feedback; `r` is the boss zone's radius. */
 export interface HitFx {
-  kind: 'hit' | 'ice' | 'block' | 'zone' | 'graze';
+  kind: 'hit' | 'ice' | 'block' | 'zone' | 'graze' | 'close';
   x: number;
   y: number;
   r: number;
@@ -289,7 +293,7 @@ function hitZone(w: World, zone: BossZone, dmg: number): void {
     markBlock(w, zone.x, zone.y - zone.r * 0.5);
     return;
   }
-  dmg = momentum(w, zone.part ?? w.boss.core, dmg);
+  dmg = momentum(w, zone.part ?? w.boss.core, dmg) * riskFactor(w, zone.x, zone.y, zone.r);
   // Säurewolke: Zersetzt on the boss
   if (w.bossRot > 0) dmg *= rotBonus(w, w.bossRot, false);
   // "Schwer": the boss holds out longer – the same as more hit points for every part, without touching its phases
@@ -305,6 +309,47 @@ function hitZone(w: World, zone: BossZone, dmg: number): void {
   if (alive && zone.part!.hp <= 0) gainRage(w, RAGE_PART);
   if (dmg > 0) markHit(w, zone.part ?? w.boss.core, 'zone', zone.x, zone.y, zone.r);
   else markBlock(w, zone.x, zone.y - zone.r * 0.5);
+}
+
+/**
+ * Close Call and Low Pass (plan 25): what they add to a hit at (x, y). Their damage goes into one pool with Storm Front's (in the
+ * run modes with every damage card's) instead of multiplying with it.
+ */
+export function riskFactor(w: World, x: number, y: number, r: number): number {
+  let add = CLOSE_CALL.step * w.close.n;
+  if (lv(w, 'lowPass') > 0) add += Math.hypot(x - w.player.x, y - w.player.y) - r <= LOW_PASS.reach ? LOW_PASS.near : LOW_PASS.far;
+  return add === 0 ? 1 : (w.stats.damagePool + add) / w.stats.damagePool;
+}
+
+/** Close Call: every enemy shot that comes near the cloud counts once; they are all gone some seconds after the last one. */
+function stepClose(w: World, dt: number): void {
+  if (lv(w, 'closeCall') <= 0) return;
+  w.close.left = Math.max(0, w.close.left - dt);
+  if (w.close.left <= 0) w.close.n = 0;
+  const reach = w.player.r + CLOSE_CALL.reach;
+  for (const es of w.enemyShots) {
+    if (es.close || es.r <= 0 || (es.x - w.player.x) ** 2 + (es.y - w.player.y) ** 2 > (reach + es.r) ** 2) continue;
+    es.close = true;
+    w.close.n = Math.min(CLOSE_CALL.max, w.close.n + 1);
+    w.close.left = CLOSE_CALL.time;
+    mark(w, 'close', es.x, es.y, es.r);
+  }
+}
+
+/** Overvoltage: a special that stays full and unused blows. The clock stands while there is nothing to use it on. */
+function stepOver(w: World, dt: number): void {
+  const o = w.over;
+  o.short = Math.max(0, o.short - dt);
+  if (lv(w, 'overvoltage') <= 0 || w.stats.specialCharges <= 0 || w.special.active > 0 || w.special.charge < maxCharge(w)) {
+    o.full = 0;
+    return;
+  }
+  if (!w.boss && w.enemies.length === 0) return;
+  o.full += dt;
+  if (o.full < OVERVOLTAGE.hold) return;
+  o.full = 0;
+  o.short = OVERVOLTAGE.short;
+  w.special.charge = 0;
 }
 
 function mark(w: World, kind: HitFx['kind'], x: number, y: number, r = 0): void {
@@ -326,6 +371,10 @@ function markBlock(w: World, x: number, y: number): void {
 }
 
 export interface World {
+  /** Close Call: near misses that count right now, and the seconds until they are gone. */
+  close: { n: number; left: number };
+  /** Overvoltage: how long the special has been full, and the seconds the cloud cannot attack after it blew. */
+  over: { full: number; short: number };
   time: number;
   status: Status;
   player: { x: number; y: number; r: number };
@@ -599,7 +648,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     enemyShots: [],
     enemies: [],
     fireCooldown: 0,
-    script,
+    script: (levels.bounty ?? 0) > 0 ? withBounty(script, campaign, SECTION_LENGTHS[Math.min(section, SECTION_LENGTHS.length) - 1]) : script,
     nextSpawn: 0,
     kills,
     levels,
@@ -613,6 +662,8 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     midFx: [],
     special: { charge, active: 0, afterglow: 0 },
     pour: { n: 1, tick: 0, kills: 0, hit: new Set() },
+    close: { n: 0, left: 0 },
+    over: { full: 0, short: 0 },
     volleys: 0,
     blasts: [],
     avatar,
@@ -839,6 +890,7 @@ function stepCurtain(w: World, dt: number): void {
     // Light Veil: the curtain keeps glowing on an enemy for a second after it left
     if (veil) e.veil = e.inCurtain ? LIGHT_VEIL_TIME : Math.max(0, (e.veil ?? 0) - dt);
   }
+  if (w.over.short > 0) return;
   const zones = curtainZones(w);
   w.bossShine = shineStep(w.bossShine, zones.length > 0, dt);
   w.curtainTick -= dt;
@@ -953,6 +1005,11 @@ function stepTwister(w: World, dt: number, speed: number): void {
   w.src = 'funnel';
   const t = w.twister;
   t.speed += (speed - t.speed) * Math.min(1, dt / TWISTER_SMOOTH);
+  // Overvoltage blew: the funnel is gone and has to grow again
+  if (w.over.short > 0) {
+    Object.assign(t, { stage: 0, still: 0, move: 0, fire: 0 });
+    return;
+  }
   const still = t.speed < TWISTER_TOP_SPEED * TWISTER_STILL;
   const inertia = lv(w, 'inertia') > 0;
   if (w.special.active > 0) {
@@ -2038,7 +2095,7 @@ export function applyRun(w: World, run: RunFactors): World {
   w.coinRate *= RUN_COINS.wave / SECTION_COINS;
   refreshStats(w);
   if (run.mods.includes('acid')) {
-    const twins = w.script.filter((s) => ENEMY_DEFS[s.kind].elite).map((s) => ({ ...s, t: s.t + 1.2, x: FIELD_W - s.x }));
+    const twins = w.script.filter((s) => ENEMY_DEFS[s.kind].elite && !s.bounty).map((s) => ({ ...s, t: s.t + 1.2, x: FIELD_W - s.x }));
     w.script = [...w.script, ...twins].sort((a, b) => a.t - b.t);
   }
   if (run.mods.includes('smog')) w.smog = { y: null, cd: SMOG_EVERY / 2 };
@@ -2830,7 +2887,7 @@ function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = true, unit
     markBlock(w, e.x, e.y - e.r * 0.5);
     return;
   }
-  dmg = momentum(w, e, dmg) * rotFactor(w, e);
+  dmg = momentum(w, e, dmg) * rotFactor(w, e) * riskFactor(w, e.x, e.y, e.r);
   // an ice shell takes the hit first: half damage from drops, flakes and beams, full from piercing shots and lightning (plan 05 §3)
   if ((e.ice ?? 0) > 0) {
     const chip = rollDamage(full ? dmg : dmg * ICE_HALF, w.rand, unit);
@@ -2893,7 +2950,7 @@ function sparkFrom(w: World, e: Enemy, dmg: number): void {
   spark(w, e, dmg * w.stats.sparkShare, e);
 }
 
-/** Heat Storm: radius and damage of the explosion when an enemy dies. */
+/** Heat Storm: radius and damage of the explosion when an enemy dies; the damage cards make it stronger (plan 25). */
 const BLAST_R = 38;
 const BLAST_DAMAGE = BASE_DAMAGE;
 
@@ -2935,7 +2992,7 @@ function addKill(w: World, e: Enemy): void {
     w.blasts.push({ x: e.x, y: e.y, r: BLAST_R + e.r, life: 0.3 });
     for (const o of w.enemies) {
       if (o === e || o.hp <= 0 || o.y - o.r >= FIELD_H) continue;
-      if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= (BLAST_R + e.r + o.r) ** 2) hurt(w, o, BLAST_DAMAGE, false, false);
+      if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= (BLAST_R + e.r + o.r) ** 2) hurt(w, o, BLAST_DAMAGE * w.stats.damageCards, false, false);
     }
     w.src = was;
   }
@@ -3070,10 +3127,14 @@ export function step(w: World, dt: number, input: Input): void {
     sp.charge = Math.min(maxCharge(w), sp.charge + (isMammatus(w) ? pouchFill(w, dt) : (dt / (SPECIAL_CHARGE_TIME * chargeSlowdown(w.avatar))) * w.stats.chargeRate));
   }
 
+  stepOver(w, dt);
+  const short = w.over.short > 0;
+
   // The cloud fires continuously, no button or finger needed.
   // (the Mammatuswolke alone never does: it only empties its pouches)
   w.fireCooldown -= dt;
-  if (w.fireCooldown <= 0 && !isMammatus(w)) {
+  if (short) w.fireCooldown = Math.max(0, w.fireCooldown);
+  else if (w.fireCooldown <= 0 && !isMammatus(w)) {
     const st = w.stats;
     const storm = sp.active > 0;
     const glow = sp.afterglow > 0 ? 1.5 : 1;
@@ -3110,17 +3171,19 @@ export function step(w: World, dt: number, input: Input): void {
     }
     }
   }
-  if (isVirga(w)) stepSalvo(w, dt);
+  if (isVirga(w) && !short) stepSalvo(w, dt);
   w.rbeams = [];
   w.rtails = [];
-  if (w.avatar === 'rainbowCloud' && w.status === 'playing') {
+  if (w.avatar === 'rainbowCloud' && w.status === 'playing' && !short) {
     for (const b of aimBeams(w, sp.active > 0)) {
       w.rbeams.push(b.pts);
       if (b.tail) w.rtails.push(b.tail);
     }
   }
   if (isMammatus(w)) stepMammatus(w, dt);
+  else if (short) w.beam = null;
   else stepExtras(w, dt);
+  stepClose(w, dt);
   if (isSwirl(w)) stepRings(w, dt);
   if (isGust(w)) stepGusts(w, dt);
   stepGale(w);
@@ -3165,6 +3228,7 @@ export function step(w: World, dt: number, input: Input): void {
       tuneEnemy(w, e);
       if (s.vx !== undefined) e.bvx = s.vx;
       if (s.star) e.star = true;
+      if (s.bounty) e.bounty = true;
       addEnemy(w, e, fixed, fixed);
       // moths circle every second lamp of these kinds (the searchlight only from section 3)
       if (w.campaign === 'night' && MOTH_HOSTS.includes(s.kind) && (s.kind !== 'skyBeamer' || w.section >= 3) && w.mothCount++ % 2 === 0) {

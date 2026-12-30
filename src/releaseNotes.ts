@@ -21,11 +21,15 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'New cloud: the mammatus cloud. It never fires on its own. Three pouches fill below it, and your special bursts every full one at once: a small shower now, or a wide downpour later? Shots that just miss you fill the pouches faster.',
       'It opens with the achievement “No Special” or with 36 achievements, and brings four cards and four synergies of its own.',
       'If you like, the pouches burst on their own: Settings, Controls, once the cloud is unlocked.',
+      'Four new risk cards: Close Call rewards shots that just miss you, Low Pass makes you strong up close, Overvoltage charges your special faster but blows if you wait too long, and Bounty sends more elite enemies with more coins.',
+      'Heat Storm is stronger: its explosions grow with your damage cards.',
     ],
     de: [
       'Neue Wolke: die Mammatuswolke. Sie schießt nie von allein. Unter ihr füllen sich drei Beutel, und dein Spezial lässt alle vollen auf einmal platzen: jetzt ein kleiner Schauer oder später ein breiter Guss? Schüsse, die dich knapp verfehlen, füllen die Beutel schneller.',
       'Sie öffnet sich mit dem Erfolg „Ohne Spezial“ oder mit 36 Erfolgen und bringt vier eigene Karten und vier Synergien mit.',
       'Auf Wunsch platzen die Beutel von selbst: Einstellungen, Steuerung, sobald die Wolke freigeschaltet ist.',
+      'Vier neue Risiko-Karten: Tuchfühlung belohnt Schüsse, die dich knapp verfehlen, Tiefflug macht dich aus der Nähe stark, Überspannung lädt dein Spezial schneller, brennt aber durch, wenn du zu lange wartest, und Kopfgeld schickt mehr Elite-Gegner mit mehr Münzen.',
+      'Hitzegewitter ist stärker: Die Explosionen wachsen mit deinen Schadenskarten.',
     ],
   },
   {

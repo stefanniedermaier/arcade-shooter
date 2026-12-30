@@ -33,6 +33,7 @@ link to each other, nothing more.
 | 22 | [Mid-boss playbook](22-mid-boss-playbook.md) | in use; version 2 of Pechspinne and Grollhorn implemented (0.13.2) | Rules and target numbers for mid-bosses from feedback and measurements, steps for a new one, the reworked Pechspinne and Grollhorn |
 | 23 | [Extrem](23-extreme.md) | implemented (0.14.0, 0.14.1) | Fourth difficulty after *Schwer*: two mid-bosses (after waves 2 and 4), twice as many small enemies that never fire, groups of them at bosses and mid-bosses, skull badge, second step of *Hart gesotten* |
 | 24 | [Mammatuswolke](24-mammatus-cloud.md) | implemented (0.15.0) | Cloud 13: no attack of its own – three pouches fill, *Sackregen* empties every full one at once; near misses fill them, option to burst on its own, cards, synergies, cloud-specific card texts |
+| 25 | [Risk cards](25-risk-cards.md) | cards implemented (0.15.0), synergies a concept | Four cards whose risk lies in how one plays: *Tuchfühlung*, *Tiefflug*, *Überspannung*, *Kopfgeld*; a stronger *Hitzegewitter*; 13 synergies with risk cards wait for the playtest |
 
 ## Backlog
 

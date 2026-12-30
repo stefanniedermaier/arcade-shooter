@@ -60,7 +60,7 @@ Gold: key achievements (they unlock a cloud; marked in the overview only until t
 | | `everyCoin` | Kein Taler verloren / Every Penny | win a campaign from wave 1 without losing a coin (not on *Einfach*); added 0.12.0, owner 2026-12-24 | |
 | | `cleanSweep` | Reine Luft / Clean Sweep | win a campaign from wave 1 without letting an enemy of its waves get away (not on *Einfach*; flowers, animals, moths, hard-only enemies, charges and fires that go off on their own (`fuse`) and thrown lumps (`ballistic`) do not count, nor the boss and mid-boss fights; bot runs found these nearly impossible to catch all); added 0.12.0, owner 2026-12-24 | |
 | Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every card the rain cloud and the seven campaign clouds can get at least once: 60 (all 76 before 2026-12-27) | |
-| | `fullDeck` | Volles Blatt / Full Deck | buy all 80 cards (76 before 0.15.0) at least once, the own cards of the five clouds from achievements included; added 0.13.0, owner 2026-12-27 | |
+| | `fullDeck` | Volles Blatt / Full Deck | buy all 84 cards (76 before 0.15.0) at least once, the own cards of the five clouds from achievements included; added 0.13.0, owner 2026-12-27 | |
 | | `synergist` | Synergetiker / Synergist | have every synergy of those eight clouds active once: 30 (all 46 before 2026-12-27) | |
 | | `perfectStorm` | Perfekter Sturm / Perfect Storm | have all 50 synergies (46 before 0.15.0) active once; added 0.13.0, owner 2026-12-27 | |
 | | `weatherproof` | Wetterfest / Weatherproof | meet every weather modifier of the world tour once | |

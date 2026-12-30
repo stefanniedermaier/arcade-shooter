@@ -76,6 +76,8 @@ export interface ShopContext {
   /** The run modes (plan 16): the build's card places, and the level prices. */
   slots?: number;
   run?: boolean;
+  /** Cards that would do nothing from here on (Bounty where no wave follows); a locked one stays. */
+  barred?: CardId[];
   /** Überladung's cap (the tour: five more levels per lap). */
   overMax?: number;
 }
@@ -103,7 +105,7 @@ export function swappable(card: CardDef, levels: Levels, coins: number, ctx: Pic
 function swapOffers(levels: Levels, count: number, ctx: ShopContext, taken: (CardDef | null)[]): CardDef[] {
   if (count <= 0) return [];
   const random = ctx.random ?? Math.random;
-  const pool = cardsFor(ctx.avatar).filter((c) => !taken.includes(c) && swappable(c, levels, Infinity, ctx).length > 0);
+  const pool = cardsFor(ctx.avatar).filter((c) => !taken.includes(c) && !ctx.barred?.includes(c.id) && swappable(c, levels, Infinity, ctx).length > 0);
   const out: CardDef[] = [];
   while (out.length < count && pool.length > 0) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
   return out;
@@ -119,7 +121,7 @@ export function swap(shop: Shop, i: number, out: CardId, levels: Levels, coins: 
 function fill(shop: Shop, levels: Levels, ctx: ShopContext): Shop {
   const keep = shop.offers.map((c, i) => (shop.locked[i] && c && !atMax(c, levels, ctx.overMax) ? c : null));
   const free = keep.filter((c) => !c).length;
-  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, keep.filter((c): c is CardDef => !!c).map((c) => c.id), ctx.overcharge, ctx.slots, ctx.overMax);
+  const fresh = offerCards(levels, ctx.random ?? Math.random, free, ctx.guarantee, ctx.avatar, ctx.section, [...keep.filter((c): c is CardDef => !!c).map((c) => c.id), ...(ctx.barred ?? [])], ctx.overcharge, ctx.slots, ctx.overMax);
   // the run modes: places that would stay empty hold random swap cards (owner, 2026-12-27)
   if (ctx.run) fresh.push(...swapOffers(levels, free - fresh.length, ctx, [...keep, ...fresh]));
   const offers = keep.map((c) => c ?? fresh.shift() ?? null);

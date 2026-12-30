@@ -138,8 +138,10 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 25 | Sturmfront / Storm Front    | E | +60 % damage, but the hitbox is 25 % larger               | 1   |
 | 26 | Dauerregen / Endless Rain   | E | fire rate ×2 (×3 before 2026-12-11), no special any more  | 1   |
-| 27 | Hitzegewitter / Heat Storm  | R | enemies explode on death (area damage), but enemy projectiles are 15 % faster | 1 |
+| 27 | Hitzegewitter / Heat Storm  | R | enemies explode on death (area damage that grows with the damage cards since 0.15.0), but enemy projectiles are 15 % faster | 1 |
 | 28 | Großwetterlage / Weather Front | R | a third slot and extra projectiles 20 % more often; offered once both slots are taken (2026-12-11) | 1 |
+
+Since 0.15.0 also #74–77 *Tuchfühlung*, *Tiefflug* (epic), *Überspannung* and *Kopfgeld* (rare): [plan 25](25-risk-cards.md).
 
 ### Avatar: Regenwolke (rain cloud, start avatar)
 

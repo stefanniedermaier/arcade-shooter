@@ -7,7 +7,7 @@
 import type { CardId, Category, RetiredCard } from './cards';
 import type { AvatarId } from './save';
 
-export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'funnel' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot' | 'bflake' | 'streaks' | 'adrop' | 'rdrop' | 'acidrop' | 'drydrop' | 'pouch';
+export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'funnel' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot' | 'coin' | 'bflake' | 'streaks' | 'adrop' | 'rdrop' | 'acidrop' | 'drydrop' | 'pouch';
 export type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom' | 'shield';
 type Colour = Category | 'ink';
 
@@ -139,6 +139,8 @@ const G: Record<Glyph, (c: Colour) => string> = {
   drydrop: (c) => pen('M50 6C58 19 64 26 64 34A14 14 0 0 1 36 34C36 26 42 19 50 6Z', c) + strokes('M50 60v-3M50 92v-9M30 86l8-7M70 86l-8-7M20 68h12M80 68H68', 'ink', 5),
   // Mammatuswolke: a full pouch below a strip of cloud, its rain falling
   pouch: (c) => pen('M12 30A13 13 0 0 1 30 14A18 18 0 0 1 62 12A14 14 0 0 1 86 30Z', 'ink') + pen('M28 30C23 48 32 64 50 64C68 64 77 48 72 30Z', c) + strokes('M38 72v18M50 74v20M62 72v18', c, 5) + strokes('M37 38q1 10 9 15', 'ink', 3),
+  // Kopfgeld: a coin
+  coin: () => pen(circ(50, 50, 32), 'special') + strokes('M50 34V66M41 41q9-8 18 0M41 59q9 8 18 0', 'ink', 4),
   slot: () => `<rect x="18" y="18" width="64" height="64" rx="14" fill="none" style="stroke:var(--cat-projectile)" stroke-width="4" stroke-dasharray="9 7" filter="url(#${ROUGH})"/><text x="50" y="62" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="34" style="fill:var(--ink)">+1</text>`,
 };
 /** Extra projectiles take a slot: they are drawn inside a dashed frame. */
@@ -182,6 +184,7 @@ const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
   secondCell: ['star', 'plus'], wetness: ['foe', 'wet'], charged: ['foe', 'jump'], chilled: ['foe', 'cold'], gusts: ['foe', 'wind'],
   heatLightning: ['sbolt'], snowFlurry: ['flake'], sunBehind: ['sun'], hailShower: ['hail3'], icePellets: ['hail3', 'cold'], whirlwind: ['whirl'], drizzleVeil: ['mist'], acidShower: ['acidrop'], dryShower: ['drydrop', 'cold'],
   weatherFront: ['slot'], stormFront: ['W', 'up', 'big'], endlessRain: ['W', 'rate', 'down'], heatStorm: ['foe', 'boom', 'fast'],
+  closeCall: ['eshot', 'up'], lowPass: ['aim', 'up'], overvoltage: ['star', 'rate', 'boom'], bounty: ['coin', 'boom'],
   spray: ['drop', 'plus'], soakedThrough: ['drop', 'pierce'], aftershower: ['drop', 'split'], downpour: ['star', 'time'],
   chainReaction: ['bolt', 'jump'], flashover: ['bolt', 'up'], lightningRod: ['eshot', 'zap'], thunderclap: ['star', 'down'],
   refraction: ['beam', 'jump'], afterimage: ['beam', 'time'], glare: ['foe', 'down'], spectrum: ['star', 'plus'],

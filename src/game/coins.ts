@@ -3,6 +3,7 @@ import type { Spawn } from './waves';
 import type { Enemy, World } from './sim';
 import { logCoins } from './runStats';
 import { EASY } from './difficulty';
+import type { CampaignId } from './campaigns';
 import { FIELD_H, FIELD_W } from './field';
 import { GOLD_LIFE, GOLD_VALUE, RUN_COINS } from './modes';
 
@@ -71,6 +72,17 @@ export function coinRate(script: Spawn[], section = 2): number {
   return points > 0 ? (section === 1 ? FIRST_SECTION_COINS : SECTION_COINS) / points : 0;
 }
 
+/** Bounty (plan 25): when its elites come, as shares of the wave, where, and how many times the usual pile they drop. */
+export const BOUNTY = { at: [0.3, 0.6], x: [100, 260], coins: 2 };
+/** The elite each campaign's own waves know. */
+export const BOUNTY_ELITE: Record<CampaignId, EnemyKind> = { city: 'oilDrop', forest: 'emberCone', mountains: 'yeti', ocean: 'plasticIslet', mine: 'smoulderingSeam', night: 'mirrorBall', prairie: 'pivotArm' };
+/** The wave's script with Bounty's elites; a script without enemies (bosses, mid-bosses) stays empty. */
+export function withBounty(script: Spawn[], campaign: CampaignId, length: number): Spawn[] {
+  if (script.length === 0) return script;
+  const extra = BOUNTY.at.map((at, i) => ({ t: at * length, kind: BOUNTY_ELITE[campaign], x: BOUNTY.x[i], bounty: true }));
+  return [...script, ...extra].sort((a, b) => a.t - b.t);
+}
+
 /** `total` whole coins' worth in `n` coins: whole values only (2026-12-15: on "Einfach" an elite's pile of 24 was five
  * coins of 4.8, and the coin counter showed 67.99999999999999), the remainder one each on the first coins. */
 export function scatter(w: World, x: number, y: number, n: number, total: number): void {
@@ -98,7 +110,7 @@ export function dropCoins(w: World, e: Enemy): void {
     scatter(w, e.x, e.y, Math.floor(n / value), Math.floor(n / value) * value);
     if (n % value) scatter(w, e.x, e.y, 1, n % value);
   }
-  if (def.elite) scatter(w, e.x, e.y, 5, Math.round((w.run ? RUN_COINS.elite : ELITE_COINS) * (w.easy ? EASY.coins : 1) * (w.run?.mods.includes('acid') ? 2 : 1)));
+  if (def.elite) scatter(w, e.x, e.y, 5, Math.round((w.run ? RUN_COINS.elite : ELITE_COINS) * (w.easy ? EASY.coins : 1) * (w.run?.mods.includes('acid') ? 2 : 1) * (e.bounty ? BOUNTY.coins : 1)));
 }
 
 /** Überladung and Goldregen make a coin worth more; fractions add up until they make a whole coin (plan 13). */
