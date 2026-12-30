@@ -1,6 +1,7 @@
 # 26 – Every attack as an extra, synergies between extras, and the Flock Cloud
 
-Status: **concept** (owner's request, 2026-12-30). Nothing is built. Open decisions are in §6.
+Status: **concept** (owner's request, 2026-12-30). Nothing is built. Everything is to come in **one release, 0.16.0** (owner, 2026-12-30).
+Sketch: [sketches-flock-cloud.html](../design/sketches/sketches-flock-cloud.html). Open decisions are in §6.
 
 The owner's three wishes, in the order they build on each other:
 
@@ -78,7 +79,7 @@ to be tuned to the gain of the present extras (level 1 about +25 to 50 % for the
 
 ### 3b. With risk cards: the 13 of plan 25 §5
 
-One more per cloud. They stay as designed there, but wait for the owner's playtest of the risk cards.
+One more per cloud. They stay as designed there and come in the same release; what the owner's playtest of the risk cards shows goes into them first.
 
 ### 3c. Count
 
@@ -118,8 +119,10 @@ The partner bonus raises that.
 
 ### Look
 
-A round, fleecy white cloud with a small bell. The little clouds are the same tuft in small, each with its extra's glyph and colour, dim while it reloads. They must stay readable at 360 px and over
-light paper, and unlike enemies. Reduced motion: they do not bob. **A design sketch comes first.**
+A round, fleecy white cloud with wool curls and a small bell; the little clouds are the same tuft in small. **The shot each one carries hangs below it**, small and pale while it reloads, large and
+bright when loaded. Two versions of the sprites: light outline for dark paper, dark outline for light paper (forest, mountains, prairie). Reduced motion: they do not bob. As sketched.
+
+To watch when building: *Rostschauer* is orange like many enemy shots, so its drop needs a clear shape or rim; the flock's shots together must not hide enemy shots.
 
 ### Unlock
 
@@ -171,12 +174,15 @@ The strongest is 4.5 times the weakest. Four types at level 3 reach 1.4 to 1.9.
 
 ## 7. Order of work
 
-| Step | Content | Release |
-| --- | --- | --- |
-| 1 | the six extras, balance for all clouds | 0.16.0 |
-| 2 | the ring of 14 and the partner bonus | 0.16.0 |
-| 3 | the 13 risk synergies, once the playtest is in | 0.16.0 or later |
-| 4 | design sketch of the Flock Cloud, then the cloud | 0.17.0 |
+All in 0.16.0; each step is a commit of its own with its tests, texts and measurements.
+
+| Step | Content |
+| --- | --- |
+| 1 | the six extras, balance for all clouds |
+| 2 | the ring of 14 and the partner bonus |
+| 3 | the 13 risk synergies |
+| 4 | the Flock Cloud |
+| 5 | balance over everything (bosses, run modes, *Extrem*), frame rate, Weather Guide, docs |
 
 The cloud comes last because it lives on steps 1 and 2: with today's 8 types and no pairs it would be the poorest of all. Counts afterwards: 14 clouds, 94 cards (84 + 6 + 4), 77 synergies,
 45 achievements. *Kartenkenner* does not ask for the new cards (`LATE_CARDS`), *Volles Blatt* does. Each step brings its texts, icons, Weather Guide entries and tests.
