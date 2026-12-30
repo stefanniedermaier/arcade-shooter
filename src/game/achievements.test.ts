@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ACH_IDS, ACH_STEPS, achievementCount, ACHIEVEMENTS, achName, achTitle, CAMPAIGN_CARDS, CAMPAIGN_SYNERGIES, CLOCK_PAR, collected, currentStep, derived, evaluate, fromRun, noteSeen, progress, startCheck, stepsOf, type AchId, unlockProgress } from './achievements';
+import { ACH_IDS, ACH_STEPS, achievementCount, ACHIEVEMENTS, achName, achTitle, CAMPAIGN_CARDS, CAMPAIGN_SYNERGIES, CLOCK_PAR, collected, currentStep, derived, evaluate, fromRun, noteSeen, progress, startCheck, stepsOf, type AchId, type RunEnd, unlockProgress } from './achievements';
 import { CAMPAIGNS } from './campaigns';
 import { CATALOGUE, SYNERGY_IDS } from './cards';
 import { MID_KINDS } from './midboss';
@@ -27,7 +27,7 @@ describe('collections in the shop detail', () => {
     expect(collected('synergy', SYNERGY_IDS[0], load())).toMatchObject({ ach: 'synergist', has: true, total: CAMPAIGN_SYNERGIES.length });
     expect(collected('synergy', SYNERGY_IDS[1], load())!.has).toBe(false);
   });
-  it('names the larger achievement for what only the four clouds from achievements have', () => {
+  it('names the larger achievement for what only the five clouds from achievements have', () => {
     const d = emptySave();
     expect(collected('card', 'concentrate', d)).toMatchObject({ ach: 'fullDeck', total: CATALOGUE.length });
     expect(collected('synergy', 'causticHail', d)).toMatchObject({ ach: 'perfectStorm', total: SYNERGY_IDS.length });
@@ -44,9 +44,9 @@ describe('collections in the shop detail', () => {
 });
 
 describe('achievements (plan 17)', () => {
-  it('lists 43 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(43);
-    expect(new Set(ACH_IDS).size).toBe(43);
+  it('lists 44 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(44);
+    expect(new Set(ACH_IDS).size).toBe(44);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -54,13 +54,13 @@ describe('achievements (plan 17)', () => {
         expect(lang.ach.texts[id as keyof typeof lang.ach.texts], id).toBeTruthy();
       }
     }
-    expect(ACHIEVEMENTS.filter((a) => a.key).map((a) => a.key)).toEqual(['acidCloud', 'rustCloud', 'virgaCloud', 'bloodSnowCloud']);
+    expect(ACHIEVEMENTS.filter((a) => a.key).map((a) => a.key)).toEqual(['acidCloud', 'rustCloud', 'virgaCloud', 'bloodSnowCloud', 'mammatusCloud']);
   });
 
   it('puts the collections that build on each other together as steps; each step still counts one towards the clouds', () => {
     expect(ACH_STEPS.flat().every((id) => ACH_IDS.includes(id))).toBe(true);
     // one entry in the overview per achievement, whatever its steps
-    expect(ACH_IDS.filter((id) => stepsOf(id)[0] === id)).toHaveLength(39);
+    expect(ACH_IDS.filter((id) => stepsOf(id)[0] === id)).toHaveLength(40);
     expect(stepsOf('fullDeck')).toEqual(['cardExpert', 'fullDeck']);
     expect(stepsOf('hardBoiled')).toEqual(['hardBoiled', 'extremeAll']);
     expect(stepsOf('blitz')).toEqual(['blitz']);
@@ -68,7 +68,7 @@ describe('achievements (plan 17)', () => {
     expect(currentStep('allMids', d)).toBe('allMids');
     d.seen.mids = MID_KINDS.slice(0, 14);
     expect(evaluate(d).earned).toEqual(['allMids']);
-    expect(achievementCount(d)).toEqual({ done: 1, total: 43 });
+    expect(achievementCount(d)).toEqual({ done: 1, total: 44 });
     expect(currentStep('allMids', d)).toBe('afterStorm');
     d.seen.mids = [...MID_KINDS];
     // eleven steps and achievements so far; the second step is the twelfth and opens the first cloud
@@ -167,7 +167,7 @@ describe('achievements (plan 17)', () => {
     d.seen.cards = [...CAMPAIGN_CARDS];
     d.seen.synergies = [...CAMPAIGN_SYNERGIES];
     expect(derived(d)).toEqual(['cardExpert', 'synergist']);
-    expect(progress('fullDeck', d)).toEqual([60, 76]);
+    expect(progress('fullDeck', d)).toEqual([60, 84]);
     // cards of the other clouds do not make up for a missing one
     d.seen.cards = [...CAMPAIGN_CARDS.slice(1), 'concentrate'];
     expect(progress('cardExpert', d)).toEqual([59, 60]);
@@ -201,6 +201,16 @@ describe('achievements (plan 17)', () => {
     expect(r.clouds).toEqual(['rustCloud']);
   });
 
+  it('Ohne Spezial or 36 achievements unlock the mammatus cloud (plan 24)', () => {
+    const d = emptySave();
+    const r = evaluate(d, { mode: 'campaign', bossWon: true, specialUsed: false, levels: {}, avatar: 'rainCloud' } as RunEnd);
+    expect(r.earned).toContain('noSpecial');
+    expect(r.clouds).toEqual(['mammatusCloud']);
+    const e = emptySave();
+    for (const id of ACH_IDS.filter((i) => i !== 'noSpecial').slice(0, 36)) e.achievements[id] = '2026-12-01';
+    expect(evaluate(e).clouds).toContain('mammatusCloud');
+  });
+
   it('evaluates an older save once and keeps the number to tell', () => {
     const old = { app: 'cumulo', version: 2, cleared: { city: { rainCloud: '2026-12-01' } }, clearedEasy: { forest: { thundercell: '2026-12-02' } } };
     localStorage.setItem(SAVE_KEY, JSON.stringify(old));
@@ -208,7 +218,7 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 43 });
+    expect(achievementCount()).toEqual({ done: 2, total: 44 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {

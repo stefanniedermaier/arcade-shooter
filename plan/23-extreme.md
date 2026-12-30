@@ -6,6 +6,7 @@ come on their own, because the shooters that are there anyway live longer. The b
 ## Rules (`EXTREME` in `src/game/difficulty.ts`)
 
 - **Everything of *Schwer* holds** (`isHard`, `World.hard`): hit points, fire, pace, hard-only enemies.
+  Only the prairie does without what makes it easier on *Schwer* (`EXTREME_EASE`, owner, 2026-12-30; plan 11).
 - **Two mid-bosses** instead of the one after wave 3: after wave 2 and after wave 4, each with its shop, never the same one twice, those never beaten first
   (`MID_AFTER`, `drawMids`; owner, 2026-12-28).
 - **Crowd:** every small enemy without a weapon (`isHarmlessSmall`) comes twice (`crowd: 1`; in waves 1 and 2 only half as many

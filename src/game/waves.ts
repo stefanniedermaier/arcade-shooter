@@ -8,6 +8,8 @@ export interface Spawn {
   t: number;
   kind: EnemyKind;
   x: number;
+  /** One of Bounty's elites (plan 25): its pile of coins is twice as big. */
+  bounty?: boolean;
   /** Frozen in an ice block (plan 05 §3). */
   ice?: boolean;
   /** Gondola: the height of its cable; `x` is the side it comes from (left or right half). */

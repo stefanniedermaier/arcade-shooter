@@ -117,7 +117,7 @@ export function stepMidArrival(w: World): boolean {
   const kind = w.midKind ?? MID_OF[w.campaign];
   const def = ENEMY_DEFS[kind];
   const e = makeEnemy(kind, FIELD_W / 2, FIELD_H + def.r + 10);
-  e.hp = Math.round(def.hp * (w.hard ? hardBossHp(w.campaign) : 1) * (w.run?.bossHp ?? 1) * (w.extreme && w.section < MID_SECTION ? EXTREME.firstMid : 1));
+  e.hp = Math.round(def.hp * (w.hard ? hardBossHp(w.campaign, !!w.extreme) : 1) * (w.run?.bossHp ?? 1) * (w.extreme && w.section < MID_SECTION ? EXTREME.firstMid : 1));
   e.mid = true;
   w.enemies.push(e);
   w.mid = {

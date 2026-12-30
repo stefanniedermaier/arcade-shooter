@@ -6,7 +6,7 @@ import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { SYNERGIES, SYNERGY_IDS, BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, newSynergies, usedSlots, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { CLOSE_CALL, LOW_PASS, OVERVOLTAGE, SYNERGIES, SYNERGY_IDS, BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, startCharge, newSynergies, usedSlots, offerCards, synergiesOf, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import DifficultyBadge from '../screens/DifficultyBadge.vue';
@@ -30,13 +30,16 @@ import type { PlaytestOptions } from './playtest';
 import { clearResume, dropBackup, extremeUnlocked, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
 import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, overMax, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
-import { ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, curtainZones, SHINE_TIME, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, makeExtreme, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
+import { isMammatus, maxCharge, pourReady, POUCHES, ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, curtainZones, SHINE_TIME, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, makeExtreme, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
 import { ANIMALS, ENEMY_DEFS, ENEMY_SHOT_SCALE, THREE_LOOKS, lookOf, type EnemyKind } from './enemies';
 import { SECTION_COUNT, buildSection } from './waves';
 import { buy, keptCards, openShop, priceOf, reroll, rerollPrice, sell, swap, swappable, toggleLock, type Shop, type ShopContext } from './shop';
 import { coinLife } from './coins';
 import { createAuroraCurtain } from './auroraCurtain';
+import { createMammatusView } from './mammatusView';
+import { segments } from './pouchRing';
+import { cardTextKey, type CardField } from './cardText';
 import { createLog, logBuy, logRefill, logReroll, logShopLeave, logShopOpen, saveLog, type RunLog } from './runStats';
 import RunStatsPanel from './RunStatsPanel.vue';
 import AchievementStrip from './AchievementStrip.vue';
@@ -201,6 +204,9 @@ function withLog(w: World): World {
 }
 /** Wolkenbruch charge 0 to 1 and whether it is running, for the special button. */
 const charge = ref(0);
+/** The Mammatuswolke's button: one segment per pouch, blue while it fills, gold once full. */
+const pouchCount = ref(POUCHES);
+const pouchRing = computed(() => (avatar === 'mammatusCloud' ? segments(charge.value, pouchCount.value) : null));
 /** False with Endless Rain: the special button is hidden. */
 const hasSpecial = ref(true);
 /** Synergies a card of the offer would complete, for its badge (plan 02 §1). */
@@ -213,7 +219,7 @@ const weaponIcon = computed(() => baseIcon(world.avatar));
 /** The level lines of a card ("a · b · c"), with the level it would reach. */
 const levelLines = (card: CardDef) => cardText(card, 'levels').split(' · ');
 /** A card's short text or level lines: in the run modes their own values where they differ (plan 16). */
-const cardText = (card: CardDef, key: 'desc' | 'levels') => (run && te(`runCards.${card.id}.${key}`) ? t(`runCards.${card.id}.${key}`) : t(`cards.${card.id}.${key}`));
+const cardText = (card: CardDef, key: CardField) => t(cardTextKey(te, avatar, card.id, key, !!run));
 /** The run modes' card places (plan 16): what the build has and uses; undefined outside a run. */
 const placesMax = () => (run ? cardSlots(run) : undefined);
 const places = computed(() => {
@@ -262,6 +268,10 @@ const funnelSeg = (i: number) => Math.min(1, Math.max(0, (funnelLevel.value ?? 0
 /** Blutschnee (plan 18): the rage, 0 to 3 stage segments (25 points each), and whether it is decaying; null for the other clouds. */
 const rageLevel = ref<number | null>(null);
 const rageDrain = ref(false);
+/** Tuchfühlung (plan 25): the damage it adds in percent; null without the card. */
+const closeBonus = ref<number | null>(null);
+/** Überspannung (plan 25): the share of the time left before a full special blows, 0 to 1; null while the clock does not run. */
+const overLeft = ref<number | null>(null);
 const rageSeg = (i: number) => Math.min(1, Math.max(0, (rageLevel.value ?? 0) - i));
 
 /** Progress through the current wave, 0 to 1, for the bar at the top left. */
@@ -464,7 +474,7 @@ function preludeWorld(r: RunState): World {
 /** How a run's world ended, for its overlay: a fight or world won, a pass or lap finished; the next state waits in `nextRun`. */
 const runEnd = ref<{ kind: 'fight' | 'world' | 'rushDone' | 'tourDone'; bonus: number; time: number; next: RunState } | null>(null);
 
-let world = props.bossTest ? testPickWorld() : run ? withLog(prelude ? preludeWorld(run) : runWorld(run)) : withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
+let world = props.bossTest ? testPickWorld() : run ? withLog(prelude ? preludeWorld(run) : runWorld(run)) : withLog(freshWorld(startSection, startLevels, 0, startCharge(avatar), 0, startMid));
 midWave.value = world.midWave;
 // `?bossHp=0.5` starts the boss with that share of its hit points (test aid, to reach phases 2 and 3)
 const startBossHp = Number(new URLSearchParams(location.search).get('bossHp'));
@@ -722,7 +732,7 @@ function restart() {
   recordPending();
   if (props.bossTest) {
     // the boss test level repeats the boss with the chosen cards
-    world = withLog(onLevel(createBossWorld(testLevels, 0, 0, avatar, campaign, 0, hard, easy)));
+    world = withLog(onLevel(createBossWorld(testLevels, 0, startCharge(avatar), avatar, campaign, 0, hard, easy)));
     status.value = 'playing';
     paused.value = false;
     kills.value = 0;
@@ -733,7 +743,7 @@ function restart() {
     return;
   }
   drawnMids = drawMids(props.campaign, difficulty, load().seen.mids);
-  world = withLog(freshWorld(startSection, startLevels, 0, 0, 0, startMid));
+  world = withLog(freshWorld(startSection, startLevels, 0, startCharge(avatar), 0, startMid));
   // a new run tracks its achievements from nothing (cards bought, coins lost, …)
   Object.assign(track, { special: false, bought: 0, coins: 0, synergies: 0, rock: false, lostCoins: 0, missed: 0 });
   status.value = 'playing';
@@ -777,10 +787,10 @@ const shopContext = (): ShopContext => (run
     // a shop handed over after a win weighs rarities as the next world's opening shop does (its first step's section)
     avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, (handoff ? runStep(run).section : world.section) + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
-    overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0, slots: cardSlots(run), run: true, overMax: overMax(run),
+    barred: run.mode === 'rush' ? ['bounty'] : [], overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0, slots: cardSlots(run), run: true, overMax: overMax(run),
     freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
   }
-  : { avatar: world.avatar, campaign, section: world.section + 1, guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
+  : { avatar: world.avatar, campaign, section: world.section + 1, barred: world.section >= SECTION_COUNT ? ['bounty'] : [], guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
 function buyOffer(i: number) {
   const card = shop.value?.offers[i];
   if (card && !takeable(card)) {
@@ -1396,6 +1406,65 @@ async function startField(): Promise<void> {
       }
     }
   }
+  /**
+   * The risk cards (plan 25): Tiefflug's reach as a faint dashed pencil circle behind the enemies; around the cloud Tuchfühlung's
+   * strokes above (one per near miss, fading as their time runs out) and Überspannung's arc below, which runs down and turns red.
+   */
+  const reachLayer = new Graphics();
+  const RISK_INK = light ? 0x8a5a00 : 0xffcf4a;
+  const RISK_WARN = light ? 0xb3361f : 0xff7a66;
+  let reachDrawn = false;
+  function drawRisk(w: World): void {
+    reachLayer.visible = !!w.levels.lowPass && w.status !== 'dead';
+    if (reachLayer.visible) {
+      if (!reachDrawn) {
+        reachDrawn = true;
+        const n = 56;
+        for (let i = 0; i < n; i++) {
+          const a0 = (i / n) * Math.PI * 2;
+          const a1 = a0 + (Math.PI * 2 * 0.55) / n;
+          reachLayer.moveTo(Math.cos(a0) * LOW_PASS.reach, Math.sin(a0) * LOW_PASS.reach).arc(0, 0, LOW_PASS.reach, a0, a1);
+        }
+        reachLayer.stroke({ width: 2, color: RISK_INK, alpha: 0.6, cap: 'round' });
+      }
+      reachLayer.position.set(w.player.x, w.player.y);
+    }
+    if (w.status === 'dead') return;
+    const rx = CLOUD_WIDTH * cloudScale(w.player.r) * 0.76;
+    const ry = rx * 0.78;
+    const { x, y } = w.player;
+    if (w.levels.closeCall) {
+      for (let i = 0; i < CLOSE_CALL.max; i++) {
+        const a = -Math.PI / 2 + ((i - (CLOSE_CALL.max - 1) / 2) / CLOSE_CALL.max) * Math.PI * 0.9;
+        const on = i < w.close.n;
+        const [c, s] = [Math.cos(a), Math.sin(a)];
+        coverLayer.moveTo(x + c * rx, y + s * ry).lineTo(x + c * (rx + 6), y + s * (ry + 6)).stroke({ width: on ? 2.8 : 1.4, color: RISK_INK, alpha: on ? 0.45 + 0.55 * (w.close.left / CLOSE_CALL.time) : 0.3, cap: 'round' });
+      }
+    }
+    if (w.over.full > 0) {
+      const left = 1 - w.over.full / OVERVOLTAGE.hold;
+      const half = Math.PI * 0.42 * left;
+      const color = left < 0.4 ? RISK_WARN : RISK_INK;
+      const n = 12;
+      for (let i = 0; i <= n; i++) {
+        const a = Math.PI / 2 - half + (2 * half * i) / n;
+        const px = x + Math.cos(a) * rx;
+        const py = y + Math.sin(a) * (ry + 4);
+        if (i === 0) coverLayer.moveTo(px, py);
+        else coverLayer.lineTo(px, py);
+      }
+      coverLayer.stroke({ width: left < 0.4 ? 4 : 3, color, alpha: 0.95, cap: 'round', join: 'round' });
+    }
+    if (w.over.short > 0) {
+      // blown: short dead sparks around the cloud
+      const turn = calm ? 0 : Math.floor(w.time * 6) * 0.7;
+      for (let i = 0; i < 4; i++) {
+        const a = turn + (i * Math.PI) / 2;
+        const [px, py] = [x + Math.cos(a) * rx * 0.85, y + Math.sin(a) * ry * 0.85];
+        coverLayer.moveTo(px - 5, py - 6).lineTo(px + 1, py - 1).lineTo(px - 2, py + 1).lineTo(px + 5, py + 7).stroke({ width: 2.2, color: RISK_WARN, alpha: 0.9, cap: 'round', join: 'round' });
+      }
+    }
+  }
   /** Enemy announcements (the magnifying glass's cone, the Clear-Cutter's warnings, the flash camera's glow): drawn with the enemies. */
   const teleLayer = new Graphics();
   // the second mid-bosses (midDraw.ts): what lies under the enemies, scenery that cannot be hit, ink over the shots
@@ -1463,6 +1532,17 @@ async function startField(): Promise<void> {
         hitLayer.circle(f.x, f.y, 4 * (1 - k)).fill({ color: 0xffffff, alpha: a });
         // a boss zone that took damage lights up as a whole
         if (f.kind === 'zone') hitLayer.circle(f.x, f.y, f.r).fill({ color: 0xffffff, alpha: 0.3 * a });
+      } else if (f.kind === 'graze') {
+        // a near miss: a droplet flies from the shot into the cloud's pouches
+        const x = f.x + (w.player.x - f.x) * k;
+        const y = f.y + (w.player.y + 5 - f.y) * k;
+        hitLayer.circle(x, y, 3 - k).fill({ color: light ? 0x2f62a4 : 0xe4f2ff, alpha: 0.9 * soft });
+      } else if (f.kind === 'close') {
+        // Tuchfühlung: a short stroke springs from the shot that just missed
+        const [dx, dy] = [f.x - w.player.x, f.y - w.player.y];
+        const d = Math.max(1, Math.hypot(dx, dy));
+        const [r0, r1] = [f.r + 2 + 5 * k, f.r + 7 + 8 * k];
+        hitLayer.moveTo(f.x - (dx / d) * r0, f.y - (dy / d) * r0).lineTo(f.x - (dx / d) * r1, f.y - (dy / d) * r1).stroke({ width: 2.4, color: RISK_INK, alpha: 0.9 * soft, cap: 'round' });
       } else if (f.kind === 'ice') {
         // pale chips spring off the shell
         for (let i = 0; i < 4; i++) {
@@ -1487,9 +1567,10 @@ async function startField(): Promise<void> {
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'thundercell' ? 'thundercell' : avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'hailCloud' ? 'hailCloud' : avatar === 'swirlCloud' ? 'swirlCloud' : avatar === 'gustCloud' ? 'gustCloud' : avatar === 'auroraCloud' ? 'auroraCloud' : avatar === 'tornadoCloud' ? 'tornadoCloud' : avatar === 'bloodSnowCloud' ? 'bloodSnowCloud' : avatar === 'virgaCloud' ? 'virgaCloud' : avatar === 'acidCloud' ? 'acidCloud' : avatar === 'rustCloud' ? 'rustCloud' : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'mammatusCloud' ? 'mammatusBody' : avatar !== 'rainCloud' ? avatar : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
   /** Blutschnee: one look per rage stage, redder and darker with steam curls. */
   const rageTextures = avatar === 'bloodSnowCloud' ? [textures.bloodSnowCloud, textures.bloodSnowCloud1, textures.bloodSnowCloud2, textures.bloodSnowCloud3] : null;
+  const mammatus = avatar === 'mammatusCloud' ? createMammatusView(textures, light, calm) : null;
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
   // contrast for the player cloud on every paper: a soft halo behind it (light on dark paper, a shadow on light paper)
@@ -2151,7 +2232,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, reachLayer, ...(mammatus ? [mammatus.rain] : []), beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, ...(mammatus ? [mammatus.pouches] : []), cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -2324,8 +2405,10 @@ async function startField(): Promise<void> {
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
     lowerResolutionIfSlow(ticker.deltaMS);
     if (props.playtest?.god) world.invulnerable = Math.max(world.invulnerable, 1);
-    if (props.playtest?.charged && world.status === 'playing') world.special.charge = world.stats.specialCharges;
+    if (props.playtest?.charged && world.status === 'playing') world.special.charge = maxCharge(world);
     step(world, dt, readInput(dt));
+    // the Mammatuswolke's option: the pouches empty on their own once that many are full and something stands below
+    if (controls.autoPour > 0 && isMammatus(world) && pourReady(world, controls.autoPour)) triggerSpecial();
     // Kein Taler verloren, Reine Luft: the world counts, the run adds up (every section has a world of its own)
     track.lostCoins += world.lostCoins;
     track.missed += world.missed;
@@ -2373,9 +2456,12 @@ async function startField(): Promise<void> {
     if (world.score !== score.value) score.value = world.score;
     if (world.coins !== coins.value) coins.value = world.coins;
     const c = Math.round(world.special.charge * 100) / 100;
-    if (c >= 1 && charge.value < 1 && world.status === 'playing') buzz([30, 60, 30]);
+    // ready: the special is charged, or every pouch of the Mammatuswolke is full
+    const ready = isMammatus(world) ? maxCharge(world) : 1;
+    if (c >= ready && charge.value < ready && world.status === 'playing') buzz([30, 60, 30]);
     if (c !== charge.value) charge.value = c;
     if ((world.stats.specialCharges > 0) !== hasSpecial.value) hasSpecial.value = world.stats.specialCharges > 0;
+    if (isMammatus(world) && pouchCount.value !== maxCharge(world)) pouchCount.value = maxCharge(world);
     const on = world.special.active > 0;
     if (on !== stormActive.value) stormActive.value = on;
     specialFrom = on ? Math.max(specialFrom, world.special.active) : 0;
@@ -2385,6 +2471,10 @@ async function startField(): Promise<void> {
     if (lvl !== funnelLevel.value) funnelLevel.value = lvl;
     const rage = isBlood(world) ? (world.special.active > 0 ? 3 : Math.round(Math.min(3, world.rage / RAGE_STAGES[0]) * 50) / 50) : null;
     if (rage !== rageLevel.value) rageLevel.value = rage;
+    const cb = world.levels.closeCall ? Math.round(CLOSE_CALL.step * 100) * world.close.n : null;
+    if (cb !== closeBonus.value) closeBonus.value = cb;
+    const ol = world.over.full > 0 ? Math.round((1 - world.over.full / OVERVOLTAGE.hold) * 50) / 50 : null;
+    if (ol !== overLeft.value) overLeft.value = ol;
     const rd = rage !== null && world.special.active <= 0 && world.rage > 0 && world.rageIdle > (world.levels.boilingPoint ? BOILING_WAIT : RAGE_WAIT);
     if (rd !== rageDrain.value) rageDrain.value = rd;
     const drain = lvl !== null && world.twister.move > 0 && world.special.active <= 0 && lvl % 1 !== 0;
@@ -2462,6 +2552,7 @@ async function startField(): Promise<void> {
     rainbowSprite.alpha = collapse;
     cloudSprite.position.set(world.player.x, world.player.y);
     drawCover(world);
+    drawRisk(world);
     // pulses softly while it cannot be hit
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : world.invulnerable > 0 ? 0.6 + 0.25 * Math.cos(world.time * 9) : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));
@@ -2486,7 +2577,7 @@ async function startField(): Promise<void> {
     }
     // flat, translucent rain layer under the cloud; wider than the cloud and growing with the drop front
     shelfSprite.position.set(world.player.x, world.player.y + SHELF_OFFSET * cloudScale(world.player.r));
-    shelfSprite.width = world.stats.shelfWidth;
+    shelfSprite.width = mammatus ? mammatus.update(world, dt, boil, cloudSprite.alpha) : world.stats.shelfWidth;
     shelfSprite.height = SHELF_H * cloudScale(world.player.r);
     shelfSprite.alpha = world.status === 'dead' ? 0.15 : 1;
     const boss = world.boss;
@@ -3414,7 +3505,8 @@ async function startField(): Promise<void> {
     // visible reason): it grows out of the cloud and fades out to the sides and the bottom, stronger on light paper
     if (curtain) {
       shineLayer.clear();
-      curtain.mesh.visible = world.status !== 'dead';
+      // Überspannung blew: the light is out until the cloud can attack again
+      curtain.mesh.visible = world.status !== 'dead' && world.over.short <= 0;
       if (curtain.mesh.visible) {
         const r = curtainRect(world);
         const k = cloudScale(world.player.r);
@@ -3721,6 +3813,18 @@ screen.orientation?.addEventListener('change', onBlur);
           style="width: 20px"
         ><span :style="{ transform: `scaleX(${rageSeg(i - 1)})` }" /></span></span>
       </div>
+      <!-- Tuchfühlung: the damage the near misses add right now (plan 25) -->
+      <div
+        v-if="closeBonus !== null"
+        class="hud-funnel hud-close"
+        role="meter"
+        aria-valuemin="0"
+        aria-valuemax="50"
+        :aria-valuenow="closeBonus"
+        :aria-label="t('closeGauge', { n: closeBonus })"
+      >
+        <span aria-hidden="true">{{ t('cards.closeCall.name') }} +{{ closeBonus }} %</span>
+      </div>
     </div>
     <div
       v-if="joy"
@@ -3753,7 +3857,7 @@ screen.orientation?.addEventListener('change', onBlur);
         :disabled="charge < 1"
         :aria-label="t(`specials.${avatar}`)"
         :title="t(`specials.${avatar}`)"
-        :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%`, '--left': `${Math.round(specialLeft * 100)}%` }"
+        :style="{ '--charge': `${Math.round(Math.min(1, charge) * 100)}%`, '--left': `${Math.round(specialLeft * 100)}%`, ...(overLeft !== null ? { background: `conic-gradient(var(--hud-boss) ${overLeft * 360}deg, var(--hud-ring) 0)` } : pouchRing ? { background: pouchRing } : {}) }"
         @pointerdown.stop
         @click="triggerSpecial"
       >
@@ -3763,7 +3867,7 @@ screen.orientation?.addEventListener('change', onBlur);
           alt=""
         >
         <span
-          v-if="charge >= 2"
+          v-if="charge >= 2 && !pouchRing"
           class="charges"
         >×2</span>
       </button>
@@ -4202,7 +4306,7 @@ screen.orientation?.addEventListener('change', onBlur);
             <span class="big-icon"><CardIcon :markup="iconOf(detail)" /></span>
             <strong>{{ t(`cards.${detail.id}.name`) }}</strong>
           </div>
-          <span>{{ t(`cards.${detail.id}.more`) }}</span>
+          <span>{{ cardText(detail, 'more') }}</span>
           <ol class="levels">
             <li
               v-for="(line, n) in levelLines(detail)"
@@ -4355,7 +4459,7 @@ screen.orientation?.addEventListener('change', onBlur);
       >
         <span class="picture"><CardIcon :markup="iconOf(card)" /></span>
         <strong>{{ t(`cards.${card.id}.name`) }}</strong>
-        <span>{{ t(`cards.${card.id}.desc`) }}</span>
+        <span>{{ cardText(card, 'desc') }}</span>
         <em
           v-for="s in synergiesFor(card)"
           :key="s"
@@ -4421,6 +4525,7 @@ screen.orientation?.addEventListener('change', onBlur);
 .hud-rage .hud-funnel-seg.filling > span { animation: rage-pulse .8s ease-in-out infinite alternate; }
 @keyframes rage-pulse { from { opacity: .65; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hud-rage .hud-funnel-seg.filling > span { animation: none; } }
+.hud-close { font-variant-numeric: tabular-nums; }
 .lefty .hud-funnel { justify-content: flex-end; }
 .hud.forest .hud-funnel-seg, .hud.mountains .hud-funnel-seg { background: var(--hud-paper-shade); }
 .hud.forest .hud-funnel-seg > span, .hud.mountains .hud-funnel-seg > span { background: var(--hud-paper-fill); }

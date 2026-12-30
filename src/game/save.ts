@@ -5,8 +5,8 @@ import { MID_KINDS, MID_OF, type MidKind } from './midboss';
 import { MODS, RUN_MODES, TOUR_ORDER, TOUR_STAGE, passesFinished, rushRank, tourRank, validateRun, type ModId, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
 
 /** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
-export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud' | 'bloodSnowCloud' | 'virgaCloud' | 'acidCloud' | 'rustCloud';
-const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud'];
+export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud' | 'bloodSnowCloud' | 'virgaCloud' | 'acidCloud' | 'rustCloud' | 'mammatusCloud';
+const UNLOCKABLE: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud', 'mammatusCloud'];
 export const ALL_AVATARS: AvatarId[] = ['rainCloud', ...UNLOCKABLE];
 export type InputMode = 'touchpad' | 'joystick';
 export type SaveLocale = 'de' | 'en';
@@ -67,8 +67,10 @@ export const THEME_MODES: ThemeMode[] = ['system', 'light', 'dark'];
 export interface Controls {
   leftHanded: boolean;
   haptics: boolean;
+  /** Mammatuswolke: empty the pouches on their own once this many are full (0: never; owner, 2026-12-30). */
+  autoPour: number;
 }
-export const defaultControls = (): Controls => ({ leftHanded: false, haptics: true });
+export const defaultControls = (): Controls => ({ leftHanded: false, haptics: true, autoPour: 0 });
 
 export const defaultA11y = (): A11y => ({ reduceFlashing: false, reduceMotion: false, contrast: false, markers: false });
 
@@ -136,6 +138,7 @@ export function validate(raw: unknown): SaveData {
     if (isObj(s.controls)) {
       out.settings.controls.leftHanded = s.controls.leftHanded === true;
       out.settings.controls.haptics = s.controls.haptics !== false;
+      out.settings.controls.autoPour = Math.min(3, num(s.controls.autoPour));
     }
   }
   const readCleared = (src: unknown, into: SaveData['cleared']) => {

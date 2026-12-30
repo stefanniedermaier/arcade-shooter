@@ -3,7 +3,7 @@ import type { CampaignId } from './campaigns';
 import { ANIMALS, ENEMY_DEFS } from './enemies';
 import { FIELD_H } from './field';
 import type { AvatarId } from './save';
-import { createWorld, step, type Enemy, type World } from './sim';
+import { activateSpecial, createWorld, isMammatus, pourReady, step, type Enemy, type World } from './sim';
 import { makeEnemy } from './spawn';
 import { buildSection, SECTION_COUNT, SECTION_LENGTHS } from './waves';
 
@@ -42,6 +42,12 @@ function quiet(w: World, run = false): World {
   return w;
 }
 
+/** No special – but the Mammatuswolke has nothing else (plan 24): the bots burst every pouch as soon as it is full and something is below. */
+function useSpecial(w: World): void {
+  if (!isMammatus(w)) w.special.charge = 0;
+  else if (pourReady(w, 1)) activateSpecial(w);
+}
+
 /** Hit points the enemies lost this step (what was there before, minus what is left; overkill does not count). */
 function lost(before: Map<Enemy, number>): number {
   let sum = 0;
@@ -71,7 +77,7 @@ export function singleTargetDps(avatar: AvatarId, levels: Levels = {}, dist = 25
     target.x = target.baseX = w.player.x;
     target.y = w.player.y + dist;
     target.fireCd = 1e9;
-    w.special.charge = 0;
+    useSpecial(w);
   }
   return dealt / secs;
 }
@@ -114,7 +120,7 @@ export function waveDps(avatar: AvatarId, campaign: CampaignId = 'city', levels:
       step(w, DT, { dx: dx / w.stats.move, dy: (height - w.player.y) / w.stats.move });
       dealt += lost(before);
       for (const [e, v] of ice) dealt += Math.max(0, v - Math.max(0, e.ice ?? 0));
-      w.special.charge = 0;
+      useSpecial(w);
       time += DT;
     }
   }

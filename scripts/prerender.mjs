@@ -13,12 +13,16 @@ const tmp = mkdtempSync(join(tmpdir(), 'cumulo-prerender-'));
 const out = join(tmp, 'texts.mjs');
 await build({
   stdin: { contents: "export { default as en } from './src/i18n/en'; export { default as de } from './src/i18n/de'; export { LEGAL } from './src/legal';"
-    + " export { CATALOGUE as CARDS, cardsFor, synergiesOf } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save'; export { campaignRoster } from './src/game/tips';"
+    + " export { CATALOGUE as CARDS, cardsFor, synergiesOf } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save'; export { campaignRoster } from './src/game/tips'; export { cardTextKey } from './src/game/cardText';"
     + " export { BASE_GLYPH, EXTRA_SIGNS, ICON_DEFS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from './src/game/cardIcons';", resolveDir: root, loader: 'ts' },
   bundle: true, format: 'esm', outfile: out, logLevel: 'silent',
 });
 const T = await import(pathToFileURL(out).href);
 const { en, de, LEGAL } = T;
+
+/** A card's text as this cloud's players read it (a few cards work differently with one cloud). */
+const at = (t, key) => key.split('.').reduce((o, k) => o?.[k], t);
+const cardText = (t, cloud, id, field) => at(t, T.cardTextKey((k) => at(t, k) !== undefined, cloud, id, field));
 
 const SITE = 'https://cumulo.niedermaier.bayern';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -86,8 +90,8 @@ ${body(t, kind)}
 // the game guide: what the game is, controls, a run, the campaigns with their bosses, the clouds – with pictures
 const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night', 'prairie'];
 const CAMPAIGN_SLUG = { city: 'city', forest: 'forest', mountains: 'mountains', ocean: 'ocean', mine: 'open-pit-mine', night: 'starry-night', prairie: 'prairie' };
-const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud'];
-const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud', bloodSnowCloud: 'blood-snow-cloud', virgaCloud: 'virga-cloud', acidCloud: 'acid-cloud', rustCloud: 'rust-cloud' };
+const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud', 'mammatusCloud'];
+const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud', bloodSnowCloud: 'blood-snow-cloud', virgaCloud: 'virga-cloud', acidCloud: 'acid-cloud', rustCloud: 'rust-cloud', mammatusCloud: 'mammatus-cloud' };
 const assets = join(root, 'dist', 'guide', 'img');
 mkdirSync(assets, { recursive: true });
 for (const c of CAMPAIGNS) copyFileSync(join(root, 'src', 'assets', 'bosses', `${c}.jpg`), join(assets, `${c}.jpg`));
@@ -246,7 +250,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
       `<section><h2>${esc(fill(g.synergies, { cloud }))}</h2><p class="muted">${esc(g.synergiesIntro)}</p><ul>${T.synergiesOf(a).map((r) => `<li>${icon(T.baseIcon(a))}<span class="plus" aria-hidden="true">+</span>${icon(T.cardIcon(r.card, cat(r.card), a))}<p><b>${esc(t.synergies[r.id].name)}</b> <small>(${esc(cloud)} + ${esc(t.cards[r.card].name)})</small><br>${esc(t.synergies[r.id].desc)}</p></li>`).join('')}</ul></section>`,
       `<section><h2>${esc(g.allCards)}</h2>${CATS.map((c) => {
         const list = own.filter((d) => d.category === c);
-        return list.length ? `<h3>${esc(g.cat[c].name)}</h3><ul>${list.map((d) => row(icon(T.cardIcon(d.id, d.category, a)), `<b>${esc(t.cards[d.id].name)}</b> <small>${esc(t.rarity[d.rarity])} · ${esc(fill(g.max, { n: d.max }))}</small><br>${esc(t.cards[d.id].more)}<br><small>${esc(G.levels)}: ${esc(t.cards[d.id].levels)}</small>`)).join('')}</ul>` : '';
+        return list.length ? `<h3>${esc(g.cat[c].name)}</h3><ul>${list.map((d) => row(icon(T.cardIcon(d.id, d.category, a)), `<b>${esc(t.cards[d.id].name)}</b> <small>${esc(t.rarity[d.rarity])} · ${esc(fill(g.max, { n: d.max }))}</small><br>${esc(cardText(t, a, d.id, 'more'))}<br><small>${esc(G.levels)}: ${esc(cardText(t, a, d.id, 'levels'))}</small>`)).join('')}</ul>` : '';
       }).join('')}</section>`,
     ].join('\n');
     weatherPage({

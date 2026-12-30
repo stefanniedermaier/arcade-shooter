@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import { applyUpdate, checkForUpdate, updateReady, type UpdateCheck } from '../pwa';
 import { showAllNotes } from '../whatsNew';
 import { useI18n } from 'vue-i18n';
-import { THEME_MODES, loadA11y, loadControls, loadInput, loadTheme, saveA11y, saveControls, saveInput, saveLocale, saveTheme, type A11y, type Controls, type InputMode, type ThemeMode } from '../game/save';
+import { THEME_MODES, loadA11y, loadControls, loadInput, loadTheme, saveA11y, saveControls, saveInput, saveLocale, saveTheme, type A11y, loadUnlocked, type Controls, type InputMode, type ThemeMode } from '../game/save';
 import { applyTheme } from '../theme';
 import { LOCALES, type Locale } from '../i18n';
 import ScreenHeader from './ScreenHeader.vue';
@@ -22,6 +22,9 @@ function setMode(m: InputMode) {
 watch(a11y, (v) => saveA11y(v), { deep: true });
 const controls = ref<Controls>(loadControls());
 watch(controls, (v) => saveControls(v), { deep: true });
+/** The Mammatuswolke's help: empty the pouches on their own once 1, 2 or 3 are full. Shown once the cloud is open. */
+const POURS = [0, 1, 2, 3];
+const mammatus = loadUnlocked().includes('mammatusCloud');
 const theme = ref<ThemeMode>(loadTheme());
 function setTheme(m: ThemeMode) {
   theme.value = m;
@@ -78,6 +81,19 @@ watch(locale, (l) => saveLocale(l as Locale));
           role="switch"
         >
         {{ t('settingsPage.haptics') }}
+      </label>
+      <label
+        v-if="mammatus"
+        class="field"
+      >
+        {{ t('settingsPage.autoPour') }}
+        <select v-model.number="controls.autoPour">
+          <option
+            v-for="n in POURS"
+            :key="n"
+            :value="n"
+          >{{ t(`settingsPage.pour${n}`) }}</option>
+        </select>
       </label>
       <small class="muted">{{ t('settingsPage.keyboard') }}</small>
     </fieldset>

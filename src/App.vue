@@ -549,7 +549,7 @@ button:disabled { opacity: .45; }
 .card small { color: var(--mute); }
 .card.selected, .tabs .selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary), 0 0 12px var(--selected-glow); }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.group { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--sp-3) var(--sp-4); }
+.group { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--sp-3) var(--sp-4); }
 .group legend { font-family: var(--font-display); font-weight: 600; padding: 0 var(--sp-1); }
 .row { display: flex; gap: var(--sp-2); align-items: center; min-height: 44px; }
 .field { display: flex; flex-direction: column; gap: var(--sp-1); }

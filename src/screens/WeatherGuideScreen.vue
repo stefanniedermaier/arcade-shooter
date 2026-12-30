@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n';
 import { CARDS, cardsFor, synergiesOf, type Category } from '../game/cards';
 import { MODS as RUN_MODS } from '../game/modes';
 import { BASE_GLYPH, EXTRA_SIGNS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from '../game/cardIcons';
+import { cardTextKey } from '../game/cardText';
 import CardIcon from '../game/CardIcon.vue';
 import { ALL_AVATARS, loadUnlocked, type AvatarId } from '../game/save';
 import ScreenHeader from './ScreenHeader.vue';
@@ -17,7 +18,7 @@ import { cloudSprite } from '../game/spriteUrls';
 
 const props = defineProps<{ avatar: AvatarId }>();
 const emit = defineEmits<{ (e: 'back'): void }>();
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const CATEGORIES: Category[] = ['weapon', 'projectile', 'element', 'control', 'special', 'risk'];
 const unlocked = loadUnlocked();
@@ -384,7 +385,7 @@ function track() {
             :key="c.id"
           >
             <span class="ic"><CardIcon :markup="cardIcon(c.id, c.category, cloud)" /></span>
-            <span><b>{{ t(`cards.${c.id}.name`) }}</b> <small class="muted">{{ t(`rarity.${c.rarity}`) }} · {{ t('glossary.max', { n: c.max }) }}</small><br>{{ t(`cards.${c.id}.more`) }}</span>
+            <span><b>{{ t(`cards.${c.id}.name`) }}</b> <small class="muted">{{ t(`rarity.${c.rarity}`) }} · {{ t('glossary.max', { n: c.max }) }}</small><br>{{ t(cardTextKey(te, cloud, c.id, 'more')) }}</span>
           </li>
         </ul>
       </template>

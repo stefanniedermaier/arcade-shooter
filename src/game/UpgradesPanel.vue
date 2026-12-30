@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { CARDS, synergiesOf, type CardId, type Levels } from './cards';
 import { sellValue } from './shop';
 import { baseIcon, cardIcon } from './cardIcons';
+import { cardTextKey, type CardField } from './cardText';
 import CardIcon from './CardIcon.vue';
 import type { AvatarId } from './save';
 
@@ -12,7 +13,7 @@ import type { AvatarId } from './save';
 const props = defineProps<{ levels: Levels; avatar: AvatarId; run?: boolean; places?: { used: number; max: number } | null }>();
 const emit = defineEmits<{ (e: 'close'): void; (e: 'sell', id: CardId): void }>();
 const { t, te } = useI18n();
-const text = (id: CardId, key: string) => (props.run && te(`runCards.${id}.${key}`) ? t(`runCards.${id}.${key}`) : t(`cards.${id}.${key}`));
+const text = (id: CardId, key: CardField) => t(cardTextKey(te, props.avatar, id, key, props.run));
 const panel = ref<HTMLElement | null>(null);
 
 const owned = computed(() =>

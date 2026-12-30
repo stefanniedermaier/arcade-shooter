@@ -27,11 +27,11 @@ special and cards; every cloud may play every campaign.
 | Starry night | Light Eater (Lasershow, Riesenrad, Neonschlange) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
 | Prairie | Giant Combine (Ballenpresse, Vogelscheuche, Sämaschine) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
 
-The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (39, four of them with two steps that count one each: 43 in all; plan [17](plan/17-achievements.md)) unlock
-four more: the blood snow cloud (*Rote Lawine*, [18](plan/18-blood-snow.md)), the virga cloud (*Trockene Fallböe*,
-[19](plan/19-virga.md)), the acid cloud (*Säurenebel*, [20](plan/20-acid-cloud.md)) and the
-rust cloud (*Rostnebel*, [21](plan/21-rust-cloud.md)), each by its key achievement or by 12, 18, 24 or 30 achievements in
-all. Cards and synergies: [plan 02](plan/02-upgrade-cards.md);
+The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (40, four of them with two steps that count one each: 44 in all; plan [17](plan/17-achievements.md)) unlock
+five more: the blood snow cloud (*Rote Lawine*, [18](plan/18-blood-snow.md)), the virga cloud (*Trockene Fallböe*,
+[19](plan/19-virga.md)), the acid cloud (*Säurenebel*, [20](plan/20-acid-cloud.md)), the
+rust cloud (*Rostnebel*, [21](plan/21-rust-cloud.md)) and the mammatus cloud, whose special (*Sackregen*, [24](plan/24-mammatus-cloud.md)) is its only
+attack, each by its key achievement or by 12, 18, 24, 30 or 36 achievements in all. Cards and synergies: [plan 02](plan/02-upgrade-cards.md);
 menus, save data, PWA, legal pages, SEO and accessibility: [plan 09](plan/09-app-shell-and-compliance.md).
 
 **Difficulty** (chosen in the campaign choice, `src/game/difficulty.ts`): *Einfach* / Easy – enemies fire less

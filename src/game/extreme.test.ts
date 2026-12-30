@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
 import { coinWorth } from './coins';
-import { EXTREME } from './difficulty';
+import { EXTREME, HARD, hardBossHp, sectionTuning } from './difficulty';
 import { ENEMY_DEFS } from './enemies';
 import { midsOf } from './midboss';
 import { makeEnemy } from './spawn';
@@ -45,6 +45,20 @@ describe('difficulty "Extrem"', () => {
     expect(worth(true)).toBeCloseTo(worth(false));
   });
 
+  it('gives the prairie none of what makes it easier on "Schwer"; the other campaigns keep the values of "Schwer"', () => {
+    for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT; n++) {
+      const [hard, extreme] = [createWorld([], {}, 0, n, 0, 'rainCloud', c, 0, true), makeExtreme(createWorld([], {}, 0, n, 0, 'rainCloud', c, 0, true))];
+      if (c !== 'prairie') { expect(extreme.tune).toEqual(hard.tune); continue; }
+      expect(extreme.tune.hp).toBeCloseTo(sectionTuning(c, n).hp * HARD.hp);
+      expect(extreme.tune.fire).toBeCloseTo(sectionTuning(c, n).fire * HARD.fire);
+      expect(hard.tune.hp).toBeLessThan(extreme.tune.hp);
+      expect(hard.tune.fire).toBeGreaterThan(extreme.tune.fire);
+    }
+    expect(hardBossHp('prairie', true)).toBe(HARD.bossHp);
+    expect(hardBossHp('prairie')).toBeLessThan(HARD.bossHp);
+    expect(hardBossHp('ocean', true)).toBe(hardBossHp('ocean'));
+  });
+
   it('holds the crowd back while the field is full; the others come on time, and nobody is lost', () => {
     const w = makeExtreme(createWorld([{ t: 0.1, kind: 'sootFlake', x: 100, crowd: true }, { t: 0.2, kind: 'exhaustDrone', x: 200 }, { t: 9, kind: 'smogPuff', x: 100 }], {}, 0, 3, 0, 'rainCloud', 'city', 0, true));
     for (let i = 0; i < EXTREME.cap; i++) w.enemies.push(makeEnemy('smogPuff', 20 + (i % 9) * 40, 300 + Math.floor(i / 9) * 50));
@@ -82,9 +96,10 @@ describe('difficulty "Extrem"', () => {
         run(w, 3);
         return w.mid!.maxHp;
       };
-      const hard = hp(3, false);
-      expect(Math.abs(hp(2, true) - hard * EXTREME.firstMid), kind).toBeLessThanOrEqual(1);
-      expect(hp(4, true), kind).toBe(hard);
+      // the prairie's hold out longer on "Extrem": nothing there makes them easier (owner, 2026-12-30)
+      const second = hp(3, false) * (hardBossHp(c, true) / hardBossHp(c));
+      expect(Math.abs(hp(2, true) - second * EXTREME.firstMid), kind).toBeLessThanOrEqual(1);
+      expect(Math.abs(hp(4, true) - second), kind).toBeLessThanOrEqual(c === 'prairie' ? 1 : 0);
     }
   });
 });

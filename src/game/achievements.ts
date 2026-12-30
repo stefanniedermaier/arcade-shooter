@@ -9,9 +9,9 @@ export { ROCK_TIME } from './sim';
 /**
  * Achievements (plan 17, owner 2026-12-22): 39 visible goals in six groups (*Wetterkundler* removed in 0.11.1; *Kein Taler
  * verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery added in 0.12.0; *Zwischen den Fronten* in 0.13.0; 42 with
- * *Volles Blatt*, *Perfekter Sturm* and *Ruhe nach dem Sturm*, since 0.13.2 the second steps of three collections). 23 of them follow from the save alone
- * (`derived`) and count retroactively; the others need what happened in a run (`RunEnd`). Four of them, or a number of
- * achievements, unlock the four newer clouds. Everything here is a pure function of the save and a run's end, except
+ * *Volles Blatt*, *Perfekter Sturm* and *Ruhe nach dem Sturm*, since 0.13.2 the second steps of three collections; 44 with the Mammatuswolke's mastery, 0.15.0). 23 of them follow from the save alone
+ * (`derived`) and count retroactively; the others need what happened in a run (`RunEnd`). Five of them, or a number of
+ * achievements, unlock the five newer clouds. Everything here is a pure function of the save and a run's end, except
  * `checkAchievements` and the `note…` helpers, which store the result.
  */
 export type AchGroup = 'campaign' | 'master' | 'tour' | 'rush' | 'skill' | 'collect';
@@ -57,7 +57,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'againstClock', group: 'rush' },
   { id: 'secondPass', group: 'rush' },
   { id: 'blitz', group: 'skill' },
-  { id: 'noSpecial', group: 'skill' },
+  { id: 'noSpecial', group: 'skill', key: 'mammatusCloud' },
   { id: 'thrifty', group: 'skill' },
   { id: 'rock', group: 'skill' },
   { id: 'trio', group: 'skill' },
@@ -93,6 +93,7 @@ export const UNLOCK_BY: { cloud: AvatarId; key: AchId; count: number }[] = [
   { cloud: 'virgaCloud', key: 'onTheRoad', count: 18 },
   { cloud: 'acidCloud', key: 'hardBoiled', count: 24 },
   { cloud: 'rustCloud', key: 'rustProof', count: 30 },
+  { cloud: 'mammatusCloud', key: 'noSpecial', count: 36 },
 ];
 export const unlockRule = (cloud: AvatarId) => UNLOCK_BY.find((u) => u.cloud === cloud);
 
@@ -118,9 +119,11 @@ const wonExtreme = (d: SaveData) => CAMPAIGNS.filter((c) => Object.keys(d.cleare
 
 /**
  * *Kartenkenner* and *Synergetiker* ask only for what the start cloud and the seven campaign clouds can get (owner, 2026-12-27);
- * *Volles Blatt* and *Perfekter Sturm* for everything, the four clouds that achievements unlock included.
+ * *Volles Blatt* and *Perfekter Sturm* for everything, the five clouds that achievements unlock included.
  */
-export const CAMPAIGN_CARDS: CardId[] = CATALOGUE.filter((c) => !c.avatar || [c.avatar].flat().some((a) => OLD_CLOUDS.includes(a))).map((c) => c.id);
+/** Cards made after *Kartenkenner* was settled: only *Volles Blatt* asks for them, so no cloud gets harder to unlock (plan 25). */
+const LATE_CARDS: CardId[] = ['closeCall', 'lowPass', 'overvoltage', 'bounty'];
+export const CAMPAIGN_CARDS: CardId[] = CATALOGUE.filter((c) => !LATE_CARDS.includes(c.id)).filter((c) => !c.avatar || [c.avatar].flat().some((a) => OLD_CLOUDS.includes(a))).map((c) => c.id);
 export const CAMPAIGN_SYNERGIES: SynergyId[] = SYNERGY_IDS.filter((s) => synergyRecipes(s).some(([a]) => OLD_CLOUDS.includes(a)));
 const ALL_CARDS: CardId[] = CATALOGUE.map((c) => c.id);
 const have = <T>(all: readonly T[], seen: readonly T[]) => all.filter((x) => seen.includes(x)).length;

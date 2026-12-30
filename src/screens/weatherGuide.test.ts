@@ -37,8 +37,8 @@ describe('weather guide (Wetterkunde)', () => {
   });
 
   it('counts the clouds right in the shared picture', () => {
-    expect(ALL_AVATARS).toHaveLength(12);
-    expect(de.share.startLine).toContain('zwölf Wolken');
-    expect(en.share.startLine).toContain('twelve clouds');
+    expect(ALL_AVATARS).toHaveLength(13);
+    expect(de.share.startLine).toContain('dreizehn Wolken');
+    expect(en.share.startLine).toContain('thirteen clouds');
   });
 });

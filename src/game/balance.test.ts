@@ -4,7 +4,7 @@ import type { AvatarId } from './save';
 
 /** Plan 02 §8: every cloud is about as strong as the rain cloud, half single target, half waves. */
 describe('cloud balance', () => {
-  const avatars: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud'];
+  const avatars: AvatarId[] = ['thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud', 'mammatusCloud'];
   const rain = cloudDps('rainCloud');
   // each case plays a cloud through two campaigns: slower on a shared CI runner than the default 5 s allow
   // the thundercell's bolts never miss: for players it was far stronger than the bots measure, so it fires 10 % slower
@@ -34,7 +34,10 @@ describe('cloud balance', () => {
   // Owner, 2026-12-29: on "Extrem" the thundercell was overrun and the swirl cloud far too easy: bolts deal 20 % more (0.87, was 0.75),
   // a ring hurts two different enemies at most (1.24, was 1.4).
   // Virga loses range and burst with every enemy a drop hits (1.67, was 1.86).
-  const target = (a: AvatarId) => (a === 'thundercell' ? 0.87 : a === 'hailCloud' ? 1.08 : a === 'swirlCloud' ? 1.24 : a === 'tornadoCloud' ? 2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.67 : a === 'rainbowCloud' ? 1.28 : a === 'acidCloud' ? 1.12 : a === 'auroraCloud' ? 1.17 : 1);
+  // The Mammatuswolke (plan 24, 2026-12-30) has only its special: the bots burst every pouch at once. A quarter below the
+  // rain cloud on a single target, but its column takes whole groups with triple hit points (1.54); with dodging bots at real
+  // hit points it is hit as often as the rain cloud and beats the bosses as fast.
+  const target = (a: AvatarId) => (a === 'thundercell' ? 0.87 : a === 'hailCloud' ? 1.08 : a === 'swirlCloud' ? 1.24 : a === 'tornadoCloud' ? 2 : a === 'bloodSnowCloud' ? 1.2 : a === 'virgaCloud' ? 1.67 : a === 'rainbowCloud' ? 1.28 : a === 'acidCloud' ? 1.12 : a === 'auroraCloud' ? 1.17 : a === 'mammatusCloud' ? 1.54 : 1);
   it.each(avatars)('%s stays within 8 % of the rain cloud', (a) => {
     expect(Math.abs(balanceIndex(cloudDps(a), rain) / target(a) - 1)).toBeLessThan(0.08);
   }, 30000);

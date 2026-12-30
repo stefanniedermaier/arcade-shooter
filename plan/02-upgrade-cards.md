@@ -46,6 +46,7 @@ weapon.
 | Virgawolke | salvos of three big piercing drops | Trockene Fallböe | Trockenschauer |
 | Säurewolke | narrow stream of etching beads | Säurenebel | Säureschauer |
 | Rostwolke | rust drops that slow enemy shots | Rostnebel | – |
+| Mammatuswolke | none, its pouches fill (plan 24) | Sackregen | – (*Dauertief* is left out) |
 
 The last column is what the shop leaves out today (`requires` in `cards.ts`; corrected 2026-12-27). The first draft also kept *Nieselschleier*,
 *Wetterleuchten*, *Sonne im Rücken*, *Windhose* and *Böen* from the clouds with a similar attack; those locks are gone, and several of the
@@ -137,8 +138,10 @@ violet · **Control** green · **Special** yellow · **Risk** red. Rarity: C com
 | -- | --------------------------- | - | --------------------------------------------------------- | --- |
 | 25 | Sturmfront / Storm Front    | E | +60 % damage, but the hitbox is 25 % larger               | 1   |
 | 26 | Dauerregen / Endless Rain   | E | fire rate ×2 (×3 before 2026-12-11), no special any more  | 1   |
-| 27 | Hitzegewitter / Heat Storm  | R | enemies explode on death (area damage), but enemy projectiles are 15 % faster | 1 |
+| 27 | Hitzegewitter / Heat Storm  | R | enemies explode on death (area damage that grows with the damage cards since 0.15.0), but enemy projectiles are 15 % faster | 1 |
 | 28 | Großwetterlage / Weather Front | R | a third slot and extra projectiles 20 % more often; offered once both slots are taken (2026-12-11) | 1 |
+
+Since 0.15.0 also #74–77 *Tuchfühlung*, *Tiefflug* (epic), *Überspannung* and *Kopfgeld* (rare): [plan 25](25-risk-cards.md).
 
 ### Avatar: Regenwolke (rain cloud, start avatar)
 
@@ -161,12 +164,12 @@ Regenbogenwolke cards (#35–37) are drafted in [plan 04 §7](04-forest-campaign
 cards (#38–40) in [plan 05 §8](05-mountain-campaign.md#8-hail-cloud--the-unlocked-avatar), the Wirbelwolke cards
 (#41–43) in [plan 06 §8](06-ocean-campaign.md#8-wirbelwolke--the-unlocked-avatar), the Böenwolke cards (#44–46) in
 [plan 07 §8](07-open-pit-campaign.md#8-böenwolke--the-unlocked-avatar), the Polarlichtwolke cards (#47–49) in
-[plan 08 §8](08-starry-night-campaign.md#8-polarlichtwolke--the-unlocked-avatar).
+[plan 08 §8](08-starry-night-campaign.md#8-polarlichtwolke--the-unlocked-avatar), the Mammatuswolke cards (#70–73) in [plan 24 §4](24-mammatus-cloud.md#4-cards).
 
 ## 5. Synergies
 
 Since 2026-12-10 (concept "Upgrade-Karten und Synergien", Fassung 3) every synergy is **base weapon + one card**:
-four per cloud, 48 recipes, 46 names since 0.13.0 with twelve clouds (28 and 26 at first; Gewitterregen and Hagelgewitter stand twice, once from each side). The game
+four per cloud, 52 recipes, 50 names since 0.15.0 with thirteen clouds (48 and 46 in 0.13.0, 28 and 26 at first; Gewitterregen and Hagelgewitter stand twice, once from each side). The game
 shows them as a recipe (base-weapon icon + card icon), never with a sign of their own. `SYNERGY_DEFS` in
 `src/game/cards.ts` holds the pairs.
 

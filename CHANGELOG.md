@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.15.0 – the mammatus cloud
+
+- **New cloud *Mammatuswolke* / *Mammatus cloud*** (a tester's wish, owner 2026-12-30; plan 24). It has no attack of its own: three pouches fill in 3 s each, and its special
+  *Sackregen* / *Pouch Burst* empties every full one at once – the more, the wider, longer and harder it rains (`startPour`, `stepMammatus`). Shots that just miss the cloud fill
+  the pouches (`GRAZE_FILL`). Extra projectiles fire only while it rains. A run starts with one full pouch (`startCharge`). Four cards (#70–73), four synergies, damage source `pour`.
+  - Drawn from sprites of their own for body and pouches; the rain cloud's flat layer below shows how wide it would rain (`mammatusView.ts`). The special button has a segment per
+    pouch (`pouchRing.ts`), the loading screen shows the attack.
+  - Unlock: *Ohne Spezial* / *No Special* or 36 achievements. 44 achievements with its mastery, 84 cards with the risk cards below, 50 synergies: *Volles Blatt* and *Perfekter Sturm* ask for the new ones too, unless already earned.
+  - Setting: burst on its own at 1, 2 or 3 full pouches, off by default (`controls.autoPour`); shown once the cloud is unlocked.
+- **Card texts per cloud** (`cloudCards`, `cardText.ts`): *Hochdruck*, *Schwüle*, *Aufladung*, *Nachhall*, *Zweite Zelle* and *Rückenwind* say what they do with the Mammatuswolke, in the
+  shop, the upgrades panel, the Weather Guide and its static pages. *Dauertief* is not offered to it.
+- Balance (dodging bots on *Schwer*): level with the rain cloud, bosses 148–158 s (154 s). *Schwüle* gives it 15 % per level instead of 25 %: with *Hochdruck* it was by far its best card.
+- **Four risk cards** (owner, 2026-12-30; plan 25) whose risk lies in how one plays: *Tuchfühlung* / *Close Call* (near misses add damage), *Tiefflug* / *Low Pass* (more damage nearby,
+  less beyond), *Überspannung* / *Overvoltage* (faster special that blows when left full for 6 s) and *Kopfgeld* / *Bounty* (two more elites per wave with twice the coins).
+  - The damage of the first two adds to *Sturmfront*'s in one pool (`riskFactor`, `damagePool`), so the three together give ×2.7, not ×3.8.
+  - The shop can bar cards that would do nothing (`ShopContext.barred`): *Kopfgeld* before a campaign's boss and in the boss rush. *Überspannung* and *Dauertief* exclude each other.
+  - Only two epic cards existed before, so each came up in 68 % of the campaigns; now about 39 %. *Kartenkenner* does not ask for the new cards (`LATE_CARDS`), *Volles Blatt* does.
+- *Hitzegewitter*: its explosion grows with the damage cards; the fixed 10 damage was not worth 15 % faster enemy shots.
+- **The prairie is harder again** (owner, 2026-12-30; plan 11): *Schwer* loses half of its easing from 0.13.1 (hit points ×0.965 instead of ×0.93, time between volleys ×1.04 instead of
+  ×1.08, bosses ×0.96 instead of ×0.92), *Extrem* all of it (`EXTREME_EASE`). Bots on *Extrem*: 10 to 19 % more shots, 7 to 19 % more hits; on *Schwer* 1 to 4 % more shots.
+- Settings: a group no longer grows wider than the screen at 320 px (`min-width` of the fieldsets).
+
 ## 0.14.1 – clouds closer together, a gentler start on Extreme, an easier Neon Snake
 
 - **Area clouds limited** (owner, 2026-12-29; plan 02 §8). On *Extrem* the swirl cloud took a fifth of the thundercell's hits. More than three enemies at once
