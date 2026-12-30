@@ -18,6 +18,8 @@
   - The shop can bar cards that would do nothing (`ShopContext.barred`): *Kopfgeld* before a campaign's boss and in the boss rush. *Überspannung* and *Dauertief* exclude each other.
   - Only two epic cards existed before, so each came up in 68 % of the campaigns; now about 39 %. *Kartenkenner* does not ask for the new cards (`LATE_CARDS`), *Volles Blatt* does.
 - *Hitzegewitter*: its explosion grows with the damage cards; the fixed 10 damage was not worth 15 % faster enemy shots.
+- **The prairie is harder again** (owner, 2026-12-30; plan 11): *Schwer* loses half of its easing from 0.13.1 (hit points ×0.965 instead of ×0.93, time between volleys ×1.04 instead of
+  ×1.08, bosses ×0.96 instead of ×0.92), *Extrem* all of it (`EXTREME_EASE`). Bots on *Extrem*: 10 to 19 % more shots, 7 to 19 % more hits; on *Schwer* 1 to 4 % more shots.
 - Settings: a group no longer grows wider than the screen at 320 px (`min-width` of the fieldsets).
 
 ## 0.14.1 – clouds closer together, a gentler start on Extreme, an easier Neon Snake

@@ -297,7 +297,7 @@ function hitZone(w: World, zone: BossZone, dmg: number): void {
   // Säurewolke: Zersetzt on the boss
   if (w.bossRot > 0) dmg *= rotBonus(w, w.bossRot, false);
   // "Schwer": the boss holds out longer – the same as more hit points for every part, without touching its phases
-  if (w.hard) dmg /= hardBossHp(w.campaign);
+  if (w.hard) dmg /= hardBossHp(w.campaign, !!w.extreme);
   // "Einfach": it falls a little sooner
   else if (w.easy) dmg /= EASY.bossHp;
   // the world tour and the boss rush: bosses grow along the run (plans 13, 14)
@@ -2151,6 +2151,7 @@ function stepRun(w: World, dt: number): void {
 /** Makes a world one of "Extrem" (its script comes from `buildSection` with `extreme`). */
 export function makeExtreme(w: World): World {
   w.extreme = { waiting: [], cd: EXTREME.first };
+  w.tune = sectionTuning(w.campaign, w.section, true, false, true);
   return w;
 }
 

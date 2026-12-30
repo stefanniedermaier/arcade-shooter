@@ -16,12 +16,12 @@ describe('difficulty "Schwer"', () => {
       expect(sectionTuning(c, n, true).fire).toBeCloseTo(sectionTuning(c, n).fire * HARD.fire * (HARD_EASE[c]?.fire ?? 1));
       expect(sectionTuning(c, n, true).hp).toBeCloseTo(sectionTuning(c, n).hp * HARD.hp * (HARD_EASE[c]?.hp ?? 1));
     }
-    // the prairie is 5 to 10 % easier (owner, 2026-12-27), its boss too
+    // the prairie is a little easier (owner, 2026-12-27; half of it taken back 2026-12-30), its boss too
     // the ocean fires a little more often (owner, 2026-12-28)
     expect(Object.keys(HARD_EASE)).toEqual(['prairie', 'ocean']);
     expect(HARD_EASE.ocean).toEqual({ hp: 1, fire: 0.9, bossHp: 1 });
     expect(hardBossHp('city')).toBe(HARD.bossHp);
-    expect(hardBossHp('prairie') / HARD.bossHp).toBeCloseTo(0.92);
+    expect(hardBossHp('prairie') / HARD.bossHp).toBeCloseTo(0.96);
     expect(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest', 0, true).tune.fire).toBeLessThan(createWorld([], {}, 0, 2, 0, 'rainCloud', 'forest').tune.fire);
   });
 

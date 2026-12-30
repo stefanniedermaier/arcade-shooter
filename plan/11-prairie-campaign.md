@@ -117,6 +117,15 @@ and 1/3 of the health bar.
   times as much from wave 3 on, so the band of `difficulty.test.ts` starts at 0.67 for the prairie (0.75 for the others).
 - ***Schwer* 5–10 % easier** (owner, 2026-12-27, 0.13.1; `HARD_EASE`): hit points of the enemies ×0.93, time between volleys ×1.08, boss and
   mid-bosses ×0.92. Bots, waves 1 to 5: hit points −10/−7/−4/−2/−5 % (they are rounded to tens per enemy), enemy shots −12/−16/−6/−9/−8 %.
+- **Half of that taken back on *Schwer*, all of it on *Extrem*** (owner, 2026-12-30, 0.15.0; `HARD_EASE`, `EXTREME_EASE`): *Schwer* hit points ×0.965, time between
+  volleys ×1.04, boss and mid-bosses ×0.96; *Extrem* ×1 each. Bots that dodge, six runs per wave, shots a second (hits a minute) before → after:
+
+  | | rain | thundercell | hail |
+  | --- | --- | --- | --- |
+  | *Schwer* | 3.4 → 3.5 (11.1 → 9.8) | 5.0 → 5.2 (15.4 → 16.0) | 3.6 → 3.7 (10.3 → 10.3) |
+  | *Extrem* | 4.2 → 4.8 (16.0 → 17.9) | 6.6 → 7.3 (20.9 → 22.4) | 3.6 → 4.3 (12.6 → 15.0) |
+
+  On *Schwer* that is within the noise of the hits. The spray cans that come as chaff swirls (`HARD_SWAP`) stay on both.
 - **Gaps in the grain stream** (owner, 2026-12-26, 0.12.2): as first built, the player should cross at the pauses, but there the
   auger points out of the field already. Free space between two grains was 9 (near the spout) to 15 units (top), on Schwer 5 to
   11; the cloud is 26 wide and 18 high. A search over all paths found none that stays in the upper half longer than 5 to 6 s,

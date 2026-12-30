@@ -129,13 +129,17 @@ export const HARD = { fire: 0.8, hp: 1.19, bossHp: 1.5, bossPace: 1.2, extraEver
 export const EXTREME = { crowd: 1, early: 0.5, cap: 45, first: 5, every: 2.5, group: 4, firstMid: 0.75 };
 
 /**
- * A campaign's own factor on top of `HARD` (owner, 2026-12-27: the prairie on "Schwer" 5–10 % easier): hit points of its
+ * A campaign's own factor on top of `HARD` (owner, 2026-12-27: the prairie on "Schwer" 5–10 % easier; half of that taken
+ * back 2026-12-30, on "Extrem" all of it, `EXTREME_EASE`): hit points of its
  * enemies, time between their volleys, and what its boss and mid-bosses take. "Normal" and the run modes keep theirs.
  * The ocean's enemies fire 11 % more often instead (owner, 2026-12-28: a little harder on "Schwer").
  */
-export const HARD_EASE: Partial<Record<CampaignId, { hp: number; fire: number; bossHp: number }>> = { prairie: { hp: 0.93, fire: 1.08, bossHp: 0.92 }, ocean: { hp: 1, fire: 0.9, bossHp: 1 } };
+export const HARD_EASE: Partial<Record<CampaignId, { hp: number; fire: number; bossHp: number }>> = { prairie: { hp: 0.965, fire: 1.04, bossHp: 0.96 }, ocean: { hp: 1, fire: 0.9, bossHp: 1 } };
+/** The same on "Extrem", where it differs from "Schwer". */
+export const EXTREME_EASE: typeof HARD_EASE = { prairie: { hp: 1, fire: 1, bossHp: 1 } };
+const easeOf = (campaign: CampaignId, extreme: boolean) => (extreme ? EXTREME_EASE[campaign] : undefined) ?? HARD_EASE[campaign];
 /** How many times the damage a boss or mid-boss of a campaign takes on "Schwer". */
-export const hardBossHp = (campaign: CampaignId) => HARD.bossHp * (HARD_EASE[campaign]?.bossHp ?? 1);
+export const hardBossHp = (campaign: CampaignId, extreme = false) => HARD.bossHp * (easeOf(campaign, extreme)?.bossHp ?? 1);
 
 /**
  * "Schwer" swaps some shooters for enemies that do not fire (owner, 2026-12-26: fewer shots in the forest). The forest's ember
@@ -181,9 +185,9 @@ export const HARD_SWAP: Partial<Record<CampaignId, HardSwap>> = {
 export const EASY = { fire: 1.15, bossHp: 0.9, coins: 1.2 };
 
 /** The knobs of section `n` of a campaign, global ones included; the boss fight and anything past section 5 get the global ones. */
-export function sectionTuning(campaign: CampaignId, n: number, hard = false, easy = false): SectionTuning {
+export function sectionTuning(campaign: CampaignId, n: number, hard = false, easy = false, extreme = false): SectionTuning {
   const s = SECTION_TUNING[campaign]?.[n - 1] ?? same;
-  const ease = HARD_EASE[campaign];
+  const ease = easeOf(campaign, extreme);
   return { hp: s.hp * DIFFICULTY.hp * (hard ? HARD.hp * (ease?.hp ?? 1) : 1), fire: s.fire * DIFFICULTY.fire * (hard ? HARD.fire * (ease?.fire ?? 1) : easy ? EASY.fire : 1) };
 }
 
