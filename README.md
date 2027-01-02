@@ -39,7 +39,7 @@ menus, save data, PWA, legal pages, SEO and accessibility: [plan 09](plan/09-app
 often, bosses have less health, more coins, and after a hit the wave can be retried as it stood when it began;
 *Normal*; *Schwer* / Hard – opens once every boss has fallen on Normal: tougher enemies that fire more often, more
 small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosses with more health that attack faster; *Extrem* / Extreme – opens once every boss has
-fallen on Schwer: the same with two mid-boss waves, after sections 2 and 4, and up to twice as many small enemies that never fire, at bosses too ([plan 23](plan/23-extreme.md)). The device remembers which cloud beat which campaign
+fallen on Schwer: the same with two mid-boss waves, after sections 2 and 4, and up to twice as many small enemies that never fire, at bosses too; the two hard-only enemies of a campaign come from section 1 on ([plan 23](plan/23-extreme.md)). The device remembers which cloud beat which campaign
 on which difficulty.
 
 **More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –

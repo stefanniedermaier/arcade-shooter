@@ -124,7 +124,7 @@ export interface EnemyDef {
   anchor?: boolean;
 }
 
-/** The two hard-only enemies of each campaign (plan 15): A from wave 2 on, B from wave 4 on. */
+/** The two hard-only enemies of each campaign (plan 15): A from wave 2 on, B from wave 4 on; on "Extrem" both from wave 1 on. */
 export const HARD_FOES: Record<CampaignId, [EnemyKind, EnemyKind]> = {
   city: ['smogAmpel', 'leafBlower'],
   forest: ['bramble', 'tinder'],

@@ -22,6 +22,9 @@
   - Cards *Leittier*, *Dichte Herde*, *Weite Weide*, *Wollknäuel*; its synergies are the 14 pairs. 94 cards, 41 achievements (45 with steps).
   - Fixed on the way: a loading tip and the guide still spoke of five clouds opened by achievements; it is six.
 
+- ***Extrem*: the hard-only enemies from wave 1 on** (owner, 2027-01-02; plan 23). Both of a campaign come once in each of waves 1 to 3 (`EXTREME_FOE_AT`); *Schwer* keeps the first from wave 2 and the
+  second from wave 4. They replace an extra enemy as before. Measured: up to two hits a minute more in wave 1. The loading tips know them there too.
+
 ## 0.15.0 – the mammatus cloud
 
 - **New cloud *Mammatuswolke* / *Mammatus cloud*** (a tester's wish, owner 2026-12-30; plan 24). It has no attack of its own: three pouches fill in 3 s each, and its special

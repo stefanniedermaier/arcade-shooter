@@ -780,12 +780,14 @@ export function withExtras(spawns: Spawn[]): Spawn[] {
  * "Schwer" brings no more enemies than before.
  */
 export const HARD_FOE_AT: [number[], number[]][] = [[[], []], [[0.35], []], [[0.35], []], [[0.3], [0.58]], [[0.22, 0.72], [0.48]]];
+/** The same on "Extrem" (owner, 2027-01-02): both from wave 1 on; waves 4 and 5 as on "Schwer". */
+export const EXTREME_FOE_AT: typeof HARD_FOE_AT = [[[0.35], [0.68]], [[0.35], [0.65]], [[0.35], [0.62]], HARD_FOE_AT[3], HARD_FOE_AT[4]];
 
-export function withHardFoes(spawns: Spawn[], n: number, campaign: CampaignId): Spawn[] {
+export function withHardFoes(spawns: Spawn[], n: number, campaign: CampaignId, extreme = false): Spawn[] {
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
   const len = SECTION_LENGTHS[i];
   const out = [...spawns];
-  HARD_FOE_AT[i].forEach((shares, ab) => {
+  (extreme ? EXTREME_FOE_AT : HARD_FOE_AT)[i].forEach((shares, ab) => {
     const kind = HARD_FOES[campaign][ab];
     for (const [j, share] of shares.entries()) {
       const t = share * len;
@@ -848,7 +850,7 @@ export function buildSection(n: number, campaign: CampaignId = 'city', hard = fa
   const spawns = scriptOf(n, campaign);
   if (!hard) return spawns;
   const i = Math.min(Math.max(n, 1), SECTION_COUNT) - 1;
-  const all = withHardFoes(withExtras(spawns), n, campaign);
+  const all = withHardFoes(withExtras(spawns), n, campaign, extreme);
   const own = tour && HARD_SWAP[campaign]?.hardOnly ? all : swapShooters(all, n, campaign);
   return (extreme ? withCrowd(own, n) : own).filter((s) => s.t < SECTION_LENGTHS[i] - SPAWN_STOP);
 }

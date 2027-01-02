@@ -45,9 +45,9 @@ export const FEATURES = {
 export type FeatureId = keyof typeof FEATURES;
 export const FEATURE_IDS = Object.keys(FEATURES) as FeatureId[];
 
-/** The kinds that spawn in a section of a campaign (sorted, each once), moths with their lamps; with `hard` the hard-only ones too (plan 15). */
-export function sectionKinds(campaign: CampaignId, section: number, hard = false): EnemyKind[] {
-  const kinds = new Set(buildSection(section, campaign, hard).map((s) => s.kind));
+/** The kinds that spawn in a section of a campaign (sorted, each once), moths with their lamps; with `hard` the hard-only ones too (plan 15), on "Extrem" from section 1. */
+export function sectionKinds(campaign: CampaignId, section: number, hard = false, extreme = false): EnemyKind[] {
+  const kinds = new Set(buildSection(section, campaign, hard, false, extreme).map((s) => s.kind));
   if (MOTH_HOSTS.some((k) => kinds.has(k))) kinds.add('moth');
   return [...kinds].filter((k) => !NO_TIP.includes(k)).sort();
 }
@@ -61,11 +61,11 @@ export function sectionFeatures(campaign: CampaignId, section: number, kinds: En
 }
 
 /** Everything the loading screen may tell about where the run starts. */
-export function tipPool(campaign: CampaignId, section: number, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean } = {}): Tip[] {
+export function tipPool(campaign: CampaignId, section: number, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean; extreme?: boolean } = {}): Tip[] {
   const mods: Tip[] = (opts.mods ?? []).map((id) => ({ kind: 'mod', id }));
   if (opts.mid) return [{ kind: 'mid', id: opts.mid === true ? MID_OF[campaign] : opts.mid }, ...mods];
   if (section > SECTION_COUNT) return [{ kind: 'boss', campaign }, ...(BOSS_MINIONS[campaign] ?? []).map((id): Tip => ({ kind: 'enemy', id })), ...mods];
-  const kinds = sectionKinds(campaign, section, opts.hard);
+  const kinds = sectionKinds(campaign, section, opts.hard, opts.extreme);
   return [...kinds.map((id): Tip => ({ kind: 'enemy', id })), ...sectionFeatures(campaign, section, kinds).map((id): Tip => ({ kind: 'feature', id })), ...mods];
 }
 
@@ -73,7 +73,7 @@ export function tipPool(campaign: CampaignId, section: number, opts: { mid?: boo
  * A random tip for where the run starts. A boss fight or a mid-boss names its boss half of the time, else what comes
  * with it (its minions, the run's weather); a section picks among its enemies and features alike.
  */
-export function pickTip(campaign: CampaignId, section: number, rand: () => number = Math.random, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean } = {}): Tip {
+export function pickTip(campaign: CampaignId, section: number, rand: () => number = Math.random, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean; extreme?: boolean } = {}): Tip {
   const pool = tipPool(campaign, section, opts);
   if (pool.length === 0) return { kind: 'boss', campaign };
   if ((opts.mid || section > SECTION_COUNT) && pool.length > 1) {

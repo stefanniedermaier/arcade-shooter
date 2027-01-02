@@ -9,6 +9,7 @@ also come in the world tour from lap 2, and all fourteen ship in one release (0.
 - **When:** only on *Schwer* and *Extrem* (plan 23) (and in the world tour as extras: from lap 2, since 0.13.1 from world 4 of lap 1, plan 16). They replace one of the wave's extra
   enemies (`withExtras` marks them `extra`), never a scripted one. Per wave (`HARD_FOE_AT`, a share of the wave's length):
   wave 1 none, waves 2 and 3 foe A at 35 %, wave 4 A at 30 % and B at 58 %, wave 5 A at 22 % and 72 % and B at 48 %.
+  On *Extrem* both come from wave 1 on (`EXTREME_FOE_AT`, owner, 2027-01-02; plan 23).
   Never two of a kind alive at once (a spawn is skipped while one is).
 - **No coins:** they pay points (180–220), never coins – *Schwer* should not become richer.
 - **Not pushed:** Orkan, the ring's pull, the twister's lift, the funnel's throw and gust shots leave them where they are;

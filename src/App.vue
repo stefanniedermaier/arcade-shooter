@@ -281,6 +281,7 @@ function exit() {
       :mid="run && runStep(run).kind === 'mid' ? runMid(run, runCampaign(run)) : undefined"
       :mods="run?.mods"
       :hard="run ? runFactors(run).extras : isHard(loadDifficulty())"
+      :extreme="!run && loadDifficulty() === 'extreme'"
       :progress="loader.progress"
       :ready="loader.ready"
       @start="loader = null"

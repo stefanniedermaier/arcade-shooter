@@ -36,7 +36,7 @@ export default {
   difficulty: {
     title: 'Difficulty',
     levels: { easy: 'Easy', normal: 'Normal', hard: 'Hard', extreme: 'Extreme' },
-    about: { easy: 'Enemies fire a little less often, bosses fall a little sooner, more coins. After a hit you can retry the wave as it stood when it began.', normal: 'The game as it is meant to be.', hard: 'Enemies are tougher and fire more often, more enemies, one of three mid-bosses after wave 3, bosses last longer and attack faster.', extreme: 'Like Hard, but with two mid-bosses, after waves 2 and 4, and up to twice as many small enemies. They never fire, but they soak up your shots.' },
+    about: { easy: 'Enemies fire a little less often, bosses fall a little sooner, more coins. After a hit you can retry the wave as it stood when it began.', normal: 'The game as it is meant to be.', hard: 'Enemies are tougher and fire more often, more enemies, one of three mid-bosses after wave 3, bosses last longer and attack faster.', extreme: 'Like Hard, but with two mid-bosses, after waves 2 and 4, and up to twice as many small enemies. They never fire, but they soak up your shots. The extra foes of Hard come from wave 1 on.' },
     locked: 'Hard opens once every boss has been beaten on Normal ({n} of {total}).',
     lockedExtreme: 'Extreme opens once every boss has been beaten on Hard ({n} of {total}).',
     cleared: { easy: 'Beaten on Easy', normal: 'Beaten on Normal', hard: 'Beaten on Hard', extreme: 'Beaten on Extreme' },
@@ -947,7 +947,7 @@ export default {
     runTitle: 'A run',
     run: 'Every campaign has five sections and a boss. After each section you spend the coins you collected in the shop: four upgrades per visit, which you can lock or reroll. A cloud’s base weapon and a matching upgrade complete a synergy, and so do two matching extra projectiles.',
     difficultyTitle: 'Four difficulties',
-    difficulty: 'Choose the difficulty in the campaign choice. Easy: enemies fire a little less often, bosses fall a little sooner, more coins, and after a hit you can retry the wave as it stood when it began. Normal: the game as it is meant to be. Hard opens once every boss has fallen on Normal: tougher enemies that fire more often, more small and regular enemies, bosses that last longer and attack faster. Extreme opens once every boss has fallen on Hard: like Hard, but with two mid-bosses and more small enemies, twice as many from wave 3 on. They never fire, but they soak up your shots, at bosses and mid-bosses too.',
+    difficulty: 'Choose the difficulty in the campaign choice. Easy: enemies fire a little less often, bosses fall a little sooner, more coins, and after a hit you can retry the wave as it stood when it began. Normal: the game as it is meant to be. Hard opens once every boss has fallen on Normal: tougher enemies that fire more often, more small and regular enemies, bosses that last longer and attack faster. Extreme opens once every boss has fallen on Hard: like Hard, but with two mid-bosses and more small enemies, twice as many from wave 3 on. They never fire, but they soak up your shots, at bosses and mid-bosses too. The two foes only found from Hard up come from wave 1 on here, not from waves 2 and 4.',
     midsTitle: 'Mid-bosses',
     mids: 'On Hard, a mid-boss with attacks of its own bars your way after section 3; on Extreme there are two different ones, after sections 2 and 4. Every campaign has three, 21 in all; chance decides which one comes, those you have not beaten yet first.',
     modesTitle: 'World Tour and Boss Rush',

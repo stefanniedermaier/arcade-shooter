@@ -15,11 +15,11 @@ import { pickTip, tipPicture, type Tip } from '../game/tips';
  * weather. Once everything is
  * ready, a tap (or Enter / Space) starts the run, so the tip can be read in peace.
  */
-const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; section: number; progress: number; ready: boolean; mid?: MidKind; mods?: ModId[]; hard?: boolean }>();
+const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; section: number; progress: number; ready: boolean; mid?: MidKind; mods?: ModId[]; hard?: boolean; extreme?: boolean }>();
 const emit = defineEmits<{ (e: 'start'): void }>();
 const { t } = useI18n();
 
-const tip = pickTip(props.campaign, props.section, Math.random, { mid: props.mid, mods: props.mods, hard: props.hard });
+const tip = pickTip(props.campaign, props.section, Math.random, { mid: props.mid, mods: props.mods, hard: props.hard, extreme: props.extreme });
 const picture = (tipPicture(tip).map(spriteUrl).find(Boolean)) ?? (tip.kind === 'feature' ? spriteUrl(cloudSprite(props.avatar, props.campaign)) : undefined);
 const TIP_TEXT: { [K in Tip['kind']]: (tip: Extract<Tip, { kind: K }>) => [label: string, name: string, text: string] } = {
   boss: (x) => [t('loading.boss'), t(`campaignBosses.${x.campaign}`), t(`bossTips.${x.campaign}`)],

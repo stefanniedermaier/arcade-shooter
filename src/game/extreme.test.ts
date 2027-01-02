@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS } from './campaigns';
 import { coinWorth } from './coins';
 import { EXTREME, HARD, hardBossHp, sectionTuning } from './difficulty';
-import { ENEMY_DEFS } from './enemies';
+import { ENEMY_DEFS, HARD_FOES } from './enemies';
 import { midsOf } from './midboss';
 import { makeEnemy } from './spawn';
 import { createBossWorld, createMidWorld, createWorld, makeExtreme, step, type World } from './sim';
 import { CROWD, SECTION_COUNT, buildSection, isHarmlessSmall } from './waves';
+import { sectionKinds } from './tips';
 
 const seq = (n: number) => { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 /** Runs `s` seconds without the cloud firing or being hit. */
@@ -20,7 +21,8 @@ describe('difficulty "Extrem"', () => {
     for (const c of CAMPAIGNS) for (let n = 1; n <= SECTION_COUNT; n++) {
       const hard = buildSection(n, c, true), extreme = buildSection(n, c, true, false, true);
       const crowd = extreme.filter((s) => s.crowd);
-      expect(extreme.filter((s) => !s.crowd), `${c} ${n}`).toEqual(hard);
+      if (n >= 4) expect(extreme.filter((s) => !s.crowd), `${c} ${n}`).toEqual(hard);
+      else expect(extreme.filter((s) => !s.crowd && !ENEMY_DEFS[s.kind].hard).length, `${c} ${n}`).toBe(hard.length - 2);
       // a few late ones fall past the wave's last spawn time
       const small = hard.filter((s) => isHarmlessSmall(s.kind)).length;
       const share = n <= 2 ? EXTREME.early : EXTREME.crowd;
@@ -35,6 +37,17 @@ describe('difficulty "Extrem"', () => {
       expect(extreme.every((s, i) => i === 0 || extreme[i - 1].t <= s.t)).toBe(true);
     }
     for (const kinds of Object.values(CROWD)) for (const k of kinds) expect(isHarmlessSmall(k), k).toBe(true);
+  });
+
+  it('brings both hard-only enemies of the campaign from wave 1 on, and no more enemies for it (owner, 2027-01-02)', () => {
+    for (const c of CAMPAIGNS) for (let n = 1; n <= 3; n++) {
+      const hard = buildSection(n, c, true), extreme = buildSection(n, c, true, false, true).filter((s) => !s.crowd);
+      const foes = extreme.filter((s) => ENEMY_DEFS[s.kind].hard);
+      expect(foes.map((s) => s.kind), `${c} ${n}`).toEqual(HARD_FOES[c]);
+      expect(foes[1].t - foes[0].t).toBeGreaterThan(8);
+      expect(extreme.length, `${c} ${n}`).toBe(hard.length);
+      expect(sectionKinds(c, n, true, true)).toEqual(expect.arrayContaining([...HARD_FOES[c]]));
+    }
   });
 
   it('brings no more coins: the wave\'s budget is spread over more enemies', () => {

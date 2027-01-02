@@ -23,6 +23,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Six new extra projectiles: Swirl Ring, Blast of Wind, Light Curtain, Blood Flakes, Rust Shower and Pouch Pour. Now every cloud’s attack can be taken along as an extra.',
       '14 new synergies between two extra projectiles, for every cloud. The detail view in the shop names the partners.',
       '13 new synergies with risk cards, one for each of the other clouds.',
+      'Extreme: the two special enemies of Hard now show up from the first wave on.',
     ],
     de: [
       'Neue Wolke: die Schäfchenwolke. Sie hat keinen eigenen Angriff. Neben ihr fliegen kleine Wolken, und jede trägt ein Zusatzgeschoss. Zwei wählst du vor der ersten Welle kostenlos, weitere sammelst du im Shop. Ihr Spezial verteilt die Herde über das ganze Feld und holt zwei passende Zusatzgeschosse dazu.',
@@ -30,6 +31,7 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Sechs neue Zusatzgeschosse: Wirbelring, Windstoß, Lichtvorhang, Blutflocken, Rostschauer und Beutelguss. Damit gibt es jeden Wolkenangriff auch als Zusatzgeschoss.',
       '14 neue Synergien zwischen zwei Zusatzgeschossen, für jede Wolke. Die Detailansicht im Shop nennt die Partner.',
       '13 neue Synergien mit Risiko-Karten, eine für jede der anderen Wolken.',
+      'Extrem: Die beiden besonderen Gegner von Schwer tauchen jetzt schon ab der ersten Welle auf.',
     ],
   },
   {

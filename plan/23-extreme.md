@@ -9,6 +9,8 @@ come on their own, because the shooters that are there anyway live longer. The b
   Only the prairie does without what makes it easier on *Schwer* (`EXTREME_EASE`, owner, 2026-12-30; plan 11).
 - **Two mid-bosses** instead of the one after wave 3: after wave 2 and after wave 4, each with its shop, never the same one twice, those never beaten first
   (`MID_AFTER`, `drawMids`; owner, 2026-12-28).
+- **Hard-only enemies from wave 1 on** (owner, 2027-01-02): both of the campaign's (plan 15), once each in waves 1 to 3 at about 35 % and 65 % of the wave (`EXTREME_FOE_AT`); *Schwer* has the first from
+  wave 2 and the second from wave 4. They still take the place of an extra enemy, so the number stays. Waves 4 and 5 are those of *Schwer*.
 - **Crowd:** every small enemy without a weapon (`isHarmlessSmall`) comes twice (`crowd: 1`; in waves 1 and 2 only half as many
   more, `early: 0.5`, since 0.14.1), up to 1.3 s later and spread over the width.
 - **Bosses and mid-bosses:** a group of 4 of the campaign's `CROWD` kinds every 2.5 s, the first after 5 s; none once the boss has fallen.
@@ -38,6 +40,17 @@ Rain cloud, all seven campaigns, from a prototype:
 - **Mid-bosses by place** (all 21, rain cloud, dodging bot, growing build): *Schwer* after wave 3 31 s; *Extrem* after wave 2 48 s (28–85) and after wave 4 28 s.
   With the same hit points the first one was the harder one, so it has **25 % fewer** (`firstMid: 0.75`; owner, 2026-12-28): 38 s (25–60), hits per fight
   8.6 → 6.4 (*Schwer* 4.9). The second keeps those of *Schwer*.
+
+- **Hard-only enemies from wave 1 on** (2027-01-02; dodging bot, all seven campaigns, three runs each, hits a minute before → after):
+
+| | Wave 1 | Wave 2 | Wave 3 |
+| --- | --- | --- | --- |
+| rain cloud | 8.9 → 10.0 | 16.4 → 17.2 | 20.1 → 20.1 |
+| thundercell | 14.8 → 16.6 | 21.3 → 21.1 | 24.7 → 24.2 |
+| hail cloud | 7.6 → 7.9 | 8.9 → 10.0 | 11.6 → 10.9 |
+| aurora cloud | 19.9 → 19.2 | 23.5 → 24.6 | 26.5 → 25.5 |
+
+  Only the first of the two in wave 1 came out the same within the bots' spread, so both come.
 
 Since 0.14.1 the area clouds are limited, the thundercell's bolt is stronger and waves 1 and 2 bring half of the extra crowd; figures in
 [plan 02](02-upgrade-cards.md), balance pass of 2026-12-29. Open: whether bosses should get more than companions.
