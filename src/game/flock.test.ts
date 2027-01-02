@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, canTake, cardsFor, needsStart, offerCards, PAIR_IDS, pairsOf, projectileSlots, startOffer, starters, synergiesOf, usedSlots, type CardId, type Levels } from './cards';
 import { loaded } from './extras';
-import { FLOCK, FLOCK_PACE, bellwether, flockPace, tuftOf } from './flock';
+import { FLOCK, FLOCK_PACE, bellwether, flockPace, herdOf, pickGuests, tuftAlpha, tuftOf } from './flock';
 import { FIELD_W } from './field';
 import { newRun, validateRun } from './modes';
 import { sell, swappable } from './shop';
-import { activateSpecial, createBossWorld, createMidWorld, createWorld, extraFrom, step, type World } from './sim';
+import { activateSpecial, createBossWorld, createMidWorld, createWorld, extraFrom, lv, step, synergy, type World } from './sim';
 import { makeEnemy } from './spawn';
 
 const DT = 1 / 60;
@@ -18,6 +18,52 @@ function herd(levels: Levels = { heatLightning: 1, hailShower: 1 }): World {
   return w;
 }
 const run = (w: World, secs: number, input = STILL) => { for (let t = 0; t < secs; t += DT) step(w, DT, input); };
+
+describe('Herdentrieb: two guests', () => {
+  it('picks two other extras, each a partner of one that is there, never the Windhose', () => {
+    const ids = herdOf(Object.fromEntries(cardsFor('flockCloud').filter((c) => c.projectile).map((c) => [c.id, 1])));
+    for (const a of ids) for (const b of ids) for (const r of [0, 0.5, 0.999]) {
+      const guests = pickGuests({ [a]: 1, [b]: 1 }, () => r);
+      expect(new Set([a, b, ...guests]).size).toBe(a === b ? 3 : 4);
+      expect(guests).not.toContain('whirlwind');
+      const all = new Set([a, b, ...guests]);
+      for (const g of guests) expect(pairsOf('flockCloud').some(({ cards }) => cards.includes(g) && cards.every((c) => all.has(c))), `${a}+${b}: ${g}`).toBe(true);
+    }
+  });
+  it('fire with their synergies while the special runs, and leave no card behind', () => {
+    const w = herd({ heatLightning: 1, hailShower: 1 });
+    w.rand = () => 0;
+    w.special.charge = 1;
+    const before = { ...w.levels };
+    expect(activateSpecial(w)).toBe(true);
+    expect(w.guests).toHaveLength(FLOCK.guests);
+    const guests = [...w.guests];
+    run(w, 1);
+    expect(w.tufts).toHaveLength(4);
+    for (const id of guests) {
+      expect(lv(w, id)).toBe(1);
+      expect(tuftAlpha(w, tuftOf(w, id)!)).toBe(1);
+    }
+    expect(PAIR_IDS.filter((id) => synergy(w, id)).length).toBeGreaterThanOrEqual(FLOCK.guests);
+    expect(w.levels).toEqual(before);
+    run(w, 4);
+    expect(w.guests).toEqual([]);
+    expect(w.tufts.map((t) => t.id)).toEqual(['heatLightning', 'hailShower']);
+    expect(PAIR_IDS.some((id) => synergy(w, id))).toBe(false);
+  });
+  it('a pour or a beam of a guest ends with it', () => {
+    for (const id of ['pouchPour', 'sunBehind', 'lightCurtain'] as const) {
+      const w = herd();
+      w.special.charge = 1;
+      activateSpecial(w);
+      w.guests = [id, 'rustShower'];
+      run(w, 5);
+      expect(w.beam, id).toBeNull();
+      expect(w.extra.pouch.left, id).toBe(0);
+      expect(lv(w, id)).toBe(0);
+    }
+  });
+});
 
 describe('Schäfchenwolke: the herd', () => {
   it('fires faster at a boss and a mid-boss, where its spread-out shots miss more', () => {
@@ -89,7 +135,7 @@ describe('Schäfchenwolke: special and cards', () => {
     run(w, 1.5);
     const xs = w.tufts.map((t) => t.x).sort((a, b) => a - b);
     expect(xs[0]).toBeLessThan(FIELD_W * 0.2);
-    expect(xs[3]).toBeGreaterThan(FIELD_W * 0.8);
+    expect(xs.at(-1)).toBeGreaterThan(FIELD_W * 0.8);
     // nobody crosses over: who flew on the left stays on the left
     expect(tuftOf(w, 'rustShower')!.x).toBeLessThan(tuftOf(w, 'hailShower')!.x);
   });

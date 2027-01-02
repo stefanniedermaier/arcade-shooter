@@ -1,5 +1,5 @@
 import type { AvatarId } from './save';
-import { CLOSE_CALL, LOW_PASS, OVERVOLTAGE, BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
+import { PAIR_DEFS, isPair, CLOSE_CALL, LOW_PASS, OVERVOLTAGE, BASE_DAMAGE, COVER_GRACE, COVER_TIME, MOMENTUM_DECAY, MOMENTUM_EVERY, MOMENTUM_STEP, BASE_DROP_SPEED, BASE_FIRE_INTERVAL, CHILL_SLOW, CHILL_TIME, GUST_TIME, NASS_BOLT_BONUS, NASS_TIME, BOLT_DAMAGE, BOLT_INTERVAL_FACTOR, baseDrops, SPECIAL_CHARGE_TIME, chargeSlowdown, SPECIAL_EXTRA_DROPS, SPECIAL_FIRE_FACTOR, DROP_SPACING, HIT_ASPECT, SHELF_OFFSET, SYNERGIES, CLOUD_WIDTH, cloudScale, computeStats, takeCard, type CardId, type Levels, type Stats, type SynergyId } from './cards';
 import { bossBeams, bossHazards, bossHealth, bossLid, bossMarks, bossZones, createBoss, damageBoss, stepBoss } from './boss';
 import type { CampaignId } from './campaigns';
 import { SWEEP_PAD, inFlame, type CutterState } from './cutter';
@@ -19,7 +19,7 @@ import { SECTION_COINS, coinRate, dropCoins, stepCoins, withBounty, type Coin } 
 import { CROWD, SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
 import { extraHit, fireNewExtras, flyingSpark, newExtraState, PAIR, stepNewExtras, sunDog, type ExtraState } from './extras';
-import { FLOCK, flockPace, isFlock, stepFlock, tuftOf, type Tuft } from './flock';
+import { FLOCK, flockPace, inviteGuests, isFlock, stepFlock, tuftOf, type Tuft } from './flock';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidKind, type MidState } from './midboss';
 import { midHurt } from './midbosses2';
 import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, RUN_COINS, type ModId, type RunFactors } from './modes';
@@ -484,6 +484,8 @@ export interface World {
   extra: ExtraState;
   /** Schäfchenwolke: the small clouds, each with its extra (flock.ts). */
   tufts: Tuft[];
+  /** Herdentrieb: the extras that fly along while it runs. Not cards of the player's, so not in `levels`. */
+  guests: CardId[];
   beamTick: number;
   whirlTick: number;
   /** Spray Bow: seconds the beam is still fanned into 3, and seconds until it fans again. */
@@ -730,6 +732,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     beam: null,
     extra: newExtraState(),
     tufts: [],
+    guests: [],
     beamTick: 0,
     whirlTick: 0,
     fan: 0,
@@ -2272,6 +2275,7 @@ export function activateSpecial(w: World): boolean {
     w.rage = RAGE_MAX;
   }
   if (isVirga(w)) downburst(w);
+  if (isFlock(w)) inviteGuests(w);
   if (isAcid(w)) acidFog(w);
   if (w.log) w.log.specials++;
   if (w.stats.stun > 0) for (const e of w.enemies) if (e.y - e.r < FIELD_H) e.stun = w.stats.stun;
@@ -2367,7 +2371,8 @@ export function fireBolt(w: World, jumps: number, baseDmg: number, o: { x: numbe
   }
 }
 
-export const lv = (w: World, id: CardId) => w.levels[id] ?? 0;
+/** The level of a card in this run; a guest of the Schäfchenwolke's special counts as level 1. */
+export const lv = (w: World, id: CardId) => w.levels[id] || (w.guests.length > 0 && w.guests.includes(id) ? 1 : 0);
 
 // ---- Rainbow cloud (plan 01 §5): a continuous beam straight down that hits the first thing it touches and, weaker, what stands behind an enemy.
 /** The beam hits twice as often as the rain cloud's drops fall, each time for half a drop, so a single target takes the same damage per second. */
@@ -2552,6 +2557,7 @@ export function sectionDone(w: World): boolean {
 
 /** Synergies of plan 02 §5: active as soon as the cloud with that base weapon owns the card. */
 export function synergy(w: World, id: SynergyId): boolean {
+  if (w.guests.length > 0 && isPair(id)) return PAIR_DEFS[id].every((c) => lv(w, c) > 0);
   return SYNERGIES[id](w.levels, w.avatar);
 }
 

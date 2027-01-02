@@ -16,6 +16,7 @@ import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
 import SwapPanel from './SwapPanel.vue';
 import HerdPick from './HerdPick.vue';
+import { isFlock } from './flock';
 import { createFlockView } from './flockView';
 import { DRILL_UP, drawMids, midsOf, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { drawSecondMid, midProps, type MidProp } from './midDraw';
@@ -2153,7 +2154,7 @@ async function startField(): Promise<void> {
         if (any) coldLayer.stroke({ width, color: light ? 0x3f6a08 : 0xb4e060, alpha, cap: 'round' });
       }
     }
-    if (isVirga(w) || w.levels.dryShower) drawCold(w);
+    if (isVirga(w) || isFlock(w) || w.levels.dryShower) drawCold(w);
     for (const e of w.enemies) {
       if (!e.scour || e.hp <= 0) continue;
       const k = Math.max(0.6, e.r / 20);
@@ -2200,7 +2201,7 @@ async function startField(): Promise<void> {
       if (any) markLayer.stroke({ width: 1.4, color: MINE_RIM, alpha: 0.9 });
     }
     if (isAcid(w) && w.special.active > 0) for (const sh of w.enemyShots) if (sh.r > 0) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.6, color: ACID_RIM, alpha: 0.85 });
-    if (isRust(w) || w.levels.rustShower) for (const sh of w.enemyShots) {
+    if (isRust(w) || isFlock(w) || w.levels.rustShower) for (const sh of w.enemyShots) {
       const slowed = sh.slow !== undefined && sh.slow < 1;
       if (sh.r > 0 && (slowed || rustFog)) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.8, color: RUST_RIM, alpha: rustFog ? 0.9 : Math.min(0.95, 0.25 + (sh.rustT ?? 0)) });
     }

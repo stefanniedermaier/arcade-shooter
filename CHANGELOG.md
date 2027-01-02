@@ -17,7 +17,9 @@
   - Before the first wave the player picks 2 of 4 extras for free (`HerdPick.vue`, `startOffer`); in the run modes these two take no card place and cannot be sold. *Windhose* is never offered there.
   - Rules in `flock.ts`, drawing in `flockView.ts`. Each extra has a rate of its own (`FLOCK_PACE`), since they are unequally strong and carry the whole damage. In the waves of *Schwer* the cloud is about
     level with the rain cloud; against bosses it needed half as long again, so there it fires 40 % faster (`FLOCK.boss`).
-  - Special *Herdentrieb* / Stampede; cards *Leittier*, *Dichte Herde*, *Weite Weide*, *Wollknäuel*; its synergies are the 14 pairs. 94 cards, 41 achievements (45 with steps).
+  - Special *Herdentrieb* / Stampede: the herd spreads over the field for 4 s and fires twice as fast. Two more extras join for that time (owner, 2027-01-02): at level 1, each a partner of one that is
+    already there, so that the pair's synergy works too (`pickGuests`). They live in `World.guests`, not in `levels`: no effect on the shop, the save or achievements such as *Dreiklang*.
+  - Cards *Leittier*, *Dichte Herde*, *Weite Weide*, *Wollknäuel*; its synergies are the 14 pairs. 94 cards, 41 achievements (45 with steps).
   - Fixed on the way: a loading tip and the guide still spoke of five clouds opened by achievements; it is six.
 
 ## 0.15.0 – the mammatus cloud

@@ -117,6 +117,8 @@ easier with the ring; it stays as it is.
 - **Every extra fires faster here**, each by its own factor, since they are unequally strong (§5).
 - Only the cloud itself can be hit, not the flock. The little clouds follow a moment later; standing still they line up, about 36 units apart.
 - **Special *Herdentrieb* / Stampede:** the flock spreads over the whole width for 4 s, every little cloud fires twice as fast, then it comes back. With one type it is weak, with four it covers the field.
+  **Two guests** (owner, 2027-01-02): for these 4 s two extras the player does not own join at level 1, each a partner of one that is there, so at least two synergies of the ring are active. Never
+  *Windhose*. They take no slot and count for no achievement.
 - **Difference to the Mammatuswolke:** there one decides *when*, here *what*. The shop is the weapon, and no two runs look alike.
 
 ### Cards
@@ -209,6 +211,8 @@ as a share of the plain rain cloud (single target / waves):
 - **Bosses** took 60–90 s against 45–55 s of the rain cloud, since side by side not every shot finds one target. Hence **40 % faster at bosses and mid-bosses** (`FLOCK.boss`): with four types mostly
   40–60 s in campaigns, and about as long as the rain and aurora cloud in the run modes. Staying with the two types of the start still takes twice as long: the cloud wants to be collected.
 - *Lichtvorhang* + *Schneegestöber* + *Sonne* + *Nieselschleier* stays slow against the city's boss (138 s for a bot that does not seek gaps; the rain cloud's bot does not get through there at all).
+- **The special's two guests** (bots that use the special): bosses fall about 10–15 % sooner on average (four types mostly 38–58 s), in the waves of *Schwer* mostly the same or up to two hits a minute fewer.
+  The other tables of this section are without them.
 - **Frame rate:** up to 176 shots in the air against 56 of the rain cloud, 50 against 51 frames a second in the same headless browser. Not checked on a real phone.
 
 ## 6. Decisions for the owner

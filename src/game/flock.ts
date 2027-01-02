@@ -1,4 +1,5 @@
-import { CARDS, cloudScale, type CardId, type Levels } from './cards';
+import { CARDS, cardsFor, cloudScale, pairsOf, type CardId, type Levels } from './cards';
+import { newExtraState } from './extras';
 import { FIELD_W } from './field';
 import { WASH_R, lv, markBlock, type World } from './sim';
 
@@ -21,13 +22,15 @@ export const FLOCK = {
   mouth: 6, edge: 14,
   /** Herdentrieb: rate while the herd is spread over the field. Nachglühen's rate, as for the base attacks. */
   stampede: 2, afterglow: 1.5,
+  /** Herdentrieb: guests that join for its time, and seconds they take to show up and to fade. */
+  guests: 2, fade: 0.35,
   /** Rate in a fight with a boss or mid-boss: with one target, its spread-out shots miss more than a base attack (plan 26 §5). */
   boss: 1.4,
   /** Leittier, Dichte Herde per level, Weite Weide, Wollknäuel: seconds until a small cloud can catch again, and its reach. */
   bellwether: 1.25, tight: 0.08, wide: 1.5, wool: 12, reach: 13,
 };
 
-export interface Tuft { id: CardId; x: number; y: number; /** Seconds until it can catch a shot again (Wollknäuel). */ wool: number }
+export interface Tuft { id: CardId; x: number; y: number; /** Seconds until it can catch a shot again (Wollknäuel). */ wool: number; /** A guest of the special: seconds since it came. */ guest?: number }
 
 export const isFlock = (w: World) => w.avatar === 'flockCloud';
 const PROJECTILES = new Set<string>(CARDS.filter((c) => c.projectile).map((c) => c.id));
@@ -39,6 +42,40 @@ export function bellwether(levels: Levels): CardId | null {
   const herd = herdOf(levels);
   return (levels.bellwether ?? 0) > 0 && herd.length ? herd.reduce((a, b) => ((levels[b] ?? 0) > (levels[a] ?? 0) ? b : a)) : null;
 }
+
+/**
+ * Herdentrieb (owner, 2027-01-02): two extras the player does not own join at level 1 while it runs, each a partner of one that is
+ * already there, so that their synergy works too. They never count as cards: shop, save data and achievements read `levels`.
+ */
+export function pickGuests(levels: Levels, random: () => number): CardId[] {
+  const there = new Set<CardId>(herdOf(levels));
+  const guests: CardId[] = [];
+  const pairs = pairsOf('flockCloud');
+  while (guests.length < FLOCK.guests) {
+    const free = cardsFor('flockCloud').map((c) => c.id).filter((id) => PROJECTILES.has(id) && id !== 'whirlwind' && !there.has(id));
+    const partners = free.filter((id) => pairs.some(({ cards: [a, b] }) => (a === id && there.has(b)) || (b === id && there.has(a))));
+    const pool = partners.length ? partners : free;
+    if (!pool.length) break;
+    const id = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+    there.add(id);
+    guests.push(id);
+  }
+  return guests;
+}
+
+/** Herdentrieb begins: the guests come ready to fire. */
+export function inviteGuests(w: World): void {
+  w.guests = pickGuests(w.levels, w.rand);
+  const fresh = newExtraState();
+  for (const id of w.guests) {
+    w.extraCd[id] = FLOCK.fade;
+    if (id === 'pouchPour') w.extra.pouch = { ...fresh.pouch, fill: 1 };
+    if (id === 'lightCurtain') w.extra.veil = { ...fresh.veil, x: w.player.x, y: w.player.y };
+  }
+}
+
+/** How much of a small cloud is to be seen: guests come and go softly. */
+export const tuftAlpha = (w: World, t: Tuft) => (t.guest === undefined ? 1 : Math.max(0, Math.min(1, t.guest / FLOCK.fade, w.special.active / FLOCK.fade)));
 
 /** How much faster an extra fires on the Schäfchenwolke than on the others. */
 export function flockPace(w: World, id: CardId): number {
@@ -65,10 +102,15 @@ function goal(w: World, i: number, n: number): { x: number; y: number } {
 
 /** The small clouds follow, in the order their extras joined; Wollknäuel catches small shots that touch them. */
 export function stepFlock(w: World, dt: number): void {
-  const herd = herdOf(w.levels);
+  if (w.special.active <= 0 && w.guests.length) {
+    if (w.guests.includes('pouchPour')) w.extra.pouch = newExtraState().pouch;
+    w.guests = [];
+  }
+  const herd = [...herdOf(w.levels), ...w.guests];
   w.tufts = herd.map((id, i) => {
     const to = goal(w, i, herd.length);
-    const t = tuftOf(w, id) ?? { id, ...to, wool: 0 };
+    const t = tuftOf(w, id) ?? (w.guests.includes(id) ? { id, x: w.player.x, y: w.player.y, wool: 0, guest: 0 } : { id, ...to, wool: 0 });
+    if (t.guest !== undefined) t.guest += dt;
     const k = 1 - Math.exp(-dt * (FLOCK.follow - (w.special.active > 0 ? 0 : FLOCK.trail * (Math.abs(side(i)) - 1))));
     t.x += (to.x - t.x) * k;
     t.y += (to.y - t.y) * k;

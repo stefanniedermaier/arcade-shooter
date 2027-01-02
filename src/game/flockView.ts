@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { loaded } from './extras';
-import { FLOCK } from './flock';
+import { FLOCK, tuftAlpha } from './flock';
 import { cloudScale, type CardId } from './cards';
 import { lv, type World } from './sim';
 import type { Sprites } from './sprites';
@@ -52,10 +52,11 @@ export function createFlockView(textures: Sprites, light: boolean, calm: boolean
     }
   }
 
-  function update(w: World, boil: number, alpha: number): void {
+  function update(w: World, boil: number, shown: number): void {
     lines.clear();
     const size = Math.max(0.8, cloudScale(w.player.r) * 3);
     w.tufts.forEach((t, i) => {
+      const alpha = shown * tuftAlpha(w, t);
       const bob = calm ? 0 : Math.sin(w.time * 3 + i * 2) * 1.5;
       const y = t.y + bob;
       const q = loaded(w, t.id);
