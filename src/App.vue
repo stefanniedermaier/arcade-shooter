@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { playableAvatar, type CampaignId } from './game/campaigns';
 import { load, loadCampaign, loadDifficulty, loadResume, loadSelected, loadUnlocked, saveCampaign, saveSelected, type AvatarId } from './game/save';
 import { isHard } from './game/difficulty';
-import { newRun, runCampaign, runFactors, runMid, runStep, type RunMode, type RunState } from './game/modes';
+import { newRun, runCampaign, runFactors, runMid, randomWave, runStep, type RunMode, type RunState } from './game/modes';
 import { loadInputMode, type InputMode } from './game/settings';
 /** The renderer (PixiJS) is loaded only when a run starts, so the start screen paints first (plan 09 §1.2). */
 const PlayField = defineAsyncComponent({
@@ -19,6 +19,8 @@ const PlayField = defineAsyncComponent({
 import AboutScreen from './screens/AboutScreen.vue';
 import CampaignScreen from './screens/CampaignScreen.vue';
 import ModeButtons from './screens/ModeButtons.vue';
+import EntryDialog from './screens/EntryDialog.vue';
+import { RANDOM_WAVES } from './game/randomizer';
 import CloudScreen from './screens/CloudScreen.vue';
 import DataScreen from './screens/DataScreen.vue';
 import LegalScreen from './screens/LegalScreen.vue';
@@ -126,7 +128,7 @@ function back() {
 }
 /** A mode's cloud choice is reached from the start page (plans 13, 14), a campaign's from the campaign choice. */
 const parentOf = (s: Screen): Screen => (s === 'cloud' && mode.value ? 'start' : PARENT[s]);
-const onPop = () => { screen.value = parentOf(screen.value); };
+const onPop = () => { entering.value = null; screen.value = parentOf(screen.value); };
 onMounted(() => window.addEventListener('popstate', onPop));
 onBeforeUnmount(() => window.removeEventListener('popstate', onPop));
 
@@ -139,9 +141,12 @@ function pickCampaign(id: CampaignId) {
 function pickCloud(id: AvatarId) {
   avatar.value = id;
   saveSelected(id);
-  if (mode.value) startMode(newRun(mode.value, id, load().seen.mids));
+  if (mode.value === 'random') entering.value = id;
+  else if (mode.value) startMode(newRun(mode.value, id, load().seen.mids));
   else startRun(false);
 }
+/** The Randomizer asks for its tokens before it starts (plan 28): the cloud picked for it. */
+const entering = ref<AvatarId | null>(null);
 function pickMode(m: RunMode) {
   mode.value = m;
   go('cloud');
@@ -282,11 +287,18 @@ function exit() {
       :mods="run?.mods"
       :hard="run ? runFactors(run).extras : isHard(loadDifficulty())"
       :extreme="!run && loadDifficulty() === 'extreme'"
+      :glitch="run?.mode === 'random' && run.at < RANDOM_WAVES ? randomWave(run).mod : undefined"
       :progress="loader.progress"
       :ready="loader.ready"
       @start="loader = null"
     />
     <template v-if="!playing">
+      <EntryDialog
+        v-if="entering"
+        :avatar="entering"
+        @start="(r) => { entering = null; startMode(r); }"
+        @close="entering = null"
+      />
       <div
         v-if="screen === 'start'"
         class="start"
@@ -517,13 +529,16 @@ button:disabled { opacity: .45; }
 .start-failed h2 { margin: 0; }
 .start-failed p { max-width: 30em; margin: 0; }
 .start-failed .reason { font-size: var(--fs-small); color: var(--mute); }
-.start { display: flex; flex-direction: column; gap: var(--sp-3); align-items: stretch; width: min(100%, 22rem); }
+/* the home screen scrolls when it does not fit (a small phone, landscape): the footer stands below the menu, never over it */
+.start { display: flex; flex-direction: column; gap: var(--sp-3); align-items: stretch; width: min(100%, 23rem); height: 100%; box-sizing: border-box; padding: 4px 6px; overflow-y: auto; touch-action: pan-y; }
+.start > * { flex: none; }
+.start .logo { margin-top: auto; }
 .start .subtitle { margin: -8px 0 0; font-size: 1.2rem; color: var(--mute); }
 .start .logo { width: 88px; height: 88px; border-radius: 20px; align-self: center; box-shadow: var(--shadow); }
 .controls { max-width: 22em; color: var(--mute); margin: 0 auto; }
 .muted { color: var(--mute); margin: 0; }
 .toast { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-button); padding: 6px 12px; }
-.home-foot { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); font-size: var(--fs-small); color: var(--mute); }
+.home-foot { margin-top: auto; font-size: var(--fs-small); color: var(--mute); }
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .ach-count { font-size: .85em; font-weight: 600; opacity: .75; }
 .ach-notice { margin: 0; display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--cat-special); border-radius: var(--r-button); padding: 6px 12px; }

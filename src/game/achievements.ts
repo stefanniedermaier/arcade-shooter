@@ -7,15 +7,15 @@ import type { Difficulty } from './difficulty';
 export { ROCK_TIME } from './sim';
 
 /**
- * Achievements (plan 17, owner 2026-12-22): 39 visible goals in six groups (*Wetterkundler* removed in 0.11.1; *Kein Taler
+ * Achievements (plan 17, owner 2026-12-22): 39 visible goals in seven groups (*Wetterkundler* removed in 0.11.1; *Kein Taler
  * verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery added in 0.12.0; *Zwischen den Fronten* in 0.13.0; 42 with
- * *Volles Blatt*, *Perfekter Sturm* and *Ruhe nach dem Sturm*, since 0.13.2 the second steps of three collections; 44 with the Mammatuswolke's mastery, 0.15.0). 23 of them follow from the save alone
+ * *Volles Blatt*, *Perfekter Sturm* and *Ruhe nach dem Sturm*, since 0.13.2 the second steps of three collections; 44 with the Mammatuswolke's mastery, 0.15.0; 47 with the Randomizer's two, 0.16.0). 25 of them follow from the save alone
  * (`derived`) and count retroactively; the others need what happened in a run (`RunEnd`). Five of them, or a number of
  * achievements, unlock the five newer clouds. Everything here is a pure function of the save and a run's end, except
  * `checkAchievements` and the `note…` helpers, which store the result.
  */
-export type AchGroup = 'campaign' | 'master' | 'tour' | 'rush' | 'skill' | 'collect';
-export const ACH_GROUPS: AchGroup[] = ['campaign', 'master', 'tour', 'rush', 'skill', 'collect'];
+export type AchGroup = 'campaign' | 'master' | 'tour' | 'rush' | 'random' | 'skill' | 'collect';
+export const ACH_GROUPS: AchGroup[] = ['campaign', 'master', 'tour', 'rush', 'random', 'skill', 'collect'];
 
 /** The clouds before the achievements (the masteries and *Wolkenvielfalt* count them; the new ones come by achievements). */
 export const OLD_CLOUDS: AvatarId[] = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud'];
@@ -25,6 +25,7 @@ export type AchId =
   | MasterId
   | 'halfWorld' | 'onTheRoad' | 'secondLap' | 'travelLight'
   | 'halftime' | 'inTheBlood' | 'againstClock' | 'secondPass'
+  | 'undisturbed' | 'testCard'
   | 'blitz' | 'noSpecial' | 'thrifty' | 'rock' | 'trio' | 'coinMountain' | 'everyCoin' | 'cleanSweep'
   | 'cardExpert' | 'fullDeck' | 'synergist' | 'perfectStorm' | 'weatherproof' | 'allMids' | 'afterStorm';
 
@@ -56,6 +57,8 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'inTheBlood', group: 'rush', key: 'bloodSnowCloud' },
   { id: 'againstClock', group: 'rush' },
   { id: 'secondPass', group: 'rush' },
+  { id: 'undisturbed', group: 'random' },
+  { id: 'testCard', group: 'random' },
   { id: 'blitz', group: 'skill' },
   { id: 'noSpecial', group: 'skill', key: 'mammatusCloud' },
   { id: 'thrifty', group: 'skill' },
@@ -110,6 +113,9 @@ export const COIN_MOUNTAIN = 300;
 export const LIGHT_PLACES = 6;
 /** *Rostschutz*: campaigns won with the acid cloud. */
 export const RUST_PROOF = 3;
+/** *Testbild*: clouds that have beaten the Randomizer. */
+export const TEST_CARD = 5;
+const randomWins = (d: SaveData) => Object.values(d.random).filter((r) => r?.done).length;
 
 /** Lap `lap` of the tour (or pass `pass` of the rush) was finished: its record reached past its last wave (fight). */
 const lapDone = (d: SaveData, lap: number) => Object.values(d.tour).some((r) => r && (tourRank(r) >= tourRank({ lap, world: WORLDS, wave: TOUR_WAVES + 1 }) || (lap === 1 && !!r.done)));
@@ -147,6 +153,7 @@ export function progress(id: AchId, d: SaveData): [number, number] | null {
     case 'onTheRoad': return [Math.min(WORLDS, Math.max(0, ...Object.values(d.tour).map((r) => (r ? (r.lap > 1 || r.done ? WORLDS : r.world - 1) : 0)))), WORLDS];
     case 'halftime': return [Math.min(FIGHTS / 2, Math.max(0, ...Object.values(d.rush).map((r) => (r ? (r.pass > 1 ? FIGHTS / 2 : r.fight - 1) : 0)))), FIGHTS / 2];
     case 'inTheBlood': return [Math.min(FIGHTS, Math.max(0, ...Object.values(d.rush).map((r) => (r ? (r.pass > 1 || r.done ? FIGHTS : r.fight - 1) : 0)))), FIGHTS];
+    case 'testCard': return [Math.min(TEST_CARD, randomWins(d)), TEST_CARD];
     case 'cardExpert': return [have(CAMPAIGN_CARDS, d.seen.cards), CAMPAIGN_CARDS.length];
     case 'fullDeck': return [have(ALL_CARDS, d.seen.cards), ALL_CARDS.length];
     case 'synergist': return [have(CAMPAIGN_SYNERGIES, d.seen.synergies), CAMPAIGN_SYNERGIES.length];
@@ -189,6 +196,8 @@ export function derived(d: SaveData): AchId[] {
   add('inTheBlood', passDone(d, 1));
   add('againstClock', Object.values(d.rush).some((r) => !!r?.fastest && r.fastest <= CLOCK_PAR));
   add('secondPass', passDone(d, 2));
+  add('undisturbed', randomWins(d) > 0);
+  add('testCard', randomWins(d) >= TEST_CARD);
   for (const id of ['cardExpert', 'fullDeck', 'synergist', 'perfectStorm'] as const) {
     const [done, total] = progress(id, d)!;
     add(id, done >= total);

@@ -10,6 +10,8 @@ import { DIFFICULTIES, type Difficulty } from '../game/difficulty';
 import { beatenOnHard, beatenOnNormal, extremeUnlocked, hardUnlocked, loadDifficulty, saveDifficulty } from '../game/save';
 import { hatchStrip } from '../game/cardIcons';
 import DifficultyBadge from './DifficultyBadge.vue';
+import { TOKENS } from '../game/randomizer';
+import DieIcon from '../game/DieIcon.vue';
 import LockIcon from '../game/LockIcon.vue';
 
 const { t } = useI18n();
@@ -124,6 +126,13 @@ function slide(e: Event) {
       </div>
     </div>
     <small
+      v-if="TOKENS[difficulty]"
+      class="tokens"
+    ><DieIcon
+      :pips="(TOKENS[difficulty] as 1 | 3 | 5)"
+      :size="18"
+    />{{ t('random.value', { n: TOKENS[difficulty] }, TOKENS[difficulty]) }}</small>
+    <small
       class="muted hint"
       :class="{ denied: !!denied }"
       role="status"
@@ -175,6 +184,8 @@ function slide(e: Event) {
 .names button.locked.no { opacity: 1; color: var(--danger); }
 .names button.no :deep(svg) { animation: lock-pop .45s ease; }
 .stop.no { background: var(--danger); box-shadow: none; }
+/* what a win on this level pays for the Randomizer */
+.tokens { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .hint { transition: color .2s; }
 .hint.denied { color: var(--danger); font-weight: 600; }
 @keyframes deny { 0%, 100% { translate: 0; } 20% { translate: 7px; } 40% { translate: -6px; } 60% { translate: 4px; } 80% { translate: -2px; } }

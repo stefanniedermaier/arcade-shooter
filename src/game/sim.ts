@@ -14,6 +14,7 @@ import { EASY, EXTREME, HARD, hardBossHp, sectionTuning, type SectionTuning } fr
 import { ANIMALS, ENEMY_DEFS, ENEMY_FIRE_SLOW, fireGap, ICE_CHILL, ICE_GROW, ICE_HALF, lookOf, shotRadius, type EnemyKind, type ShotPattern } from './enemies';
 import { FIELD_H, FIELD_W, GROUND_Y, pitStep } from './field';
 import { onePerPart } from './zones';
+import { lastShot, stepMix } from './glitch';
 import { addEnemy, bloom, keepInView, makeEnemy, nearCloud, RISE_SPEED, sprout } from './spawn';
 import { SECTION_COINS, coinRate, dropCoins, stepCoins, withBounty, type Coin } from './coins';
 import { CROWD, SECTION_LENGTHS, buildSection, type Spawn } from './waves';
@@ -29,6 +30,8 @@ import { logBoss, logDeath, logEnemies, logGone, logSectionEnd, logHit, logIce, 
 export { makeEnemy };
 
 export interface Shot {
+  /** Randomizer: how much larger Große Geschosse made it. */
+  size?: number;
   x: number;
   y: number;
   vx: number;
@@ -106,6 +109,10 @@ export interface Enemy {
   kind: EnemyKind;
   /** The rush's minion factor was applied (stepRun). */
   runTuned?: boolean;
+  /** Randomizer (plan 28): how often it fires in its own campaign, its size when a modifier changed it, where Ruckler takes it next. */
+  homeFire?: number;
+  size?: number;
+  hop?: number;
   x: number;
   y: number;
   baseX: number;
@@ -587,6 +594,8 @@ export interface World {
   magnet: number;
   /** A world of the world tour or the boss rush (plans 13, 14): its factors and weather modifiers. */
   run?: RunFactors;
+  /** Randomizer, Ruckler: seconds to the next jump. */
+  lag?: { cd: number };
   /** Coins' fractions (Überladung, Goldregen) until they make a whole coin. */
   coinCarry?: number;
   /** Smogdecke: the band drifting down (its top) and the seconds to the next one. */
@@ -1796,7 +1805,7 @@ export const rotMax = (w: World) => ROT_MAX + 2 * lv(w, 'concentrate');
 const rotBonus = (w: World, stacks: number, wet: boolean) => 1 + stacks * (wet && synergy(w, 'acidBath') ? ROT_BATH_BONUS : ROT_BONUS);
 export const rotFactor = (w: World, e: Enemy) => (e.rot ? rotBonus(w, e.rot, (e.nass ?? 0) > 0) : 1);
 /** How fast an enemy's fire clock runs under Zersetzt and in a Wolkenbank. */
-const rotFire = (w: World, e: Enemy) => (e.rot ? Math.max(0.5, 1 - ROT_FIRE * e.rot) : 1) * ((e.bankTill ?? 0) > w.time ? CLOUD_BANK : 1);
+const rotFire = (w: World, e: Enemy) => (e.rot ? Math.max(0.5, 1 - ROT_FIRE * e.rot) : 1) * ((e.bankTill ?? 0) > w.time ? CLOUD_BANK : 1) / (e.homeFire ?? 1);
 export function addRot(w: World, e: Enemy, n: number): void {
   if (e.hp <= 0 || n <= 0) return;
   e.rot = Math.min(rotMax(w), (e.rot ?? 0) + n);
@@ -2172,6 +2181,9 @@ export function applyRun(w: World, run: RunFactors): World {
     const twins = w.script.filter((s) => ENEMY_DEFS[s.kind].elite && !s.bounty).map((s) => ({ ...s, t: s.t + 1.2, x: FIELD_W - s.x }));
     w.script = [...w.script, ...twins].sort((a, b) => a.t - b.t);
   }
+  // a mixed wave: Kopfgeld's elites are the one it drew
+  const elite = run.mix?.elite;
+  if (elite) w.script = w.script.map((s) => (s.bounty ? { ...s, kind: elite } : s));
   if (run.mods.includes('smog')) w.smog = { y: null, cd: SMOG_EVERY / 2 };
   if (run.mods.includes('thunder')) {
     w.strike = null;
@@ -2186,6 +2198,7 @@ export function applyRun(w: World, run: RunFactors): World {
  */
 function stepRun(w: World, dt: number): void {
   const run = w.run!;
+  if (run.mix) stepMix(w, dt);
   if (run.minionHp !== 1 && (w.boss || w.midState === 'active')) {
     for (const e of w.enemies) {
       if (e.runTuned || e.mid || e.part) continue;
@@ -2236,7 +2249,8 @@ function stepCompanions(w: World, dt: number): void {
   if (!x || !foe || foe.hp <= 0 || (x.cd -= dt) > 0) return;
   x.cd = EXTREME.every;
   if (w.enemies.length >= EXTREME.cap) return;
-  const kinds = CROWD[w.campaign];
+  const own = w.run?.mix?.companions ?? [];
+  const kinds = own.length ? own : CROWD[w.campaign];
   const kind = kinds[Math.floor(w.rand() * kinds.length) % kinds.length];
   const { r } = ENEMY_DEFS[kind];
   const gap = 2 * r + 24;
@@ -3005,7 +3019,7 @@ export function hurt(w: World, e: Enemy, dmg: number, bolt: boolean, spark = tru
     e.ice! -= chip;
     if (e.ice! <= 0) {
       e.ice = 0;
-      e.r = ENEMY_DEFS[e.kind].r;
+      e.r = ENEMY_DEFS[e.kind].r * (e.size ?? 1);
       e.chill = ICE_CHILL;
       w.shatters.push({ x: e.x, y: e.y, r: e.r * ICE_GROW, life: 0.5 });
     }
@@ -3083,6 +3097,7 @@ function addKill(w: World, e: Enemy): void {
     }
   }
   midPop(w, e);
+  lastShot(w, e);
   w.score += points(w, def.points ?? def.hp);
   // a marked lamp lights a star, the mirror ball three at once (plan 08 §3)
   if (def.lamp) lightStars(w, (e.star ? 1 : 0) + (def.stars ?? 0));
@@ -3178,7 +3193,7 @@ function stepGlint(w: World, e: Enemy, g: NonNullable<(typeof ENEMY_DEFS)[EnemyK
     e.fireCd = interval;
     return;
   }
-  e.fireCd -= dt;
+  e.fireCd -= dt / (e.homeFire ?? 1);
   if (e.fireCd > 0) return;
   // the focus lies where the cloud is now, but no farther than the glass can focus
   const dx = w.player.x - e.x;

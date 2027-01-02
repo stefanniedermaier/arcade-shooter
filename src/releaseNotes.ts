@@ -18,6 +18,9 @@ export const releaseNotes: readonly ReleaseNote[] = [
     version: '0.16.0',
     date: '2027-01-02',
     en: [
+      'New mode: the Randomizer. Ten waves on Extreme with enemies from all campaigns thrown together, one more modifier with every wave, mid-bosses by chance and a random boss at the end.',
+      'Entering costs 3 tokens. Campaign wins earn them: 1 on Normal, 3 on Hard, 5 on Extreme. Beat the boss and you get them back. Your wins so far are credited with up to 15 tokens.',
+      'Two new achievements for the Randomizer: “Undisturbed” and “Test Card”.',
       'New cloud: the flock cloud. It has no attack of its own. Little clouds fly beside it, and each carries an extra projectile. Pick two for free before the first wave and collect more in the shop. Its special spreads the herd over the whole field and calls in two more extras that match yours.',
       'It opens with the achievement “Triad” or with 40 achievements, and brings four cards of its own.',
       'Six new extra projectiles: Swirl Ring, Blast of Wind, Light Curtain, Blood Flakes, Rust Shower and Pouch Pour. Now every cloud’s attack can be taken along as an extra.',
@@ -27,6 +30,9 @@ export const releaseNotes: readonly ReleaseNote[] = [
       'Thundercell: tap an enemy or a part of a boss to mark it, and every bolt strikes there first (E on a keyboard, X on a gamepad).',
     ],
     de: [
+      'Neuer Modus: der Randomizer. Zehn Wellen auf Extrem mit bunt gemischten Gegnern aus allen Kampagnen, mit jeder Welle ein Modifikator mehr, Zwischenbosse per Zufall und am Ende ein zufälliger Boss.',
+      'Der Eintritt kostet 3 Tokens. Die verdienst du mit Kampagnensiegen: 1 auf Normal, 3 auf Schwer, 5 auf Extrem. Besiegst du den Boss, bekommst du sie zurück. Deine bisherigen Siege werden mit bis zu 15 Tokens gutgeschrieben.',
+      'Zwei neue Erfolge für den Randomizer: „Störungsfrei“ und „Testbild“.',
       'Neue Wolke: die Schäfchenwolke. Sie hat keinen eigenen Angriff. Neben ihr fliegen kleine Wolken, und jede trägt ein Zusatzgeschoss. Zwei wählst du vor der ersten Welle kostenlos, weitere sammelst du im Shop. Ihr Spezial verteilt die Herde über das ganze Feld und holt zwei passende Zusatzgeschosse dazu.',
       'Sie öffnet sich mit dem Erfolg „Dreiklang“ oder mit 40 Erfolgen und bringt vier eigene Karten mit.',
       'Sechs neue Zusatzgeschosse: Wirbelring, Windstoß, Lichtvorhang, Blutflocken, Rostschauer und Beutelguss. Damit gibt es jeden Wolkenangriff auch als Zusatzgeschoss.',

@@ -1,7 +1,18 @@
 # Changelog
 
-## 0.16.0 – every attack as an extra, synergies between extras, the flock cloud
+## 0.16.0 – every attack as an extra, synergies between extras, the flock cloud, the Randomizer
 
+- **New run mode: the Randomizer** (a tester's wish, owner, 2027-01-02; plan 28). Ten waves on *Extrem* whose enemies are drawn from all seven campaigns, one more modifier with every wave, a mid-boss by
+  chance and a random boss. A shop and a checkpoint after every wave; one hit ends the run.
+  - Everything a run draws follows from one number, `RunState.seed` (`randomizer.ts`, `randomPlan`), so a checkpoint never draws anew. A wave keeps the script of a campaign's wave and swaps each enemy
+    for a drawn one of the same role; enemies keep the tuning of their own campaign (`homeTuning`), fire with 1.8 times the pause and have 80 % of their hit points.
+  - 19 modifiers, each at most once a run: 11 of its own (`glitch.ts`: *Übertaktet*, *Panzerung*, *Schnelllader*, *Große Geschosse*, *Schnelle Geschosse*, *Doppelbild*, *Letzter Gruß*, *Ruckler*,
+    *Kleinformat*, *Großformat*, *Kleinvieh*) and the run modes' eight weathers. Pause menu and loading screen say what they do.
+  - Tokens: a campaign win earns 0 / 1 / 3 / 5 by difficulty, every time; entering costs 3, the boss's fall pays them back. Wins from before are credited once, at most 15 (`tokenCredit`). Paying and the first
+    checkpoint are one write (`enterRandom`).
+  - Background with rifts into other campaigns' worlds (`riftView.ts`). Sprites load per wave (`mixNeed`): all campaigns together would take about 360 MB.
+  - Achievements *Störungsfrei* and *Testbild*: 43 (47 with steps). No cloud hangs on them.
+- **Start page:** it scrolls where it does not fit, and the links at the bottom stand below the menu. They lay over the last button on small phones and in landscape, which a third mode made worse.
 - **Six new extra projectiles** (owner, 2026-12-30; plan 26 §2), so every cloud's attack exists as an extra: *Wirbelring* / *Swirl Ring*, *Windstoß* / *Blast of Wind*, *Lichtvorhang* /
   *Light Curtain*, *Blutflocken* / *Blood Flakes*, *Rostschauer* / *Rust Shower* and *Beutelguss* / *Pouch Pour*. Rare, three levels, one slot each; a cloud is not offered its own attack.
   - Rules in `extras.ts`, drawing in `extrasView.ts`. *Schliff* and rusted shots now work on every cloud that owns the card (`stepScour`, `stepRust`). Six damage sources of their own.
@@ -19,7 +30,7 @@
     level with the rain cloud; against bosses it needed half as long again, so there it fires 40 % faster (`FLOCK.boss`).
   - Special *Herdentrieb* / Stampede: the herd spreads over the field for 4 s and fires twice as fast. Two more extras join for that time (owner, 2027-01-02): at level 1, each a partner of one that is
     already there, so that the pair's synergy works too (`pickGuests`). They live in `World.guests`, not in `levels`: no effect on the shop, the save or achievements such as *Dreiklang*.
-  - Cards *Leittier*, *Dichte Herde*, *Weite Weide*, *Wollknäuel*; its synergies are the 14 pairs. 94 cards, 41 achievements (45 with steps).
+  - Cards *Leittier*, *Dichte Herde*, *Weite Weide*, *Wollknäuel*; its synergies are the 14 pairs. 94 cards, 41 achievements (45 with steps) before the Randomizer's two.
   - Fixed on the way: a loading tip and the guide still spoke of five clouds opened by achievements; it is six.
 
 - ***Extrem*: the hard-only enemies from wave 1 on** (owner, 2027-01-02; plan 23). Both of a campaign come once in each of waves 1 to 3 (`EXTREME_FOE_AT`); *Schwer* keeps the first from wave 2 and the

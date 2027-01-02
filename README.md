@@ -27,7 +27,7 @@ special and cards; every cloud may play every campaign.
 | Starry night | Light Eater (Lasershow, Riesenrad, Neonschlange) | Aurora cloud (*Sonnensturm*) | [08](plan/08-starry-night-campaign.md) |
 | Prairie | Giant Combine (Ballenpresse, Vogelscheuche, Sämaschine) | Tornado cloud (*Superzelle*) | [11](plan/11-prairie-campaign.md), [10](plan/10-tornado-cloud.md) |
 
-The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (41, four of them with two steps that count one each: 45 in all; plan [17](plan/17-achievements.md)) unlock
+The rain cloud (*Wolkenbruch*) is there from the start. **Achievements** (43, four of them with two steps that count one each: 47 in all; plan [17](plan/17-achievements.md)) unlock
 six more: the blood snow cloud (*Rote Lawine*, [18](plan/18-blood-snow.md)), the virga cloud (*Trockene Fallböe*,
 [19](plan/19-virga.md)), the acid cloud (*Säurenebel*, [20](plan/20-acid-cloud.md)), the
 rust cloud (*Rostnebel*, [21](plan/21-rust-cloud.md)), the mammatus cloud, whose special (*Sackregen*, [24](plan/24-mammatus-cloud.md)) is its only
@@ -42,11 +42,13 @@ small enemies and 15 % more regular ones, a mid-boss wave after section 3, bosse
 fallen on Schwer: the same with two mid-boss waves, after sections 2 and 4, and up to twice as many small enemies that never fire, at bosses too; the two hard-only enemies of a campaign come from section 1 on ([plan 23](plan/23-extreme.md)). The device remembers which cloud beat which campaign
 on which difficulty.
 
-**More modes** (on the start page under *Kampagnen*, open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
+**More modes** (on the start page under *Kampagnen*; the first two open once every campaign's boss has fallen, `src/game/modes.ts`): the **Weltreise** / world tour –
 all seven worlds in a row, three waves, one of the three mid-bosses and the boss each (the next two laps bring the others), the build carried over, each world harder than the last; after the full pass
 laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless-mode.md)). The **Bosskampf** / boss
 rush – a start in the shop with 120 coins and two free rerolls, then seven mid-bosses (one of three per world, the others in the next two passes) and all bosses against the clock, and a harder pass with the same
-build for whoever beats them all (1.5 times the boss health per pass, less pay, weather) ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.
+build for whoever beats them all (1.5 times the boss health per pass, less pay, weather) ([plan 14](plan/14-boss-rush.md)). The **Randomizer** – ten waves on *Extrem* with the enemies of all
+campaigns mixed, one more modifier with every wave, mid-bosses by chance and a random boss; entering costs 3 tokens, which campaign wins earn (Normal 1, Hard 3, Extreme 5) and the boss's fall gives back
+([plan 28](plan/28-randomizer.md)). All three save a checkpoint after every shop.
 
 Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad. With the thundercell a tap on an enemy or boss part (E, gamepad X) marks the target its bolts strike first ([plan 27](plan/27-marked-target.md)).
 

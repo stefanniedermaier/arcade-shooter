@@ -19,6 +19,13 @@ import HerdPick from './HerdPick.vue';
 import { isFlock } from './flock';
 import { canMark, findMark, markNext, markSpot, type Mark } from './mark';
 import { createFlockView } from './flockView';
+import DieIcon from './DieIcon.vue';
+import ModIcon from './ModIcon.vue';
+import EntryDialog from '../screens/EntryDialog.vue';
+import { isGlitch, ENTRY, RANDOM_WAVES, TOKENS, kindsOf, randomPlan } from './randomizer';
+import { randomWorld } from './randomWorld';
+import { BACKDROP, campaignNeed, edgeNeed, mixNeed, type SpriteNeed } from './campaignSprites';
+import { createRiftView, type RiftView } from './riftView';
 import { DRILL_UP, drawMids, midsOf, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { drawSecondMid, midProps, type MidProp } from './midDraw';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
@@ -31,8 +38,8 @@ import { CENTRE, EYE_R, KNOT_R, MAELSTROM_MARKS, OIL_PIECES, OIL_W, SURFACE_WARN
 import { DRAGON_MARKS, DRAGON_SCALE, DRAGON_Y, HOP_TIME, TELEGRAPH, coated, dragonPart, dragonPhase, headLocked, mawAt, sweepAnnounced, SWEEP_ARC as DRAGON_SWEEP, type ZoneId } from './dragon';
 import { JOY_RADIUS, joystickMove, loadInputMode } from './settings';
 import type { PlaytestOptions } from './playtest';
-import { clearResume, dropBackup, extremeUnlocked, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
-import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, overMax, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, type RunState } from './modes';
+import { clearResume, dropBackup, extremeUnlocked, hardUnlocked, load, loadA11y, loadControls, loadDifficulty, recordRandom, recordRun, recordRush, recordTour, saveResume, unlock, type AvatarId } from './save';
+import { COIN_POINTS, FIGHTS, FOG_RANGE, SMOG_H, THUNDER_W, RUSH_FREE_REROLLS, rushReward, TOUR_BOSS_COINS, TOUR_STAGE, TOUR_WAVES, WORLDS, advance, cardSlots, gather, newRun, openingGuarantee, overMax, runCampaign, runFactors, runMid, runStep, timeBonus, tourWave, worldsPlayed, randomMods, type ModId, type RunState } from './modes';
 import { DUST_H, type DustFront } from './dust';
 import { isMammatus, maxCharge, pourReady, POUCHES, ACID_STORE, acidStore, isAcid, isVirga, VIRGA_BURST_LIFE, isRust, BEAM_WIDTH, COVER_FX, HIT_FLASH, HIT_FX_LIFE, RING_LIFE, beams, curtainRect, curtainZones, SHINE_TIME, WIND_TELE, WIND_LEN, windStrength, BEAM_TWIN_DROP, BEAM_TWIN_OFFSET, FUNNEL_HALF, PICK_GRACE, ringRadius, swirlStorm, activateSpecial, whirlPositions, isTornado, isBlood, rageStage, rotMax, SPLASH_LIFE, RAGE_STAGES, RAGE_WAIT, BOILING_WAIT, twisterLevel, twisterRect, twisterStage, twisterStageTime, TWISTER_LEN, beltLanes, beltLampGreen, BELT_BOX, type BeltLane, applyRun, hasMod, createBossWorld, createMidWorld, createWorld, makeExtreme, step, type Enemy, type Input, type Shot, type Status, type World } from './sim';
 import { BLOOM_TIME, meadowSpot } from './spawn';
@@ -62,6 +69,17 @@ const props = defineProps<{ avatar: AvatarId; campaign: CampaignId; bossTest?: b
  */
 const run: RunState | null = props.run ? (JSON.parse(JSON.stringify(props.run)) as RunState) : null;
 const campaign = run ? runStep(run).campaign : props.campaign;
+/** The Randomizer (plan 28), and one of its mixed waves: the City's rules, a background of its own. */
+const random = run?.mode === 'random';
+const mixed = random && run!.at < RANDOM_WAVES;
+/** The sprites a run's step shows: a campaign's; in the Randomizer only what the wave drew. */
+function needOf(r: RunState | null): SpriteNeed {
+  if (!r) return campaignNeed(campaign);
+  if (r.mode !== 'random') return campaignNeed(runCampaign(r));
+  const plan = randomPlan(r.seed);
+  const wave = plan.waves[r.at];
+  return wave ? mixNeed(`random:${r.seed}:${r.at}`, kindsOf(wave), [wave.home, ...wave.rifts], wave.mid) : edgeNeed(plan.boss, plan.rifts[0]);
+}
 /** The difficulty as chosen in the campaign choice ("Schwer" only once it is open): difficulty.ts `HARD` and `EASY`.
  * The tour and the rush have one difficulty of their own, from "Normal" (plans 13, 14). */
 const difficulty = run ? 'normal' : loadDifficulty();
@@ -462,6 +480,7 @@ const startMid = MID_NOW && (startSection === MID_SECTION || midDue(difficulty, 
 // ---- the world tour and the boss rush (plans 13, 14)
 /** The world of the run's current step, with the run's factors and weather. */
 function runWorld(r: RunState): World {
+  if (r.mode === 'random') return randomWorld(r);
   const st = runStep(r);
   const f = runFactors(r);
   const w = st.kind === 'boss' ? createBossWorld(r.levels, r.kills, r.charge, avatar, campaign, r.score)
@@ -480,7 +499,7 @@ function preludeWorld(r: RunState): World {
   return w;
 }
 /** How a run's world ended, for its overlay: a fight or world won, a pass or lap finished; the next state waits in `nextRun`. */
-const runEnd = ref<{ kind: 'fight' | 'world' | 'rushDone' | 'tourDone'; bonus: number; time: number; next: RunState } | null>(null);
+const runEnd = ref<{ kind: 'fight' | 'world' | 'rushDone' | 'tourDone' | 'randomDone'; bonus: number; time: number; next: RunState } | null>(null);
 
 let world = props.bossTest ? testPickWorld() : run ? withLog(prelude ? preludeWorld(run) : runWorld(run)) : withLog(freshWorld(startSection, startLevels, 0, startCharge(avatar), 0, startMid));
 midWave.value = world.midWave;
@@ -730,7 +749,10 @@ function reportRun(extra: Partial<RunEnd> = {}) {
   achNews.value = before ? { earned: [...before.earned, ...r.earned], clouds: [...before.clouds, ...r.clouds] } : r;
 }
 // a run's world meets its weather modifiers (Wetterfest)
-if (run && !testRun && run.mods.length) noteSeen({ mods: run.mods });
+if (run && !testRun) {
+  const met = random ? randomMods(run).filter((m): m is ModId => !isGlitch(m)) : run.mods;
+  if (met.length) noteSeen({ mods: met });
+}
 trackSynergies();
 function retryWave() {
   const c = checkpoint;
@@ -817,9 +839,9 @@ function carry(next: World, prev: World): World {
 const shopContext = (): ShopContext => (run
   ? {
     // a shop handed over after a win weighs rarities as the next world's opening shop does (its first step's section)
-    avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, (handoff ? runStep(run).section : world.section) + 1),
+    avatar: world.avatar, campaign: runCampaign(run), section: Math.min(SECTION_COUNT, random ? runStep(run).section : (handoff ? runStep(run).section : world.section) + 1),
     guarantee: prelude ? openingGuarantee(run) : run.mode === 'tour' && TOUR_STAGE[run.step + 1]?.kind === 'boss' ? 'epic' : world.midState === 'done' ? 'rare' : undefined,
-    barred: run.mode === 'rush' ? ['bounty'] : [], overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0, slots: cardSlots(run), run: true, overMax: overMax(run),
+    barred: run.mode === 'rush' || run.at >= RANDOM_WAVES ? ['bounty'] : [], overcharge: true, rerollExtra: run.mode === 'tour' ? worldsPlayed(run) : 0, slots: cardSlots(run), run: true, overMax: overMax(run),
     freeRerolls: prelude && run.mode === 'rush' && run.at === 0 && run.round === 1 ? RUSH_FREE_REROLLS : 0,
   }
   : { avatar: world.avatar, campaign, section: world.section + 1, barred: world.section >= SECTION_COUNT ? ['bounty'] : [], guarantee: world.section >= SECTION_COUNT ? 'epic' : world.midState === 'done' ? 'rare' : undefined });
@@ -909,6 +931,16 @@ function nextRunStep() {
  */
 function runWon() {
   if (!run) return;
+  if (random) {
+    coinsToPoints();
+    gather(run, world);
+    if (!testRun) {
+      recordRandom(world.avatar, RANDOM_WAVES + 1, world.score, true);
+      reportRun();
+    }
+    runEnd.value = { kind: 'randomDone', bonus: 0, time: world.time, next: run };
+    return;
+  }
   const st = runStep(run);
   let bonus = 0;
   const time = world.time;
@@ -930,6 +962,25 @@ function runWon() {
   runRev.value++;
   runEnd.value = { kind: finished ? (run.mode === 'rush' ? 'rushDone' : 'tourDone') : run.mode === 'rush' ? 'fight' : 'world', bonus, time, next };
 }
+/** A wave of the Randomizer is over: its mid-boss comes at once; otherwise the next step's shop opens, and the run is saved there. */
+function randomCleared() {
+  if (!run) return;
+  gather(run, world);
+  if (!world.midWave && randomPlan(run.seed).waves[run.at].mid) {
+    world = carry(randomWorld(run, true), world);
+    world.invulnerable = PICK_GRACE;
+    midWave.value = true;
+    midHpSet = false;
+    status.value = world.status;
+    return;
+  }
+  const { next } = advance(run);
+  if (!testRun) {
+    saveResume(next);
+    reportRun();
+  }
+  openNext(next);
+}
 /** A run ends with a hit: its record and the count of runs; the checkpoint goes (plan 13: a pause, not a second chance). */
 /** Coins left when a run ends count as points (plan 16); shown on the end screen. */
 const coinBonus = ref(0);
@@ -944,10 +995,15 @@ function runLost() {
   if (testRun) return;
   gather(run, world);
   clearResume(run.mode);
-  if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score);
+  if (random) recordRandom(world.avatar, run.at + 1, world.score);
+  else if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score);
   else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: Math.max(1, tourWave(run.step) || (runStep(run).kind === 'mid' ? 2 : TOUR_WAVES)) }, world.score);
   reportRun();
 }
+/** The Randomizer's modifiers at the wave that runs, for the HUD's count, the pause menu and the banner; the wave's own is the last one. */
+const modsOn = random ? randomMods(run!) : [];
+const MOD_SAY = 3;
+const modBanner = computed(() => (mixed && !prelude && status.value === 'playing' && !midWave.value && wave.value * world.length < MOD_SAY ? modsOn[modsOn.length - 1] : null));
 /** The run's labels change with its step: computed values read this counter (the run itself is a plain object). */
 const runRev = ref(0);
 /** "Runde 2 · Welt 3/7 · Welle 2/3" or "Durchgang 1 · Kampf 3/14" (plans 13, 14); null outside a run. */
@@ -955,6 +1011,7 @@ const runLabel = computed(() => {
   void runRev.value;
   if (!run) return null;
   if (run.mode === 'rush') return `${t('run.pass', { n: run.round })} · ${t('run.fight', { n: run.at + 1, total: FIGHTS })}`;
+  if (random) return run.at >= RANDOM_WAVES ? t('boss') : `${t('run.wave', { n: run.at + 1, total: RANDOM_WAVES })}${midWave.value ? ` · ${t('mid.title')}` : ''}`;
   const st = runStep(run);
   const wave = tourWave(run.step);
   const part = wave ? t('run.wave', { n: wave, total: TOUR_WAVES }) : st.kind === 'mid' ? t('mid.title') : t('boss');
@@ -969,6 +1026,7 @@ function stepName(r: RunState): string {
 const shopTitle = computed(() => {
   void runRev.value;
   if (!run) return midWave.value ? t('mid.cleared') : t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
+  if (random) return t('run.waveCleared', { n: run.at, total: RANDOM_WAVES });
   if (prelude) return run.mode === 'tour' ? t('run.nextWorld', { name: stepName(run) }) : run.at === 0 && run.round === 1 ? t('run.firstShop') : t('run.nextFight', { name: stepName(run) });
   const wave = tourWave(run.step);
   return wave ? t('run.waveCleared', { n: wave, total: TOUR_WAVES }) : t('mid.cleared');
@@ -985,7 +1043,7 @@ const shopAhead = computed(() => {
   if (run.mode === 'rush') return prelude && run.at === 0 && run.round === 1 ? t('run.fightAhead', { name: stepName(run) }) : '';
   return toBoss.value ? t('bossAhead') : '';
 });
-const leaveLabel = computed(() => (run?.mode === 'rush' ? t('run.toFight') : toBoss.value ? t('shop.toBoss') : t('shop.next')));
+const leaveLabel = computed(() => (run?.mode === 'rush' ? t('run.toFight') : toBoss.value ? t('shop.toBoss') : random ? t('random.nextWave') : t('shop.next')));
 /** The reroll fee: the tour adds a coin per world (plan 13). */
 const rerollNow = computed(() => rerollPrice(shop.value?.rerolls ?? 0, shopContext()));
 /** Free rerolls left in this shop (the rush's start). */
@@ -993,6 +1051,7 @@ const freeLeft = computed(() => Math.max(0, (shopContext().freeRerolls ?? 0) - (
 const runEndTitle = computed(() => {
   const e = runEnd.value;
   if (!e || !run) return '';
+  if (e.kind === 'randomDone') return t('random.won');
   if (e.kind === 'tourDone') return run.round === 1 ? t('run.tourDone') : t('run.lapDone', { n: run.round });
   if (e.kind === 'rushDone') return run.round === 1 ? t('run.rushDone') : t('run.passDone', { n: run.round });
   return e.kind === 'world' ? t('run.worldDone', { name: stepName(run) }) : t('run.fightDone', { name: stepName(run) });
@@ -1012,7 +1071,7 @@ async function shareRun() {
   sharing.value = true;
   const cloud = t(`avatars.${world.avatar}`);
   const done = runEnd.value?.kind === 'tourDone' || runEnd.value?.kind === 'rushDone';
-  const how = done ? (run.mode === 'tour' ? t('share.tourDone', { n: run.round }) : t('share.rushDone', { n: run.round })) : run.mode === 'tour' ? t('share.tourTo', { n: run.at + 1, lap: run.round }) : t('share.rushTo', { n: run.at + 1, pass: run.round });
+  const how = random ? (runEnd.value ? t('share.randomDone') : run.at >= RANDOM_WAVES ? t('share.randomBoss') : t('share.randomTo', { n: run.at + 1, total: RANDOM_WAVES })) : done ? (run.mode === 'tour' ? t('share.tourDone', { n: run.round }) : t('share.rushDone', { n: run.round })) : run.mode === 'tour' ? t('share.tourTo', { n: run.at + 1, lap: run.round }) : t('share.rushTo', { n: run.at + 1, pass: run.round });
   const result = await share(t('share.run', { mode: t(`modes.${run.mode}.title`), how, cloud }), {
     headline: `${t(`modes.${run.mode}.title`)}: ${how}`,
     lines: [t('share.runLine', { cloud, n: world.score })],
@@ -1031,7 +1090,12 @@ function goOn() {
   const e = runEnd.value;
   if (!e || !run) return;
   achNews.value = null;
-  Object.assign(run, e.next);
+  openNext(e.next);
+}
+/** The next step's shop, here in the old play field. */
+function openNext(next: RunState) {
+  if (!run) return;
+  Object.assign(run, next);
   runEnd.value = null;
   // a beaten boss leaves the world "won" (a mid-boss "cleared"): without this the campaign's win screen hid the shop
   world.status = status.value = 'cleared';
@@ -1040,7 +1104,7 @@ function goOn() {
   runRev.value++;
   refilled.value = false;
   shop.value = openShop(world.levels, lockedCards(), shopContext());
-  preloadSprites(spriteRes, runCampaign(run));
+  preloadSprites(spriteRes, needOf(run));
 }
 /** The shop after a won fight or world is open in the old play field: leaving it hands the run to the next one. */
 let handoff = false;
@@ -1056,8 +1120,16 @@ function stopRun() {
   }
   emit('exit');
 }
+/** The Randomizer's entry dialog is open over the end screen: a new run costs tokens again. */
+const entering = ref(false);
+/** What the campaign win just paid. */
+const earned = !run && !testRun ? TOKENS[difficulty] : 0;
 /** A new run of the same mode with the same cloud. */
 function newRunOfMode() {
+  if (random && !testRun) {
+    entering.value = true;
+    return;
+  }
   if (run) emit('advance', newRun(run.mode, run.avatar, load().seen.mids));
 }
 function next(levels: Levels) {
@@ -1171,6 +1243,8 @@ const WRECK_AT = [{ x: 34, y: 540 }, { x: 326, y: 514 }];
 /** The windsock's mast on the left rim, below the HUD. */
 const VANE_X = 16;
 const VANE_Y = 105;
+/** Ruckler: the outline of where an enemy jumps next. */
+const HOP_MARK = 0x62e6d0;
 /** How fast the cleats of a running belt move (field units per second). */
 const BELT_SPEED = 90;
 
@@ -1256,6 +1330,7 @@ function fail(err: unknown): void {
   emit('failed', err instanceof Error ? err.message : String(err));
 }
 
+let rifts: RiftView | undefined;
 async function startField(): Promise<void> {
   const created = new Application();
   await created.init({
@@ -1295,7 +1370,7 @@ async function startField(): Promise<void> {
   // the loading screen's bar: drawing the sprites is most of the wait
   // (capped by the phone's memory) and only this campaign's: a Redmi Note 8 did not start with all of them at 3×
   spriteRes = Math.min(maxSpriteRes(), Math.max(1, (window.devicePixelRatio || 1) * fit0.scale));
-  const textures = await loadSprites(spriteRes, campaign, (k) => emit('progress', 0.1 + 0.85 * k));
+  const textures = await loadSprites(spriteRes, needOf(run), (k) => emit('progress', 0.1 + 0.85 * k));
   if (destroyed) return;
   // upload every texture to the GPU now: once there, nothing the browser does to the canvases later can blank a sprite
   for (const source of new Set(Object.values(textures).flat().map((tx) => tx.source))) created.renderer.texture.initSource(source);
@@ -1354,6 +1429,13 @@ async function startField(): Promise<void> {
   const streakTex = avatar === 'hailCloud'
     ? created.renderer.generateTexture({ target: new Graphics().moveTo(0, 0).lineTo(32, 32 * 0.18).stroke({ width: 2.2, color: 0xffffff, cap: 'round' }), resolution: 2 })
     : null;
+  // the Randomizer: the torn world instead of the campaign's layers; at the boss only what is left of it at the edges
+  if (random) {
+    const plan = randomPlan(run!.seed);
+    const wave = plan.waves[run!.at];
+    rifts = wave ? createRiftView(textures, run!.seed, run!.at + 1, wave.home, wave.rifts) : createRiftView(textures, run!.seed, RANDOM_WAVES + 1, plan.rifts[0], []);
+    if (mixed) sky.visible = smog.visible = city.visible = false;
+  }
   /** A fixed set of sprites, shown or hidden each frame (the count only grows). */
   const spriteSet = (layer: Container, tex: Texture | null) => {
     const list: Sprite[] = [];
@@ -2242,7 +2324,7 @@ async function startField(): Promise<void> {
     const rustFog = isRust(w) && w.special.active > 0;
     // the mine's mid-brown paper swallows the orange shots (about 1.1:1): a thin pale rim there, for every cloud; shots
     // that rust or fly through a fog have their own, stronger one
-    if (mine && !(w.special.active > 0 && (isAcid(w) || isRust(w)))) {
+    if ((mine || mixed) && !(w.special.active > 0 && (isAcid(w) || isRust(w)))) {
       let any = false;
       for (const sh of w.enemyShots) {
         if (sh.r <= 0 || sh.shape || sh.mist || (sh.slow !== undefined && sh.slow < 1)) continue;
@@ -2250,6 +2332,16 @@ async function startField(): Promise<void> {
         any = true;
       }
       if (any) markLayer.stroke({ width: 1.4, color: MINE_RIM, alpha: 0.9 });
+    }
+    // Ruckler: where the enemies jump next
+    if (random) {
+      let any = false;
+      for (const e of w.enemies) if (e.hop !== undefined) {
+        const x = e.x + e.hop;
+        for (let i = 0; i < 8; i++) markLayer.moveTo(x + Math.cos(i * 0.785) * e.r, e.y + Math.sin(i * 0.785) * e.r).arc(x, e.y, e.r, i * 0.785, i * 0.785 + 0.45);
+        any = true;
+      }
+      if (any) markLayer.stroke({ width: 1.8, color: HOP_MARK, alpha: 0.85 });
     }
     if (isAcid(w) && w.special.active > 0) for (const sh of w.enemyShots) if (sh.r > 0) markLayer.circle(sh.x, sh.y, sh.r + 1.5).stroke({ width: 1.6, color: ACID_RIM, alpha: 0.85 });
     if (isRust(w) || isFlock(w) || w.levels.rustShower) for (const sh of w.enemyShots) {
@@ -2328,15 +2420,16 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, reachLayer, ...(mammatus ? [mammatus.rain] : []), extrasView.back, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, aimLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, extrasView.front, ...(flock ? [flock.layer] : []), ...(mammatus ? [mammatus.pouches] : []), cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, ...(rifts ? [rifts.layer] : []), weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, reachLayer, ...(mammatus ? [mammatus.rain] : []), extrasView.back, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, aimLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, extrasView.front, ...(flock ? [flock.layer] : []), ...(mammatus ? [mammatus.pouches] : []), cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
   // Tablets and desktop: decorated side margins – the dusk sky and skyline continue, dimmed, outside
   // the play field, with a soft pencil line at its edges (plan 01 §4)
   const margin = new Container();
-  const marginSky = new Sprite(textures[themed.sky][0]);
+  const marginSky = new Sprite(textures[mixed ? BACKDROP[randomPlan(run!.seed).waves[run!.at].home].sky : themed.sky][0]);
   const marginCity = new TilingSprite({ texture: textures[themed.ground][0] });
+  marginCity.visible = !mixed;
   const marginShade = new Graphics();
   const edges = new Graphics();
   margin.addChild(marginSky, marginCity, marginShade);
@@ -2518,6 +2611,7 @@ async function startField(): Promise<void> {
       if (world.midBeaten && world.status !== 'dead' && !testRun) noteSeen({ mids: [world.midBeaten] });
       // the boss rush: a beaten mid-boss ends the fight (its shop opens in the next world, plan 14)
       if (world.status === 'cleared' && run?.mode === 'rush') runWon();
+      else if (world.status === 'cleared' && random) randomCleared();
       else if (world.status === 'cleared') {
         refilled.value = false;
         shop.value = openShop(world.levels, lockedCards(), shopContext());
@@ -2646,6 +2740,7 @@ async function startField(): Promise<void> {
     if (forest && world.boss && world.boss.phase === 2 && world.boss.down === undefined) smog.alpha = 0.3 + 0.12 * Math.sin(world.time * 6);
     rainbowSprite.visible = forest && !!world.boss && collapse > 0;
     rainbowSprite.alpha = collapse;
+    rifts?.update(world.time, performance.now() / 1000, calm || a11y.reduceFlashing);
     cloudSprite.position.set(world.player.x, world.player.y);
     drawCover(world);
     drawRisk(world);
@@ -3198,6 +3293,8 @@ async function startField(): Promise<void> {
       // hard-only enemies (plan 15): the blower's tube points along its cone, the mirror turns, the sponge swells,
       // announced attacks glow, a burning bud turns orange
       if (ENEMY_DEFS[e.kind].hard || e.burn) foeLook(sp, e);
+      // Kleinformat, Großformat
+      if (e.size) sp.scale.set(sp.scale.x * e.size, sp.scale.y * e.size);
       sp.alpha = (e.ice ?? 0) > 0 ? 0.85 : 1;
     });
     // ice blocks over the frozen enemies; the enemy shows through, its eyes glowing
@@ -3215,7 +3312,7 @@ async function startField(): Promise<void> {
     });
     embers.sync(world.enemyShots, (s, sh) => {
       s.position.set(sh.x, sh.y);
-      s.scale.set(ENEMY_SHOT_SCALE);
+      s.scale.set(ENEMY_SHOT_SCALE * (sh.size ?? 1));
       // the dragon's gusts and spikes point where they fly
       // forest flames trail their tip behind them
       s.rotation = sh.shape === 'spike' || sh.shape === 'gust' || sh.shape === 'spark' ? Math.atan2(sh.vy, sh.vx) + Math.PI / 2 : forest && !sh.shape ? Math.atan2(-sh.vx, sh.vy) : 0;
@@ -3744,6 +3841,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('blur', onBlur);
   document.removeEventListener('visibilitychange', onHidden);
   screen.orientation?.removeEventListener('change', onBlur);
+  rifts?.destroy();
   app?.destroy(true, { children: true });
   app = undefined;
 });
@@ -3862,6 +3960,13 @@ screen.orientation?.addEventListener('change', onBlur);
           :title="t(`mods.${m}.text`)"
         >{{ t(`mods.${m}.name`) }}</span>
       </div>
+      <!-- the Randomizer: how many modifiers hold; the pause menu names them (plan 28) -->
+      <div
+        v-if="modsOn.length"
+        class="hud-mods"
+      >
+        <span class="hud-mod glitch">{{ t('random.mods', { n: modsOn.length }, modsOn.length) }}</span>
+      </div>
       <!-- tornado cloud: the funnel's stages, named and drawn as a funnel; a segment fills while the cloud stands still
            and the top one drains while it moves, gone just as the funnel shrinks (owner, 2026-12-16/17) -->
       <div
@@ -3929,6 +4034,14 @@ screen.orientation?.addEventListener('change', onBlur);
       </div>
     </div>
     <div
+      v-if="modBanner"
+      class="mod-banner"
+      role="status"
+    >
+      <strong>+ {{ t(`random.names.${modBanner}`) }}</strong>
+      <span>{{ t('random.untilEnd') }}</span>
+    </div>
+    <div
       v-if="joy"
       class="joy"
       :style="{ left: `${joy.ox}px`, top: `${joy.oy}px` }"
@@ -3948,6 +4061,12 @@ screen.orientation?.addEventListener('change', onBlur);
     >
       ❚❚
     </button>
+    <EntryDialog
+      v-if="entering"
+      :avatar="world.avatar"
+      @start="(r) => emit('advance', r)"
+      @close="entering = false"
+    />
     <!-- the special: a ring fills as it charges; a tap on it (top right, the big one bottom left, the cloud, or Space) starts it -->
     <template v-if="status === 'playing' && !paused && hasSpecial">
       <button
@@ -4028,6 +4147,21 @@ screen.orientation?.addEventListener('change', onBlur);
       @pointerdown.stop
     >
       <h2>{{ t('paused') }}</h2>
+      <details
+        v-if="modsOn.length"
+        class="mod-list"
+      >
+        <summary>{{ t('random.mods', { n: modsOn.length }, modsOn.length) }}</summary>
+        <ul>
+          <li
+            v-for="m in modsOn"
+            :key="m"
+          >
+            <ModIcon :id="m" />
+            <span><strong>{{ t(`random.names.${m}`) }}</strong> {{ t(`random.texts.${m}`) }}</span>
+          </li>
+        </ul>
+      </details>
       <button
         class="primary"
         type="button"
@@ -4056,6 +4190,59 @@ screen.orientation?.addEventListener('change', onBlur);
       :log="runLog"
       @close="showStats = false"
     />
+    <!-- the Randomizer is won (plan 28): the entry comes back -->
+    <div
+      v-else-if="runEnd?.kind === 'randomDone'"
+      class="overlay run-end"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="random-won-title"
+      @pointerdown.stop
+    >
+      <h2 id="random-won-title">
+        {{ runEndTitle }}
+      </h2>
+      <p class="earned">
+        <DieIcon :size="26" />{{ t('random.back', { n: ENTRY }) }}
+      </p>
+      <p>{{ t('random.doneBy', { cloud: t(`avatars.${world.avatar}`) }) }}</p>
+      <AchievementStrip
+        v-if="achNews"
+        :news="achNews"
+      />
+      <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <button
+        class="primary"
+        type="button"
+        @click="newRunOfMode"
+      >
+        <MenuIcon name="retry" />
+        {{ t('newRun') }}
+      </button>
+      <button
+        type="button"
+        class="share-btn"
+        :disabled="sharing"
+        @click="shareRun"
+      >
+        <ShareIcon />
+        {{ t('share.button') }}
+      </button>
+      <p
+        v-if="shareNote"
+        class="share-note"
+        role="status"
+      >
+        {{ shareNote }}
+      </p>
+      <button
+        type="button"
+        @click="emit('exit')"
+      >
+        <MenuIcon name="home" />
+        {{ t('back') }}
+      </button>
+    </div>
     <!-- a run's world or fight is won (plans 13, 14): the next one, or the end of a lap or pass with "go on" or "stop" -->
     <div
       v-else-if="runEnd"
@@ -4226,6 +4413,12 @@ screen.orientation?.addEventListener('change', onBlur);
         <figcaption>{{ t(`${newUnlock}Unlocked`) }}</figcaption>
       </figure>
       <p>{{ t('kills', { n: kills }) }} · {{ t('score', { n: score }) }}</p>
+      <p
+        v-if="earned"
+        class="earned"
+      >
+        <DieIcon :size="26" />{{ t('random.earned', { n: earned }, earned) }}
+      </p>
       <p v-if="hard">
         {{ t(extreme ? 'difficulty.onExtreme' : 'difficulty.onHard') }}
       </p>
@@ -4614,6 +4807,17 @@ screen.orientation?.addEventListener('change', onBlur);
 /* a run's label (plans 13, 14) is longer: it may wrap */
 .hud-label.run { font-size: .75rem; white-space: normal; line-height: 1.2; }
 .hud-mods { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.hud-mod.glitch { background: var(--die-ink); color: var(--die); font-weight: 600; }
+.mod-banner { position: absolute; z-index: 3; top: 22%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 18px;
+  width: max-content; max-width: 88%; box-sizing: border-box; border-radius: var(--r-card); background: var(--die-ink); color: var(--hud-ink); text-align: center; pointer-events: none; }
+.mod-banner strong { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; color: var(--die); }
+.mod-banner span { font-size: var(--fs-small); }
+.earned { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+.mod-list { box-sizing: border-box; width: min(100%, 22rem); padding-inline: var(--sp-4); text-align: left; }
+.mod-list summary { cursor: pointer; text-align: center; min-height: 44px; line-height: 44px; }
+.mod-list ul { list-style: none; margin: 0; padding: 0; max-height: 38vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-small); }
+@media (max-height: 480px) { .mod-list ul { max-height: 22vh; } .overlay:has(> .mod-list) { gap: 6px; } }
+.mod-list li { display: flex; gap: 10px; align-items: flex-start; }
 .hud-mod { font-size: .7rem; padding: 1px 6px; border-radius: var(--r-chip); background: var(--hud-shade); white-space: nowrap; }
 .run-end .next-up { font-size: 1.1rem; }
 .run-end .next-mods { font-style: italic; }

@@ -7,6 +7,8 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CARDS, cardsFor, recipesFor, type Category } from '../game/cards';
+import ModIcon from '../game/ModIcon.vue';
+import { RANDOM_MOD_IDS } from '../game/randomizer';
 import { MODS as RUN_MODS } from '../game/modes';
 import { BASE_GLYPH, EXTRA_SIGNS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from '../game/cardIcons';
 import { cardTextKey } from '../game/cardText';
@@ -429,6 +431,18 @@ function track() {
           :key="m"
         >
           <span><b>{{ t(`mods.${m}.name`) }}</b> – {{ t(`mods.${m}.text`) }}</span>
+        </li>
+      </ul>
+      <p>{{ t('glossary.runModes.random') }}</p>
+      <p>{{ t('glossary.runModes.tokens') }}</p>
+      <p>{{ t('glossary.runModes.glitches') }}</p>
+      <ul class="rows">
+        <li
+          v-for="m in RANDOM_MOD_IDS"
+          :key="m"
+        >
+          <ModIcon :id="m" />
+          <span><b>{{ t(`random.names.${m}`) }}</b> – {{ t(`random.texts.${m}`) }}</span>
         </li>
       </ul>
       <p class="muted">

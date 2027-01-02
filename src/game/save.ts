@@ -2,7 +2,8 @@ import { CAMPAIGNS, type CampaignId } from './campaigns';
 import { isHard, type Difficulty } from './difficulty';
 import { CATALOGUE, SYNERGY_IDS, type CardId, type SynergyId } from './cards';
 import { MID_KINDS, MID_OF, type MidKind } from './midboss';
-import { MODS, RUN_MODES, TOUR_ORDER, TOUR_STAGE, passesFinished, rushRank, tourRank, validateRun, type ModId, type RunMode, type RunState, type RushRecord, type TourRecord } from './modes';
+import { MODS, RUN_MODES, TOUR_ORDER, TOUR_STAGE, passesFinished, rushRank, tourRank, validateRun, type ModId, type RunMode, type RandomRecord, type RunState, type RushRecord, type TourRecord } from './modes';
+import { CREDIT_MAX, ENTRY, RANDOM_WAVES, TOKENS, TOKENS_MAX } from './randomizer';
 
 /** The avatars a campaign boss can unlock; the rain cloud is always there (plan 01 §8). */
 export type AvatarId = 'rainCloud' | 'thundercell' | 'rainbowCloud' | 'hailCloud' | 'swirlCloud' | 'gustCloud' | 'auroraCloud' | 'tornadoCloud' | 'bloodSnowCloud' | 'virgaCloud' | 'acidCloud' | 'rustCloud' | 'mammatusCloud' | 'flockCloud';
@@ -50,6 +51,9 @@ export interface SaveData {
   tour: Partial<Record<AvatarId, TourRecord>>;
   /** The boss rush's records per cloud (plan 14). */
   rush: Partial<Record<AvatarId, RushRecord>>;
+  /** The Randomizer's records per cloud, and the tokens to enter it (plan 28). */
+  random: Partial<Record<AvatarId, RandomRecord>>;
+  tokens: number;
   /** One checkpoint per mode, taken after every shop; a hit deletes it. */
   resume: Partial<Record<RunMode, RunState>>;
   /** Achievements earned (plan 17): id → date. Ids are checked by achievements.ts; here only their shape. */
@@ -88,6 +92,8 @@ export function emptySave(): SaveData {
     totals: { runs: 0, bossesDefeated: 0, points: 0 },
     tour: {},
     rush: {},
+    random: {},
+    tokens: 0,
     resume: {},
     achievements: {},
     seen: { cards: [], synergies: [], mods: [], mids: [], guide: [] },
@@ -114,6 +120,16 @@ function oldMids(d: SaveData): MidKind[] {
     ...Object.values(d.resume).map((r) => (r.round > 1 ? all : r.at + (r.mode === 'tour' && r.step > mid ? 1 : 0))),
   );
   return TOUR_ORDER.filter((c, i) => i < done || Object.values(d.clearedHard[c] ?? {}).some((day) => day > '2026-12-19')).map((c) => MID_OF[c]);
+}
+
+/** What the wins of a save from before the Randomizer are worth, once: each cloud's highest win per campaign, as far as `CREDIT_MAX`. */
+export function tokenCredit(d: SaveData): number {
+  let n = 0;
+  for (const c of CAMPAIGNS) for (const a of ALL_AVATARS) {
+    const l = clearedLevel(c, a, d);
+    if (l) n += TOKENS[l];
+  }
+  return Math.min(CREDIT_MAX, n);
 }
 
 /** Whitelist everything: known ids and modes, numbers capped, lists cut; unknown fields are dropped (plan 09 §3.1). */
@@ -182,6 +198,15 @@ export function validate(raw: unknown): SaveData {
       out.rush[a] = { pass: Math.max(1, num(r.pass, 99)), fight: Math.min(14, Math.max(1, num(r.fight, 14))), best: num(r.best, 1e10), ...(num(r.fastest, 1e6) ? { fastest: num(r.fastest, 1e6) } : {}), ...(r.done ? { done: date(r.done) } : {}), ...(num(r.passes, 99) ? { passes: num(r.passes, 99) } : {}) };
     }
   }
+  if (isObj(raw.random)) {
+    for (const a of ALL_AVATARS) {
+      const r = raw.random[a];
+      if (!isObj(r)) continue;
+      out.random[a] = { wave: Math.min(RANDOM_WAVES + 1, Math.max(1, num(r.wave))), best: num(r.best, 1e10), ...(r.done ? { done: date(r.done), wins: Math.max(1, num(r.wins, 1e6)) } : {}) };
+    }
+  }
+  // the first start with the Randomizer credits the wins so far
+  out.tokens = typeof raw.tokens === 'number' ? num(raw.tokens, TOKENS_MAX) : tokenCredit(out);
   if (isObj(raw.resume)) {
     for (const m of RUN_MODES) {
       const run = validateRun(raw.resume[m]);
@@ -296,13 +321,14 @@ export const saveControls = (c: Controls): void => { update((d) => { d.settings.
 
 // ---- Runs, wins and difficulty (plan 09 §2; the high-score lists were dropped on 2026-12-13)
 
-/** Count a finished run; a win marks the campaign as beaten with this cloud, on "Schwer" also as beaten on hard, on "Extrem" on both; a win on "Einfach" only as beaten on easy. */
+/** Count a finished run; a win pays its tokens (`TOKENS`) and marks the campaign as beaten with this cloud, on "Schwer" also as beaten on hard, on "Extrem" on both; a win on "Einfach" only as beaten on easy. */
 export function recordRun(campaign: CampaignId, avatar: AvatarId, points: number, won: boolean, difficulty: Difficulty = 'normal'): void {
   update((d) => {
     d.totals.runs++;
     d.totals.points += Math.max(0, Math.floor(points));
     if (!won) return;
     d.totals.bossesDefeated++;
+    d.tokens = Math.min(TOKENS_MAX, d.tokens + TOKENS[difficulty]);
     if (difficulty === 'easy') {
       (d.clearedEasy[campaign] ??= {})[avatar] ??= today();
       return;
@@ -395,6 +421,32 @@ export function recordRush(avatar: AvatarId, at: { pass: number; fight: number }
 export const loadResume = (mode: RunMode): RunState | null => load().resume[mode] ?? null;
 export const saveResume = (run: RunState): void => { update((d) => { d.resume[run.mode] = { ...run, levels: { ...run.levels }, kept: [...run.kept], mods: [...run.mods] }; }); };
 export const clearResume = (mode: RunMode): void => { update((d) => { delete d.resume[mode]; }); };
+
+// ---- The Randomizer (plan 28)
+
+export const loadTokens = (): number => load().tokens;
+export const loadRandomRecords = () => load().random;
+/** Pay the entry and keep the run's first checkpoint in the same write, so neither is stored without the other; false without enough tokens. */
+export function enterRandom(run: RunState): boolean {
+  const d = load();
+  if (d.tokens < ENTRY) return false;
+  d.tokens -= ENTRY;
+  d.resume.random = run;
+  write(d);
+  return true;
+}
+/** A run of the Randomizer that ended at `wave` (11: the boss): a win pays the entry back and marks the cloud; its checkpoint goes. */
+export function recordRandom(avatar: AvatarId, wave: number, points: number, won = false): void {
+  update((d) => {
+    const old = d.random[avatar];
+    const done = old?.done ?? (won ? today() : undefined);
+    d.random[avatar] = { wave: Math.max(old?.wave ?? 1, wave), best: Math.max(old?.best ?? 0, Math.floor(points)), ...(done ? { done, wins: (old?.wins ?? 0) + (won ? 1 : 0) } : {}) };
+    if (won) d.tokens = Math.min(TOKENS_MAX, d.tokens + ENTRY);
+    d.totals.runs++;
+    d.totals.points += Math.max(0, Math.floor(points));
+    delete d.resume.random;
+  });
+}
 
 // ---- Export, import, delete (plan 09 §3.2 – §3.5)
 

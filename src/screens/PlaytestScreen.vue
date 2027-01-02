@@ -6,8 +6,9 @@ import { CAMPAIGNS, playableAvatar, type CampaignId } from '../game/campaigns';
 import { defaultPlaytest, type PlaytestOptions } from '../game/playtest';
 import { ALL_AVATARS, type AvatarId } from '../game/save';
 import { SECTION_COUNT } from '../game/waves';
-import { FIGHTS, MODS, RUSH_STEPS, TOUR_ORDER, TOUR_STAGE, newRun, pickMods, type ModId, type RunMode, type RunState } from '../game/modes';
+import { FIGHTS, MODS, RANDOM_STEPS, RUSH_STEPS, TOUR_ORDER, TOUR_STAGE, newRun, pickMods, type ModId, type RunMode, type RunState } from '../game/modes';
 import { midsOf, type MidKind } from '../game/midboss';
+import { RANDOM_WAVES, SEED_MAX, newSeed } from '../game/randomizer';
 import ScreenHeader from './ScreenHeader.vue';
 
 const props = defineProps<{ campaign: CampaignId; avatar: AvatarId }>();
@@ -17,6 +18,9 @@ const mode = ref<'campaign' | RunMode>('campaign');
 const startAt = ref(0);
 const startRound = ref(1);
 const fights = Array.from({ length: FIGHTS }, (_, i) => i);
+/** The Randomizer's start wave and its draw (0: a new one each time). */
+const seed = ref(0);
+watch(mode, () => { startAt.value = 0; });
 const { t } = useI18n();
 const campaign = ref<CampaignId>(props.campaign);
 const avatar = ref<AvatarId>(props.avatar);
@@ -41,6 +45,12 @@ function go() {
   if (mode.value !== 'campaign') {
     const r = newRun(mode.value, avatar.value);
     const run: RunState = { ...r, at: startAt.value, round: startRound.value, levels: { ...opts.levels }, opening: 'none' };
+    if (mode.value === 'random') {
+      run.seed = Math.min(SEED_MAX, Math.floor(seed.value)) || newSeed();
+      run.round = 1;
+      emit('start', { campaign: campaign.value, avatar: avatar.value, boss: false, options: { ...opts, levels: { ...opts.levels } }, run });
+      return;
+    }
     if (opts.mid) run.mids = run.mids.map((k, i) => (midsOf(TOUR_ORDER[i]).includes(opts.mid!) ? opts.mid! : k));
     // `?mods=fog,thunder` sets the world's or fight's weather (test aid)
     const forced = (new URLSearchParams(location.search).get('mods') ?? '').split(',').filter((m): m is ModId => MODS.includes(m as ModId));
@@ -121,11 +131,12 @@ function go() {
         <option value="campaign">{{ t('playtest.campaignMode') }}</option>
         <option value="tour">{{ t('modes.tour.title') }}</option>
         <option value="rush">{{ t('modes.rush.title') }}</option>
+        <option value="random">{{ t('modes.random.title') }}</option>
       </select>
     </label>
     <template v-if="mode !== 'campaign'">
       <label class="field">
-        {{ mode === 'tour' ? t('playtest.startWorld') : t('playtest.startFight') }}
+        {{ mode === 'tour' ? t('playtest.startWorld') : mode === 'random' ? t('playtest.startWave') : t('playtest.startFight') }}
         <select v-model.number="startAt">
           <template v-if="mode === 'tour'">
             <option
@@ -133,6 +144,13 @@ function go() {
               :key="c"
               :value="i"
             >{{ i + 1 }} – {{ t(`campaigns.${c}`) }}</option>
+          </template>
+          <template v-else-if="mode === 'random'">
+            <option
+              v-for="n in RANDOM_STEPS"
+              :key="n"
+              :value="n - 1"
+            >{{ n > RANDOM_WAVES ? t('boss') : n }}</option>
           </template>
           <template v-else>
             <option
@@ -143,7 +161,21 @@ function go() {
           </template>
         </select>
       </label>
-      <label class="field">
+      <label
+        v-if="mode === 'random'"
+        class="field"
+      >
+        {{ t('playtest.seed') }}
+        <input
+          v-model.number="seed"
+          type="number"
+          min="0"
+        >
+      </label>
+      <label
+        v-else
+        class="field"
+      >
         {{ mode === 'tour' ? t('playtest.startLap') : t('playtest.startPass') }}
         <input
           v-model.number="startRound"

@@ -44,9 +44,9 @@ describe('collections in the shop detail', () => {
 });
 
 describe('achievements (plan 17)', () => {
-  it('lists 45 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(45);
-    expect(new Set(ACH_IDS).size).toBe(45);
+  it('lists 47 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(47);
+    expect(new Set(ACH_IDS).size).toBe(47);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -60,7 +60,7 @@ describe('achievements (plan 17)', () => {
   it('puts the collections that build on each other together as steps; each step still counts one towards the clouds', () => {
     expect(ACH_STEPS.flat().every((id) => ACH_IDS.includes(id))).toBe(true);
     // one entry in the overview per achievement, whatever its steps
-    expect(ACH_IDS.filter((id) => stepsOf(id)[0] === id)).toHaveLength(41);
+    expect(ACH_IDS.filter((id) => stepsOf(id)[0] === id)).toHaveLength(43);
     expect(stepsOf('fullDeck')).toEqual(['cardExpert', 'fullDeck']);
     expect(stepsOf('hardBoiled')).toEqual(['hardBoiled', 'extremeAll']);
     expect(stepsOf('blitz')).toEqual(['blitz']);
@@ -68,7 +68,7 @@ describe('achievements (plan 17)', () => {
     expect(currentStep('allMids', d)).toBe('allMids');
     d.seen.mids = MID_KINDS.slice(0, 14);
     expect(evaluate(d).earned).toEqual(['allMids']);
-    expect(achievementCount(d)).toEqual({ done: 1, total: 45 });
+    expect(achievementCount(d)).toEqual({ done: 1, total: 47 });
     expect(currentStep('allMids', d)).toBe('afterStorm');
     d.seen.mids = [...MID_KINDS];
     // eleven steps and achievements so far; the second step is the twelfth and opens the first cloud
@@ -218,7 +218,7 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 45 });
+    expect(achievementCount()).toEqual({ done: 2, total: 47 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {

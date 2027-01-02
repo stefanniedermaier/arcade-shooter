@@ -104,6 +104,15 @@
   --hud-button-ready: #34333b;
   --hud-ring: rgba(41, 40, 47, .55);
   --hud-active: #ffcf4a;
+  /* the Randomizer's tokens and modifiers (plan 28): a turquoise die, signs on dark ground */
+  --die: #62e6d0;
+  --die-top: #c9fff4;
+  --die-side: #1f9c8b;
+  --die-ink: #0a2b2b;
+  --mod-ground: #171a29;
+  --mod-bad: #ff9a8a;
+  --mod-mixed: #c3a6ff;
+  --mod-good: #8fe08a;
   /* a pouch of the Mammatuswolke that fills (special button) */
   --hud-pouch: #7fb6ff;
   --joy: rgba(241, 236, 223, .5);

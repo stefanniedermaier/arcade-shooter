@@ -8,7 +8,7 @@ it together with the three new clouds of plans 18–20 in one release). Numbers 
 The seven campaign bosses unlock seven clouds; there is no boss left for a further cloud. The world tour and the boss
 rush open only once every boss has fallen, so long-term goals were missing for players who have seen everything. The
 backlog item *Rewards for beaten bosses* (plan/README) asked for a sticker album of campaigns × clouds. Achievements
-answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in; 42 since 0.13.0: *Zwischen den Fronten*, *Ruhe nach dem Sturm*, *Volles Blatt*, *Perfekter Sturm*; 44 since 0.15.0: the Mammatuswolke's mastery), five of which unlock clouds.
+answer all three: an album of 35 goals (38 since 0.12.0: *Wetterkundler* out; *Kein Taler verloren*, *Reine Luft*, *Rostschutz* and the Rostwolke's mastery in; 42 since 0.13.0: *Zwischen den Fronten*, *Ruhe nach dem Sturm*, *Volles Blatt*, *Perfekter Sturm*; 44 since 0.15.0: the Mammatuswolke's mastery; 47 since 0.16.0: the Schäfchenwolke's mastery, *Störungsfrei*, *Testbild*), five of which unlock clouds.
 
 ## Rules
 
@@ -59,6 +59,8 @@ Gold: key achievements (they unlock a cloud; marked in the overview only until t
 | | `coinMountain` | Münzberg / Coin Mountain | own 300 coins at once | |
 | | `everyCoin` | Kein Taler verloren / Every Penny | win a campaign from wave 1 without losing a coin (not on *Einfach*); added 0.12.0, owner 2026-12-24 | |
 | | `cleanSweep` | Reine Luft / Clean Sweep | win a campaign from wave 1 without letting an enemy of its waves get away (not on *Einfach*; flowers, animals, moths, hard-only enemies, charges and fires that go off on their own (`fuse`) and thrown lumps (`ballistic`) do not count, nor the boss and mid-boss fights; bot runs found these nearly impossible to catch all); added 0.12.0, owner 2026-12-24 | |
+| Randomizer | `undisturbed` | Störungsfrei / Undisturbed | beat the Randomizer (plan 28); added 0.16.0 | R |
+| | `testCard` | Testbild / Test Card | beat the Randomizer with 5 different clouds; added 0.16.0 | R |
 | Sammeln | `cardExpert` | Kartenkenner / Card Expert | buy every card the rain cloud and the seven campaign clouds can get at least once: 60 (all 76 before 2026-12-27) | |
 | | `fullDeck` | Volles Blatt / Full Deck | buy all 84 cards (76 before 0.15.0) at least once, the own cards of the five clouds from achievements included; added 0.13.0, owner 2026-12-27 | |
 | | `synergist` | Synergetiker / Synergist | have every synergy of those eight clouds active once: 30 (all 46 before 2026-12-27) | |

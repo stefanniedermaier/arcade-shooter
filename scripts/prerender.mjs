@@ -13,7 +13,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'cumulo-prerender-'));
 const out = join(tmp, 'texts.mjs');
 await build({
   stdin: { contents: "export { default as en } from './src/i18n/en'; export { default as de } from './src/i18n/de'; export { LEGAL } from './src/legal';"
-    + " export { CATALOGUE as CARDS, cardsFor, recipesFor } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save'; export { campaignRoster } from './src/game/tips'; export { cardTextKey } from './src/game/cardText';"
+    + " export { CATALOGUE as CARDS, cardsFor, recipesFor } from './src/game/cards'; export { MODS as RUN_MODS } from './src/game/modes'; export { RANDOM_MOD_IDS } from './src/game/randomizer'; export { CAMPAIGN_DEFS } from './src/game/campaigns'; export { ALL_AVATARS } from './src/game/save'; export { campaignRoster } from './src/game/tips'; export { cardTextKey } from './src/game/cardText';"
     + " export { BASE_GLYPH, EXTRA_SIGNS, ICON_DEFS, MODS, SIGNS, baseIcon, cardIcon, glyphIcon, modIcon } from './src/game/cardIcons';", resolveDir: root, loader: 'ts' },
   bundle: true, format: 'esm', outfile: out, logLevel: 'silent',
 });
@@ -135,7 +135,7 @@ ul{list-style:none;padding:0}li{display:flex;gap:14px;align-items:center;margin:
 <h2>${esc(G.runTitle)}</h2><p>${esc(G.run)}</p>
 <h2>${esc(G.difficultyTitle)}</h2><p>${esc(G.difficulty)}</p>
 <h2>${esc(G.midsTitle)}</h2><p>${esc(G.mids)}</p>
-<h2>${esc(G.modesTitle)}</h2><p>${esc(G.modes)}</p>
+<h2>${esc(G.modesTitle)}</h2><p>${esc(G.modes)}</p><p>${esc(G.random)}</p>
 <h2>${esc(G.achievementsTitle)}</h2><p>${esc(G.achievements)}</p>
 <h2>${esc(G.campaignsTitle)}</h2><ul>
 ${camps}
@@ -233,7 +233,7 @@ for (const [lang, t] of [['en', en], ['de', de]]) {
     `<section><h2>${esc(g.mods)}</h2><p class="muted">${esc(g.modsIntro)}</p><ul>${T.MODS.map((m) => row(icon(T.modIcon(m)).replace('class="ic"', 'class="ic small"'), esc(g.mod[m]))).join('')}</ul></section>`,
     `<section><h2>${esc(g.statuses)}</h2><ul>${['nass', 'chill', 'gust', 'ice', 'rot'].map((s) => `<li><p>${named(g.status[s].name, g.status[s].text)}</p></li>`).join('')}</ul></section>`,
     `<section><h2>${esc(g.hud)}</h2><ul>${['wave', 'score', 'coins', 'funnel', 'rage', 'special', 'pause'].map((h) => `<li><p>${named(g.hudItem[h].name, g.hudItem[h].text)}</p></li>`).join('')}</ul></section>`,
-    `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'rush', 'rules', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
+    `<section><h2>${esc(g.runModes.title)}</h2>${['intro', 'tour', 'rush', 'rules', 'over'].map((k) => `<p>${esc(g.runModes[k])}</p>`).join('')}<p>${esc(g.runModes.weather)}</p><ul>${T.RUN_MODS.map((m) => `<li><p>${named(t.mods[m].name, t.mods[m].text)}</p></li>`).join('')}</ul><p>${esc(g.runModes.random)}</p><p>${esc(g.runModes.tokens)}</p><p>${esc(g.runModes.glitches)}</p><ul>${T.RANDOM_MOD_IDS.map((m) => `<li><p>${named(t.random.names[m], t.random.texts[m])}</p></li>`).join('')}</ul><p class="muted">${esc(g.runModes.save)}</p></section>`,
     `<section><h2>${esc(g.achievements.title)}</h2>${['intro', 'clouds', 'when'].map((k) => `<p>${esc(g.achievements[k])}</p>`).join('')}</section>`,
     `<section id="clouds"><h2>${esc(G.cloudPages)}</h2><ul class="clouds">${T.ALL_AVATARS.map((a) => `<li><img src="/guide/img/${a}.svg" alt="" width="64" height="64" loading="lazy"><p><a href="${pre}/weather-guide/${SLUG[a]}/">${esc(fill(G.cloudHeading, { cloud: t.avatars[a] }))}</a></p></li>`).join('')}</ul></section>`,
   ].join('\n');

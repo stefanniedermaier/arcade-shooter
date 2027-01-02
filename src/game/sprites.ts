@@ -1,6 +1,5 @@
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
-import type { CampaignId } from './campaigns';
-import { neededIn } from './campaignSprites';
+import type { SpriteNeed } from './campaignSprites';
 import { SPRITE_FILES as FILES } from './spriteUrls';
 
 export { spriteUrl } from './spriteUrls';
@@ -111,6 +110,26 @@ async function rasterise(img: HTMLImageElement, w: number, h: number): Promise<H
   return null;
 }
 
+/** A pale edge round a sprite, in field units, and its colour (the Randomizer, plan 28: dark outlines on dark ground). */
+const RIM = 1.5;
+const RIM_COLOUR = '#f4f0e4';
+function withRim(cv: HTMLCanvasElement, res: number): HTMLCanvasElement {
+  // as wide on every side, so the sprite keeps its centre
+  const pad = Math.ceil((RIM + 1) * res);
+  const [out, ctx] = canvas2d(cv.width + 2 * pad, cv.height + 2 * pad);
+  const [edge, ink] = canvas2d(out.width, out.height);
+  for (let i = 0; i < 12; i++) ink.drawImage(cv, pad + Math.cos((i * Math.PI) / 6) * RIM * res, pad + Math.sin((i * Math.PI) / 6) * RIM * res);
+  ink.globalCompositeOperation = 'source-in';
+  ink.fillStyle = RIM_COLOUR;
+  ink.fillRect(0, 0, edge.width, edge.height);
+  ctx.globalAlpha = 0.85;
+  ctx.drawImage(edge, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(cv, pad, pad);
+  for (const c of [cv, edge]) c.width = c.height = 0;
+  return out;
+}
+
 /** Side length of one atlas page in pixels; small enough for every GPU. */
 const ATLAS = 2048;
 /** Transparent gap between packed sprites, so neighbours never bleed into each other. */
@@ -176,24 +195,24 @@ class Packer {
  */
 /**
  * Sprites drawn ahead of time (the boss rush, owner 2026-12-20: the next fight's world is drawn while its shop is open,
- * so the fight starts without a loading screen). One entry at most; `loadSprites` takes it when size and campaign match.
+ * so the fight starts without a loading screen). One entry at most; `loadSprites` takes it when size and set match.
  */
 const preloaded = new Map<string, Promise<Sprites>>();
-const preloadKey = (res: number, campaign: CampaignId) => `${res}:${campaign}`;
-/** Start drawing a campaign's sprites in the background; a later `loadSprites` with the same size takes them. */
-export function preloadSprites(res: number, campaign: CampaignId): void {
-  const key = preloadKey(res, campaign);
+const preloadKey = (res: number, need: SpriteNeed) => `${res}:${need.key}`;
+/** Start drawing a play field's sprites in the background; a later `loadSprites` with the same size takes them. */
+export function preloadSprites(res: number, need: SpriteNeed): void {
+  const key = preloadKey(res, need);
   if (preloaded.has(key)) return;
   preloaded.clear();
-  const p = drawSprites(res, campaign);
+  const p = drawSprites(res, need);
   p.catch(() => preloaded.delete(key));
   preloaded.set(key, p);
 }
-/** Whether sprites drawn ahead are waiting for this size and campaign. */
-export const hasPreloaded = (res: number, campaign: CampaignId) => preloaded.has(preloadKey(res, campaign));
+/** Whether sprites drawn ahead are waiting for this size and set. */
+export const hasPreloaded = (res: number, need: SpriteNeed) => preloaded.has(preloadKey(res, need));
 
-export async function loadSprites(res: number, campaign: CampaignId, onProgress?: (share: number) => void): Promise<Sprites> {
-  const key = preloadKey(res, campaign);
+export async function loadSprites(res: number, need: SpriteNeed, onProgress?: (share: number) => void): Promise<Sprites> {
+  const key = preloadKey(res, need);
   const ahead = preloaded.get(key);
   if (ahead) {
     preloaded.delete(key);
@@ -205,17 +224,17 @@ export async function loadSprites(res: number, campaign: CampaignId, onProgress?
       // drawn ahead and failed: try once more now, with the loading bar
     }
   }
-  return drawSprites(res, campaign, onProgress);
+  return drawSprites(res, need, onProgress);
 }
 
-async function drawSprites(res: number, campaign: CampaignId, onProgress?: (share: number) => void): Promise<Sprites> {
+async function drawSprites(res: number, need: SpriteNeed, onProgress?: (share: number) => void): Promise<Sprites> {
   const out: Sprites = {};
-  // every sprite file: name and hatching variant; only the campaign's own and the shared ones are drawn
+  // every sprite file: name and hatching variant; only those the play field needs are drawn
   const all = Object.entries(FILES).flatMap(([path, url]) => {
     const m = /([^/]+)-(\d+)\.svg$/.exec(path);
     return m ? [{ name: m[1], variant: Number(m[2]), url }] : [];
   });
-  const todo = all.filter((f) => neededIn(campaign, f.name));
+  const todo = all.filter((f) => need.has(f.name));
   const packer = new Packer(res, out);
   let done = 0;
   let failed = 0;
@@ -237,6 +256,7 @@ async function drawSprites(res: number, campaign: CampaignId, onProgress?: (shar
         // keeps the textures small (very large canvas textures were not shown on some GPUs).
         const r = scale(f);
         cv = await rasterise(f.img, Math.ceil(f.img.naturalWidth * r), Math.ceil(f.img.naturalHeight * r));
+        if (cv && need.rim?.(f.name)) cv = withRim(cv, r);
         // tiling patterns (the ocean's waves) need a texture of their own: tiled from an atlas page, phone GPUs
         // sampled them as coarse blocks (owner's screenshot, 2026-12-14)
         if (cv && (f.name.startsWith('bg') || TILES.includes(f.name))) (out[f.name] ??= [])[f.variant] = new Texture({ source: canvasSource(cv, r) });

@@ -5,6 +5,8 @@ import type { CampaignId } from '../game/campaigns';
 import { loadA11y, type AvatarId } from '../game/save';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 import type { ModId } from '../game/modes';
+import ModIcon from '../game/ModIcon.vue';
+import type { RandomMod } from '../game/randomizer';
 import CloudAttack from './CloudAttack.vue';
 import type { MidKind } from '../game/midboss';
 import { pickTip, tipPicture, type Tip } from '../game/tips';
@@ -15,12 +17,14 @@ import { pickTip, tipPicture, type Tip } from '../game/tips';
  * weather. Once everything is
  * ready, a tap (or Enter / Space) starts the run, so the tip can be read in peace.
  */
-const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; section: number; progress: number; ready: boolean; mid?: MidKind; mods?: ModId[]; hard?: boolean; extreme?: boolean }>();
+const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; section: number; progress: number; ready: boolean; mid?: MidKind; mods?: ModId[]; hard?: boolean; extreme?: boolean;
+  /** The Randomizer's wave: the modifier it brings takes the tip's place. */
+  glitch?: RandomMod }>();
 const emit = defineEmits<{ (e: 'start'): void }>();
 const { t } = useI18n();
 
 const tip = pickTip(props.campaign, props.section, Math.random, { mid: props.mid, mods: props.mods, hard: props.hard, extreme: props.extreme, avatar: props.avatar });
-const picture = (tipPicture(tip).map(spriteUrl).find(Boolean)) ?? (tip.kind === 'feature' ? spriteUrl(cloudSprite(props.avatar, props.campaign)) : undefined);
+const picture = props.glitch ? undefined : (tipPicture(tip).map(spriteUrl).find(Boolean)) ?? (tip.kind === 'feature' ? spriteUrl(cloudSprite(props.avatar, props.campaign)) : undefined);
 const TIP_TEXT: { [K in Tip['kind']]: (tip: Extract<Tip, { kind: K }>) => [label: string, name: string, text: string] } = {
   boss: (x) => [t('loading.boss'), t(`campaignBosses.${x.campaign}`), t(`bossTips.${x.campaign}`)],
   mid: (x) => [t('loading.mid'), t(`mid.names.${x.id}`), t(`midTips.${x.id}`)],
@@ -28,7 +32,7 @@ const TIP_TEXT: { [K in Tip['kind']]: (tip: Extract<Tip, { kind: K }>) => [label
   mod: (x) => [t('loading.mod'), t(`mods.${x.id}.name`), t(`mods.${x.id}.text`)],
   enemy: (x) => [t('loading.tip'), t(`foes.${x.id}.name`), t(`foes.${x.id}.tip`)],
 };
-const [label, name, text] = (TIP_TEXT[tip.kind] as (x: Tip) => [string, string, string])(tip);
+const [label, name, text] = props.glitch ? [t('random.mod'), t(`random.names.${props.glitch}`), t(`random.texts.${props.glitch}`)] : (TIP_TEXT[tip.kind] as (x: Tip) => [string, string, string])(tip);
 
 const light = props.campaign === 'forest' || props.campaign === 'mountains' || props.campaign === 'prairie';
 const a11y = loadA11y();
@@ -99,6 +103,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
         :src="picture"
         alt=""
       >
+      <ModIcon
+        v-if="glitch"
+        :id="glitch"
+        class="tip-glitch"
+      />
       <div>
         <small class="tip-label">{{ label }}</small>
         <h2 class="tip-name">
@@ -143,6 +152,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
   background: var(--tip-dark); border: 1px solid var(--hud-mark); box-sizing: border-box; }
 .light .tip { background: var(--tip-paper); border-color: var(--tip-paper-line); }
 .tip-picture { width: 84px; height: 84px; object-fit: contain; flex: none; }
+.tip-glitch { width: 60px; height: 60px; }
 .tip-label { font-size: var(--fs-small); opacity: .75; }
 .tip-name { margin: 2px 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; }
 .tip-text { margin: 0; line-height: 1.4; }

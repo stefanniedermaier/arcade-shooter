@@ -5,8 +5,8 @@ import { BASE_GLYPH } from '../game/cardIcons';
 import { achName, unlockProgress } from '../game/achievements';
 import type { CampaignId } from '../game/campaigns';
 import { type RunMode } from '../game/modes';
-import { clock, rushRecordText, tourRecordText } from './runRecord';
-import { ALL_AVATARS, clearedLevels, loadRushRecords, loadTourRecords, loadUnlocked, type AvatarId } from '../game/save';
+import { clock, randomRecordText, rushRecordText, tourRecordText } from './runRecord';
+import { ALL_AVATARS, clearedLevels, loadRandomRecords, loadRushRecords, loadTourRecords, loadUnlocked, type AvatarId } from '../game/save';
 import DifficultyBadge from './DifficultyBadge.vue';
 import LockIcon from '../game/LockIcon.vue';
 import DifficultySlider from './DifficultySlider.vue';
@@ -16,14 +16,17 @@ import { cloudSprite, spriteUrl } from '../game/spriteUrls';
 /** `mode`: the cloud for a run of the world tour or the boss rush (plans 13, 14): one difficulty of its own, no slider. */
 const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; mode?: RunMode }>();
 const emit = defineEmits<{ (e: 'back'): void; (e: 'pick', id: AvatarId): void }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const unlocked = loadUnlocked();
 /** A tap on a cloud starts the run at once; a badge shows the highest difficulty it has beaten this campaign on. */
 const cleared = props.mode ? {} : clearedLevels(props.campaign);
 /** In a mode: each cloud's record (plans 13, 14), the furthest point and the best points. */
 const tour = loadTourRecords();
 const rush = loadRushRecords();
+const random = props.mode === 'random' ? loadRandomRecords() : {};
 function record(a: AvatarId): string[] {
+  const q = random[a];
+  if (q) return [randomRecordText(t, q, locale.value), t('records.points', { n: q.best })];
   const r = props.mode === 'tour' ? tour[a] : props.mode === 'rush' ? rush[a] : undefined;
   if (!r) return [];
   const lines = ['lap' in r ? tourRecordText(t, r) : rushRecordText(t, r), t('records.points', { n: r.best })];
@@ -102,6 +105,11 @@ function closeInfo() {
             :level="cleared[a]!"
             :size="37"
           /></span>
+          <span
+            v-if="random[a]?.done"
+            class="won beaten"
+            aria-hidden="true"
+          ><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
           <strong class="name">{{ t(`avatars.${a}`) }}<span
             v-if="cleared[a]"
             class="sr-only"
@@ -212,6 +220,9 @@ function closeInfo() {
 /* the badge of the highest difficulty beaten sits in the top left corner, opposite the info button, so long names keep clear of the edge;
    as big as the info button and as far from the corner: the badge draws its circle in 21 of its 24 units, so 37 px make a 32 px circle 6 px from the edges. Not called "badge": the scoped class would land on the badge component too */
 .won { position: absolute; top: 3.7px; left: 3.7px; display: flex; }
+/* the Randomizer: a check on the clouds that have beaten it */
+.won.beaten { top: 6px; left: 6px; width: 32px; height: 32px; border-radius: 50%; align-items: center; justify-content: center; background: var(--die); }
+.won.beaten svg { width: 22px; height: 22px; fill: none; stroke: var(--die-ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 p.done { display: flex; align-items: center; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
