@@ -24,6 +24,9 @@
 
 - ***Extrem*: the hard-only enemies from wave 1 on** (owner, 2027-01-02; plan 23). Both of a campaign come once in each of waves 1 to 3 (`EXTREME_FOE_AT`); *Schwer* keeps the first from wave 2 and the
   second from wave 4. They replace an extra enemy as before. Measured: up to two hits a minute more in wave 1. The loading tips know them there too.
+- **Thundercell: marking a target** (owner, 2027-01-02; plan 27, `mark.ts`). A tap on an enemy or boss part (E, gamepad X) marks it; every bolt strikes there first until it is beaten or gone. The bolt always
+  took the nearest target, and on *Extrem* the small ones soaked it up. With the thundercell a two-finger tap on an enemy marks instead of firing the special; everywhere else it fires as before.
+  Measured with a bot that marks every 1.5 to 3 s: up to a third fewer hits in wave 1, about a tenth later on.
 
 ## 0.15.0 – the mammatus cloud
 

@@ -19,7 +19,7 @@ const props = defineProps<{ campaign: CampaignId; avatar: AvatarId; section: num
 const emit = defineEmits<{ (e: 'start'): void }>();
 const { t } = useI18n();
 
-const tip = pickTip(props.campaign, props.section, Math.random, { mid: props.mid, mods: props.mods, hard: props.hard, extreme: props.extreme });
+const tip = pickTip(props.campaign, props.section, Math.random, { mid: props.mid, mods: props.mods, hard: props.hard, extreme: props.extreme, avatar: props.avatar });
 const picture = (tipPicture(tip).map(spriteUrl).find(Boolean)) ?? (tip.kind === 'feature' ? spriteUrl(cloudSprite(props.avatar, props.campaign)) : undefined);
 const TIP_TEXT: { [K in Tip['kind']]: (tip: Extract<Tip, { kind: K }>) => [label: string, name: string, text: string] } = {
   boss: (x) => [t('loading.boss'), t(`campaignBosses.${x.campaign}`), t(`bossTips.${x.campaign}`)],

@@ -19,6 +19,7 @@ import { SECTION_COINS, coinRate, dropCoins, stepCoins, withBounty, type Coin } 
 import { CROWD, SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
 import { extraHit, fireNewExtras, flyingSpark, newExtraState, PAIR, stepNewExtras, sunDog, type ExtraState } from './extras';
+import { stepMark, type Mark } from './mark';
 import { FLOCK, flockPace, inviteGuests, isFlock, stepFlock, tuftOf, type Tuft } from './flock';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidKind, type MidState } from './midboss';
 import { midHurt } from './midbosses2';
@@ -486,6 +487,8 @@ export interface World {
   tufts: Tuft[];
   /** Herdentrieb: the extras that fly along while it runs. Not cards of the player's, so not in `levels`. */
   guests: CardId[];
+  /** Gewitterzelle: the target its bolts strike first (mark.ts). */
+  mark: Mark | null;
   beamTick: number;
   whirlTick: number;
   /** Spray Bow: seconds the beam is still fanned into 3, and seconds until it fans again. */
@@ -733,6 +736,7 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     extra: newExtraState(),
     tufts: [],
     guests: [],
+    mark: null,
     beamTick: 0,
     whirlTick: 0,
     fan: 0,
@@ -2317,10 +2321,13 @@ export function fireBolt(w: World, jumps: number, baseDmg: number, o: { x: numbe
   // Schauerblitz: Heat Lightning jumps once more, to a wet enemy
   const more = extra && synergy(w, 'showerBolt') ? 1 : 0;
   let dmg = baseDmg;
+  // the marked target comes first, wherever it is (only the cloud's own bolt)
+  const mark = extra ? null : w.mark;
+  const marked = mark ? pool.findIndex((t) => (mark.e ? t.e === mark.e : !!t.zone && (t.zone.part ?? w.boss!.core) === mark.part)) : -1;
   const hits: [Target, number][] = [];
   for (let jump = 0; jump <= jumps + more && pool.length > 0; jump++) {
-    let best = -1;
-    let bestD = Infinity;
+    let best = jump === 0 ? marked : -1;
+    let bestD = best >= 0 ? -1 : Infinity;
     const wet = (t: Target) => (t.e?.nass ?? 0) > 0;
     const preferRot = battery && jump > 0 && pool.some((t) => corroded(t) && (!wetOnly || wet(t)));
     pool.forEach((t, i) => {
@@ -3906,6 +3913,7 @@ export function step(w: World, dt: number, input: Input): void {
     }
   }
   w.enemies = w.enemies.filter((e) => e.hp > 0 && e.y > -e.r - 10 && e.x > -60 && e.x < FIELD_W + 60);
+  stepMark(w);
   for (const f of w.shatters) f.life -= dt;
   w.shatters = w.shatters.filter((f) => f.life > 0);
 

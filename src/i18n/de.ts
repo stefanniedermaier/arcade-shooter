@@ -51,7 +51,7 @@ const de: typeof en = {
 
   settingsPage: {
     controls: 'Steuerung',
-    keyboard: 'Tastatur: Pfeile / WASD bewegen, Leertaste Spezial, Esc / P Pause, Enter bestätigt. Gamepad: linker Stick, A Spezial, Start Pause. Zwei-Finger-Tipp löst den Spezial aus.',
+    keyboard: 'Tastatur: Pfeile / WASD bewegen, Leertaste Spezial, Esc / P Pause, Enter bestätigt. Gamepad: linker Stick, A Spezial, Start Pause. Zwei-Finger-Tipp löst den Spezial aus. Gewitterzelle: Tipp auf einen Gegner, E oder Gamepad X markiert ein Ziel.',
     leftHanded: 'Linkshänder: Spezial und Pause links',
     haptics: 'Vibration bei Treffer und bereitem Spezial',
     autoPour: 'Mammatuswolke: Sackregen automatisch auslösen',
@@ -680,7 +680,7 @@ const de: typeof en = {
     weaponOf: 'Waffe der {cloud}',
     weapons: {
       drop: 'Tropfen in Salven nach unten.',
-      bolt: 'Kettenblitz, der von Gegner zu Gegner springt, bei Bossen von Bauteil zu Bauteil.',
+      bolt: 'Kettenblitz, der von Gegner zu Gegner springt, bei Bossen von Bauteil zu Bauteil. Tippe auf einen Gegner oder ein Bauteil, um ihn zu markieren: Jeder Blitz schlägt dann zuerst dort ein, bis er besiegt ist.',
       beam: 'Regenbogen über der Wolke, der von seinen Füßen links und rechts je einen Dauerstrahl senkrecht nach unten wirft. Hinter dem ersten Gegner läuft der Strahl mit halber Kraft weiter.',
       hail: 'zwei schwere Hagelkörner je Salve, die durchschlagen.',
       ring: 'Wirbelringe, die kleine Gegner anziehen. Jeder Ring trifft höchstens 2 verschiedene Gegner.',
@@ -945,7 +945,7 @@ const de: typeof en = {
     title: 'So spielst du Cumulo – Clear Skies',
     intro: 'Cumulo – Clear Skies ist ein kostenloser vertikaler Arcade-Shooter für den Browser. Du steuerst eine kleine Wolke und bekämpfst Umweltverschmutzung mit Wetter: Regen, Blitz, Hagel, Regenbogen, Windhose, Böen, Polarlicht und Tornado. Es läuft auf Handy, Tablet und Computer, braucht kein Konto, zeigt keine Werbung und funktioniert installiert auch offline.',
     controlsTitle: 'Steuerung',
-    controls: 'Zieh irgendwo auf dem Bildschirm, um die Wolke zu bewegen, oder nutze den virtuellen Joystick. Die Wolke schießt von selbst (nur die Mammatuswolke wartet auf ihr Spezial). Tippe auf die Spezial-Taste, auf die Wolke oder mit zwei Fingern aufs Feld, sobald der Spezial geladen ist. Mit Tastatur steuerst du mit Pfeiltasten oder WASD und der Leertaste, mit dem Gamepad per Stick und A-Taste. Für Linkshänder lassen sich die Tasten spiegeln.',
+    controls: 'Zieh irgendwo auf dem Bildschirm, um die Wolke zu bewegen, oder nutze den virtuellen Joystick. Die Wolke schießt von selbst (nur die Mammatuswolke wartet auf ihr Spezial). Tippe auf die Spezial-Taste, auf die Wolke oder mit zwei Fingern aufs Feld, sobald der Spezial geladen ist. Mit der Gewitterzelle markiert ein Tipp auf einen Gegner das Ziel ihrer Blitze (Taste E, Gamepad X). Mit Tastatur steuerst du mit Pfeiltasten oder WASD und der Leertaste, mit dem Gamepad per Stick und A-Taste. Für Linkshänder lassen sich die Tasten spiegeln.',
     runTitle: 'Ein Lauf',
     run: 'Jede Kampagne hat fünf Abschnitte und einen Boss. Nach jedem Abschnitt gibst du die gesammelten Münzen im Shop aus: vier Upgrades pro Besuch, die du sperren oder neu würfeln kannst. Die Grundwaffe einer Wolke und ein passendes Upgrade ergeben eine Synergie, ebenso zwei passende Zusatzgeschosse.',
     difficultyTitle: 'Vier Schwierigkeitsgrade',
@@ -1029,6 +1029,7 @@ const de: typeof en = {
     shopLock: { name: 'Karten sperren', tip: 'Im Shop hältst du eine Karte mit dem Schloss fest: Sie bleibt beim Neuwürfeln liegen und wartet auch im nächsten Shop auf dich.' },
     synergy: { name: 'Synergien', tip: 'Die Grundwaffe deiner Wolke und eine passende Karte ergeben zusammen eine Synergie mit eigenem Effekt. Welche Karten passen, steht in der Wetterkunde.' },
     achievements: { name: 'Erfolge', tip: 'Siege, Meisterschaften und kleine Kunststücke zählen als Erfolge – auch die, die du früher schon geschafft hast. Mit Erfolgen schaltest du sechs neue Wolken frei; was fehlt, zeigt die Erfolgsseite.' },
+    mark: { name: 'Ziel markieren', tip: 'Tippe mit der Gewitterzelle auf einen Gegner oder das Bauteil eines Bosses: Jeder Blitz schlägt zuerst dort ein und springt dann weiter, bis das Ziel besiegt ist. Auf der Tastatur mit E, am Gamepad mit X.' },
     special: { name: 'Spezialangriff', tip: 'Treffer, Blüten und befreite Tiere laden den Spezialangriff. Ist er voll, tippe auf die Spezial-Taste, auf die Wolke oder mit zwei Fingern aufs Feld – auf der Tastatur mit der Leertaste.' },
   },
   bossTips: {

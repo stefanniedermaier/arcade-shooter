@@ -49,7 +49,7 @@ export default {
 
   settingsPage: {
     controls: 'Controls',
-    keyboard: 'Keyboard: arrows / WASD move, Space special, Esc / P pause, Enter confirms. Gamepad: left stick, A special, Start pause. A two-finger tap fires the special.',
+    keyboard: 'Keyboard: arrows / WASD move, Space special, Esc / P pause, Enter confirms. Gamepad: left stick, A special, Start pause. A two-finger tap fires the special. Thundercell: a tap on an enemy, E or gamepad X marks a target.',
     leftHanded: 'Left-handed: special and pause on the left',
     haptics: 'Vibrate on hits and when the special is ready',
     autoPour: 'Mammatus cloud: burst the pouches automatically',
@@ -678,7 +678,7 @@ export default {
     weaponOf: 'Weapon of the {cloud}',
     weapons: {
       drop: 'volleys of drops straight down.',
-      bolt: 'chain lightning that jumps from enemy to enemy, on bosses from part to part.',
+      bolt: 'chain lightning that jumps from enemy to enemy, on bosses from part to part. Tap an enemy or a part to mark it: every bolt then strikes there first, until it is beaten.',
       beam: 'a rainbow over the cloud that casts a steady beam straight down from each foot, left and right. Behind the first enemy the beam goes on at half strength.',
       hail: 'two heavy hailstones a volley that pierce.',
       ring: 'swirl rings that pull small enemies in. Each ring hits at most 2 different enemies.',
@@ -943,7 +943,7 @@ export default {
     title: 'How to play Cumulo – Clear Skies',
     intro: 'Cumulo – Clear Skies is a free vertical arcade shooter for the browser. You steer a small cloud and fight pollution with weather: rain, lightning, hail, rainbows, whirlwinds, gusts, aurora and tornadoes. It runs on phones, tablets and computers, needs no account, shows no ads and works offline once installed.',
     controlsTitle: 'Controls',
-    controls: 'Drag anywhere on the screen to move the cloud, or use the virtual joystick. The cloud fires on its own (only the mammatus cloud waits for its special). Tap the special button, the cloud, or the field with two fingers once the special is charged. With a keyboard use the arrow keys or WASD and the space bar, with a gamepad the stick and the A button. Left-handed players can mirror the buttons.',
+    controls: 'Drag anywhere on the screen to move the cloud, or use the virtual joystick. The cloud fires on its own (only the mammatus cloud waits for its special). Tap the special button, the cloud, or the field with two fingers once the special is charged. With the thundercell, a tap on an enemy marks the target of its bolts (key E, gamepad X). With a keyboard use the arrow keys or WASD and the space bar, with a gamepad the stick and the A button. Left-handed players can mirror the buttons.',
     runTitle: 'A run',
     run: 'Every campaign has five sections and a boss. After each section you spend the coins you collected in the shop: four upgrades per visit, which you can lock or reroll. A cloud’s base weapon and a matching upgrade complete a synergy, and so do two matching extra projectiles.',
     difficultyTitle: 'Four difficulties',
@@ -1027,6 +1027,7 @@ export default {
     shopLock: { name: 'Locking Cards', tip: 'In the shop the lock holds a card: it stays when you reroll and waits for you in the next shop too.' },
     synergy: { name: 'Synergies', tip: 'Your cloud\'s base weapon and a fitting card make a synergy with an effect of its own. The Weather Guide lists which cards fit.' },
     achievements: { name: 'Achievements', tip: 'Wins, masteries and small feats count as achievements – the ones you managed before too. Achievements unlock six new clouds; the achievements page shows what is missing.' },
+    mark: { name: 'Marking a Target', tip: 'With the thundercell, tap an enemy or a part of a boss: every bolt strikes there first and then jumps on, until the target is beaten. On a keyboard press E, on a gamepad X.' },
     special: { name: 'Special', tip: 'Hits, blooms and freed animals charge your special. When it is full, tap the special button, the cloud, or the field with two fingers – on a keyboard press Space.' },
   },
   bossTips: {

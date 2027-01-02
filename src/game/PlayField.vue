@@ -17,6 +17,7 @@ import UpgradesPanel from './UpgradesPanel.vue';
 import SwapPanel from './SwapPanel.vue';
 import HerdPick from './HerdPick.vue';
 import { isFlock } from './flock';
+import { canMark, findMark, markNext, markSpot, type Mark } from './mark';
 import { createFlockView } from './flockView';
 import { DRILL_UP, drawMids, midsOf, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { drawSecondMid, midProps, type MidProp } from './midDraw';
@@ -512,16 +513,16 @@ const MOVE_KEYS: Record<string, [number, number]> = {
 /** A tap (short, hardly moved) on the cloud triggers the special, like the icon at the top right. */
 const TAP_TIME = 300;
 const TAP_SLOP = 12;
-let down = { x: 0, y: 0, t: 0, moved: 0 };
+let down: { x: number; y: number; t: number; moved: number; aim: Mark | null } = { x: 0, y: 0, t: 0, moved: 0, aim: null };
 
 /** Controls (2026-12-09): a second finger's short tap fires the special; no drag starts in the safe zone at the bottom edge. */
 const SAFE_ZONE = 24;
-let second: { id: number; x: number; y: number; t: number } | null = null;
+let second: { id: number; x: number; y: number; t: number; aim: Mark | null } | null = null;
 const controls = loadControls();
 function onPointerDown(e: PointerEvent) {
   if (paused.value) return;
   if (pointerId !== null) {
-    if (e.pointerType === 'touch' && second === null) second = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    if (e.pointerType === 'touch' && second === null) second = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), aim: aimAt(e) };
     return;
   }
   const rect = host.value?.getBoundingClientRect();
@@ -529,7 +530,7 @@ function onPointerDown(e: PointerEvent) {
   pointerId = e.pointerId;
   lastX = e.clientX;
   lastY = e.clientY;
-  down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 };
+  down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, aim: aimAt(e) };
   if (inputMode === 'joystick') joy.value = { ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
   host.value?.setPointerCapture(e.pointerId);
 }
@@ -548,27 +549,47 @@ function onPointerMove(e: PointerEvent) {
 function onPointerEnd(e: PointerEvent) {
   if (second && e.pointerId === second.id) {
     const tap = e.type === 'pointerup' && performance.now() - second.t < TAP_TIME && Math.hypot(e.clientX - second.x, e.clientY - second.y) < TAP_SLOP * 2;
+    const aim = second.aim;
     second = null;
-    if (tap) triggerSpecial();
+    // Gewitterzelle: a tap on an enemy marks it instead
+    if (tap && (tapsCloud(e) || !marksTarget(aim))) triggerSpecial();
     return;
   }
   if (e.pointerId === pointerId) {
     pointerId = null;
     joy.value = null;
-    if (e.type === 'pointerup' && down.moved < TAP_SLOP && performance.now() - down.t < TAP_TIME && tapsCloud(e)) triggerSpecial();
+    if (e.type === 'pointerup' && down.moved < TAP_SLOP && performance.now() - down.t < TAP_TIME) {
+      if (tapsCloud(e)) triggerSpecial();
+      else marksTarget(down.aim);
+    }
   }
+}
+/** Where a tap landed on the play field. */
+function fieldSpot(e: PointerEvent): { x: number; y: number } | null {
+  const rect = host.value?.getBoundingClientRect();
+  return rect ? { x: (e.clientX - rect.left - fitX) / scale, y: (e.clientY - rect.top - fitY) / scale } : null;
+}
+const running = () => status.value === 'playing' && !paused.value && resumeLeft.value <= 0 && !props.hold;
+/** Gewitterzelle: what a finger comes down on. Taken then and not when it lifts, a fast enemy is gone from there by that time (plan 27). */
+function aimAt(e: PointerEvent): Mark | null {
+  const at = running() && canMark(world) ? fieldSpot(e) : null;
+  return at && findMark(world, at.x, at.y);
+}
+/** Marks it once the finger turned out to tap; false if there was nothing. */
+function marksTarget(aim: Mark | null): boolean {
+  if (aim && running()) world.mark = aim;
+  return !!aim;
 }
 /** Whether a tap landed on the cloud (its drawn width, at least a finger's size). */
 function tapsCloud(e: PointerEvent): boolean {
-  const rect = host.value?.getBoundingClientRect();
-  if (!rect || status.value !== 'playing') return false;
-  const x = (e.clientX - rect.left - fitX) / scale;
-  const y = (e.clientY - rect.top - fitY) / scale;
+  const at = fieldSpot(e);
+  if (!at || status.value !== 'playing') return false;
+  const { x, y } = at;
   const half = Math.max(28, (CLOUD_WIDTH * cloudScale(world.player.r)) / 2);
   return Math.abs(x - world.player.x) <= half && Math.abs(y - world.player.y) <= Math.max(24, half * 0.7);
 }
 function triggerSpecial() {
-  if (status.value === 'playing' && !paused.value && resumeLeft.value <= 0 && !props.hold) activateSpecial(world);
+  if (running()) activateSpecial(world);
 }
 function onKeyDown(e: KeyboardEvent) {
   if (props.hold) return;
@@ -588,6 +609,9 @@ function onKeyDown(e: KeyboardEvent) {
     return;
   } else if (k === ' ') {
     triggerSpecial();
+    e.preventDefault();
+  } else if (k === 'e' && canMark(world)) {
+    if (!e.repeat && running()) markNext(world);
     e.preventDefault();
   } else if (k in MOVE_KEYS) {
     keys.add(k);
@@ -612,7 +636,7 @@ function buzz(pattern: number | number[]) {
   if (controls.haptics && !loadA11y().reduceMotion) navigator.vibrate?.(pattern);
 }
 
-/** Gamepad (standard mapping): left stick or d-pad moves, A fires the special or confirms, Start pauses. */
+/** Gamepad (standard mapping): left stick or d-pad moves, A fires the special or confirms, X marks a target (Gewitterzelle), Start pauses. */
 const PAD_DEAD = 0.2;
 let padPressed: boolean[] = [];
 function pollGamepad(): Input {
@@ -624,7 +648,7 @@ function pollGamepad(): Input {
   else if (edge(0)) {
     if (status.value === 'playing' && !paused.value) triggerSpecial();
     else confirmOverlay();
-  }
+  } else if (edge(2) && running()) markNext(world);
   padPressed = pressed;
   let x = Math.abs(pad.axes[0] ?? 0) > PAD_DEAD ? pad.axes[0] : 0;
   let y = Math.abs(pad.axes[1] ?? 0) > PAD_DEAD ? pad.axes[1] : 0;
@@ -1454,9 +1478,36 @@ async function startField(): Promise<void> {
    * strokes above (one per near miss, fading as their time runs out) and Überspannung's arc below, which runs down and turns red.
    */
   const reachLayer = new Graphics();
+  const MARK_INK = { line: 0xffe14d, edge: 0x2b2440 };
   const RISK_INK = light ? 0x8a5a00 : 0xffcf4a;
   const RISK_WARN = light ? 0xb3361f : 0xff7a66;
   let reachDrawn = false;
+  /** Gewitterzelle: the marked target in a sight of four arcs and ticks, yellow with a dark edge so that it shows on any paper. It turns slowly unless motion is reduced. */
+  const aimLayer = new Graphics();
+  let aimed: Mark | null = null;
+  let aimedAt = 0;
+  function drawMark(w: World): void {
+    aimLayer.clear();
+    const at = w.status === 'playing' ? markSpot(w) : null;
+    if (w.mark !== aimed) {
+      aimed = w.mark;
+      aimedAt = w.time;
+    }
+    if (!at) return;
+    // it closes in on a new target
+    const zoom = calm ? 1 : 1 + 0.6 * Math.max(0, 1 - (w.time - aimedAt) / 0.2);
+    const r = (Math.min(at.r, 46) + 9) * zoom;
+    const turn = calm ? 0 : w.time * 0.9;
+    for (const [width, color] of [[5, MARK_INK.edge], [2.4, MARK_INK.line]]) {
+      for (let i = 0; i < 4; i++) {
+        const a = turn + (i * Math.PI) / 2;
+        const from = a + 0.3, to = a + Math.PI / 2 - 0.3;
+        aimLayer.moveTo(at.x + Math.cos(from) * r, at.y + Math.sin(from) * r).arc(at.x, at.y, r, from, to);
+        aimLayer.moveTo(at.x + Math.cos(a) * (r - 4), at.y + Math.sin(a) * (r - 4)).lineTo(at.x + Math.cos(a) * (r + 5), at.y + Math.sin(a) * (r + 5));
+      }
+      aimLayer.stroke({ width, color, cap: 'round' });
+    }
+  }
   function drawRisk(w: World): void {
     reachLayer.visible = !!w.levels.lowPass && w.status !== 'dead';
     if (reachLayer.visible) {
@@ -2277,7 +2328,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, reachLayer, ...(mammatus ? [mammatus.rain] : []), extrasView.back, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, extrasView.front, ...(flock ? [flock.layer] : []), ...(mammatus ? [mammatus.pouches] : []), cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, reachLayer, ...(mammatus ? [mammatus.rain] : []), extrasView.back, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, aimLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, extrasView.front, ...(flock ? [flock.layer] : []), ...(mammatus ? [mammatus.pouches] : []), cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -2598,6 +2649,7 @@ async function startField(): Promise<void> {
     cloudSprite.position.set(world.player.x, world.player.y);
     drawCover(world);
     drawRisk(world);
+    drawMark(world);
     // pulses softly while it cannot be hit
     cloudSprite.alpha = world.status === 'dead' ? 0.35 : world.invulnerable > 0 ? 0.6 + 0.25 * Math.cos(world.time * 9) : 1;
     cloudSprite.scale.set(cloudScale(world.player.r));

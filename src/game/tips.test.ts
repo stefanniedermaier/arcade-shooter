@@ -54,7 +54,7 @@ describe('loading screen tips', () => {
     expect(sectionFeatures('city', 1)).toEqual(['shopLock', 'synergy', 'special', 'achievements']);
     expect(sectionKinds('night', 1).includes('moth')).toBe(sectionKinds('night', 1).some((k) => ['adDrone', 'skyLantern', 'skyBeamer'].includes(k)));
     // every feature shows somewhere
-    for (const id of FEATURE_IDS) expect(CAMPAIGNS.some((c) => [1, 2, 3, 4, 5].some((n) => sectionFeatures(c, n).includes(id))), id).toBe(true);
+    for (const id of FEATURE_IDS) expect(CAMPAIGNS.some((c) => [1, 2, 3, 4, 5].some((n) => sectionFeatures(c, n, undefined, 'thundercell').includes(id))), id).toBe(true);
     // a section picks its features as often as its enemies
     const seen = new Set<string>();
     for (let i = 0; i < 200; i++) seen.add(pickTip('forest', 2, () => i / 200).kind);

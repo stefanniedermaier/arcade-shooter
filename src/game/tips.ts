@@ -1,3 +1,4 @@
+import type { AvatarId } from './save';
 import type { CampaignId } from './campaigns';
 import { HARD_FOES, type EnemyKind } from './enemies';
 import { MID_OF, midsOf, type MidKind } from './midboss';
@@ -25,7 +26,7 @@ const MOTH_HOSTS: EnemyKind[] = ['adDrone', 'skyLantern', 'skyBeamer'];
 
 /**
  * Something special about a level, with the campaign it belongs to (none: every campaign) and the first section it
- * shows in; `with`: only in a section that sends this enemy.
+ * shows in; `with`: only in a section that sends this enemy; `avatar`: only for this cloud.
  */
 export const FEATURES = {
   meadow: { campaign: 'forest', from: 1 },
@@ -40,8 +41,9 @@ export const FEATURES = {
   shopLock: { from: 1 },
   synergy: { from: 1 },
   special: { from: 1 },
+  mark: { from: 1, avatar: 'thundercell' },
   achievements: { from: 1 },
-} as const satisfies Record<string, { campaign?: CampaignId; from: number; with?: EnemyKind }>;
+} as const satisfies Record<string, { campaign?: CampaignId; from: number; with?: EnemyKind; avatar?: AvatarId }>;
 export type FeatureId = keyof typeof FEATURES;
 export const FEATURE_IDS = Object.keys(FEATURES) as FeatureId[];
 
@@ -53,27 +55,27 @@ export function sectionKinds(campaign: CampaignId, section: number, hard = false
 }
 
 /** The features of a section of a campaign. */
-export function sectionFeatures(campaign: CampaignId, section: number, kinds: EnemyKind[] = sectionKinds(campaign, section)): FeatureId[] {
+export function sectionFeatures(campaign: CampaignId, section: number, kinds: EnemyKind[] = sectionKinds(campaign, section), avatar?: AvatarId): FeatureId[] {
   return FEATURE_IDS.filter((id) => {
-    const f: { campaign?: CampaignId; from: number; with?: EnemyKind } = FEATURES[id];
-    return (!f.campaign || f.campaign === campaign) && section >= f.from && (!f.with || kinds.includes(f.with));
+    const f: { campaign?: CampaignId; from: number; with?: EnemyKind; avatar?: AvatarId } = FEATURES[id];
+    return (!f.campaign || f.campaign === campaign) && section >= f.from && (!f.with || kinds.includes(f.with)) && (!f.avatar || f.avatar === avatar);
   });
 }
 
 /** Everything the loading screen may tell about where the run starts. */
-export function tipPool(campaign: CampaignId, section: number, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean; extreme?: boolean } = {}): Tip[] {
+export function tipPool(campaign: CampaignId, section: number, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean; extreme?: boolean; avatar?: AvatarId } = {}): Tip[] {
   const mods: Tip[] = (opts.mods ?? []).map((id) => ({ kind: 'mod', id }));
   if (opts.mid) return [{ kind: 'mid', id: opts.mid === true ? MID_OF[campaign] : opts.mid }, ...mods];
   if (section > SECTION_COUNT) return [{ kind: 'boss', campaign }, ...(BOSS_MINIONS[campaign] ?? []).map((id): Tip => ({ kind: 'enemy', id })), ...mods];
   const kinds = sectionKinds(campaign, section, opts.hard, opts.extreme);
-  return [...kinds.map((id): Tip => ({ kind: 'enemy', id })), ...sectionFeatures(campaign, section, kinds).map((id): Tip => ({ kind: 'feature', id })), ...mods];
+  return [...kinds.map((id): Tip => ({ kind: 'enemy', id })), ...sectionFeatures(campaign, section, kinds, opts.avatar).map((id): Tip => ({ kind: 'feature', id })), ...mods];
 }
 
 /**
  * A random tip for where the run starts. A boss fight or a mid-boss names its boss half of the time, else what comes
  * with it (its minions, the run's weather); a section picks among its enemies and features alike.
  */
-export function pickTip(campaign: CampaignId, section: number, rand: () => number = Math.random, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean; extreme?: boolean } = {}): Tip {
+export function pickTip(campaign: CampaignId, section: number, rand: () => number = Math.random, opts: { mid?: boolean | MidKind; mods?: ModId[]; hard?: boolean; extreme?: boolean; avatar?: AvatarId } = {}): Tip {
   const pool = tipPool(campaign, section, opts);
   if (pool.length === 0) return { kind: 'boss', campaign };
   if ((opts.mid || section > SECTION_COUNT) && pool.length > 1) {
@@ -89,7 +91,7 @@ export const BOSS_PICTURES: Record<CampaignId, string> = { city: 'stackTower', f
 /** A sprite for each feature (the cloud's own sprite for the general hints). */
 export const FEATURE_PICTURES: Record<FeatureId, string> = {
   meadow: 'budOpen0', iceShell: 'iceShell', animals: 'fishFree', shadow: 'seaRipple', current: 'seaSwell', gusts: 'vaneSock', constellations: 'conCassiopeia',
-  spotted: 'skyBeamer', dustFronts: 'dustBand', shopLock: '', synergy: '', special: '', achievements: '',
+  spotted: 'skyBeamer', dustFronts: 'dustBand', shopLock: '', synergy: '', special: '', mark: '', achievements: '',
 };
 /** A sprite for each weather modifier where one fits. */
 const MOD_PICTURES: Partial<Record<ModId, string>> = { foehn: 'vaneSock', smog: 'smogPuff', heat: 'sun', cold: 'flake', thunder: 'sparkShot' };

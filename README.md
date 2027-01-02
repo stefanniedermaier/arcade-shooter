@@ -48,7 +48,7 @@ laps 2, 3, … get harder and bring weather modifiers ([plan 13](plan/13-endless
 rush – a start in the shop with 120 coins and two free rerolls, then seven mid-bosses (one of three per world, the others in the next two passes) and all bosses against the clock, and a harder pass with the same
 build for whoever beats them all (1.5 times the boss health per pass, less pay, weather) ([plan 14](plan/14-boss-rush.md)). Both save a checkpoint after every shop.
 
-Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad.
+Controls: drag anywhere or a virtual joystick (settings), keyboard (arrows / WASD, Space, Esc / P) or gamepad. With the thundercell a tap on an enemy or boss part (E, gamepad X) marks the target its bolts strike first ([plan 27](plan/27-marked-target.md)).
 
 ## Development
 

@@ -35,6 +35,7 @@ link to each other, nothing more.
 | 24 | [Mammatuswolke](24-mammatus-cloud.md) | implemented (0.15.0) | Cloud 13: no attack of its own – three pouches fill, *Sackregen* empties every full one at once; near misses fill them, option to burst on its own, cards, synergies, cloud-specific card texts |
 | 25 | [Risk cards](25-risk-cards.md) | implemented (cards 0.15.0, synergies 0.16.0) | Four cards whose risk lies in how one plays: *Tuchfühlung*, *Tiefflug*, *Überspannung*, *Kopfgeld*; a stronger *Hitzegewitter*; 13 synergies with risk cards |
 | 26 | [Extra projectiles, pairs and the Flock Cloud](26-extra-projectiles.md) | implemented (0.16.0) | Six new extras so that every base attack can be taken, a ring of 14 synergies between two extras, and the *Schäfchenwolke*: no base attack, up to four little clouds that each carry an extra |
+| 27 | [Marked target](27-marked-target.md) | implemented (0.16.0) | Thundercell: a tap on an enemy or boss part marks it, and every bolt strikes there first until it is beaten |
 
 ## Backlog
 
