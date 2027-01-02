@@ -58,10 +58,10 @@ onMounted(async () => {
           <button
             type="button"
             class="give"
-            :aria-label="t('swap.give', { name: t(`cards.${c.id}.name`), n: sellValue(c, levels) })"
+            :aria-label="t('swap.give', { name: t(`cards.${c.id}.name`), n: sellValue(c, levels, avatar) })"
             @click="emit('swap', c.id)"
           >
-            <span>{{ t('swap.giveShort') }}</span><span>+{{ sellValue(c, levels) }}</span>
+            <span>{{ t('swap.giveShort') }}</span><span>+{{ sellValue(c, levels, avatar) }}</span>
           </button>
         </li>
       </ul>

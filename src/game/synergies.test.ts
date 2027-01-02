@@ -23,8 +23,10 @@ function enemy(x: number, y: number, hp = 1000, r = 17): Enemy {
 }
 
 describe('synergies: base weapon + one card (2026-12-10)', () => {
-  it('every cloud has five, one of them with a risk card, and their cards are offered to it', () => {
-    for (const a of ALL_AVATARS) {
+  it('every cloud but the Schäfchenwolke has five, one of them with a risk card, and their cards are offered to it', () => {
+    // the Schäfchenwolke has no base weapon: its synergies are the ring of extras (plan 26 §4)
+    expect(synergiesOf('flockCloud')).toEqual([]);
+    for (const a of ALL_AVATARS.filter((c) => c !== 'flockCloud')) {
       const own = synergiesOf(a);
       expect(own).toHaveLength(5);
       expect(own.filter(({ card }) => CARDS.find((c) => c.id === card)!.category === 'risk')).toHaveLength(1);

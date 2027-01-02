@@ -999,7 +999,14 @@ const pouch=(full)=>full?glow(0,12,18,'#6fb4ff',.5)+pencil(sack(14.5,24),{c:'#6e
  :pencil(sack(10.5,11),{c:'#7c8cb0',d:'#3c4766',ol:'#c3d0ea',bg:'#262d42',gap:1.6,w:1.2,sh:[3,3]})+`<path d="M-4.5 1q1 4 0 7M3.5 1q-1 4 .5 6" stroke="#dbe5f7" stroke-width="1" fill="none" opacity=".55" stroke-linecap="round"/>`;
 // the whole cloud for the menus: every pouch full
 const mammatusFull=()=>[[-27,8],[0,11],[27,8]].map(([x,y])=>`<g transform="translate(${x} ${y})">${pouch(true)}</g>`).join('')+mammatus();
-return {blood,flake5,virga,acid,acidBead,rust,rustDrop,fogPuff,mammatus,pouch,mammatusFull};
+/* Schäfchenwolke (plan 26 §4): a woolly body with a bell and the small clouds that carry its extras; `pale`: for dark paper */
+const FLEECE=[[-37,5,15],[-25,-9,16],[-8,-18,18],[12,-17,18],[28,-7,16],[38,7,14],[24,15,14],[6,18,15],[-13,17,15],[-28,14,13],[0,0,24]],TUFT=[[-12,2,9],[-4,-7,10],[8,-5,9.5],[13,4,8],[4,7,9],[-6,8,8.5],[0,0,11]];
+const wool=(pale)=>pale?{c:'#fbf7ee',d:'#a7a3ba',ol:'#ffffff',bg:'#6d6a80',gap:1.45,sh:[6,7],base:[.75,1]}:{c:'#fbf7ee',d:'#a7a3ba',ol:'#3f3d50',bg:'#a9a6b8',gap:1.45,sh:[6,7],base:[.75,1]};
+const curl=(x,y,r)=>`<path d="M${f(x-r)} ${y}a${r} ${r} 0 1 1 ${r} ${r}a${f(r*.55)} ${f(r*.55)} 0 0 1 0 ${f(-r*1.1)}" fill="none" stroke="#7d7a92" stroke-width="2.1" stroke-linecap="round" opacity=".8" filter="url(#rough)"/>`;
+const bell=(x,y)=>`<path d="M${x-7} ${y+5}q2-3 2-8q0-6 5-6q5 0 5 6q0 5 2 8z" fill="#ffcf4a" stroke="#7a5410" stroke-width="1.6" stroke-linejoin="round" filter="url(#rough)"/><circle cx="${x}" cy="${y+7}" r="2.2" fill="#7a5410"/>`;
+const flock=(pale)=>pencil(circ(FLEECE),wool(pale))+curl(-24,-3,6)+curl(2,-13,7)+curl(25,0,6)+curl(-7,9,5.5)+bell(8,33);
+const tuft=(pale)=>pencil(circ(TUFT),{...wool(pale),sh:[3,4],gap:1.25})+curl(-4,-1,3.6)+curl(7,1,3);
+return {blood,flake5,virga,acid,acidBead,rust,rustDrop,fogPuff,mammatus,pouch,mammatusFull,flock,tuft};
 })();
 return { FOREST, ICE, SEA, MINE, NIGHT, PRAIRIE, TORNADO, MID, MID2, MID3, HARD, NEW, flake, sun, whirl, pencil, circ, glow, ember, sky, drop, bolt, hail, soot, cap, arc, thunderBody, cloud, E, stack, bbox, f,
   SKY_CITY, SKY_DUSK, SKY_SMOG, setSeed: (v) => { seed = v; }, resetIds: () => { uid = 0; }, rnd: () => rnd() };

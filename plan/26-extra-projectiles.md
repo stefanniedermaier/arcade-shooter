@@ -1,6 +1,6 @@
 # 26 – Every attack as an extra, synergies between extras, and the Flock Cloud
 
-Status: **concept** (owner's request, 2026-12-30). Nothing is built. Everything is to come in **one release, 0.16.0** (owner, 2026-12-30).
+Status: **implemented** for 0.16.0 (approved by the owner, 2026-12-30; finished 2027-01-02). §5 ends with the values as built.
 Sketch: [sketches-flock-cloud.html](../design/sketches/sketches-flock-cloud.html). Open decisions are in §6.
 
 The owner's three wishes, in the order they build on each other:
@@ -179,6 +179,37 @@ The strongest is 4.5 times the weakest. Four types at level 3 reach 1.4 to 1.9.
 - The bots seldom keep up with the reach of short extras, and only two runs per campaign were played: the figures show a direction. Bosses, the run modes, *Extrem* and the special were not measured.
 
 **Risks:** four types at once were kept from the game so far to keep the screen readable, and high rates mean many shots. Frame rate and readability have to be checked on a real, weaker phone.
+
+### As built (2027-01-02)
+
+Now with the little clouds in their real places, 36 units and more beside the cloud; the bot aims with the nearest one. Rate of each extra (`FLOCK_PACE`), and what it alone reaches at level 1 → 3,
+as a share of the plain rain cloud (single target / waves):
+
+| Extra | Rate | Level 1 | Level 3 | | Extra | Rate | Level 1 | Level 3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| *Schneegestöber* | 4.8 | 0.16 / 0.83 | 0.36 / 1.33 | | *Nieselschleier* | 1.9 | 0.43 / 0.86 | 0.83 / 0.97 |
+| *Wetterleuchten* | 3.2 | 0.40 / 0.74 | 0.53 / 1.10 | | *Trockenschauer* | 1.7 | 0.31 / 1.24 | 0.40 / 1.53 |
+| *Blutflocken* | 3.1 | 0.59 / 0.72 | 0.76 / 0.99 | | *Beutelguss* | 1.6 | 0.28 / 1.28 | 0.28 / 1.57 |
+| *Rostschauer* | 3.1 | 0.58 / 0.68 | 0.74 / 0.79 | | *Sonne im Rücken* | 1.5 | 0.26 / 1.05 | 0.52 / 1.32 |
+| *Säureschauer* | 3 | 0.44 / 0.90 | 0.53 / 1.28 | | *Hagelschauer* | 1.2 | 0.41 / 1.14 | 0.68 / 1.64 |
+| *Windstoß* | 2.9 | 0.35 / 1.00 | 0.56 / 1.42 | | *Lichtvorhang* | 1.15 | 0.29 / 1.13 | 0.43 / 1.67 |
+| *Wirbelring* | 2.6 | 0.61 / 0.86 | 0.73 / 1.15 | | *Windhose* | 1 | 0 / 0.38 | 0 / 0.47 |
+
+**Dodging bots** (hits a minute, share shot down; eight start pairs, two runs in each of three campaigns):
+
+| | Wave 1 | Wave 2 | Wave 4 |
+| --- | --- | --- | --- |
+| *Schwer*: rain cloud | 6.6 (96 %) | 13.3 (96 %) | 13.5 (100 %) |
+| *Schwer*: aurora cloud | 18.9 (94 %) | 23.1 (97 %) | 21.1 (100 %) |
+| *Schwer*: flock cloud | 3–15 (87–100 %) | 6–15 (95–100 %) | 6–18 (99–100 %) |
+| *Extrem*: rain cloud | 10.0 (91 %) | 16.9 (92 %) | 16.0 (99 %) |
+| *Extrem*: flock cloud | 3–18 (80–97 %) | 8–17 (91–100 %) | 8–22 (99–100 %) |
+
+- The best pair is *Wetterleuchten* + *Hagelschauer*, the weakest at the start *Sonne im Rücken* + *Wirbelring*.
+- **Bosses** took 60–90 s against 45–55 s of the rain cloud, since side by side not every shot finds one target. Hence **40 % faster at bosses and mid-bosses** (`FLOCK.boss`): with four types mostly
+  40–60 s in campaigns, and about as long as the rain and aurora cloud in the run modes. Staying with the two types of the start still takes twice as long: the cloud wants to be collected.
+- *Lichtvorhang* + *Schneegestöber* + *Sonne* + *Nieselschleier* stays slow against the city's boss (138 s for a bot that does not seek gaps; the rain cloud's bot does not get through there at all).
+- **Frame rate:** up to 176 shots in the air against 56 of the rain cloud, 50 against 51 frames a second in the same headless browser. Not checked on a real phone.
 
 ## 6. Decisions for the owner
 

@@ -112,7 +112,8 @@ describe('the second mid-bosses (owner, 2026-12-26; plan 12)', () => {
 
   it('can be beaten by every cloud', () => {
     for (const c of CAMPAIGNS) for (const avatar of ALL_AVATARS) {
-      const w = createMidWorld({ heavyRain: 3, fatDrops: 3 }, 0, 0, avatar, c, 0, false, false, MID_SECOND[c]);
+      // the Schäfchenwolke starts with two extras (plan 26 §4)
+      const w = createMidWorld({ ...(avatar === 'flockCloud' ? { heatLightning: 1, hailShower: 1 } : {}), heavyRain: 3, fatDrops: 3 }, 0, 0, avatar, c, 0, false, false, MID_SECOND[c]);
       let t = 0;
       let dir = 1;
       for (; t < 200 && w.status === 'playing' && w.midState !== 'done'; t += DT) {

@@ -7,7 +7,7 @@
 import type { CardId, Category, RetiredCard } from './cards';
 import type { AvatarId } from './save';
 
-export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'funnel' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot' | 'coin' | 'bflake' | 'streaks' | 'adrop' | 'rdrop' | 'acidrop' | 'drydrop' | 'pouch'
+export type Glyph = 'drop' | 'bolt' | 'beam' | 'hail' | 'ring' | 'gust' | 'curtain' | 'funnel' | 'aim' | 'cloud' | 'star' | 'foe' | 'eshot' | 'mist' | 'sbolt' | 'sun' | 'hail3' | 'flake' | 'whirl' | 'slot' | 'coin' | 'bflake' | 'streaks' | 'adrop' | 'rdrop' | 'acidrop' | 'drydrop' | 'pouch' | 'flock'
   | 'xring' | 'xgust' | 'xcurtain' | 'xflake' | 'xrust' | 'xpouch';
 export type Mod = 'up' | 'down' | 'rate' | 'fast' | 'big' | 'small' | 'pierce' | 'jump' | 'wind' | 'time' | 'split' | 'plus' | 'wet' | 'cold' | 'zap' | 'boom' | 'shield';
 type Colour = Category | 'ink';
@@ -140,6 +140,8 @@ const G: Record<Glyph, (c: Colour) => string> = {
   drydrop: (c) => pen('M50 6C58 19 64 26 64 34A14 14 0 0 1 36 34C36 26 42 19 50 6Z', c) + strokes('M50 60v-3M50 92v-9M30 86l8-7M70 86l-8-7M20 68h12M80 68H68', 'ink', 5),
   // Mammatuswolke: a full pouch below a strip of cloud, its rain falling
   pouch: (c) => pen('M12 30A13 13 0 0 1 30 14A18 18 0 0 1 62 12A14 14 0 0 1 86 30Z', 'ink') + pen('M28 30C23 48 32 64 50 64C68 64 77 48 72 30Z', c) + strokes('M38 72v18M50 74v20M62 72v18', c, 5) + strokes('M37 38q1 10 9 15', 'ink', 3),
+  // a big cloud between two small ones
+  flock: (c) => pen('M26 50A12 12 0 0 1 30 27A18 18 0 0 1 62 23A13 13 0 0 1 74 48A9 9 0 0 1 68 50Z', 'ink') + pen('M10 80A9 9 0 0 1 14 63A11 11 0 0 1 33 63A9 9 0 0 1 38 80Z', c) + pen('M62 80A9 9 0 0 1 66 63A11 11 0 0 1 85 63A9 9 0 0 1 90 80Z', c) + strokes('M18 87v7M31 87v7M70 87v7M83 87v7', c, 4),
   xring: (c) => G.ring(c), xgust: (c) => G.gust(c), xcurtain: (c) => G.curtain(c), xflake: (c) => G.bflake(c), xrust: (c) => G.rdrop(c), xpouch: (c) => G.pouch(c),
   // Kopfgeld: a coin
   coin: () => pen(circ(50, 50, 32), 'special') + strokes('M50 34V66M41 41q9-8 18 0M41 59q9 8 18 0', 'ink', 4),
@@ -177,7 +179,7 @@ const mod = (m: Mod | undefined, x: number, y: number) => {
 };
 
 /** Each cloud's base weapon; 'W' in the card table stands for it. */
-export const BASE_GLYPH: Record<AvatarId, Glyph> = { rainCloud: 'drop', thundercell: 'bolt', rainbowCloud: 'beam', hailCloud: 'hail', swirlCloud: 'ring', gustCloud: 'gust', auroraCloud: 'curtain', tornadoCloud: 'funnel', bloodSnowCloud: 'bflake', virgaCloud: 'streaks', acidCloud: 'adrop', rustCloud: 'rdrop', mammatusCloud: 'pouch' };
+export const BASE_GLYPH: Record<AvatarId, Glyph> = { rainCloud: 'drop', thundercell: 'bolt', rainbowCloud: 'beam', hailCloud: 'hail', swirlCloud: 'ring', gustCloud: 'gust', auroraCloud: 'curtain', tornadoCloud: 'funnel', bloodSnowCloud: 'bflake', virgaCloud: 'streaks', acidCloud: 'adrop', rustCloud: 'rdrop', mammatusCloud: 'pouch', flockCloud: 'flock' };
 
 /** Base sign and modifiers per card, from the concept page. */
 const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
@@ -203,6 +205,7 @@ const ICONS: Record<CardId | RetiredCard, [Glyph | 'W', Mod?, Mod?]> = {
   wideDrops: ['eshot', 'big'], concentrate: ['W', 'up'], corrode: ['eshot', 'boom'], acidSplash: ['W', 'split'],
   wideRust: ['eshot', 'big'], deepRust: ['W', 'up'], rustThrough: ['eshot', 'boom'], rustSplash: ['W', 'split'],
   heavyPouches: ['W', 'big'], suction: ['eshot', 'rate'], washout: ['eshot', 'wet'], bulging: ['W', 'up'],
+  bellwether: ['flock', 'up'], tightFlock: ['flock', 'plus'], widePasture: ['flock', 'big'], ballOfWool: ['eshot', 'shield'],
   overDamage: ['W', 'up', 'plus'], overRate: ['W', 'rate', 'plus'], overCharge: ['star', 'rate', 'plus'], overCoins: ['cloud', 'up', 'plus'],
 };
 

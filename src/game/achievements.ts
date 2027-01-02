@@ -60,7 +60,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'noSpecial', group: 'skill', key: 'mammatusCloud' },
   { id: 'thrifty', group: 'skill' },
   { id: 'rock', group: 'skill' },
-  { id: 'trio', group: 'skill' },
+  { id: 'trio', group: 'skill', key: 'flockCloud' },
   { id: 'coinMountain', group: 'skill' },
   { id: 'everyCoin', group: 'skill' },
   { id: 'cleanSweep', group: 'skill' },
@@ -94,6 +94,7 @@ export const UNLOCK_BY: { cloud: AvatarId; key: AchId; count: number }[] = [
   { cloud: 'acidCloud', key: 'hardBoiled', count: 24 },
   { cloud: 'rustCloud', key: 'rustProof', count: 30 },
   { cloud: 'mammatusCloud', key: 'noSpecial', count: 36 },
+  { cloud: 'flockCloud', key: 'trio', count: 40 },
 ];
 export const unlockRule = (cloud: AvatarId) => UNLOCK_BY.find((u) => u.cloud === cloud);
 

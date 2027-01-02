@@ -15,6 +15,24 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.16.0',
+    date: '2027-01-02',
+    en: [
+      'New cloud: the flock cloud. It has no attack of its own. Little clouds fly beside it, and each carries an extra projectile. Pick two for free before the first wave and collect more in the shop. Its special spreads the herd over the whole field.',
+      'It opens with the achievement “Triad” or with 40 achievements, and brings four cards of its own.',
+      'Six new extra projectiles: Swirl Ring, Blast of Wind, Light Curtain, Blood Flakes, Rust Shower and Pouch Pour. Now every cloud’s attack can be taken along as an extra.',
+      '14 new synergies between two extra projectiles, for every cloud. The detail view in the shop names the partners.',
+      '13 new synergies with risk cards, one for each of the other clouds.',
+    ],
+    de: [
+      'Neue Wolke: die Schäfchenwolke. Sie hat keinen eigenen Angriff. Neben ihr fliegen kleine Wolken, und jede trägt ein Zusatzgeschoss. Zwei wählst du vor der ersten Welle kostenlos, weitere sammelst du im Shop. Ihr Spezial verteilt die Herde über das ganze Feld.',
+      'Sie öffnet sich mit dem Erfolg „Dreiklang“ oder mit 40 Erfolgen und bringt vier eigene Karten mit.',
+      'Sechs neue Zusatzgeschosse: Wirbelring, Windstoß, Lichtvorhang, Blutflocken, Rostschauer und Beutelguss. Damit gibt es jeden Wolkenangriff auch als Zusatzgeschoss.',
+      '14 neue Synergien zwischen zwei Zusatzgeschossen, für jede Wolke. Die Detailansicht im Shop nennt die Partner.',
+      '13 neue Synergien mit Risiko-Karten, eine für jede der anderen Wolken.',
+    ],
+  },
+  {
     version: '0.15.0',
     date: '2026-12-30',
     en: [

@@ -479,4 +479,9 @@ window.SPECS = [
   { name: 'mammatusBody', seed: 287, variants: 2, build: (A) => `<g transform="scale(.9)">${A.NEW.mammatus()}</g>` },
   { name: 'pouchEmpty', seed: 288, variants: 2, build: (A) => `<g transform="scale(.9)">${A.NEW.pouch(false)}</g>` },
   { name: 'pouchFull', seed: 289, variants: 2, build: (A) => `<g transform="scale(.9)">${A.NEW.pouch(true)}</g>` },
+  // ---- Schäfchenwolke (plan 26): the cloud and its small clouds, dark outline for light paper and the menus, pale for dark paper
+  { name: 'flockCloud', seed: 290, variants: 2, build: (A) => `<g transform="scale(.9)">${A.NEW.flock(false)}</g>` },
+  { name: 'flockPale', seed: 291, variants: 2, build: (A) => `<g transform="scale(.9)">${A.NEW.flock(true)}</g>` },
+  { name: 'tuft', seed: 292, variants: 2, build: (A) => A.NEW.tuft(false) },
+  { name: 'tuftPale', seed: 293, variants: 2, build: (A) => A.NEW.tuft(true) },
 ];

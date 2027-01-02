@@ -66,11 +66,12 @@ export function createExtrasView(textures: Sprites, light: boolean, calm: boolea
     column.visible = own && p.left > 0;
     if (!own) return;
     const o = extraFrom(w, 'pouchPour');
-    const k = o === w.player ? cloudScale(w.player.r) : 1;
+    const atCloud = o === w.player;
+    const k = atCloud ? cloudScale(w.player.r) : 1;
     const q = p.left > 0 ? p.left / POUCH_POUR.time : p.fill;
     empty.texture = textures.pouchEmpty[boil];
     full.texture = textures.pouchFull[boil];
-    for (const s of [empty, full]) s.position.set(o.x, o.y + 15 * k);
+    for (const s of [empty, full]) s.position.set(o.x, o.y + (atCloud ? 15 * k : 7));
     const sway = q >= 1 && !calm ? Math.sin(w.time * 4) * 0.05 : 0;
     empty.scale.set(POUCH_SIZE * k, POUCH_SIZE * k * (1 + 0.9 * q));
     empty.alpha = alpha * (1 - 0.9 * q);

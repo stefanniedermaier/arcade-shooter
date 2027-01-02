@@ -6,7 +6,7 @@ import { cloudSprite } from './spriteUrls';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FIELD_H, FIELD_W, GROUND_Y, fitField } from './field';
-import { CLOSE_CALL, LOW_PASS, OVERVOLTAGE, SYNERGIES, SYNERGY_IDS, BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, startCharge, newSynergies, usedSlots, offerCards, partnersOf, recipesWith, takeCard, type CardDef, type CardId, type Levels } from './cards';
+import { CLOSE_CALL, LOW_PASS, OVERVOLTAGE, SYNERGIES, SYNERGY_IDS, BASE_DROP_RADIUS, CARDS, CLOUD_WIDTH, COVER_TIME, HIT_ASPECT, SHELF_OFFSET, canTake, cloudScale, startCharge, needsStart, startOffer, newSynergies, usedSlots, offerCards, partnersOf, recipesWith, takeCard, type CardDef, type CardId, type Levels } from './cards';
 import { baseIcon, cardIcon } from './cardIcons';
 import CardIcon from './CardIcon.vue';
 import DifficultyBadge from '../screens/DifficultyBadge.vue';
@@ -15,6 +15,8 @@ import ShareIcon from './ShareIcon.vue';
 import MenuIcon from './MenuIcon.vue';
 import UpgradesPanel from './UpgradesPanel.vue';
 import SwapPanel from './SwapPanel.vue';
+import HerdPick from './HerdPick.vue';
+import { createFlockView } from './flockView';
 import { DRILL_UP, drawMids, midsOf, MID_PHASE_AT, MID_SECTION, midDue, midHealth, type MidKind } from './midboss';
 import { drawSecondMid, midProps, type MidProp } from './midDraw';
 import { bossHealth, bossLid, bossZones, COLLAPSE_TIME, CUTTER_MARKS, PHASE_AT, setBossHealth } from './boss';
@@ -230,7 +232,7 @@ const places = computed(() => {
   void shop.value;
   void coins.value;
   void runRev.value;
-  return run ? { used: usedSlots(world.levels), max: cardSlots(run) } : null;
+  return run ? { used: usedSlots(world.levels, avatar), max: cardSlots(run) } : null;
 });
 /** The build as the upgrades panel shows it (a copy: selling changes it while the panel is open). */
 const ownedLevels = computed(() => {
@@ -238,13 +240,13 @@ const ownedLevels = computed(() => {
   void coins.value;
   return { ...world.levels };
 });
-const takeable = (card: CardDef) => canTake(card, world.levels, placesMax(), run ? overMax(run) : undefined);
+const takeable = (card: CardDef) => canTake(card, world.levels, placesMax(), run ? overMax(run) : undefined, avatar);
 /** The cards that may go for an offer without a place (the run modes, plan 16); with `purse` left out: whatever it costs. */
 const swapsFor = (card: CardDef, purse = Infinity) => (run ? swappable(card, world.levels, purse, { slots: placesMax(), run: true, avatar: world.avatar }) : []);
 const buyable = (card: CardDef) => (takeable(card) ? price(card) <= coins.value : swapsFor(card, coins.value).length > 0);
 const price = (card: CardDef) => priceOf(card, world.levels, !!run);
 /** Why an offer cannot be bought though it is there: the card places or the projectile slots are full. */
-const blocked = (card: CardDef) => (canTake(card, world.levels) ? t('shop.noPlace') : t('shop.noSlot'));
+const blocked = (card: CardDef) => (canTake(card, world.levels, undefined, undefined, avatar) ? t('shop.noPlace') : t('shop.noSlot'));
 /** Level pips of a card after taking it: filled up to the new level, empty up to its maximum (plan 02 §6). */
 const pips = (card: CardDef) => {
   const next = (world.levels[card.id] ?? 0) + 1;
@@ -769,6 +771,7 @@ function restart() {
   achNews.value = null;
   trackSynergies();
   saveCheckpoint();
+  askHerd(startLevels);
 }
 
 /** The next section's world keeps what the run has gathered so far: the score and the blooms that drive the forest's sky. */
@@ -832,7 +835,7 @@ function rerollShop() {
 }
 /** Sell a card of the build (the run modes, plan 16): half of what it cost back, its place free. */
 function sellCard(id: CardId) {
-  const r = run && shop.value ? sell(world.levels, id, world.coins) : null;
+  const r = run && shop.value ? sell(world.levels, id, world.coins, avatar) : null;
   if (!r) return;
   world.levels = r.levels;
   world.coins = coins.value = r.coins;
@@ -897,7 +900,7 @@ function runWon() {
     if (run.mode === 'rush') recordRush(world.avatar, { pass: run.round, fight: run.at + 1 }, world.score, finished && run.round === 1 ? passTime : undefined, finished, false);
     else recordTour(world.avatar, { lap: run.round, world: run.at + 1, wave: TOUR_WAVES + 1 }, world.score, finished && run.round === 1, false);
     saveResume(next);
-    reportRun(finished && run.mode === 'tour' ? { lapDone: run.round, places: usedSlots(world.levels) } : {});
+    reportRun(finished && run.mode === 'tour' ? { lapDone: run.round, places: usedSlots(world.levels, avatar) } : {});
   }
   runRev.value++;
   runEnd.value = { kind: finished ? (run.mode === 'rush' ? 'rushDone' : 'tourDone') : run.mode === 'rush' ? 'fight' : 'world', bonus, time, next };
@@ -1062,8 +1065,42 @@ function pickCard(id: CardId) {
   next(takeCard(world.levels, id));
 }
 
+/**
+ * The Schäfchenwolke has no attack before it chose its first two extras (plan 26 §4): every start – a campaign, its restart, a run, the
+ * boss test – waits for the pick behind an empty, paused world.
+ */
+const herdOffer = ref<CardDef[] | null>(null);
+function askHerd(levels: Levels) {
+  if (!needsStart(levels, avatar)) return;
+  herdOffer.value = startOffer(levels);
+  world.status = status.value = 'cleared';
+}
+function pickHerd(ids: CardId[]) {
+  herdOffer.value = null;
+  const levels = ids.reduce(takeCard, { ...world.levels });
+  if (props.bossTest) {
+    testLevels = levels;
+    world = testPickWorld();
+    testOffer();
+    return;
+  }
+  if (run) {
+    run.levels = { ...levels };
+    runRev.value++;
+    world = withLog(prelude ? preludeWorld(run) : runWorld(run));
+    if (prelude) shop.value = openShop(world.levels, lockedCards(), shopContext());
+  } else {
+    world = withLog(freshWorld(startSection, levels, 0, startCharge(avatar), 0, startMid));
+    saveCheckpoint();
+  }
+  trackSynergies();
+  world.invulnerable = Math.max(world.invulnerable, PICK_GRACE);
+  status.value = world.status;
+}
+askHerd(run ? run.levels : props.bossTest ? testLevels : startLevels);
+
 // a run's world that opens with the shop (plans 13, 14)
-if (run && prelude) {
+if (run && prelude && !herdOffer.value) {
   shop.value = openShop(world.levels, lockedCards(), shopContext());
 }
 
@@ -1072,7 +1109,7 @@ const flicker = { until: 0, next: 0, seed: 1 };
 
 /** Overlays are dialogs: when one opens, focus moves to its first button; a live region announces what happened (plan 09 §8.2). */
 const host2 = host;
-watch([status, paused, offer, () => !!shop.value], async () => {
+watch([status, paused, offer, herdOffer, () => !!shop.value], async () => {
   await nextTick();
   host2.value?.querySelector<HTMLElement>('.overlay button')?.focus();
 });
@@ -1084,6 +1121,7 @@ watch([paused, status], () => {
 const announce = computed(() => {
   if (status.value === 'dead') return canRetryWave.value ? t('hitTaken') : t('runEnded');
   if (status.value === 'won') return `${t('bossDefeated')}${newUnlock.value ? ` – ${t(`${newUnlock.value}Unlocked`)}` : ''}${opened.value ? ` – ${t(`difficulty.opened.${opened.value}`)}` : ''}`;
+  if (herdOffer.value) return t('flockPick.title');
   if (runEnd.value) return runEndTitle.value;
   if (status.value === 'cleared') return run ? shopTitle.value : midWave.value ? t('mid.cleared') : t('sectionClearedOf', { n: section.value, total: SECTION_COUNT });
   if (resumeLeft.value > 0) return t('resumeIn', { n: resumeCount.value });
@@ -1571,10 +1609,11 @@ async function startField(): Promise<void> {
   const shelfSprite = new Sprite(created.renderer.generateTexture({ target: shelfShape, resolution: 3 }));
   shelfSprite.anchor.set(0.5);
   /** Rain cloud, thundercell or rainbow cloud; in the forest the rain cloud has the darker outline. */
-  const cloudTextures = textures[avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'mammatusCloud' ? 'mammatusBody' : avatar !== 'rainCloud' ? avatar : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
+  const cloudTextures = textures[avatar === 'rainbowCloud' ? 'rainbowCloudBare' : avatar === 'mammatusCloud' ? 'mammatusBody' : avatar === 'flockCloud' ? (light ? 'flockCloud' : 'flockPale') : avatar !== 'rainCloud' ? avatar : mountains ? 'cloudI' : forest || prairie ? 'cloudF' : 'cloud'];
   /** Blutschnee: one look per rage stage, redder and darker with steam curls. */
   const rageTextures = avatar === 'bloodSnowCloud' ? [textures.bloodSnowCloud, textures.bloodSnowCloud1, textures.bloodSnowCloud2, textures.bloodSnowCloud3] : null;
   const extrasView = createExtrasView(textures, light, calm);
+  const flock = avatar === 'flockCloud' ? createFlockView(textures, light, calm) : null;
   const mammatus = avatar === 'mammatusCloud' ? createMammatusView(textures, light, calm) : null;
   const cloudSprite = new Sprite(cloudTextures[0]);
   cloudSprite.anchor.set(0.5);
@@ -1591,8 +1630,8 @@ async function startField(): Promise<void> {
   const cloudRim = new Sprite(cloudTextures[0]);
   cloudRim.anchor.set(0.5);
   cloudRim.tint = 0x0c1220;
-  // on dark paper the cloud's grey pencil is brightened by drawing it once more, added on top
-  const cloudLift = light ? null : new Sprite(cloudTextures[0]);
+  // on dark paper the cloud's grey pencil is brightened by drawing it once more, added on top (not the woolly one, it is bright enough)
+  const cloudLift = light || flock ? null : new Sprite(cloudTextures[0]);
   if (cloudLift) {
     cloudLift.anchor.set(0.5);
     cloudLift.blendMode = 'add';
@@ -2237,7 +2276,7 @@ async function startField(): Promise<void> {
   }
   // drawing order, back to front (2026-12-09): the backdrop, the player's own attacks, the coins, the enemies with their
   // announcements and hit bursts, the cloud, and the enemy shots on top, so the things that can hurt are always in front
-  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, reachLayer, ...(mammatus ? [mammatus.rain] : []), extrasView.back, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, extrasView.front, ...(mammatus ? [mammatus.pouches] : []), cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
+  world3.addChild(clip, sky, figureSprite, starLayer, starLabel, smog, seaLayer, city, cleanRidge, weather, meadowLayer, rainbowSprite, bloomLayer, lightLayer, reachLayer, ...(mammatus ? [mammatus.rain] : []), extrasView.back, beamLayer, mineLayer, lampLayer, fogLayer, fogBits, mistLayer, coldLayer, edgeLayer, shotLayer, ...(curtain ? [curtain.mesh, shineLayer] : []), blizzard, arcLayer, coinLayer, bossLayer, foeUnder, foeLayer, midBack, midPropLayer, enemyLayer, shellLayer, markLayer, dustLayer, teleLayer, cutFlame, hitLayer, runLayer, funnelSprite, funnelFoot, cloudHalo, shelfSprite, sunSprite, cloudRim, extrasView.front, ...(flock ? [flock.layer] : []), ...(mammatus ? [mammatus.pouches] : []), cloudSprite, ...(cloudLift ? [cloudLift] : []), coverLayer, flickerLayer, emberLayer, midInk, a11yLayer);
   // `?hitboxes=1` outlines every collision circle, to check them against the drawings
   const debug = new URLSearchParams(location.search).has('hitboxes') ? new Graphics() : null;
   if (debug) world3.addChild(debug);
@@ -2583,6 +2622,9 @@ async function startField(): Promise<void> {
     // flat, translucent rain layer under the cloud; wider than the cloud and growing with the drop front
     shelfSprite.position.set(world.player.x, world.player.y + SHELF_OFFSET * cloudScale(world.player.r));
     shelfSprite.width = mammatus ? mammatus.update(world, dt, boil, cloudSprite.alpha) : world.stats.shelfWidth;
+    // the Schäfchenwolke rains nothing itself
+    shelfSprite.visible = !flock;
+    flock?.update(world, boil, cloudSprite.alpha);
     shelfSprite.height = SHELF_H * cloudScale(world.player.r);
     shelfSprite.alpha = world.status === 'dead' ? 0.15 : 1;
     const boss = world.boss;
@@ -3174,7 +3216,8 @@ async function startField(): Promise<void> {
       s.alpha = WHIRL_ALPHA;
     });
     // Sun Behind: the sun peeks out at the cloud's edge, the rainbow beam sweeps below
-    sunSprite.visible = !!world.beam;
+    // the herd shows the sun below its small cloud
+    sunSprite.visible = !!world.beam && !flock;
     sunSprite.position.set(world.player.x + 22 * cloudScale(world.player.r), world.player.y - 16 * cloudScale(world.player.r));
     sunSprite.texture = textures.sun[boil];
     sunSprite.scale.set(cloudScale(world.player.r));
@@ -4180,6 +4223,12 @@ screen.orientation?.addEventListener('change', onBlur);
       </button>
     </div>
     <!-- the shop between the sections (plan 02 §9): buy any number, lock offers, reroll the rest -->
+    <HerdPick
+      v-else-if="herdOffer"
+      :offer="herdOffer"
+      :run="!!run"
+      @pick="pickHerd"
+    />
     <div
       v-else-if="status === 'cleared' && shop"
       class="overlay shop"

@@ -7,8 +7,10 @@ export function spriteUrl(name: string): string | undefined {
   return Object.entries(SPRITE_FILES).find(([path]) => path.endsWith(`/${name}-0.svg`))?.[1];
 }
 
-/** The sprite of a cloud as it looks in a campaign: the rain cloud has its own look on light paper, the others one look. */
+/** The sprite of a cloud as it looks in a campaign: the rain cloud and the Schäfchenwolke have a look of their own on light paper, the others one look. */
 export function cloudSprite(avatar: string, campaign: string): string {
+  // woolly white needs a dark outline on light paper
+  if (avatar === 'flockCloud') return campaign === 'forest' || campaign === 'prairie' || campaign === 'mountains' ? 'flockCloud' : 'flockPale';
   if (avatar !== 'rainCloud') return avatar;
   return campaign === 'forest' || campaign === 'prairie' ? 'cloudF' : campaign === 'mountains' ? 'cloudI' : 'cloud';
 }

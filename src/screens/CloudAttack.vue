@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import type { CampaignId } from '../game/campaigns';
 import type { AvatarId } from '../game/save';
 import { cloudSprite, spriteUrl } from '../game/spriteUrls';
-import { ATTACKS, MIST, shotsOf, tintMatrix } from './cloudAttacks';
+import { ATTACKS, HERD, MIST, shotsOf, tintMatrix } from './cloudAttacks';
 
 /**
  * The cloud with its own attack, as in the play field (`cloudAttacks.ts`). Everything moves by CSS transforms and opacity,
@@ -161,6 +161,27 @@ const STREAKS = Array.from({ length: 46 }, (_, i) => `M${2 + i * 3} ${((i * i * 
           :transform="`translate(0 ${o})`"
         /></g></svg>
       </template>
+      <template v-else-if="attack.kind === 'herd'">
+        <span
+          v-for="(t, i) in HERD"
+          :key="i"
+          class="shot"
+          :style="{ top: `${t.y - 20}px`, '--x': `${t.x}px`, '--dx': '0px', '--reach': 1, '--time': `${t.time}s`, animationDelay: `${-i * 0.37}s`, ...(calm ? { transform: `translate(${t.x}px, ${40 + (i * 37) % 60}px)` } : {}) }"
+        ><img
+          :src="spriteUrl((light && t.light) || t.sprite)"
+          :class="{ spin: t.spin }"
+          :style="{ scale: t.scale }"
+          alt=""
+        ></span>
+        <img
+          v-for="(t, i) in HERD"
+          :key="`c${i}`"
+          class="tuft"
+          :src="spriteUrl(light ? 'tuft' : 'tuftPale')"
+          :style="{ left: `calc(50% + ${t.x}px)`, top: `${t.y}px`, animationDelay: `${-i * 0.5}s` }"
+          alt=""
+        >
+      </template>
       <img
         v-else
         class="funnel"
@@ -252,6 +273,10 @@ const STREAKS = Array.from({ length: 46 }, (_, i) => `M${2 + i * 3} ${((i * i * 
 @keyframes gather { 0%, 8% { transform: scaleX(.27); } 60%, 88% { transform: scaleX(1); } 100% { transform: scaleX(.27); } }
 @keyframes pour { 0%, 58% { opacity: 0; } 63%, 86% { opacity: 1; } 92%, 100% { opacity: 0; } }
 @keyframes rainfall { to { transform: translateY(96px); } }
+
+/* Schäfchenwolke: the small clouds bob beside the big one, each lets its extra fall */
+.tuft { position: absolute; width: 58px; margin: -29px 0 0 -29px; animation: drift 2.4s ease-in-out infinite; }
+@keyframes drift { 50% { transform: translateY(-4px); } }
 
 /* the funnel grows as it does while the cloud stands still, holds, and starts again */
 .funnel { position: absolute; left: 50%; top: 52px; width: 76px; height: calc(var(--fall) + 26px); margin-left: -38px; transform-origin: 50% 0; opacity: .9; animation: grow 4.2s ease-in-out infinite; }

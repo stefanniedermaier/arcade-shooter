@@ -12,6 +12,13 @@
   - The swap list names only synergies that really end with the card (before: also ones another card still kept, or that were not active).
 - **13 synergies with a risk card**, a fifth for every cloud (plan 25 §5): *Landregen*, *Wärmegewitter*, *Farbenspiel*, *Steinschlag*, *Sogtrichter*, *Grundböe*, *Protuberanz*,
   *Feuersturm*, *Blutrausch*, *Wolkenbank*, *Ätzdampf*, *Thermit*, *Unterdruck*. 77 synergies in all; *Synergetiker* still asks for its 30, *Perfekter Sturm* for all.
+- **New cloud: *Schäfchenwolke* / Flock cloud** (owner, 2026-12-30; plan 26 §4), number 14: no base attack; every extra rides on a little cloud of its own, up to four at once (five with *Großwetterlage*).
+  Opens with *Dreiklang* or 40 achievements.
+  - Before the first wave the player picks 2 of 4 extras for free (`HerdPick.vue`, `startOffer`); in the run modes these two take no card place and cannot be sold. *Windhose* is never offered there.
+  - Rules in `flock.ts`, drawing in `flockView.ts`. Each extra has a rate of its own (`FLOCK_PACE`), since they are unequally strong and carry the whole damage. In the waves of *Schwer* the cloud is about
+    level with the rain cloud; against bosses it needed half as long again, so there it fires 40 % faster (`FLOCK.boss`).
+  - Special *Herdentrieb* / Stampede; cards *Leittier*, *Dichte Herde*, *Weite Weide*, *Wollknäuel*; its synergies are the 14 pairs. 94 cards, 41 achievements (45 with steps).
+  - Fixed on the way: a loading tip and the guide still spoke of five clouds opened by achievements; it is six.
 
 ## 0.15.0 – the mammatus cloud
 

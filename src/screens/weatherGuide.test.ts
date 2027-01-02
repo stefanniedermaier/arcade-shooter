@@ -19,7 +19,7 @@ describe('weather guide (Wetterkunde)', () => {
   });
 
   it('lists exactly the cards the shop can offer a cloud', () => {
-    const builds: Levels[] = [{}, { drizzleVeil: 1 }, { snowFlurry: 1, drizzleVeil: 1 }];
+    const builds: Levels[] = [{}, { drizzleVeil: 1 }, { snowFlurry: 1, drizzleVeil: 1 }, { snowFlurry: 1, drizzleVeil: 1, heatLightning: 1, hailShower: 1 }];
     for (const a of ALL_AVATARS) {
       // a large offer holds the whole pool; the cards of a build itself are offered too, as further levels
       const shop = new Set(builds.flatMap((b) => offerCards(b, () => 0.5, 200, undefined, a, 5).map((c) => c.id)));
@@ -37,8 +37,8 @@ describe('weather guide (Wetterkunde)', () => {
   });
 
   it('counts the clouds right in the shared picture', () => {
-    expect(ALL_AVATARS).toHaveLength(13);
-    expect(de.share.startLine).toContain('dreizehn Wolken');
-    expect(en.share.startLine).toContain('thirteen clouds');
+    expect(ALL_AVATARS).toHaveLength(14);
+    expect(de.share.startLine).toContain('vierzehn Wolken');
+    expect(en.share.startLine).toContain('fourteen clouds');
   });
 });

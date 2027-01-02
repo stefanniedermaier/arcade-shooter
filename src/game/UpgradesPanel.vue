@@ -20,7 +20,7 @@ const owned = computed(() =>
   CARDS.filter((c) => (props.levels[c.id] ?? 0) > 0).map((c) => {
     const lv = props.levels[c.id]!;
     const lines = text(c.id, 'levels').split(' · ');
-    return { card: c, lv, line: lines[Math.min(lv, lines.length) - 1], icon: cardIcon(c.id, c.category, props.avatar), value: props.places && !c.overcharge ? sellValue(c, props.levels) : 0 };
+    return { card: c, lv, line: lines[Math.min(lv, lines.length) - 1], icon: cardIcon(c.id, c.category, props.avatar), value: props.places && !c.overcharge ? sellValue(c, props.levels, props.avatar) : 0 };
   }),
 );
 const weaponIcon = computed(() => baseIcon(props.avatar));

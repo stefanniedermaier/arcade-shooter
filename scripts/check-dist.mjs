@@ -15,7 +15,7 @@ need(/<h1>[^<]+<\/h1>/.test(html), 'static h1');
 // the start page's static text names every cloud and counts them (it still said eight with twelve, 2026-12-24)
 const clouds = existsSync(new URL('sitemap.xml', dist)) ? [...read('sitemap.xml').matchAll(/<loc>https:\/\/cumulo\.niedermaier\.bayern\/weather-guide\/([a-z-]+)\/<\/loc>/g)].map((m) => m[1].replaceAll('-', ' ')) : [];
 for (const c of clouds) need(html.toLowerCase().includes(c), `start page does not name the ${c}`);
-need(clouds.length === 13 && html.includes('Thirteen clouds'), `start page's number of clouds (${clouds.length} pages)`);
+need(clouds.length === 14 && html.includes('Fourteen clouds'), `start page's number of clouds (${clouds.length} pages)`);
 const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 try { need(ld && JSON.parse(ld[1])['@type'] === 'VideoGame', 'JSON-LD VideoGame'); } catch { errors.push('JSON-LD is not valid JSON'); }
 

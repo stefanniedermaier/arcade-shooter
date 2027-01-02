@@ -44,9 +44,9 @@ describe('collections in the shop detail', () => {
 });
 
 describe('achievements (plan 17)', () => {
-  it('lists 44 achievements with names and texts in both languages', () => {
-    expect(ACHIEVEMENTS).toHaveLength(44);
-    expect(new Set(ACH_IDS).size).toBe(44);
+  it('lists 45 achievements with names and texts in both languages', () => {
+    expect(ACHIEVEMENTS).toHaveLength(45);
+    expect(new Set(ACH_IDS).size).toBe(45);
     for (const lang of [de, en]) {
       for (const id of ACH_IDS) {
         if (id.startsWith('master.')) continue;
@@ -54,13 +54,13 @@ describe('achievements (plan 17)', () => {
         expect(lang.ach.texts[id as keyof typeof lang.ach.texts], id).toBeTruthy();
       }
     }
-    expect(ACHIEVEMENTS.filter((a) => a.key).map((a) => a.key)).toEqual(['acidCloud', 'rustCloud', 'virgaCloud', 'bloodSnowCloud', 'mammatusCloud']);
+    expect(ACHIEVEMENTS.filter((a) => a.key).map((a) => a.key)).toEqual(['acidCloud', 'rustCloud', 'virgaCloud', 'bloodSnowCloud', 'mammatusCloud', 'flockCloud']);
   });
 
   it('puts the collections that build on each other together as steps; each step still counts one towards the clouds', () => {
     expect(ACH_STEPS.flat().every((id) => ACH_IDS.includes(id))).toBe(true);
     // one entry in the overview per achievement, whatever its steps
-    expect(ACH_IDS.filter((id) => stepsOf(id)[0] === id)).toHaveLength(40);
+    expect(ACH_IDS.filter((id) => stepsOf(id)[0] === id)).toHaveLength(41);
     expect(stepsOf('fullDeck')).toEqual(['cardExpert', 'fullDeck']);
     expect(stepsOf('hardBoiled')).toEqual(['hardBoiled', 'extremeAll']);
     expect(stepsOf('blitz')).toEqual(['blitz']);
@@ -68,7 +68,7 @@ describe('achievements (plan 17)', () => {
     expect(currentStep('allMids', d)).toBe('allMids');
     d.seen.mids = MID_KINDS.slice(0, 14);
     expect(evaluate(d).earned).toEqual(['allMids']);
-    expect(achievementCount(d)).toEqual({ done: 1, total: 44 });
+    expect(achievementCount(d)).toEqual({ done: 1, total: 45 });
     expect(currentStep('allMids', d)).toBe('afterStorm');
     d.seen.mids = [...MID_KINDS];
     // eleven steps and achievements so far; the second step is the twelfth and opens the first cloud
@@ -167,7 +167,7 @@ describe('achievements (plan 17)', () => {
     d.seen.cards = [...CAMPAIGN_CARDS];
     d.seen.synergies = [...CAMPAIGN_SYNERGIES];
     expect(derived(d)).toEqual(['cardExpert', 'synergist']);
-    expect(progress('fullDeck', d)).toEqual([60, 90]);
+    expect(progress('fullDeck', d)).toEqual([60, 94]);
     // cards of the other clouds do not make up for a missing one
     d.seen.cards = [...CAMPAIGN_CARDS.slice(1), 'concentrate'];
     expect(progress('cardExpert', d)).toEqual([59, 60]);
@@ -218,7 +218,7 @@ describe('achievements (plan 17)', () => {
     expect(startCheck()).toBe(2);
     expect(load().achievements).toEqual({ firstLight: expect.any(String), gentle: expect.any(String) });
     expect(startCheck()).toBe(2);
-    expect(achievementCount()).toEqual({ done: 2, total: 44 });
+    expect(achievementCount()).toEqual({ done: 2, total: 45 });
   });
 
   it('keeps achievements and seen lists through the save check, dropping unknown entries', () => {

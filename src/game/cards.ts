@@ -1,5 +1,5 @@
 /** Upgrade cards of plan 02 §4 for the rain cloud and the thundercell. */
-export type CardId = 'heavyRain' | 'closeCall' | 'lowPass' | 'overvoltage' | 'bounty' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'acidShower' | 'dryShower' | 'swirlRing' | 'windGust' | 'lightCurtain' | 'bloodFlakes' | 'rustShower' | 'pouchPour' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'heavyPouches' | 'suction' | 'washout' | 'bulging' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins';
+export type CardId = 'heavyRain' | 'closeCall' | 'lowPass' | 'overvoltage' | 'bounty' | 'fatDrops' | 'downdraft' | 'broadFront' | 'soakedThrough' | 'aftershower' | 'compact' | 'cloudCover' | 'quench' | 'haze' | 'spray' | 'stormFront' | 'endlessRain' | 'heatStorm' | 'humidAir' | 'staticBuildup' | 'afterglow' | 'secondCell' | 'downpour' | 'chainReaction' | 'flashover' | 'thunderclap' | 'wetness' | 'charged' | 'chilled' | 'gusts' | 'heatLightning' | 'snowFlurry' | 'sunBehind' | 'hailShower' | 'icePellets' | 'acidShower' | 'dryShower' | 'swirlRing' | 'windGust' | 'lightCurtain' | 'bloodFlakes' | 'rustShower' | 'pouchPour' | 'whirlwind' | 'drizzleVeil' | 'weatherFront' | 'refraction' | 'spectrum' | 'afterimage' | 'graupel' | 'iceCore' | 'whiteout' | 'whirlpool' | 'seaSpray' | 'stormEye' | 'downburst' | 'slipstream' | 'galeWarning' | 'corona' | 'stardust' | 'magnetStorm' | 'lightningRod' | 'glare' | 'catchRing' | 'stormLow' | 'lightVeil' | 'touchdown' | 'inertia' | 'wallCloud' | 'thermal' | 'boilingPoint' | 'coldBlood' | 'deepScour' | 'shatter' | 'moistBelow' | 'coldPool' | 'denseVeil' | 'evapCooling' | 'wideDrops' | 'concentrate' | 'corrode' | 'acidSplash' | 'wideRust' | 'deepRust' | 'rustThrough' | 'rustSplash' | 'heavyPouches' | 'suction' | 'washout' | 'bulging' | 'overDamage' | 'overRate' | 'overCharge' | 'overCoins' | 'bellwether' | 'tightFlock' | 'widePasture' | 'ballOfWool';
 /** Retired card ids that may still stand in saved runs (Puddles became Downpour level 2 on 2026-12-10; Updraft gave way to Cloud Cover on 2026-12-11). */
 export const RETIRED_CARDS = ['puddles', 'updraft'] as const;
 export type RetiredCard = (typeof RETIRED_CARDS)[number];
@@ -82,8 +82,8 @@ export const CARDS: CardDef[] = [
   { id: 'rustShower', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'rustCloud' },
   { id: 'pouchPour', category: 'projectile', rarity: 'rare', max: 3, projectile: true, requires: (_levels, avatar) => avatar !== 'mammatusCloud' },
   { id: 'drizzleVeil', category: 'projectile', rarity: 'common', max: 3, projectile: true },
-  // Weather Front only once both slots are taken (2026-12-11): before, it was offered when it could not help yet
-  { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1, requires: (levels) => projectileSlots(levels).used >= 2 },
+  // Weather Front only once every slot is taken (2026-12-11): before, it was offered when it could not help yet
+  { id: 'weatherFront', category: 'risk', rarity: 'rare', max: 1, requires: (levels, avatar) => projectileSlots(levels, avatar).used >= projectileBase(avatar) },
   { id: 'stormFront', category: 'risk', rarity: 'epic', max: 1 },
   // not for the Mammatuswolke: its special is its only attack (plan 24)
   { id: 'endlessRain', category: 'risk', rarity: 'epic', max: 1, requires: (levels, avatar) => avatar !== 'mammatusCloud' && !levels.overvoltage },
@@ -149,6 +149,11 @@ export const CARDS: CardDef[] = [
   { id: 'suction', category: 'control', rarity: 'common', max: 2, avatar: 'mammatusCloud' },
   { id: 'washout', category: 'control', rarity: 'rare', max: 1, avatar: 'mammatusCloud' },
   { id: 'bulging', category: 'weapon', rarity: 'rare', max: 1, avatar: 'mammatusCloud' },
+  // Schäfchenwolke (plan 26 §4): #84 to #87
+  { id: 'bellwether', category: 'weapon', rarity: 'rare', max: 1, avatar: 'flockCloud' },
+  { id: 'tightFlock', category: 'weapon', rarity: 'common', max: 2, avatar: 'flockCloud' },
+  { id: 'widePasture', category: 'control', rarity: 'common', max: 1, avatar: 'flockCloud' },
+  { id: 'ballOfWool', category: 'control', rarity: 'rare', max: 1, avatar: 'flockCloud' },
   // Überladung (plan 13, world tour): once every card the shop could offer is at its last level; no cap, 25 % dearer each
   { id: 'overDamage', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
   { id: 'overRate', category: 'weapon', rarity: 'epic', max: OVER_MAX, overcharge: true },
@@ -412,9 +417,28 @@ export function cloudScale(hitbox: number): number {
   return (CLOUD_DRAW_SCALE * hitbox) / BASE_HITBOX;
 }
 
-/** At most 2 extra projectile types per run, a third with Weather Front (plan 02 §2). */
-export function projectileSlots(levels: Levels): { used: number; max: number } {
-  return { used: CARDS.filter((c) => c.projectile && (levels[c.id] ?? 0) > 0).length, max: 2 + (levels.weatherFront ?? 0) };
+/** Extra projectile types a cloud carries: 2 (plan 02 §2), the Schäfchenwolke 4, since it has nothing else (plan 26 §4). */
+export const projectileBase = (avatar: AvatarId) => (avatar === 'flockCloud' ? 4 : 2);
+/** At most that many per run, one more with Weather Front. */
+export function projectileSlots(levels: Levels, avatar: AvatarId = 'rainCloud'): { used: number; max: number } {
+  return { used: CARDS.filter((c) => c.projectile && (levels[c.id] ?? 0) > 0).length, max: projectileBase(avatar) + (levels.weatherFront ?? 0) };
+}
+
+/** Extras the Schäfchenwolke picks before its first wave, and how many it can choose from. */
+export const START_PICKS = 2;
+export const START_OFFER = 4;
+/**
+ * The extras the Schäfchenwolke started with: the first two of the build. They are its base attack, so they take no card place
+ * and cannot be sold. A build keeps its cards in the order they were taken (also in a saved run), and these two never leave it.
+ */
+export const starters = (levels: Levels, avatar: AvatarId): CardId[] =>
+  (avatar === 'flockCloud' ? (Object.keys(levels) as CardId[]).filter((id) => (levels[id] ?? 0) > 0 && CARDS.some((c) => c.id === id && c.projectile)).slice(0, START_PICKS) : []);
+/** Whether the run still has to open with the pick. */
+export const needsStart = (levels: Levels, avatar: AvatarId) => avatar === 'flockCloud' && starters(levels, avatar).length < START_PICKS;
+/** Four extras to start with; never the Windhose, which is a shield more than an attack. */
+export function startOffer(levels: Levels, random: () => number = Math.random): CardDef[] {
+  const pool = cardsFor('flockCloud').filter((c) => c.projectile && c.id !== 'whirlwind' && !(levels[c.id] ?? 0));
+  return Array.from({ length: START_OFFER }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]);
 }
 
 /**
@@ -422,18 +446,18 @@ export function projectileSlots(levels: Levels): { used: number; max: number } {
  * checks this on every buy, since several cards can be bought from one shop and a locked offer outlasts the shop it
  * was rolled in (2026-12-12).
  */
-/** Card places a build uses (plan 16): every catalogue card it owns, at any level; Überladung takes none. */
-export const usedSlots = (levels: Levels) => CATALOGUE.filter((c) => (levels[c.id] ?? 0) > 0).length;
+/** Card places a build uses (plan 16): every catalogue card it owns, at any level; Überladung and the Schäfchenwolke's first two extras take none. */
+export const usedSlots = (levels: Levels, avatar: AvatarId = 'rainCloud') => CATALOGUE.filter((c) => (levels[c.id] ?? 0) > 0).length - starters(levels, avatar).length;
 /** A new card needs a free card place (the run modes, plan 16; `slots` undefined: no limit, as in the campaigns). */
 /** A card's last level; Überladung's cap grows with the tour's laps (`overMax` in modes.ts), Glanz stays gone. */
 export const maxLevel = (card: CardDef, overMax = OVER_MAX) => (card.overcharge && card.max > 0 ? overMax : card.max);
-const needsPlace = (card: CardDef, levels: Levels, places?: number) => places !== undefined && !card.overcharge && !(levels[card.id] ?? 0) && usedSlots(levels) >= places;
+const needsPlace = (card: CardDef, levels: Levels, places?: number, avatar?: AvatarId) => places !== undefined && !card.overcharge && !(levels[card.id] ?? 0) && usedSlots(levels, avatar) >= places;
 
-export function canTake(card: CardDef, levels: Levels, places?: number, overMax = OVER_MAX): boolean {
+export function canTake(card: CardDef, levels: Levels, places?: number, overMax = OVER_MAX, avatar: AvatarId = 'rainCloud'): boolean {
   const level = levels[card.id] ?? 0;
-  if (level >= maxLevel(card, overMax) || needsPlace(card, levels, places)) return false;
+  if (level >= maxLevel(card, overMax) || needsPlace(card, levels, places, avatar)) return false;
   if (!card.projectile || level > 0) return true;
-  const slots = projectileSlots(levels);
+  const slots = projectileSlots(levels, avatar);
   return slots.used < slots.max;
 }
 
@@ -597,10 +621,12 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
 
 /** A build in which every condition on the build itself holds: it has drops, two extra projectiles and its special. */
 const OPEN_BUILD: Levels = { drizzleVeil: 1, snowFlurry: 1 };
+/** The Schäfchenwolke's, with all four places taken. */
+const OPEN_HERD: Levels = { ...OPEN_BUILD, heatLightning: 1, hailShower: 1 };
 
 /** The cards the shop can offer a cloud in some build, for the Weather Guide: not those of its own attack or of other clouds. */
 export const cardsFor = (avatar: AvatarId): CardDef[] =>
-  CATALOGUE.filter((c) => (!c.avatar || [c.avatar].flat().includes(avatar)) && (!c.requires || c.requires(OPEN_BUILD, avatar)));
+  CATALOGUE.filter((c) => (!c.avatar || [c.avatar].flat().includes(avatar)) && (!c.requires || c.requires(avatar === 'flockCloud' ? OPEN_HERD : OPEN_BUILD, avatar)));
 
 /** A partner of an owned extra is this many times as likely as any other card of its rarity. */
 export const PARTNER_WEIGHT = 3;
@@ -613,10 +639,10 @@ export const PARTNER_WEIGHT = 3;
  */
 export function offerCards(levels: Levels, random: () => number = Math.random, count = 3, guarantee?: Rarity, avatar: AvatarId = 'rainCloud', section = 1, exclude: CardId[] = [], overcharge = false, places?: number, overMax = OVER_MAX): CardDef[] {
   const WEIGHTS = rarityWeights(section);
-  const slots = projectileSlots(levels);
+  const slots = projectileSlots(levels, avatar);
   // once the slots are full, only level-ups of the owned projectile types are offered; once the card places of a run
   // are full (plan 16), only level-ups of the owned cards
-  const fits = (c: CardDef) => (levels[c.id] ?? 0) < maxLevel(c, overMax) && !exclude.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && !needsPlace(c, levels, places) && (!c.requires || c.requires(levels, avatar));
+  const fits = (c: CardDef) => (levels[c.id] ?? 0) < maxLevel(c, overMax) && !exclude.includes(c.id) && (!c.avatar || [c.avatar].flat().includes(avatar)) && !(c.projectile && slots.used >= slots.max && !(levels[c.id] ?? 0)) && !needsPlace(c, levels, places, avatar) && (!c.requires || c.requires(levels, avatar));
   let pool = CATALOGUE.filter(fits);
   // the world tour and the boss rush (plans 13, 14): once fewer cards are left than the shop has places to fill,
   // Überladung joins them, so no tile stays empty (owner, 2026-12-20; before, only once every card was at its last level)

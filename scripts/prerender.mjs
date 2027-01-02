@@ -90,8 +90,8 @@ ${body(t, kind)}
 // the game guide: what the game is, controls, a run, the campaigns with their bosses, the clouds – with pictures
 const CAMPAIGNS = ['city', 'forest', 'mountains', 'ocean', 'mine', 'night', 'prairie'];
 const CAMPAIGN_SLUG = { city: 'city', forest: 'forest', mountains: 'mountains', ocean: 'ocean', mine: 'open-pit-mine', night: 'starry-night', prairie: 'prairie' };
-const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud', 'mammatusCloud'];
-const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud', bloodSnowCloud: 'blood-snow-cloud', virgaCloud: 'virga-cloud', acidCloud: 'acid-cloud', rustCloud: 'rust-cloud', mammatusCloud: 'mammatus-cloud' };
+const CLOUDS = ['rainCloud', 'thundercell', 'rainbowCloud', 'hailCloud', 'swirlCloud', 'gustCloud', 'auroraCloud', 'tornadoCloud', 'bloodSnowCloud', 'virgaCloud', 'acidCloud', 'rustCloud', 'mammatusCloud', 'flockCloud'];
+const SLUG = { rainCloud: 'rain-cloud', thundercell: 'thundercell', rainbowCloud: 'rainbow-cloud', hailCloud: 'hail-cloud', swirlCloud: 'swirl-cloud', gustCloud: 'gust-cloud', auroraCloud: 'aurora-cloud', tornadoCloud: 'tornado-cloud', bloodSnowCloud: 'blood-snow-cloud', virgaCloud: 'virga-cloud', acidCloud: 'acid-cloud', rustCloud: 'rust-cloud', mammatusCloud: 'mammatus-cloud', flockCloud: 'flock-cloud' };
 const assets = join(root, 'dist', 'guide', 'img');
 mkdirSync(assets, { recursive: true });
 for (const c of CAMPAIGNS) copyFileSync(join(root, 'src', 'assets', 'bosses', `${c}.jpg`), join(assets, `${c}.jpg`));

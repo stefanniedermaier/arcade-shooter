@@ -19,6 +19,7 @@ import { SECTION_COINS, coinRate, dropCoins, stepCoins, withBounty, type Coin } 
 import { CROWD, SECTION_LENGTHS, buildSection, type Spawn } from './waves';
 import { foeHits, foeMove, foeShot, newFoeWorld, stepFoe, stepFoes, type FoeState, type FoeWorld } from './hardfoes';
 import { extraHit, fireNewExtras, flyingSpark, newExtraState, PAIR, stepNewExtras, sunDog, type ExtraState } from './extras';
+import { FLOCK, flockPace, isFlock, stepFlock, tuftOf, type Tuft } from './flock';
 import { MID_SECTION, midArmoured, midFxHits, midPop, stepMid, type MidFx, type MidKind, type MidState } from './midboss';
 import { midHurt } from './midbosses2';
 import { COLD_PACE, SMOG_DAMAGE, SMOG_EVERY, SMOG_H, SMOG_SPEED, THUNDER_DAMAGE, THUNDER_EVERY, THUNDER_LIVE, THUNDER_TELE, THUNDER_W, HEAT_CHARGE, HEAT_SHOTS, RUN_COINS, type ModId, type RunFactors } from './modes';
@@ -464,6 +465,8 @@ export interface World {
   avatar: AvatarId;
   /** Seconds until the next volley of each extra projectile type, by card id. */
   extraCd: Record<string, number>;
+  /** How long the pause of each extra was when it last fired, so the herd can show how far it is loaded. */
+  extraGap: Record<string, number>;
   /** Cloud Cover: seconds until the shell stands again (0 = it stands), and the burst after it took a hit. */
   coverCd: number;
   coverFx: number;
@@ -479,6 +482,8 @@ export interface World {
   beam: { angle: number; len: number; x: number; y: number } | null;
   /** The extras of plan 26: rings, light curtain, pouch, dust devils. */
   extra: ExtraState;
+  /** Schäfchenwolke: the small clouds, each with its extra (flock.ts). */
+  tufts: Tuft[];
   beamTick: number;
   whirlTick: number;
   /** Spray Bow: seconds the beam is still fanned into 3, and seconds until it fans again. */
@@ -718,11 +723,13 @@ export function createWorld(script: Spawn[] = buildSection(1), levels: Levels = 
     blasts: [],
     avatar,
     extraCd: {},
+    extraGap: {},
     coverCd: 0,
     rodCd: 0,
     coverFx: 0,
     beam: null,
     extra: newExtraState(),
+    tufts: [],
     beamTick: 0,
     whirlTick: 0,
     fan: 0,
@@ -2671,11 +2678,18 @@ function tuneEnemy(w: World, e: Enemy): void {
   e.fireCd *= w.tune.fire / ENEMY_FIRE_SLOW;
 }
 
-/** Where an extra projectile starts. */
-export const extraFrom: (w: World, id: CardId) => { x: number; y: number } = (w) => w.player;
+/** Where an extra projectile starts: at the cloud, on the Schäfchenwolke at the small cloud that carries it. */
+export function extraFrom(w: World, id: CardId): { x: number; y: number } {
+  const t = tuftOf(w, id);
+  return t ? { x: t.x, y: t.y + FLOCK.mouth } : w.player;
+}
+/** How much faster than its card says an extra fires: Weather Front, High Pressure, and what the Schäfchenwolke adds. */
+export const extraSpeed = (w: World, id: CardId) => (w.stats.extraRate * BASE_FIRE_INTERVAL) / w.stats.fireInterval * (isFlock(w) ? flockPace(w, id) : 1);
 
 /** Half axes of the whirlwinds' path round the cloud. */
 export const WHIRL_ORBIT = [44, 30] as const;
+/** Closer round a small cloud of the Schäfchenwolke. */
+export const FLOCK_ORBIT = [30, 22] as const;
 
 /** Whirlwinds circle the cloud: one, a second from level 3, faster from level 2. */
 export function whirlPositions(w: World): [number, number][] {
@@ -2684,9 +2698,10 @@ export function whirlPositions(w: World): [number, number][] {
   const speed = n >= 2 ? 4 : 2.5;
   const count = n >= 3 ? 2 : 1;
   const o = extraFrom(w, 'whirlwind');
+  const [rx, ry] = isFlock(w) ? FLOCK_ORBIT : WHIRL_ORBIT;
   return Array.from({ length: count }, (_, i): [number, number] => {
     const a = w.time * speed + (i * Math.PI);
-    return [o.x + Math.cos(a) * WHIRL_ORBIT[0], o.y + Math.sin(a) * WHIRL_ORBIT[1]];
+    return [o.x + Math.cos(a) * rx, o.y + Math.sin(a) * ry];
   });
 }
 
@@ -2773,13 +2788,12 @@ function sunAim(w: World, { x: px, y: py }: { x: number; y: number }, from: numb
 /** Extra projectile types from cards, each on its own rhythm; High Pressure speeds them up too (plan 02 §2). */
 function stepExtras(w: World, dt: number): void {
   const st = w.stats;
-  const rhythm = st.fireInterval / BASE_FIRE_INTERVAL;
-  const speed: (id: CardId) => number = () => st.extraRate / rhythm;
+  const speed = (id: CardId) => extraSpeed(w, id);
   const from = (id: CardId) => extraFrom(w, id);
   const due = (id: CardId, interval: number): boolean => {
     w.extraCd[id] = (w.extraCd[id] ?? 0.4) - dt;
     if (w.extraCd[id] > 0) return false;
-    w.extraCd[id] = interval / speed(id);
+    w.extraCd[id] = w.extraGap[id] = interval / speed(id);
     return true;
   };
 
@@ -2924,7 +2938,7 @@ function stepWhirl(w: World, dt: number, hurts = true): void {
     if (!hurts) return;
     w.whirlTick -= dt;
     if (w.whirlTick <= 0) {
-      w.whirlTick = (0.25 * w.stats.fireInterval) / BASE_FIRE_INTERVAL / w.stats.extraRate;
+      w.whirlTick = 0.25 / extraSpeed(w, 'whirlwind');
       w.src = 'whirlwind';
       for (const e of w.enemies) {
         if (e.hp <= 0 || e.y - e.r >= FIELD_H) continue;
@@ -3220,10 +3234,10 @@ export function step(w: World, dt: number, input: Input): void {
   const short = w.over.short > 0;
 
   // The cloud fires continuously, no button or finger needed.
-  // (the Mammatuswolke alone never does: it only empties its pouches)
+  // (not the Mammatuswolke, which only empties its pouches, nor the Schäfchenwolke, whose extras do all the work)
   w.fireCooldown -= dt;
   if (short) w.fireCooldown = Math.max(0, w.fireCooldown);
-  else if (w.fireCooldown <= 0 && !isMammatus(w)) {
+  else if (w.fireCooldown <= 0 && !isMammatus(w) && !isFlock(w)) {
     const st = w.stats;
     const storm = sp.active > 0 || steadyBurst(w);
     const glow = sp.afterglow > 0 ? 1.5 : 1;
@@ -3269,6 +3283,7 @@ export function step(w: World, dt: number, input: Input): void {
       if (b.tail) w.rtails.push(b.tail);
     }
   }
+  if (isFlock(w)) stepFlock(w, dt);
   if (isMammatus(w)) stepMammatus(w, dt);
   else if (short) w.beam = null;
   else stepExtras(w, dt);

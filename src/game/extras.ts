@@ -88,11 +88,13 @@ export function pouchRect(w: World, from: Spot = w.extra.pouch): Rect {
   return { x0: from.x - pouchWidth(w) / 2, x1: from.x + pouchWidth(w) / 2, y0: from.y + 10, y1: FIELD_H };
 }
 
-/** How full an extra is, 0 to 1 (the little clouds of the flock show it); 1 for those that never pause. */
+/** How full an extra is, 0 to 1 (the little clouds of the flock show it); 1 for those that never pause or have not fired yet. */
 export function loaded(w: World, id: CardId): number {
   if (id === 'pouchPour') return w.extra.pouch.left > 0 ? w.extra.pouch.left / POUCH_POUR.time : w.extra.pouch.fill;
   if (id === 'lightCurtain') return veilOn(w) ? 1 : (w.extra.veil.t - lit(w)) / (LIGHT_CURTAIN.cycle - lit(w));
-  return 1;
+  const gap = w.extraGap[id];
+  // the drizzle and the sun never pause
+  return gap && gap > 0.2 ? 1 - Math.max(0, Math.min(1, (w.extraCd[id] ?? 0) / gap)) : 1;
 }
 
 /** A point of the sun beam `t` units from its start. */

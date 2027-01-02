@@ -1,4 +1,4 @@
-import { CARDS, cardsFor, canTake, maxLevel, offerCards, usedSlots, type CardDef, type CardId, type Levels, type Rarity } from './cards';
+import { CARDS, cardsFor, canTake, maxLevel, offerCards, starters, usedSlots, type CardDef, type CardId, type Levels, type Rarity } from './cards';
 import type { CampaignId } from './campaigns';
 import type { AvatarId } from './save';
 
@@ -30,24 +30,24 @@ export function priceOf(card: CardDef, levels: Levels = {}, run = false): number
 }
 /** Selling a card (the run modes, plan 16) pays back this share of what its levels cost. */
 export const SELL_SHARE = 0.5;
-/** What selling a catalogue card pays back (Überladung cannot be sold: it takes no place). */
-export function sellValue(card: CardDef, levels: Levels): number {
-  if (card.overcharge) return 0;
+/** What selling a catalogue card pays back (what takes no place cannot be sold: Überladung, the Schäfchenwolke's first two extras). */
+export function sellValue(card: CardDef, levels: Levels, avatar: AvatarId = 'rainCloud'): number {
+  if (card.overcharge || starters(levels, avatar).includes(card.id)) return 0;
   let paid = 0;
   for (let l = 0; l < (levels[card.id] ?? 0); l++) paid += priceOf(card, { [card.id]: l }, true);
   return Math.floor(paid * SELL_SHARE);
 }
 /** Sell a card with all its levels: its place is free again. Null if it is not owned or cannot be sold. */
-export function sell(levels: Levels, id: CardId, coins: number): { levels: Levels; coins: number } | null {
+export function sell(levels: Levels, id: CardId, coins: number, avatar: AvatarId = 'rainCloud'): { levels: Levels; coins: number } | null {
   const card = CARDS.find((c) => c.id === id);
-  if (!card || card.overcharge || !(levels[id] ?? 0)) return null;
-  const value = sellValue(card, levels);
+  if (!card || card.overcharge || !(levels[id] ?? 0) || starters(levels, avatar).includes(id)) return null;
+  const value = sellValue(card, levels, avatar);
   const after = { ...levels };
   delete after[id];
   return { levels: after, coins: coins + value };
 }
 /** Free card places of a run's build (plan 16). */
-export const freeSlots = (levels: Levels, slots: number) => Math.max(0, slots - usedSlots(levels));
+export const freeSlots = (levels: Levels, slots: number, avatar: AvatarId = 'rainCloud') => Math.max(0, slots - usedSlots(levels, avatar));
 
 export interface Shop {
   /** The offers; null where a card was bought (sold out until the next reroll or shop). */
@@ -95,10 +95,10 @@ const atMax = (c: CardDef, levels: Levels, overMax?: number) => (levels[c.id] ??
  * bought, is owned already, or no swap would make room for it.
  */
 export function swappable(card: CardDef, levels: Levels, coins: number, ctx: Pick<ShopContext, 'slots' | 'run' | 'avatar'>): CardDef[] {
-  if (!ctx.run || card.overcharge || (levels[card.id] ?? 0) > 0 || canTake(card, levels, ctx.slots)) return [];
+  if (!ctx.run || card.overcharge || (levels[card.id] ?? 0) > 0 || canTake(card, levels, ctx.slots, undefined, ctx.avatar)) return [];
   return CARDS.filter((old) => {
-    const sold = sell(levels, old.id, coins);
-    return !!sold && sold.coins >= priceOf(card, sold.levels, true) && canTake(card, sold.levels, ctx.slots) && (!card.requires || card.requires(sold.levels, ctx.avatar));
+    const sold = sell(levels, old.id, coins, ctx.avatar);
+    return !!sold && sold.coins >= priceOf(card, sold.levels, true) && canTake(card, sold.levels, ctx.slots, undefined, ctx.avatar) && (!card.requires || card.requires(sold.levels, ctx.avatar));
   });
 }
 /** Random cards for the places of the shop nothing else fills: new ones of this cloud that a swap would make room for. */
@@ -114,7 +114,7 @@ function swapOffers(levels: Levels, count: number, ctx: ShopContext, taken: (Car
 export function swap(shop: Shop, i: number, out: CardId, levels: Levels, coins: number, ctx: ShopContext): ReturnType<typeof buy> {
   const card = shop.offers[i];
   if (!card || !swappable(card, levels, coins, ctx).some((c) => c.id === out)) return null;
-  const sold = sell(levels, out, coins)!;
+  const sold = sell(levels, out, coins, ctx.avatar)!;
   return buy(shop, i, sold.levels, sold.coins, ctx);
 }
 
@@ -160,7 +160,7 @@ export const soldOut = (shop: Shop) => shop.offers.every((c) => !c);
 export function buy(shop: Shop, i: number, levels: Levels, coins: number, ctx?: ShopContext): { shop: Shop; levels: Levels; coins: number; refilled: boolean } | null {
   const card = shop.offers[i];
   const price = card ? priceOf(card, levels, ctx?.run) : 0;
-  if (!card || coins < price || !canTake(card, levels, ctx?.slots, ctx?.overMax)) return null;
+  if (!card || coins < price || !canTake(card, levels, ctx?.slots, ctx?.overMax, ctx?.avatar)) return null;
   const offers = shop.offers.slice();
   offers[i] = null;
   const locked = shop.locked.slice();

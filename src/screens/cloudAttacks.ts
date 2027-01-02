@@ -29,7 +29,7 @@ export interface FallingAttack {
   reach?: number;
   thread?: boolean;
 }
-export type Attack = FallingAttack | { kind: 'bolt' | 'beam' | 'rings' | 'curtain' | 'funnel' | 'pour' };
+export type Attack = FallingAttack | { kind: 'bolt' | 'beam' | 'rings' | 'curtain' | 'funnel' | 'pour' | 'herd' };
 
 export const ATTACKS: Record<AvatarId, Attack> = {
   rainCloud: { kind: 'shots', sprite: 'drop', light: 'dropF', scale: 1.5, lanes: [{ x: -13 }, { x: 13, lag: 0.04 }], volleys: 3, time: 1.1 },
@@ -45,7 +45,16 @@ export const ATTACKS: Record<AvatarId, Attack> = {
   acidCloud: { kind: 'shots', sprite: 'acidBead', scale: 1.5, tint: { light: 0x8ea468 }, lanes: [{ x: 0 }], volleys: 4, time: 0.9, thread: true },
   rustCloud: { kind: 'shots', sprite: 'rustDrop', scale: 1.8, tint: { dark: 0xf0a468, light: 0xa85a28 }, lanes: [{ x: 0 }], volleys: 2, time: 1.1 },
   mammatusCloud: { kind: 'pour' },
+  flockCloud: { kind: 'herd' },
 };
+
+/** Schäfchenwolke: where its small clouds fly beside the big one, and the extra each lets fall. */
+export const HERD: { x: number; y: number; sprite: string; light?: string; scale: number; time: number; spin?: boolean }[] = [
+  { x: -80, y: 40, sprite: 'rustDrop', scale: 0.8, time: 1.5 },
+  { x: -46, y: 62, sprite: 'hail', light: 'hailI', scale: 1.3, time: 1.1 },
+  { x: 46, y: 62, sprite: 'drop', light: 'dropF', scale: 1.1, time: 0.9 },
+  { x: 80, y: 40, sprite: 'bloodFlake', scale: 1.1, time: 1.3, spin: true },
+];
 
 /** The colour of Virga's cold air on dark and on light paper. */
 export const MIST = { dark: 0xb4d4ee, light: 0x86a9c8 };
